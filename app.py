@@ -1,0 +1,1735 @@
+#!/usr/bin/env python3
+"""ADS-B web app: serves the page and its JSON API.
+
+Live aircraft come from readsb, history from the collector's SQLite database.
+This program only reads the database. Lookups from other websites are cached
+in memory, because the Pi has 512 MB of RAM and its storage is an SD card.
+"""
+
+import functools
+import html
+import json
+import logging
+import math
+import os
+import re
+import sqlite3
+import subprocess
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+
+import requests
+from flask import Flask, Response, jsonify, request
+
+import admin
+import originals
+import places
+import settings
+import trends
+
+app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
+app.register_blueprint(admin.api)
+app.register_blueprint(trends.api)
+
+
+@app.after_request
+def cache_aircraft_svgs(response):
+    """Let browsers keep the aircraft icons for a week."""
+    if request.path.startswith("/static/aircraft/") and response.status_code == 200:
+        response.cache_control.public = True
+        response.cache_control.max_age = 604800
+        response.cache_control.no_cache = False
+    return response
+
+
+AIRCRAFT_FILE = settings.READSB / "aircraft.json"
+DB_FILE = settings.DB_FILE
+
+ADSBDB_AIRLINE = "https://api.adsbdb.com/v0/airline"
+ADSBLOL_HEX = "https://api.adsb.lol/v2/hex"
+ADSBFI_HEX = "https://opendata.adsb.fi/api/v2/hex"
+ADSBDB_AIRCRAFT = "https://api.adsbdb.com/v0/aircraft"
+VRS_ROUTES = "https://vrs-standing-data.adsb.lol/routes"
+
+http = requests.Session()
+http.headers.update({
+    "User-Agent": "My-Sky-ADS-B/1.0"
+})
+
+# In-process cache. It prevents repeated API calls every 5 seconds.
+aircraft_cache = {}
+route_cache = {}
+executor = ThreadPoolExecutor(max_workers=4)
+
+# Cache lifetimes in seconds, and size limits in entries.
+AIRCRAFT_CACHE_TTL = 24 * 60 * 60
+AIRCRAFT_CACHE_MAX = 300
+ROUTE_CACHE_TTL = 6 * 60 * 60
+ROUTE_UNKNOWN_TTL = 60 * 60
+ROUTE_CACHE_MAX = 500
+AIRCRAFT_UNKNOWN_TTL = 60 * 60
+
+# How long a website is left alone after it refuses, and after a failed
+# connection or "too many requests" without a waiting time.
+REFUSED_PAUSE = 10 * 60
+FAILED_PAUSE = 60
+REQUEST_TIMEOUT = 4
+paused_until = {}
+COVERAGE_CACHE_TTL = 10 * 60
+coverage_cache = {"time": 0.0, "data": None}
+coverage_warmup_started = False
+AIRLINES_CACHE_TTL = 10 * 60
+AIRLINES_CACHE_MAX = 10
+airlines_cache = {}  # (start, end) of a day, or (None, None) for 7 days -> counts
+airline_names = {}  # code -> name and country, only for airlines received
+
+RECEIVER_LAT = settings.LATITUDE
+RECEIVER_LON = settings.LONGITUDE
+PUBLIC_LAT = settings.PUBLIC_LATITUDE
+PUBLIC_LON = settings.PUBLIC_LONGITUDE
+
+
+def db():
+    """Open the database. Rows can be read by column name."""
+    conn = sqlite3.connect(DB_FILE, timeout=15)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def airline_for_prefix(conn, callsign):
+    """Find the airline from the first three letters of a callsign."""
+    cs = (callsign or "").strip().upper()
+
+    if len(cs) < 3:
+        return None
+
+    return conn.execute(
+        "SELECT * FROM airline_metadata WHERE icao=?",
+        (cs[:3],)
+    ).fetchone()
+
+
+def ask(source, url):
+    """Request a URL. Returns the response, or None if the source is unavailable.
+
+    A response is either 200 or 404. After a refusal or failure the source is
+    paused, so the caller moves on to its backup without waiting again.
+    """
+    if time.time() < paused_until.get(source, 0):
+        return None
+
+    pause = FAILED_PAUSE
+    try:
+        response = http.get(url, timeout=REQUEST_TIMEOUT)
+        if response.status_code in (200, 404):
+            return response
+
+        reason = f"HTTP {response.status_code}"
+        wait = response.headers.get("Retry-After", "")
+        if wait.isdigit():
+            pause = min(max(int(wait), 1), 24 * 60 * 60)
+        elif response.status_code != 429:
+            pause = REFUSED_PAUSE
+    except requests.RequestException as exc:
+        reason = type(exc).__name__
+
+    paused_until[source] = time.time() + pause
+    print(f"{source}: {reason}, paused for {pause} s", flush=True)
+    return None
+
+
+def live_feed_aircraft(response):
+    """Aircraft from an adsb.lol or adsb.fi reply, or None."""
+    return (response.json().get("ac") or [None])[0]
+
+
+def adsbdb_aircraft(response):
+    """Aircraft from an adsbdb reply, in the field names of the live feeds.
+
+    The long type name is left out: the page picks its icon by the ICAO code.
+    """
+    found = response.json()["response"]["aircraft"]
+    return {
+        "r": found.get("registration"),
+        "t": found.get("icao_type"),
+        "_manufacturer": found.get("manufacturer"),
+        "ownOp": found.get("registered_owner"),
+    }
+
+
+# Tried in this order until one knows the aircraft.
+AIRCRAFT_SOURCES = (
+    ("adsb.lol", ADSBLOL_HEX, live_feed_aircraft),
+    ("adsb.fi", ADSBFI_HEX, live_feed_aircraft),
+    ("adsbdb.com", ADSBDB_AIRCRAFT, adsbdb_aircraft),
+)
+
+
+def remember_aircraft(icao, aircraft, ttl):
+    """Cache an aircraft in memory, keeping only the newest few hundred."""
+    for old in list(aircraft_cache)[:-AIRCRAFT_CACHE_MAX]:
+        aircraft_cache.pop(old, None)
+    aircraft_cache[icao] = {"until": time.time() + ttl, "data": aircraft}
+
+
+def fetch_aircraft(icao, landed=False):
+    """Aircraft type and registration, cached. Falls back to other websites.
+
+    The live feeds only know aircraft in the air, so they are asked last for
+    one that has landed.
+    """
+    icao = (icao or "").strip().lower()
+
+    if len(icao) != 6:
+        return None
+
+    cached = aircraft_cache.get(icao)
+    if cached and time.time() < cached["until"]:
+        return cached["data"]
+
+    all_answered = True
+    for source, url, read in AIRCRAFT_SOURCES[::-1] if landed else AIRCRAFT_SOURCES:
+        response = ask(source, f"{url}/{icao}")
+        if response is None:
+            all_answered = False
+            continue
+
+        try:
+            aircraft = read(response) if response.status_code == 200 else None
+        except (KeyError, TypeError, ValueError) as exc:
+            print(f"aircraft {icao}: unexpected reply from {source}: {exc}", flush=True)
+            continue
+
+        if aircraft:
+            aircraft = {**aircraft, "_source": source}
+            remember_aircraft(icao, aircraft, AIRCRAFT_CACHE_TTL)
+            return aircraft
+
+    # Only trust "unknown" when no source was skipped.
+    if all_answered:
+        remember_aircraft(icao, None, AIRCRAFT_UNKNOWN_TTL)
+    return None
+
+
+def distance_km(lat1, lon1, lat2, lon2):
+    """Great-circle distance in kilometres."""
+    p1, p2 = math.radians(lat1), math.radians(lat2)
+    h = (
+        math.sin((p2 - p1) / 2) ** 2
+        + math.cos(p1) * math.cos(p2)
+        * math.sin(math.radians(lon2 - lon1) / 2) ** 2
+    )
+    return 12742 * math.asin(min(1, math.sqrt(h)))
+
+
+def bearing(lat1, lon1, lat2, lon2):
+    """Compass direction from one position to another, in degrees."""
+    p1, p2, east = math.radians(lat1), math.radians(lat2), math.radians(lon2 - lon1)
+    return math.degrees(math.atan2(
+        math.sin(east) * math.cos(p2),
+        math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(east),
+    )) % 360
+
+
+def flies_away(start, end, lat, lon, track):
+    """True when an aircraft is clearly not heading for the end of this leg.
+
+    Close to either airport any direction is normal, so nothing is concluded.
+    """
+    if track is None:
+        return False
+    if (distance_km(start["lat"], start["lon"], lat, lon) < 50
+            or distance_km(lat, lon, end["lat"], end["lon"]) < 100):
+        return False
+    wanted = bearing(lat, lon, end["lat"], end["lon"])
+    return abs((wanted - track + 180) % 360 - 180) > 110
+
+
+def current_leg(route, lat, lon, track=None):
+    """Return the route as the one leg the aircraft is flying.
+
+    Some flights have stops (Manila - Hong Kong - Addis Ababa). The leg whose
+    direct line passes closest to the aircraft is used. Returns None when the
+    aircraft is nowhere near any leg or flies the wrong way, which means the
+    route is outdated.
+    """
+    airports = route["_airports"]
+    if lat is None or lon is None:
+        return route
+
+    try:
+        lat, lon = float(lat), float(lon)
+        legs = []
+        for start, end in zip(airports, airports[1:]):
+            if flies_away(start, end, lat, lon, track):
+                continue
+            direct = distance_km(start["lat"], start["lon"], end["lat"], end["lon"])
+            via = (
+                distance_km(start["lat"], start["lon"], lat, lon)
+                + distance_km(lat, lon, end["lat"], end["lon"])
+            )
+            legs.append((via - direct, direct, start, end))
+    except (KeyError, TypeError, ValueError):
+        return route
+
+    if not legs:
+        return None
+    detour, direct, start, end = min(legs, key=lambda leg: leg[0])
+    if detour > direct * 0.3 + 300:
+        return None
+    return {**route, "_airports": [start, end]}
+
+
+def remember_routes(cs, entry):
+    """Cache routes in memory, never the database. Oldest entries go first."""
+    if len(route_cache) >= ROUTE_CACHE_MAX:
+        for old in list(route_cache)[:ROUTE_CACHE_MAX // 5]:
+            route_cache.pop(old, None)
+    ttl = ROUTE_CACHE_TTL if entry["routes"] else ROUTE_UNKNOWN_TTL
+    route_cache[cs] = {**entry, "until": time.time() + ttl}
+
+
+def vrs_route(response):
+    """Route from the standing data files published by adsb.lol."""
+    found = response.json()
+    if len(found["_airports"]) < 2:
+        raise ValueError("incomplete route")
+    return {
+        "airline_code": found.get("airline_code"),
+        "_airports": found["_airports"],
+    }
+
+
+def fetch_route(callsign, lat=None, lon=None, track=None):
+    """Origin and destination for a callsign, cached in memory.
+
+    The route files of adsb.lol may be reused freely (CC0).
+    """
+    cs = (callsign or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{3,8}", cs):
+        return None
+
+    cached = route_cache.get(cs)
+    if not cached or time.time() >= cached["until"]:
+        cached = {"routes": [], "asked": []}
+    for route in cached["routes"]:
+        leg = current_leg(route, lat, lon, track)
+        if leg:
+            return leg
+
+    sources = (
+        ("adsb.lol routes", f"{VRS_ROUTES}/{cs[:2]}/{cs}.json", vrs_route),
+    )
+    routes, asked, leg = list(cached["routes"]), list(cached["asked"]), None
+
+    for source, url, read in sources:
+        if source in asked:
+            continue
+        response = ask(source, url)
+        if response is None:
+            continue  # paused or failed: not remembered, so it is asked again
+        try:
+            route = None
+            if response.status_code != 404:
+                route = {**read(response), "callsign": cs, "_source": source}
+        except (KeyError, TypeError, ValueError) as exc:
+            print(f"route {cs}: unexpected reply from {source}: {exc}", flush=True)
+            continue
+
+        asked.append(source)
+        if route:
+            routes.append(route)
+            leg = current_leg(route, lat, lon, track)
+            if leg:
+                break
+
+    if len(asked) > len(cached["asked"]):
+        remember_routes(cs, {"routes": routes, "asked": asked})
+    return leg
+
+
+def aircraft_fields(ac):
+    """Turn an aircraft lookup into the fields the page uses."""
+    if not ac:
+        return {
+            "registration": None,
+            "aircraft_type": None,
+            "icao_type": None,
+            "manufacturer": None,
+            "operator": None,
+            "country": None,
+            "photo_url": None,
+        }
+
+    desc = ac.get("desc")
+    icao_type = (ac.get("t") or "").strip().upper() or None
+    manufacturer = None
+
+    if desc:
+        known = (
+            "Airbus", "Boeing", "Embraer", "Bombardier", "ATR",
+            "Dassault", "Gulfstream", "Cessna", "Beechcraft",
+            "Hawker", "Fokker", "McDonnell Douglas", "Lockheed",
+            "Antonov", "Tupolev", "Ilyushin", "Sukhoi", "COMAC"
+        )
+
+        text = str(desc).strip()
+
+        for name in known:
+            if (
+                text.lower() == name.lower()
+                or text.lower().startswith(name.lower() + " ")
+            ):
+                manufacturer = name
+                break
+
+    # ADSB.lol's aircraft feed supplies the ICAO type code but does not
+    # always include a manufacturer. Keep this local so no extra API call
+    # is made just to identify the manufacturer.
+    manufacturer_by_icao = {
+        "A20N": "Airbus",
+        "A19N": "Airbus",
+        "A318": "Airbus",
+        "A319": "Airbus",
+        "A320": "Airbus",
+        "A321": "Airbus",
+        "A332": "Airbus",
+        "A333": "Airbus",
+        "A339": "Airbus",
+        "A35K": "Airbus",
+        "A359": "Airbus",
+        "B737": "Boeing",
+        "B738": "Boeing",
+        "B739": "Boeing",
+        "B38M": "Boeing",
+        "B39M": "Boeing",
+        "B77W": "Boeing",
+        "B788": "Boeing",
+        "B789": "Boeing",
+        "B78X": "Boeing",
+        "E170": "Embraer",
+        "E175": "Embraer",
+        "E190": "Embraer",
+        "E195": "Embraer",
+        "E290": "Embraer",
+        "E295": "Embraer",
+        "AT43": "ATR",
+        "AT45": "ATR",
+        "AT46": "ATR",
+        "AT72": "ATR",
+    }
+
+    if manufacturer is None:
+        manufacturer = manufacturer_by_icao.get(icao_type) or ac.get("_manufacturer")
+
+    return {
+        "registration": ac.get("r"),
+        "aircraft_type": desc or icao_type,
+        "icao_type": icao_type,
+        "manufacturer": manufacturer,
+        "operator": ac.get("ownOp") or ac.get("operator"),
+        "country": ac.get("ownInfo") if isinstance(ac.get("ownInfo"), str) else None,
+        "photo_url": None,
+    }
+
+
+def route_fields(route):
+    """Turn a route lookup into origin, destination and airline."""
+    if not route:
+        return {
+            "origin": {},
+            "destination": {},
+            "airline_icao": None,
+        }
+
+    airports = route.get("_airports") or []
+
+    if len(airports) < 2:
+        codes = str(route.get("_airport_codes_iata") or "").strip()
+        parts = [p.strip().upper() for p in codes.split("-") if p.strip()]
+        if len(parts) >= 2:
+            return {
+                "origin": {"iata": parts[0]},
+                "destination": {"iata": parts[-1]},
+                "airline_icao": (route.get("airline_code") or "").upper() or None,
+            }
+        return {
+            "origin": {},
+            "destination": {},
+            "airline_icao": None,
+        }
+
+    first = airports[0]
+    last = airports[-1]
+
+    def airport(a):
+        return {
+            "icao": a.get("icao"),
+            "iata": a.get("iata"),
+            "name": a.get("name"),
+            "city": a.get("location"),
+            "country": a.get("countryiso2"),
+            "latitude": a.get("lat"),
+            "longitude": a.get("lon"),
+        }
+
+    return {
+        "origin": airport(first),
+        "destination": airport(last),
+        "airline_icao": (
+            (route.get("airline_code") or "").upper() or None
+        ),
+    }
+
+
+def local_session_metadata(conn, icao, callsign=None, session_id=None):
+    """Return the newest locally stored enrichment snapshot when available."""
+    row = None
+
+    if session_id:
+        try:
+            row = conn.execute(
+                "SELECT * FROM flight_session_metadata WHERE session_id=? LIMIT 1",
+                (int(session_id),)
+            ).fetchone()
+        except (ValueError, TypeError, sqlite3.Error):
+            row = None
+
+    if row is None:
+        cs = (callsign or "").strip().upper()
+        if cs:
+            row = conn.execute(
+                """
+                SELECT * FROM flight_session_metadata
+                WHERE lower(icao)=? AND upper(COALESCE(callsign,''))=?
+                ORDER BY COALESCE(updated_at,0) DESC
+                LIMIT 1
+                """,
+                (icao.lower(), cs)
+            ).fetchone()
+
+    if row is None:
+        row = conn.execute(
+            """
+            SELECT * FROM flight_session_metadata
+            WHERE lower(icao)=?
+            ORDER BY COALESCE(updated_at,0) DESC
+            LIMIT 1
+            """,
+            (icao.lower(),)
+        ).fetchone()
+
+    if not row:
+        return None
+
+    keys = row.keys()
+
+    def g(name):
+        return row[name] if name in keys else None
+
+    origin = {
+        "icao": g("origin_icao"), "iata": g("origin_iata"),
+        "name": g("origin_name"), "city": g("origin_city"),
+        "country": g("origin_country"), "latitude": g("origin_latitude"),
+        "longitude": g("origin_longitude")
+    }
+    destination = {
+        "icao": g("destination_icao"), "iata": g("destination_iata"),
+        "name": g("destination_name"), "city": g("destination_city"),
+        "country": g("destination_country"), "latitude": g("destination_latitude"),
+        "longitude": g("destination_longitude")
+    }
+
+    if not any(v for v in origin.values()):
+        origin = {}
+    if not any(v for v in destination.values()):
+        destination = {}
+
+    return {
+        "airline": g("airline"),
+        "airline_icao": g("airline_icao"),
+        "airline_iata": g("airline_iata"),
+        "airline_country": g("airline_country"),
+        "logo_url": g("logo_url"),
+        "origin": origin,
+        "destination": destination,
+        "metadata_source": g("route_source") or g("aircraft_source"),
+    }
+
+
+def enrich_one(conn, icao, callsign, lat=None, lon=None, track=None):
+    """Look up aircraft, route and airline for one flight."""
+    cs = (callsign or "").strip().upper()
+    icao = (icao or "").strip().lower()
+
+    # Run aircraft lookup and route lookup together when both are needed.
+    futures = {}
+
+    futures["aircraft"] = executor.submit(fetch_aircraft, icao)
+
+    route_needed = (
+        bool(cs)
+        and lat is not None
+        and lon is not None
+    )
+
+    route = None
+
+    if route_needed:
+        futures["route"] = executor.submit(
+            fetch_route,
+            cs,
+            lat,
+            lon,
+            track
+        )
+
+    aircraft = None
+
+    for name, future in futures.items():
+        try:
+            result = future.result(timeout=10)
+
+            if name == "aircraft":
+                aircraft = result
+            elif name == "route":
+                route = result
+
+        except Exception as exc:
+            print(
+                f"{name} lookup error {icao}/{cs}: {exc}",
+                flush=True
+            )
+
+    af = aircraft_fields(aircraft)
+    rf = route_fields(route)
+
+    airline_icao = rf["airline_icao"]
+
+    # If route did not resolve, identify airline directly from callsign.
+    airline = None
+
+    if airline_icao:
+        airline = conn.execute(
+            "SELECT * FROM airline_metadata WHERE icao=?",
+            (airline_icao,)
+        ).fetchone()
+
+    if airline is None:
+        airline = airline_for_prefix(conn, cs)
+        if airline:
+            airline_icao = airline["icao"]
+
+    return {
+        **af,
+        "airline": airline["name"] if airline else None,
+        "airline_icao": airline_icao,
+        "airline_iata": airline["iata"] if airline else None,
+        "airline_country": airline["country"] if airline else None,
+        "logo_url": airline["logo_url"] if airline else None,
+        "origin": rf["origin"],
+        "destination": rf["destination"],
+        "metadata_source": ", ".join(
+            x for x in (
+                route.get("_source") if route else None,
+                aircraft.get("_source") if aircraft else None
+            ) if x
+        ) or None,
+    }
+
+
+def session_info(conn, session_id):
+    """Return a stored flight by id, or None."""
+    if not session_id:
+        return None
+
+    try:
+        sid = int(session_id)
+    except (ValueError, TypeError):
+        return None
+
+    return conn.execute(
+        """
+        SELECT id, icao, callsign, first_latitude, first_longitude,
+               last_latitude, last_longitude
+        FROM flight_sessions
+        WHERE id=?
+        """,
+        (sid,)
+    ).fetchone()
+
+
+def read_local_aircraft():
+    """Aircraft readsb currently hears, or an empty list."""
+    try:
+        with AIRCRAFT_FILE.open("r") as f:
+            return json.load(f).get("aircraft", [])
+    except Exception as exc:
+        print(f"Local aircraft read error: {exc}", flush=True)
+        return []
+
+
+def get_live_aircraft():
+    """Receiver data for the live map, with a tidy callsign."""
+    local = read_local_aircraft()
+    result = []
+
+    for a in local:
+        item = dict(a)
+
+        icao = (a.get("hex") or "").strip().lower()
+        callsign = (a.get("flight") or "").strip().upper()
+
+        # LIVE is intentionally receiver-first. External enrichment is
+        # performed when the user hovers the ICAO/callsign, so the live
+        # grid stays responsive and the callsign always reflects the
+        # current readsb record.
+        item["callsign"] = callsign or None
+
+        result.append(item)
+
+    return result
+
+
+# ---------- The page ----------
+
+changed = originals.changed_files()
+
+
+def for_script(value):
+    """A value as JavaScript that cannot end the script it stands in."""
+    return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
+
+
+def problems():
+    """What the owner still has to fix. The page shows these at the top."""
+    found = []
+    if not settings.MAP_KEY:
+        found.append(f"{settings.NO_MAP_KEY} Run: {settings.RUN_SETUP}")
+    try:
+        fresh = time.time() - AIRCRAFT_FILE.stat().st_mtime < 60
+    except OSError:
+        fresh = False
+    if not fresh:
+        found.append(settings.NO_READSB)
+    return found
+
+
+@functools.lru_cache(maxsize=1)
+def page():
+    """The page with the owner's settings filled in."""
+    text = (settings.FOLDER / "page.html").read_text(encoding="utf-8")
+    for name, value in {
+        "NAME": html.escape(settings.STATION_NAME),
+        "NAME_SCRIPT": for_script(settings.STATION_NAME),
+        "LATITUDE": for_script(PUBLIC_LAT),
+        "LONGITUDE": for_script(PUBLIC_LON),
+        "TIME_ZONE": for_script(settings.TIME_ZONE.key),
+        "MAP_KEY": for_script(settings.MAP_KEY),
+        "WEATHER_KEY": for_script(settings.WEATHER_KEY),
+        "PLACES": for_script(settings.read_json(settings.PLACES_FILE, [])),
+        "AIRLINES": for_script(settings.read_json(settings.FOLDER / "airlines.json", {})),
+        "ICONS": for_script(settings.read_json(settings.FOLDER / "aircraft-icons.json", {})),
+        "NAMES": for_script(settings.read_json(settings.FOLDER / "aircraft-names.json", {})),
+    }.items():
+        text = text.replace(f"@@{name}@@", value)
+    return text
+
+
+@app.before_request
+def stop_when_not_ready():
+    """Without the original files or a location there is nothing to show."""
+    if not changed and settings.HAS_LOCATION:
+        return None
+    message = settings.CHANGED if changed else settings.NO_LOCATION
+    if request.path.startswith("/api/"):
+        return jsonify({"error": message}), 503
+    help_text = (
+        "<p>Changed: " + html.escape(", ".join(changed[:10])) + "</p><p>The README explains how to repair it.</p>"
+        if changed else
+        f"<p>Open a terminal on the Pi, go to the folder of this program and run:</p><pre>{settings.RUN_SETUP}</pre>"
+    )
+    return (
+        "<!DOCTYPE html><html lang=en><meta charset=utf-8>"
+        "<meta name=viewport content='width=device-width'><title>Setup needed</title>"
+        "<body style='font:18px system-ui;max-width:34em;margin:15vh auto;padding:0 20px'>"
+        f"<h1>{html.escape(message)}</h1>{help_text}"
+    ), 503
+
+
+@app.route("/")
+def index():
+    """The page itself. It loads its data from the API routes below."""
+    return Response(page(), mimetype="text/html")
+
+
+@app.route("/api/problems")
+def show_problems():
+    """Messages for the top of the page."""
+    return jsonify(problems())
+
+
+@app.route("/api/live")
+def live():
+    """Aircraft in range now. The page polls this every few seconds."""
+    return jsonify(get_live_aircraft())
+
+
+@app.route("/api/aircraft-details")
+def aircraft_details():
+    """Type, airline and route for one aircraft.
+
+    fast=1 skips the route lookup and answers quickly.
+    """
+    icao = request.args.get("icao", "").strip().lower()
+    callsign = request.args.get("callsign", "").strip().upper()
+    session_id = request.args.get("session_id")
+
+    def query_float(name):
+        value = request.args.get(name)
+        if value in (None, ""):
+            return None
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    query_lat = query_float("lat")
+    query_lon = query_float("lon")
+
+    if len(icao) != 6 or any(
+        c not in "0123456789abcdef" for c in icao
+    ):
+        return jsonify({"error": "Invalid ICAO"}), 400
+
+    conn = db()
+
+    if request.args.get("fast") == "1":
+        try:
+            metadata = local_session_metadata(conn, icao, callsign, session_id) or {}
+            aircraft = None
+            try:
+                future = executor.submit(fetch_aircraft, icao, request.args.get("past") == "1")
+                aircraft = future.result(timeout=2.5)
+            except Exception:
+                # Return local metadata immediately if the external aircraft
+                # lookup is slow. The cache may still be populated by the
+                # background request for the next click/hover.
+                aircraft = aircraft_cache.get(icao, {}).get("data")
+            af = aircraft_fields(aircraft)
+
+            airline = None
+            airline_icao = metadata.get("airline_icao")
+            if airline_icao:
+                airline = conn.execute(
+                    "SELECT * FROM airline_metadata WHERE icao=?",
+                    (str(airline_icao).upper(),)
+                ).fetchone()
+            if airline is None:
+                airline = airline_for_prefix(conn, callsign)
+                if airline:
+                    airline_icao = airline["icao"]
+
+            result = {
+                **af,
+                "airline": (
+                    metadata.get("airline")
+                    or (airline["name"] if airline else None)
+                ),
+                "airline_icao": airline_icao,
+                "airline_iata": (
+                    metadata.get("airline_iata")
+                    or (airline["iata"] if airline else None)
+                ),
+                "airline_country": (
+                    metadata.get("airline_country")
+                    or (airline["country"] if airline else None)
+                ),
+                "logo_url": (
+                    metadata.get("logo_url")
+                    or (airline["logo_url"] if airline else None)
+                ),
+                "origin": metadata.get("origin") or {},
+                "destination": metadata.get("destination") or {},
+                "metadata_source": "local" if metadata else (aircraft or {}).get("_source"),
+                "hex": icao,
+                "callsign": callsign or None,
+            }
+            return jsonify(result)
+        finally:
+            conn.close()
+
+    try:
+        session = session_info(conn, session_id)
+
+        # HISTORY uses the exact session position. LIVE hover can supply the
+        # receiver's current position directly, so route lookup does not depend
+        # on a database session existing.
+        lat = query_lat
+        if lat is None and session:
+            lat = session["last_latitude"]
+        lon = query_lon
+        if lon is None and session:
+            lon = session["last_longitude"]
+
+        # A past flight's direction: from where it was first seen to where it was last seen.
+        track = query_float("track")
+        if track is None and session:
+            path = [session[name] for name in (
+                "first_latitude", "first_longitude", "last_latitude", "last_longitude")]
+            if None not in path and distance_km(*path) > 30:
+                track = bearing(*path)
+
+        if not callsign and session:
+            callsign = (session["callsign"] or "").strip().upper()
+
+        data = enrich_one(
+            conn,
+            icao,
+            callsign,
+            lat,
+            lon,
+            track
+        )
+
+        local_meta = local_session_metadata(conn, icao, callsign, session_id)
+        if local_meta:
+            for key in ("airline", "airline_icao", "airline_iata", "airline_country", "logo_url"):
+                if not data.get(key) and local_meta.get(key):
+                    data[key] = local_meta[key]
+            if not data.get("origin") and local_meta.get("origin"):
+                data["origin"] = local_meta["origin"]
+            if not data.get("destination") and local_meta.get("destination"):
+                data["destination"] = local_meta["destination"]
+
+        data["hex"] = icao
+        data["callsign"] = callsign or None
+        data["session_id"] = (
+            int(session["id"]) if session else None
+        )
+
+        return jsonify(data)
+
+    finally:
+        conn.close()
+
+
+@app.route("/api/history")
+def history():
+    """Stored positions, for one flight or filtered by aircraft or callsign."""
+    icao = request.args.get("icao")
+    callsign = request.args.get("callsign")
+    session_id = request.args.get("session_id")
+
+    try:
+        limit = max(
+            1,
+            min(int(request.args.get("limit", 1000)), 10000)
+        )
+    except ValueError:
+        limit = 1000
+
+    conn = db()
+
+    try:
+        if session_id:
+            try:
+                sid = int(session_id)
+            except ValueError:
+                return jsonify({"error": "Invalid session_id"}), 400
+
+            session = conn.execute(
+                """
+                SELECT icao, first_seen, last_seen
+                FROM flight_sessions
+                WHERE id=?
+                """,
+                (sid,)
+            ).fetchone()
+
+            if not session:
+                return jsonify([])
+
+            rows = conn.execute(
+                """
+                SELECT timestamp, icao, callsign, latitude, longitude,
+                       altitude_ft, speed_kt, heading_deg,
+                       vertical_rate_fpm, rssi, distance_nm, squawk
+                FROM positions
+                WHERE icao=?
+                  AND timestamp BETWEEN ? AND ?
+                ORDER BY timestamp ASC
+                LIMIT ?
+                """,
+                (
+                    session["icao"],
+                    session["first_seen"],
+                    session["last_seen"],
+                    limit
+                )
+            ).fetchall()
+
+        else:
+            query = """
+                SELECT timestamp, icao, callsign, latitude, longitude,
+                       altitude_ft, speed_kt, heading_deg,
+                       vertical_rate_fpm, rssi, distance_nm, squawk
+                FROM positions
+                WHERE 1=1
+            """
+
+            params = []
+
+            if icao:
+                query += " AND icao=?"
+                params.append(icao.lower())
+
+            if callsign:
+                query += " AND callsign=?"
+                params.append(callsign.upper())
+
+            query += " ORDER BY timestamp ASC LIMIT ?"
+            params.append(limit)
+
+            rows = conn.execute(query, params).fetchall()
+
+        return jsonify([dict(r) for r in rows])
+
+    finally:
+        conn.close()
+
+
+@app.route("/api/history/session/<int:session_id>")
+def history_session(session_id):
+    """All stored positions of one flight, for the replay."""
+    conn = db()
+
+    try:
+        session = conn.execute(
+            """
+            SELECT id, icao, callsign, first_seen, last_seen
+            FROM flight_sessions
+            WHERE id=?
+            """,
+            (session_id,)
+        ).fetchone()
+
+        if not session:
+            return jsonify([])
+
+        rows = conn.execute(
+            """
+            SELECT timestamp, icao, callsign, latitude, longitude,
+                   altitude_ft, speed_kt, heading_deg,
+                   vertical_rate_fpm, rssi, distance_nm, squawk
+            FROM positions
+            WHERE icao=?
+              AND timestamp BETWEEN ? AND ?
+            ORDER BY timestamp ASC
+            LIMIT 10000
+            """,
+            (
+                session["icao"],
+                session["first_seen"],
+                session["last_seen"]
+            )
+        ).fetchall()
+
+        return jsonify([dict(r) for r in rows])
+
+    finally:
+        conn.close()
+
+
+@app.route("/api/track/<icao>")
+def live_track(icao):
+    """Path of the flight in progress: one indexed read when a plane is clicked.
+
+    The browser then extends the path from the live feed, so this is never polled.
+    """
+    icao = icao.strip().lower()
+    if not re.fullmatch(r"~?[0-9a-f]{6}", icao):
+        return jsonify([]), 400
+
+    conn = db()
+    try:
+        session = conn.execute(
+            """
+            SELECT first_seen, last_seen
+            FROM flight_sessions
+            WHERE icao=?
+            ORDER BY first_seen DESC
+            LIMIT 1
+            """,
+            (icao,)
+        ).fetchone()
+
+        if not session or time.time() - session["last_seen"] > 15 * 60:
+            return jsonify([])
+
+        points = []
+        for ts, lat, lon, alt in conn.execute(
+            """
+            SELECT timestamp, latitude, longitude, altitude_ft
+            FROM positions
+            WHERE icao=? AND timestamp>=?
+            ORDER BY timestamp ASC
+            LIMIT 3000
+            """,
+            (icao, session["first_seen"])
+        ):
+            point = [round(ts), round(lat, 4), round(lon, 4), alt]
+            if not points or points[-1][1:3] != point[1:3]:
+                points.append(point)
+    finally:
+        conn.close()
+
+    # At most about 250 points, always keeping the newest.
+    step = len(points) // 250 + 1
+    return jsonify(points[::-1][::step][::-1])
+
+
+def airlines_received(start=None, end=None):
+    """Flights per airline code, for one day or the last 7 days.
+
+    Counted again after 10 minutes at the earliest. Uses the same rule as the
+    History table: a flight belongs to the day it was last seen.
+    """
+    now = time.time()
+    cached = airlines_cache.get((start, end))
+    if cached and now < cached["until"]:
+        return cached["data"]
+
+    conn = db()
+    try:
+        rows = conn.execute(
+            """
+            SELECT SUBSTR(callsign, 1, 3) AS code, COUNT(*) AS flights
+            FROM flight_sessions
+            WHERE callsign GLOB '[A-Z][A-Z][A-Z][0-9]*'
+              AND last_seen >= ? AND last_seen < ?
+            GROUP BY code
+            """,
+            (now - 7 * 86400 if start is None else start, now + 60 if end is None else end)
+        ).fetchall()
+    finally:
+        conn.close()
+
+    for old in list(airlines_cache)[:-AIRLINES_CACHE_MAX]:
+        airlines_cache.pop(old, None)
+    data = {row["code"]: row["flights"] for row in rows}
+    airlines_cache[(start, end)] = {"until": now + AIRLINES_CACHE_TTL, "data": data}
+    return data
+
+
+@app.route("/api/airlines")
+def airlines():
+    """Airlines for the History filter: code and number of flights."""
+    start = request.args.get("date_start", type=int)
+    end = request.args.get("date_end", type=int)
+    if start is None or end is None:
+        start = end = None
+    return jsonify(airlines_received(start, end))
+
+
+@app.route("/api/airlines/<code>")
+def airline_name(code):
+    """Name of a received airline that the page does not know yet."""
+    if code not in airlines_received():
+        return jsonify({"error": "Not received"}), 404
+    if code not in airline_names:
+        response = ask("adsbdb.com", f"{ADSBDB_AIRLINE}/{code}")
+        if response is None:
+            return jsonify({})  # asked again next time
+        try:
+            found = response.json()["response"][0] if response.status_code == 200 else {}
+            airline_names[code] = {"name": found.get("name")}
+        except (AttributeError, KeyError, IndexError, TypeError, ValueError):
+            airline_names[code] = {}
+    return jsonify(airline_names[code])
+
+
+@app.route("/api/aircraft")
+def aircraft_list():
+    """Flights for the History table: filtered, sorted and paged."""
+    try:
+        limit = max(
+            1,
+            min(int(request.args.get("limit", 100)), 100)
+        )
+    except ValueError:
+        limit = 100
+
+    try:
+        offset = max(
+            0,
+            int(request.args.get("offset", 0))
+        )
+    except ValueError:
+        offset = 0
+
+    # Optional date filter. The browser sends the start/end of the selected
+    # local calendar day as Unix timestamps, so the History grid stays date-based
+    # without changing the table structure.
+    date_start = request.args.get("date_start", "").strip()
+    date_end = request.args.get("date_end", "").strip()
+    date_start_ts = None
+    date_end_ts = None
+    if date_start and date_end:
+        try:
+            start_ts = float(date_start)
+            end_ts = float(date_end)
+            if start_ts < end_ts:
+                date_start_ts = start_ts
+                date_end_ts = end_ts
+        except ValueError:
+            date_start_ts = None
+            date_end_ts = None
+
+    # Optional airline filter. History callsigns are stored in the form
+    # ICAO airline prefix + flight number, e.g. IGO2369. The selected
+    # three-letter airline ICAO code is matched against that saved prefix.
+    airline_code = request.args.get("airline", "").strip().upper()
+    if airline_code and not re.fullmatch(r"[A-Z0-9]{3}", airline_code):
+        airline_code = ""
+
+    sort_name = request.args.get("sort", "").strip().lower()
+    sort_order = request.args.get("order", "").strip().lower()
+    if sort_name == "distance" and sort_order in ("asc", "desc"):
+        # Only these two fixed words ever reach the SQL text.
+        direction = "ASC" if sort_order == "asc" else "DESC"
+        order_sql = f"max_distance_nm {direction}, id {direction}"
+    else:
+        order_sql = "last_seen DESC, id DESC"
+
+    conn = db()
+
+    try:
+        where_parts = []
+        where_params = []
+
+        if date_start_ts is not None and date_end_ts is not None:
+            where_parts.extend([
+                "last_seen >= ?",
+                "last_seen < ?"
+            ])
+            where_params.extend([date_start_ts, date_end_ts])
+
+        if airline_code:
+            where_parts.append("UPPER(SUBSTR(TRIM(callsign), 1, 3)) = ?")
+            where_params.append(airline_code)
+
+        where_sql = f" WHERE {' AND '.join(where_parts)}" if where_parts else ""
+
+        total = conn.execute(
+            f"SELECT COUNT(*) FROM flight_sessions{where_sql}",
+            where_params
+        ).fetchone()[0]
+
+        rows = conn.execute(
+            f"""
+            SELECT id AS session_id, icao, callsign,
+                   first_seen, last_seen,
+                   max_distance_nm,
+                   -- Flights stored before 19 Dec 2026 may hold the word "ground".
+                   CASE WHEN typeof(max_altitude_ft) = 'text' THEN (
+                       SELECT MAX(altitude_ft) FROM positions
+                       WHERE positions.icao = flight_sessions.icao
+                         AND timestamp BETWEEN first_seen AND last_seen
+                         AND typeof(altitude_ft) != 'text'
+                   ) ELSE max_altitude_ft END AS max_altitude_ft,
+                   max_speed_kt, total_positions
+            FROM flight_sessions
+            {where_sql}
+            ORDER BY {order_sql}
+            LIMIT ? OFFSET ?
+            """,
+            where_params + [limit, offset]
+        ).fetchall()
+
+        return jsonify({
+            "items": [dict(r) for r in rows],
+            "total": total,
+            "limit": limit,
+            "offset": offset,
+            "has_more": offset + len(rows) < total
+        })
+
+    finally:
+        conn.close()
+
+
+def _coverage_warmup():
+    """Pre-compute the 7-day coverage cache in the background."""
+    try:
+        with app.app_context():
+            coverage(force_refresh=True)
+    except Exception as exc:
+        app.logger.debug("Coverage warm-up failed: %s", exc)
+
+
+def _coverage_refresh_loop():
+    """Keep the 7-day coverage cache warm."""
+    while True:
+        time.sleep(COVERAGE_CACHE_TTL - 60)
+        try:
+            with app.app_context():
+                coverage(force_refresh=True)
+        except Exception as exc:
+            app.logger.debug("Coverage refresh failed: %s", exc)
+
+
+@app.route("/api/coverage")
+def coverage(force_refresh=False):
+    """Return the area this receiver covered in the last 7 days.
+
+    Positions are grouped into 72 directions (5 degrees each) and 10-km
+    distance steps. The edge in each direction is the farthest step in which
+    an aircraft was heard. Directions without data are filled from neighbours.
+    """
+    now = time.time()
+    cached = coverage_cache.get("data")
+
+    if (
+        not force_refresh
+        and cached is not None
+        and now - coverage_cache.get("time", 0.0) < COVERAGE_CACHE_TTL
+    ):
+        return jsonify(cached)
+
+    lat1 = math.radians(RECEIVER_LAT)
+    lon1 = math.radians(RECEIVER_LON)
+    earth_km = 6371.0088
+
+    # (direction, distance step) pairs in which an aircraft was heard
+    cells = set()
+    max_range_km = 0.0
+    sector_count = 72
+    sector_width = 360.0 / sector_count
+    farthest = [0.0] * sector_count  # per direction, for the Trends popup
+    radial_bin_km = 10.0
+
+    # Rows are read one at a time. Loading all of them at once took about
+    # 40 MB, which pushes a 512 MB Pi into swap on the SD card.
+    points = 0
+    conn = db()
+    try:
+        rows = conn.execute(
+            """
+            SELECT latitude, longitude
+            FROM positions
+            WHERE timestamp >= ?
+              AND latitude IS NOT NULL
+              AND longitude IS NOT NULL
+            """,
+            (now - (7 * 24 * 60 * 60),)
+        )
+        for row in rows:
+            points += 1
+            try:
+                lat = float(row[0])
+                lon = float(row[1])
+            except (TypeError, ValueError):
+                continue
+
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                continue
+
+            lat2 = math.radians(lat)
+            lon2 = math.radians(lon)
+            dlon = lon2 - lon1
+
+            a = (
+                math.sin((lat2 - lat1) / 2) ** 2
+                + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
+            )
+            distance_km = earth_km * 2 * math.atan2(
+                math.sqrt(a), math.sqrt(max(0.0, 1.0 - a))
+            )
+            max_range_km = max(max_range_km, distance_km)
+
+            y = math.sin(dlon) * math.cos(lat2)
+            x = (
+                math.cos(lat1) * math.sin(lat2)
+                - math.sin(lat1) * math.cos(lat2) * math.cos(dlon)
+            )
+            bearing = (math.degrees(math.atan2(y, x)) + 360.0) % 360.0
+
+            sector = int((bearing + sector_width / 2) // sector_width) % sector_count
+            radial_bin = int(distance_km // radial_bin_km)
+            cells.add((sector, radial_bin))
+            farthest[sector] = max(farthest[sector], distance_km)
+    finally:
+        conn.close()
+
+    if not points:
+        result = {
+            "available": False,
+            "days": 7,
+            "points": 0,
+            "max_range_km": 0.0,
+            "polygon": []
+        }
+        coverage_cache.update({"time": now, "data": result})
+        return jsonify(result)
+
+    # The farthest step heard in each direction.
+    reliable_radii = [None] * sector_count
+    for sector in range(sector_count):
+        candidates = [radial_bin for s, radial_bin in cells if s == sector]
+        if candidates:
+            reliable_radii[sector] = (max(candidates) + 0.5) * radial_bin_km
+
+    valid_count = sum(r is not None for r in reliable_radii)
+    if valid_count < 12:
+        result = {
+            "available": False,
+            "days": 7,
+            "points": points,
+            "max_range_km": round(max_range_km, 1),
+            "polygon": []
+        }
+        coverage_cache.update({"time": now, "data": result})
+        return jsonify(result)
+
+    # Fill only short gaps. We do not bridge large directional holes with a
+    # made-up radius, which is what caused the old footprint to become a giant
+    # artificial wedge.
+    for i in range(sector_count):
+        if reliable_radii[i] is not None:
+            continue
+        for step in (1, 2):
+            left = reliable_radii[(i - step) % sector_count]
+            right = reliable_radii[(i + step) % sector_count]
+            if left is not None and right is not None:
+                reliable_radii[i] = (left + right) / 2.0
+                break
+
+    # Any remaining isolated gaps inherit the nearest reliable direction. In
+    # practice the stored 7-day data covers nearly all bearings, and this keeps
+    # the polygon closed without creating a new outer range.
+    for i in range(sector_count):
+        if reliable_radii[i] is not None:
+            continue
+        for step in range(3, sector_count // 2 + 1):
+            left = reliable_radii[(i - step) % sector_count]
+            right = reliable_radii[(i + step) % sector_count]
+            if left is not None:
+                reliable_radii[i] = left
+                break
+            if right is not None:
+                reliable_radii[i] = right
+                break
+
+    # Use the actual outer radius of each sector without smoothing.
+    # This ensures every received position can extend the visible footprint.
+    # It is drawn around the rounded public position, not the exact antenna.
+    lat1 = math.radians(PUBLIC_LAT)
+    lon1 = math.radians(PUBLIC_LON)
+    polygon = []
+    for i, radius_km in enumerate(reliable_radii):
+        radius_km = radius_km or 0.0
+        bearing = math.radians(i * sector_width)
+        angular_distance = radius_km / earth_km
+
+        lat2 = math.asin(
+            math.sin(lat1) * math.cos(angular_distance)
+            + math.cos(lat1) * math.sin(angular_distance) * math.cos(bearing)
+        )
+        lon2 = lon1 + math.atan2(
+            math.sin(bearing) * math.sin(angular_distance) * math.cos(lat1),
+            math.cos(angular_distance) - math.sin(lat1) * math.sin(lat2)
+        )
+
+        polygon.append([round(math.degrees(lat2), 6), round(math.degrees(lon2), 6)])
+
+    result = {
+        "available": True,
+        "days": 7,
+        "points": points,
+        "max_range_km": round(max_range_km, 1),
+        "reach": [round(km) for km in farthest],
+        "polygon": polygon
+    }
+
+    coverage_cache.update({"time": now, "data": result})
+    return jsonify(result)
+
+
+# Warm the 7-day coverage cache in the background at startup.
+if not coverage_warmup_started:
+    coverage_warmup_started = True
+    executor.submit(_coverage_warmup)
+    executor.submit(_coverage_refresh_loop)
+
+
+@app.route("/api/stats")
+def stats():
+    """Totals and records for the last 7 days. "Today" is the day at the station."""
+    conn = db()
+
+    try:
+        tracked_today = conn.execute(
+            """
+            SELECT COUNT(*)
+            FROM flight_sessions
+            WHERE last_seen >= ?
+            """,
+            (trends.midnight_before(time.time()),)
+        ).fetchone()[0]
+
+        tracked_7_days = conn.execute(
+            """
+            SELECT COUNT(*)
+            FROM flight_sessions
+            WHERE last_seen >= strftime('%s','now','-7 days')
+            """
+        ).fetchone()[0]
+
+        # Records come from flights still inside the 7-day window.
+        max_range_nm, highest_altitude, fastest_speed = conn.execute(
+            """
+            SELECT COALESCE(MAX(max_distance_nm),0),
+                   COALESCE(MAX(CASE WHEN typeof(max_altitude_ft) != 'text'
+                                     THEN max_altitude_ft END),0),
+                   COALESCE(MAX(max_speed_kt),0)
+            FROM flight_sessions
+            WHERE last_seen >= strftime('%s','now','-7 days')
+            """
+        ).fetchone()
+
+        return jsonify({
+            "tracked_today": tracked_today,
+            "tracked_7_days": tracked_7_days,
+            "max_range_nm": max_range_nm,
+            "highest_altitude_ft": highest_altitude,
+            "fastest_speed_kt": fastest_speed
+        })
+
+    finally:
+        conn.close()
+
+
+@app.route("/api/station-status")
+def station_status():
+    """Receiver and Raspberry Pi health for the Station page."""
+
+    def read_json(path):
+        try:
+            with open(path, "r") as f:
+                return json.load(f)
+        except Exception:
+            return {}
+
+    def read_cpu_percent():
+        try:
+            with open("/proc/stat") as f:
+                v1 = list(map(int, f.readline().split()[1:]))
+            idle1 = v1[3] + (v1[4] if len(v1) > 4 else 0)
+            total1 = sum(v1)
+
+            # 0.08 s jumped between 0% and 50% on this Pi.
+            time.sleep(0.6)
+
+            with open("/proc/stat") as f:
+                v2 = list(map(int, f.readline().split()[1:]))
+            idle2 = v2[3] + (v2[4] if len(v2) > 4 else 0)
+            total2 = sum(v2)
+
+            td = total2 - total1
+            if td <= 0:
+                return None
+
+            return round((1 - (idle2 - idle1) / td) * 100, 1)
+        except Exception:
+            return None
+
+    def read_memory_percent():
+        try:
+            total = available = None
+            with open("/proc/meminfo") as f:
+                for line in f:
+                    key, value = line.split(":", 1)
+                    value = int(value.strip().split()[0])
+                    if key == "MemTotal":
+                        total = value
+                    elif key == "MemAvailable":
+                        available = value
+
+            if total and available is not None:
+                return round((1 - available / total) * 100, 1)
+        except Exception:
+            pass
+
+        return None
+
+    def read_temperature():
+        for path in (
+            "/sys/class/thermal/thermal_zone0/temp",
+            "/sys/class/hwmon/hwmon0/temp1_input"
+        ):
+            try:
+                with open(path) as f:
+                    value = float(f.read().strip())
+
+                if value > 1000:
+                    value /= 1000
+
+                return round(value, 1)
+            except Exception:
+                continue
+
+        return None
+
+    def read_disk_percent():
+        try:
+            stat = os.statvfs("/")
+            # Same sum as df: space reserved for root is not "used".
+            used = stat.f_blocks - stat.f_bfree
+
+            if used + stat.f_bavail:
+                return round(used / (used + stat.f_bavail) * 100, 1)
+        except Exception:
+            pass
+
+        return None
+
+    def read_throttled():
+        """Pi firmware flags: power and heat limits, now and since boot."""
+        try:
+            out = subprocess.run(
+                ["vcgencmd", "get_throttled"],
+                capture_output=True, text=True, timeout=2
+            ).stdout
+            return int(out.strip().split("=")[1], 16)
+        except Exception:
+            return None
+
+    def read_computer():
+        try:
+            with open("/proc/device-tree/model") as f:
+                return f.read().strip("\0\n ")
+        except Exception:
+            return None
+
+    def read_pi_uptime():
+        try:
+            with open("/proc/uptime") as f:
+                return float(f.read().split()[0])
+        except Exception:
+            return None
+
+    status = read_json(settings.READSB / "status.json")
+    stats = read_json(settings.READSB / "stats.json")
+    receiver = read_json(settings.READSB / "receiver.json")
+
+    last1 = stats.get("last1min", {})
+    local = last1.get("local", {})
+    total_local = stats.get("total", {}).get("local", {})
+    flags = read_throttled()
+
+    # readsb rewrites stats.json regularly. Old or missing data means it stopped.
+    data_age = time.time() - stats["now"] if stats.get("now") else None
+
+    aircraft_with_pos = status.get("aircraft_with_pos", 0)
+    aircraft_without_pos = status.get("aircraft_without_pos", 0)
+
+    messages = last1.get("messages", 0)
+
+    try:
+        messages_per_sec = round(messages / 60, 1)
+    except Exception:
+        messages_per_sec = None
+
+    try:
+        conn = db()
+        max_range_nm = conn.execute(
+            """
+            SELECT COALESCE(MAX(max_distance_nm), 0)
+            FROM flight_sessions
+            WHERE last_seen >= strftime('%s','now','-7 days')
+            """
+        ).fetchone()[0] or 0
+        conn.close()
+    except Exception:
+        max_range_nm = 0
+
+    return jsonify({
+        "computer": read_computer(),
+        "frequency": "1090 MHz",
+        "uptime_seconds": status.get("uptime"),
+        "readsb_version": (receiver.get("version") or "N/A").split()[0],
+
+        "messages_per_sec": messages_per_sec,
+        "messages_last_min": messages,
+
+        "aircraft": aircraft_with_pos + aircraft_without_pos,
+        "aircraft_with_position": aircraft_with_pos,
+        "positions_per_min": last1.get("position_count_total", 0),
+
+        "max_range_nm": round(float(max_range_nm), 1),
+
+        "cpu": read_cpu_percent(),
+        "ram": read_memory_percent(),
+        "temperature": read_temperature(),
+        "disk": read_disk_percent(),
+
+        "signal": local.get("signal"),
+        "noise": local.get("noise"),
+        "gain_db": stats.get("gain_db"),
+
+        "samples_dropped": local.get("samples_dropped", 0),
+        "samples_lost": local.get("samples_lost", 0),
+
+        "samples_processed_total": total_local.get("samples_processed", 0),
+        "samples_missed_total": (
+            total_local.get("samples_dropped", 0)
+            + total_local.get("samples_lost", 0)
+        ),
+
+        "data_age_seconds": data_age,
+        "online": data_age is not None and data_age < 180,
+        "pi_uptime_seconds": read_pi_uptime(),
+        "heat_limited": None if flags is None else bool(flags & 0xE),
+        "low_voltage": None if flags is None else bool(flags & 0x1),
+        "low_voltage_since_boot": None if flags is None else bool(flags & 0x10000)
+    })
+
+
+def lookup_state():
+    """Remembered lookups and paused sources, for the admin console."""
+    now = time.time()
+    return {
+        "aircraft": len(aircraft_cache),
+        "routes": len(route_cache),
+        "paused": [name for name, until in list(paused_until.items()) if until > now],
+    }
+
+
+def start():
+    """Say what is wrong, if anything, then serve the page."""
+    if changed:
+        print(f"{settings.CHANGED} ({', '.join(changed[:5])})", flush=True)
+    elif not settings.HAS_LOCATION:
+        print(f"{settings.NO_LOCATION} Run: {settings.RUN_SETUP}", flush=True)
+    else:
+        for problem in problems():
+            print(problem, flush=True)
+        admin.lookups = lookup_state
+        trends.open_database = db
+        trends.reach_by_direction = lambda: (coverage_cache["data"] or {}).get("reach", [])
+        trends.start()
+        page()
+        threading.Thread(target=places.keep_trying, args=(page.cache_clear,), daemon=True).start()
+
+    host = "0.0.0.0" if settings.HOME_NETWORK else "127.0.0.1"
+    print(f"Open http://localhost:{settings.PORT}", flush=True)
+    # One line in the log for every request would wear the SD card.
+    logging.getLogger("werkzeug").setLevel(logging.WARNING)
+    app.run(host=host, port=settings.PORT, threaded=True)
+
+
+if __name__ == "__main__":
+    start()

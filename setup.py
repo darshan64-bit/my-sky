@@ -1,0 +1,303 @@
+#!/usr/bin/env python3
+"""Asks for the owner's settings and starts the website. Run it again to change an answer.
+
+    python3 setup.py                 ask everything, then install and start
+    python3 setup.py --settings-only ask everything, but install nothing
+"""
+
+import getpass
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+if os.geteuid() == 0:
+    raise SystemExit("Bro, run this without sudo: python3 setup.py")
+
+import settings
+
+try:
+    import admin
+    import originals
+    import places
+    import requests
+except ImportError as error:
+    raise SystemExit(f"Bro, {error.name} is missing. Run this first: sudo apt install python3-flask python3-requests")
+
+WEB, COLLECTOR = "my-sky-web", "my-sky-collector"
+UNITS = Path("/etc/systemd/system")
+AGENT = settings.AGENT
+
+
+def stop(message):
+    raise SystemExit(f"\n{message}")
+
+
+def ask(question, old="", check=lambda text: text, shown=None):
+    """Ask until the answer is usable. Enter keeps the old answer."""
+    hint = f" [{shown or old}]" if old else ""
+    while True:
+        answer = input(f"{question}{hint}: ").strip() or old
+        try:
+            return check(answer)
+        except ValueError as error:
+            print(f"  {error}")
+
+
+# ---------- Checks of the answers ----------
+
+def station_name(text):
+    if not 1 <= len(text) <= 30 or not text.isprintable():
+        raise ValueError("Please enter a name of 1 to 30 characters.")
+    return text
+
+
+def location(text):
+    numbers = re.findall(r"-?\d+(?:\.\d+)?", text)
+    if len(numbers) != 2 or re.search(r"[°'\"NSEW]", text, re.IGNORECASE):
+        raise ValueError("Bro, I need two numbers with a comma, like 51.5074, -0.1278. South and west are negative.")
+    if not settings.valid_location(*numbers):
+        raise ValueError("Bro, that place does not exist. Latitude comes first, then longitude.")
+    return float(numbers[0]), float(numbers[1])
+
+
+def zone(text):
+    if settings.time_zone(text).key != text:
+        raise ValueError("I do not know that time zone. Examples: Europe/London, America/New_York, Asia/Tokyo.")
+    return text
+
+
+def yes_no(text):
+    if text.lower() not in ("y", "yes", "n", "no"):
+        raise ValueError("Please type y or n.")
+    return text.lower().startswith("y")
+
+
+def map_key(key):
+    """Compare a map tile with the one CARTO sends for no key at all."""
+    tile = "https://basemaps.cartocdn.com/rastertiles/voyager/3/4/3.png"
+    if not key:
+        print("  No key: the map will say that a key is needed. Run setup again when you have one.")
+        return ""
+    try:
+        without = requests.get(tile, headers=AGENT, timeout=15)
+        with_key = requests.get(tile, params={"key": key}, headers=AGENT, timeout=15)
+        if with_key.status_code in (401, 403) or (with_key.ok and with_key.content == without.content):
+            raise ValueError("Bro, CARTO does not accept this key. Check it, or press Enter to skip it.")
+        print("  The key works." if with_key.ok else "  CARTO could not check the key now. Saved as it is.")
+    except requests.RequestException:
+        print("  No internet to check the key. Saved as it is.")
+    return key
+
+
+def weather_key(key):
+    if not key:
+        return ""
+    try:
+        reply = requests.get("https://tile.openweathermap.org/map/clouds_new/1/1/1.png",
+                             params={"appid": key}, headers=AGENT, timeout=15)
+        print("  The key works." if reply.ok else
+              "  OpenWeather does not accept this key yet. A new key can take a few hours. Saved as it is.")
+    except requests.RequestException:
+        print("  No internet to check the key. Saved as it is.")
+    return key
+
+
+def ask_key(question, old, check):
+    """Ask for a map key. A minus sign removes the stored one."""
+    old_shown = f"{old[:4]}…, type - to remove it" if old else ""
+    refused = False
+    while True:
+        answer = input(f"{question}{f' [{old_shown}]' if old else ''}: ").strip()
+        if answer == "-" or (refused and not answer):
+            answer = ""
+        else:
+            answer = answer or old
+        try:
+            return check(answer)
+        except ValueError as error:
+            print(f"  {error}")
+            refused = True
+
+
+# ---------- Guesses ----------
+
+def system_zone():
+    """Time zone of the Pi, or nothing if it was never set."""
+    link = os.path.realpath("/etc/localtime")
+    name = link.split("/zoneinfo/", 1)[1] if "/zoneinfo/" in link else ""
+    return "" if name in ("", "UTC", "Etc/UTC", "Universal", "GMT", "Etc/GMT") else name
+
+
+def zone_at(lat, lon):
+    """Time zone of a place, from Open-Meteo. Asks with a location rounded to about 10 km."""
+    try:
+        reply = requests.get("https://api.open-meteo.com/v1/forecast", headers=AGENT, timeout=15, params={
+            "latitude": f"{lat:.1f}", "longitude": f"{lon:.1f}", "timezone": "auto"})
+        return zone(reply.json()["timezone"])
+    except (requests.RequestException, KeyError, TypeError, ValueError):
+        return nearest_zone(lat, lon)
+
+
+def nearest_zone(lat, lon):
+    """Time zone whose main city is nearest. Only a suggestion."""
+    def degrees(text):
+        sign, digits = (-1 if text[0] == "-" else 1), text[1:]
+        whole = 2 if len(digits) in (4, 6) else 3
+        return sign * (int(digits[:whole]) + int(digits[whole:whole + 2]) / 60)
+
+    best = (float("inf"), "UTC")
+    try:
+        for line in open("/usr/share/zoneinfo/zone1970.tab", encoding="utf-8"):
+            if line.startswith("#"):
+                continue
+            _, place, name = line.split("\t")[:3]
+            first, second = re.match(r"([+-]\d+)([+-]\d+)", place).groups()
+            best = min(best, (places.km(lat, lon, degrees(first), degrees(second)), name.strip()))
+    except (OSError, AttributeError, ValueError):
+        pass
+    return best[1]
+
+
+# ---------- Saving and starting ----------
+
+def free_port(first=5000):
+    """The first port that no other program uses."""
+    for port in range(first, first + 50):
+        with socket.socket() as test:
+            test.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            try:
+                test.bind(("0.0.0.0", port))
+                return port
+            except OSError:
+                continue
+    stop("Bro, no free port was found between 5000 and 5049.")
+
+
+def unit(title, script, restart):
+    # Exit code 3 means that the program stopped on purpose, with a message.
+    return f"""[Unit]
+Description={title}
+After=network.target
+
+[Service]
+User={getpass.getuser()}
+WorkingDirectory={settings.FOLDER}
+ExecStart="{sys.executable}" "{settings.FOLDER / script}"
+Restart=always
+RestartSec={restart}
+RestartPreventExitStatus=3
+
+[Install]
+WantedBy=multi-user.target
+"""
+
+
+def sudo(*command, text=None):
+    result = subprocess.run(["sudo", *command], input=text, text=True, stdout=subprocess.DEVNULL)
+    if result.returncode:
+        stop(f"Bro, this did not work: sudo {' '.join(command)}")
+
+
+def install():
+    """Start both programs now and after every restart of the Pi."""
+    print("\nStarting the website. Linux may ask for your password.")
+    for name, text in (
+        (WEB, unit("My Sky website", "app.py", 10)),
+        (COLLECTOR, unit("My Sky flight history", "collector.py", 10)),
+    ):
+        sudo("tee", str(UNITS / f"{name}.service"), text=text)
+    sudo("systemctl", "daemon-reload")
+    sudo("systemctl", "enable", "--quiet", WEB, COLLECTOR)
+    sudo("systemctl", "restart", WEB, COLLECTOR)
+
+
+def running(port):
+    """Messages of the website once it answers, or None if it does not."""
+    for _ in range(30):
+        time.sleep(1)
+        try:
+            return requests.get(f"http://127.0.0.1:{port}/api/problems", timeout=5).json()
+        except (requests.RequestException, ValueError):
+            continue
+    return None
+
+
+def main():
+    install_it = "--settings-only" not in sys.argv[1:]
+    if re.search(r'[%"\\$\n]', str(settings.FOLDER)):
+        stop("Bro, the folder name has a character that does not work. Use a simple name, like my-sky.")
+
+    changed = originals.changed_files()
+    if changed:
+        stop(f"{settings.CHANGED}\nChanged: {', '.join(changed[:10])}\nTo repair it: git checkout . && git pull")
+
+    old = settings.read_json(settings.SETTINGS_FILE, {})
+    print("\nMy Sky setup. Press Enter to keep the answer in [brackets].\n")
+    answers = {"name": ask("Station name", old.get("name", "My Sky"), station_name)}
+
+    before = f"{settings.LATITUDE}, {settings.LONGITUDE}" if settings.HAS_LOCATION else ""
+    lat, lon = ask("Latitude, longitude of the antenna", before, location)
+    answers.update(latitude=lat, longitude=lon)
+    moved = before != f"{lat}, {lon}"
+    guess = (not moved and old.get("time_zone")) or system_zone() or zone_at(lat, lon)
+    answers["time_zone"] = ask("Time zone", guess, zone)
+
+    answers["map_key"] = ask_key("CARTO key for the map", old.get("map_key", ""), map_key)
+    answers["weather_key"] = ask_key("OpenWeather key (Enter to skip)", old.get("weather_key", ""), weather_key)
+
+    has_key = admin.KEY_FILE.exists()
+    while True:
+        key = getpass.getpass(f"Admin key, 8 characters or more{' [keep the old one]' if has_key else ''} (stays hidden): ").strip()
+        if (not key and has_key) or 8 <= len(key) <= 100:
+            break
+        print("  Bro, it needs 8 to 100 characters.")
+
+    answers["home_network"] = ask("Open from other devices at home? y or n",
+                                  "y" if old.get("home_network") else "n", yes_no)
+    answers["port"] = old["port"] if isinstance(old.get("port"), int) else free_port()
+
+    settings.save(settings.SETTINGS_FILE, answers)
+    if key:
+        admin.save_key(key)
+
+    if moved or not settings.PLACES_FILE.exists():
+        print("\nLooking for towns and airports near you. This can take a few minutes…", flush=True)
+        settings.PLACES_FILE.unlink(missing_ok=True)       # the old names are of the old place
+        found = places.nearby(lat, lon)
+        if found is None:
+            print("  OpenStreetMap is busy now. The website tries again by itself, first in 5 minutes.\n"
+                  "  Until then the 3D view works without names.")
+        else:
+            settings.save(settings.PLACES_FILE, found)
+            print(f"  Found {len(found)}: {', '.join(p[0] for p in found[:6])}…" if found else "  None found.")
+
+    if not install_it:
+        print("\nSaved. Nothing was installed or started.")
+        return
+
+    install()
+    port = answers["port"]
+    problems = running(port)
+    if problems is None:
+        stop(f"Bro, the website did not start. This shows why: sudo journalctl -u {WEB} -n 20")
+    for problem in problems:
+        print(f"\n{problem}")
+    print(f"\nDone. Open http://localhost:{port} on this Pi.")
+    if answers["home_network"]:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as test:
+            try:
+                test.connect(("192.0.2.1", 9))     # sends nothing, only finds the own address
+                print(f"On your phone or computer at home: http://{test.getsockname()[0]}:{port}")
+            except OSError:
+                pass
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (KeyboardInterrupt, EOFError):
+        stop("Stopped. Run python3 setup.py again when you are ready.")

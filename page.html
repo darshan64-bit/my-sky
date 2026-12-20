@@ -1,0 +1,3308 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="night">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>@@NAME@@ • Live aircraft</title>
+<meta name="description" content="Live aircraft received by a personal ADS-B station.">
+<link rel="icon" type="image/svg+xml" href="/static/icon.svg">
+<meta name="theme-color" content="#0b1620">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script>
+// The station's own clock, as hours since midnight: 13.5 is half past one.
+const TIME_ZONE = @@TIME_ZONE@@;
+const stationClock = new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+window.stationHour = (time = Date.now()) => { const [h, m] = stationClock.format(time).split(':').map(Number); return h + m / 60; };
+// Pick day/night before first paint. Auto follows the time at the station, 06:00 to 18:00.
+window.mapThemeMode = 'auto';
+try { window.mapThemeMode = localStorage.getItem('theme') || 'auto'; } catch (_) {}
+window.isNightNow = function () {
+    if (window.mapThemeMode === 'dark') return true;
+    if (window.mapThemeMode === 'light') return false;
+    const hour = window.stationHour();
+    return hour < 6 || hour >= 18;
+};
+document.documentElement.dataset.theme = window.isNightNow() ? 'night' : 'day';
+</script>
+<style>
+:root {
+    --ground: #dfe6e7; --surface: #f6f8f8; --raised: #ffffff; --line: #c6d0d2;
+    --ink: #15222a; --ink-2: #4b5c65; --blue: #1b4f93; --blue-wash: #dce7f3;
+    --magenta: #a21f68; --good: #25703a; --warn: #a3480b; --bad: #b3261e;
+    --alt-1: #b04a08; --alt-2: #25703a; --alt-3: #1a5cab; --alt-4: #6b35a8;
+    --halo: #ffffff; --shade: 0 6px 24px rgba(21,34,42,.18);
+    --sans: "B612", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "B612 Mono", ui-monospace, Menlo, Consolas, monospace;
+    --pad: clamp(14px, 2.2vw, 28px);
+    color-scheme: light;
+}
+[data-theme="night"] {
+    --ground: #0f1518; --surface: #161e22; --raised: #1e282d; --line: #2e3a40;
+    --ink: #e7edef; --ink-2: #9eadb4; --blue: #8dbaf0; --blue-wash: #1f3146;
+    --magenta: #f48abd; --good: #7ed08c; --warn: #ffad70; --bad: #ff8f86;
+    --alt-1: #ff9c57; --alt-2: #7ed08c; --alt-3: #74b3ff; --alt-4: #c79fff;
+    --halo: #0b1013; --shade: 0 8px 28px rgba(0,0,0,.5);
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column;
+    background: var(--ground); color: var(--ink);
+    font: 400 14px/1.5 var(--sans); font-variant-numeric: tabular-nums;
+}
+h1, h2, h3, p, ul, dl, dd { margin: 0; padding: 0; }
+ul { list-style: none; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--blue); }
+:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.mono { font-family: var(--mono); }
+.sub { color: var(--ink-2); font-size: 12px; }
+
+/* Header */
+.top {
+    display: flex; align-items: center; gap: 28px; min-height: 60px;
+    padding: 8px var(--pad); background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.brand img { width: 40px; height: 40px; flex: none; }
+.brand b { display: block; font-size: 17px; line-height: 1.25; white-space: nowrap; }
+.feed {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--ink-2);
+    white-space: nowrap;
+}
+.feed::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
+.feed.ok::before { background: var(--good); }
+.feed.down { color: var(--bad); }
+.feed.down::before { background: var(--bad); }
+.tabs { display: flex; gap: 4px; align-self: stretch; margin: -8px 0; }
+.tabs a {
+    display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--ink-2);
+    text-decoration: none; border-bottom: 3px solid transparent; border-top: 3px solid transparent;
+}
+.tabs a:hover { color: var(--ink); }
+.tabs a[aria-current="page"] { color: var(--ink); font-weight: 700; border-bottom-color: var(--magenta); }
+.tabs svg { display: none; }
+.seg {
+    display: inline-flex;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--raised);
+    overflow: hidden;
+}
+.seg button { border: 0; background: none; padding: 7px 11px; font-size: 12px; color: var(--ink-2); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--blue-wash); color: var(--ink); font-weight: 700; }
+.seg button:focus-visible { outline-offset: -2px; }
+.top .seg { margin-left: auto; flex: none; }
+
+main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.view { flex: 1; min-height: 0; }
+.page { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px var(--pad) 48px; }
+.page h1 { font-size: 26px; line-height: 1.2; text-wrap: balance; }
+.page-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 24px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+}
+
+/* Live */
+.live { display: grid; grid-template-rows: auto 1fr; }
+.stats {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+}
+.stats > div { padding: 12px 8px 12px var(--pad); }
+.stats > div + div { border-left: 1px solid var(--line); padding-left: 16px; }
+.stats dt { font-size: 12px; color: var(--ink-2); }
+.stats dd { font-size: 21px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.stats small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.airspace { display: grid; grid-template: minmax(0, 1fr) / 474px minmax(0, 1fr); min-height: 0; }
+.traffic {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--line);
+}
+.traffic-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px 10px var(--pad);
+}
+.traffic-head h1 { font-size: 16px; }
+.cols, .row {
+    display: grid;
+    grid-template-columns: 30px 1fr .95fr .75fr 1.35fr;
+    align-items: center;
+    gap: 10px;
+    padding: 0 18px 0 var(--pad);
+}
+.cols {
+    padding-bottom: 8px;
+    font-size: 11px;
+    line-height: 1.35;
+    color: var(--ink-2);
+    border-bottom: 1px solid var(--line);
+}
+#aircraft-list { flex: 1; overflow-y: auto; overscroll-behavior: contain; }
+#aircraft-list li { border-bottom: 1px solid var(--line); }
+.row {
+    width: 100%;
+    border: 0;
+    background: none;
+    text-align: left;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    box-shadow: inset 4px 0 0 var(--alt, var(--line));
+}
+.row:hover { background: var(--raised); }
+.row:focus-visible { outline-offset: -3px; }
+.is-picked .row { background: var(--blue-wash); }
+.row > span { min-width: 0; }
+.row b, .row i { display: block; font-style: normal; white-space: nowrap; }
+.row b { font-size: 14px; }
+.row b.mono { overflow: hidden; text-overflow: ellipsis; }
+.row i { font-size: 12px; color: var(--ink-2); }
+.row em { font-style: normal; font-size: 10px; color: var(--ink-2); font-weight: 400; }
+.empty { padding: 36px 20px; text-align: center; color: var(--ink-2); }
+.badge { flex: none; width: 34px; height: 34px; border-radius: 5px; }
+.badge {
+    display: grid;
+    place-items: center;
+    font: 700 10px/1 var(--mono);
+    color: var(--ink-2);
+    background: var(--raised);
+    border: 1px solid var(--line);
+}
+.badge.jet::before {
+    content: '';
+    width: 22px;
+    height: 22px;
+    background: currentColor;
+    -webkit-mask: url(/static/aircraft/jet.svg) center/contain no-repeat;
+    mask: url(/static/aircraft/jet.svg) center/contain no-repeat;
+}
+.row .badge { width: 30px; height: 30px; }
+.bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 1.5px;
+    height: 10px;
+    margin-right: 5px;
+    vertical-align: -1px;
+}
+.bars u { width: 3px; background: var(--ink-2); opacity: .3; }
+.bars u:nth-child(1) {
+    height: 4px;
+    } .bars u:nth-child(2) { height: 6px;
+    } .bars u:nth-child(3) { height: 8px;
+    } .bars u:nth-child(4) { height: 10px;
+}
+.bars u.on { opacity: 1; background: var(--good); }
+.bars.low u.on { background: var(--warn); }
+
+.map-wrap { position: relative; isolation: isolate; min-height: 0; }
+#map { position: absolute; inset: 0; background: var(--ground); }
+.layers { position: absolute; z-index: 800; top: 12px; right: 12px; display: flex; gap: 8px; }
+.switch {
+    display: flex; align-items: center; gap: 9px; padding: 8px 12px; font-size: 13px;
+    background: var(--raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shade);
+}
+.switch::before {
+    content: ""; width: 26px; height: 14px; border-radius: 7px; border: 1px solid var(--ink-2);
+    background: radial-gradient(circle at 6px 50%, var(--ink-2) 4px, transparent 4.6px);
+}
+.switch[aria-pressed="true"]::before {
+    border-color: var(--blue);
+    background: radial-gradient(circle at 18px 50%, var(--raised) 4px, transparent 4.6px) var(--blue);
+}
+.legend {
+    position: absolute; z-index: 800; left: 12px; bottom: 12px; display: flex; gap: 12px; align-items: center;
+    padding: 6px 11px; font-size: 11px; color: var(--ink-2);
+    background: var(--raised); border: 1px solid var(--line); border-radius: 6px;
+}
+.legend span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.legend span::before { content: ""; width: 10px; height: 10px; border-radius: 2px; background: var(--c); }
+
+/* Full-screen map: only the map, its switches, the legend and an opened aircraft */
+.full-toggle {
+    position: absolute; z-index: 800; right: 12px; bottom: 32px; display: grid; place-items: center; width: 42px; height: 42px; padding: 0;
+    color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shade);
+}
+.full-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.full-toggle .shrink, .map-full .full-toggle .grow { display: none; }
+.map-full .full-toggle .shrink { display: block; }
+body.map-full { overflow: hidden; padding: 0; }
+.map-full .top, .map-full .stats, .map-full .traffic, .map-full .tabs, .map-full .foot { display: none; }
+.map-full .map-wrap { position: fixed; inset: 0; height: auto; min-height: 0; }
+.map-full .layers { margin-top: env(safe-area-inset-top); }
+.map-full .sheet-card { bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+
+/* Map contents */
+.leaflet-container { font: 400 12px/1.45 var(--sans); }
+.leaflet-container a { color: var(--blue); }
+.leaflet-bar {
+    border: 1px solid var(--line) !important;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: var(--shade);
+}
+.leaflet-bar a, .leaflet-bar a.leaflet-disabled {
+    background: var(--raised);
+    color: var(--ink);
+    border-color: var(--line);
+}
+.leaflet-bar a:hover { background: var(--blue-wash); color: var(--ink); }
+.leaflet-control-attribution.leaflet-control-attribution {
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 10px;
+    opacity: .85;
+}
+[data-theme="night"] .night-base-map-layer { filter: brightness(1.5) contrast(1.02); }
+.weather-cloud-layer .leaflet-tile {
+    opacity: .35 !important;
+    filter: grayscale(1) contrast(2.8) brightness(1.18);
+}
+.weather-precip-layer .leaflet-tile { filter: saturate(2.2) contrast(1.5); }
+[data-theme="night"] .weather-cloud-layer .leaflet-tile {
+    opacity: .95 !important;
+    filter: grayscale(1) contrast(2) brightness(1.05);
+}
+[data-theme="night"] .weather-precip-layer .leaflet-tile {
+    opacity: .9 !important;
+    filter: saturate(2) contrast(1.45) brightness(.9);
+    mix-blend-mode: screen;
+}
+
+.plane { color: var(--alt, var(--ink)); }
+.plane .turn {
+    width: 100%;
+    height: 100%;
+    filter: drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 1px var(--halo)) drop-shadow(0 0 1.5px var(--halo));
+}
+.plane .shape {
+    transform: scale(var(--zoom-scale, 1));
+    transition: transform .25s;
+    width: 100%;
+    height: 100%;
+    background: currentColor;
+    -webkit-mask: var(--m) center/contain no-repeat;
+    mask: var(--m) center/contain no-repeat;
+}
+.plane .tag {
+    position: absolute; top: calc(50% + 50% * var(--zoom-scale, 1)); left: 50%; transform: translateX(-50%); padding-top: 1px;
+    font: 700 11px/1.2 var(--mono); color: var(--ink); white-space: nowrap; pointer-events: none;
+    text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 4px var(--halo);
+}
+.leaflet-marker-icon.plane { transition: opacity .8s; }
+.lost-note { padding: 8px 14px; font-size: 13px; color: var(--ink-2); }
+.lost-note b { color: var(--warn); }
+#lost-count { font-size: 12px; font-weight: 400; color: var(--warn); white-space: nowrap; }
+.is-fading .row { box-shadow: inset 4px 0 0 var(--line); }
+.is-fading .row > * { opacity: .6; }
+.lost { color: var(--warn); white-space: nowrap; }
+.card .to-go { padding: 0 14px 9px; background: var(--blue-wash); text-align: center; font-size: 13px; color: var(--ink-2); }
+/* Trip progress: solid behind the plane, dots running ahead to the destination */
+.trip { position: relative; height: 34px; color: var(--blue); }
+.trip i { position: absolute; top: 11px; height: 2px; }
+.trip .done { left: 0; width: var(--done); background: currentColor; }
+.trip .ahead {
+    left: var(--done);
+    right: 0;
+    background: radial-gradient(circle, var(--magenta) 1.1px, transparent 1.5px) 0 50% / 8px 4px repeat-x;
+    height: 4px;
+    top: 10px;
+    animation: trip-dots 1s linear infinite;
+}
+.trip svg {
+    position: absolute;
+    top: 3px;
+    left: var(--done);
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    fill: currentColor;
+    transform: rotate(90deg);
+    animation: trip-plane 2s ease-in-out infinite;
+}
+.trip small { position: absolute; bottom: -3px; left: 0; right: 0; text-align: center; font-size: 11px; color: var(--ink-2); }
+.trip.still i, .trip.still svg { animation: none; }
+@keyframes trip-dots { to { background-position: 8px 50%; } }
+@keyframes trip-plane { 50% { transform: translateY(-1.5px) rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .trip .ahead, .trip svg { animation: none; } }
+.card .lost-bar { padding: 7px 14px; border-top: 1px solid var(--line); color: var(--warn); }
+.plane.is-picked::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+    border: 2px solid var(--magenta);
+    border-radius: 50%;
+    transform: scale(max(.5, var(--zoom-scale, 1)));
+    transition: transform .25s;
+}
+.zoomed-out .tag { display: none; }
+.tag .way { margin-left: 3px; font-style: normal; font-size: .85em; }
+.tag .way:empty { display: none; }
+.station-pin { display: grid; place-items: center; }
+.station-pin::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--magenta);
+    border: 3px solid var(--halo);
+    box-shadow: 0 0 0 2px var(--magenta);
+    transform: scale(max(.4, var(--zoom-scale, 1)));
+    transition: transform .25s;
+}
+
+/* Aircraft card: used in map popups and the history hover */
+.leaflet-popup-content-wrapper, .leaflet-popup-tip {
+    background: var(--raised);
+    color: var(--ink);
+    box-shadow: var(--shade);
+}
+.leaflet-popup-content-wrapper { border-radius: 8px; border: 1px solid var(--line); padding: 0; }
+.leaflet-popup-content { margin: 0; width: 290px !important; }
+.leaflet-container a.leaflet-popup-close-button {
+    color: var(--ink-2);
+    width: 32px;
+    height: 32px;
+    font-size: 20px;
+    line-height: 32px;
+}
+.card-note { padding: 12px 34px 12px 14px; }
+.card { font-size: 12px; line-height: 1.4; }
+.card header { display: flex; align-items: center; gap: 10px; padding: 12px 34px 10px 14px; }
+.card header b { display: block; font: 700 17px/1.2 var(--mono); }
+.card .route {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(60px, 1fr) minmax(0, auto);
+    gap: 10px;
+    align-items: center;
+    padding: 9px 14px;
+    background: var(--blue-wash);
+}
+.card .route strong { display: block; font-size: 13px; line-height: 1.25; overflow-wrap: anywhere; }
+.card .route .arrow { text-align: center; }
+.card .route > :last-child { text-align: right; }
+.card .route.none {
+    display: block;
+    color: var(--ink-2);
+    background: none;
+    border-top: 1px solid var(--line);
+}
+.card dl {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 11px 14px;
+    border-top: 1px solid var(--line);
+}
+.card .two { grid-template-columns: 1fr 1fr; justify-content: stretch; }
+.card dt { color: var(--ink-2); font-size: 11px; }
+.card dd { font-weight: 700; overflow-wrap: anywhere; }
+.placard {
+    position: fixed;
+    z-index: 1200;
+    width: 292px;
+    background: var(--raised);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: var(--shade);
+    overflow: hidden;
+}
+
+/* History */
+.filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.filters label { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
+.key-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 10px; }
+.key-form p { flex-basis: 100%; margin: 0; }
+.key-form label { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
+.key-form [hidden] { display: none; }
+.filters select, .filters input, .filters .pick, .key-form input, .btn {
+    height: 38px; padding: 0 12px; font-size: 14px; color: var(--ink);
+    background: var(--raised); border: 1px solid var(--line); border-radius: 6px;
+}
+.filters select, .filters .pick { max-width: 230px; }
+.filters .pick { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 170px; text-align: left; cursor: pointer; }
+.filters .pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filters .pick::after { content: ''; flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+/* Airline list. It sits at the top so the phone keyboard does not cover it. */
+.trends.picker { width: min(460px, 100vw - 24px); margin-top: max(10px, env(safe-area-inset-top)); overflow: hidden; }
+.picker[open] { display: flex; flex-direction: column; height: min(640px, calc(100dvh - 90px)); }
+.picker input { flex: none; height: 44px; margin: 4px 14px 10px; padding: 0 12px; font-size: 16px; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }
+#airlines-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
+#airlines-list h3 { margin: 0; padding: 12px 18px 4px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
+#airlines-list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 18px; border: 0; background: none; text-align: left; font-size: 15px; cursor: pointer; }
+#airlines-list button:hover { background: var(--raised); }
+#airlines-list button[aria-pressed="true"] { background: var(--blue-wash); font-weight: 700; }
+#airlines-list button > em { flex: 1; min-width: 0; font-style: normal; }
+#airlines-list button > i { font-style: normal; font-size: 13px; font-weight: 400; color: var(--ink-2); }
+.filters select:hover, .filters input:hover, .filters .pick:hover, .btn:hover { border-color: var(--ink-2); }
+.btn:disabled { opacity: .6; cursor: default; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: var(--surface); font-weight: 700; }
+.sheet { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-2);
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+}
+td { padding: 9px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th.n, td.n { text-align: right; }
+tbody tr:last-child td { border-bottom: 0; }
+.flight:hover { background: var(--raised); }
+.flight.is-open { background: var(--blue-wash); }
+.link { border: 0; background: none; padding: 0; text-align: left; }
+.link:hover b, .link.mono:hover { text-decoration: underline; text-underline-offset: 3px; }
+.link b { font-family: var(--mono); }
+.who { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.who > span { min-width: 0; }
+.who .sub { display: block; overflow: hidden; text-overflow: ellipsis; }
+.play {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 32px;
+    padding: 0 12px;
+    font-size: 13px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--raised);
+    color: var(--blue);
+}
+.play:hover { border-color: var(--blue); }
+.play svg, .btn svg { width: 12px; height: 12px; fill: currentColor; }
+.more { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 18px; }
+
+.playback > td { padding: 0; white-space: normal; }
+.pb { padding: 16px; background: var(--ground); }
+.pb-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+.pb-map {
+    height: clamp(280px, 52vh, 500px);
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    isolation: isolate;
+}
+.pb-controls { display: flex; align-items: center; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
+.pb-controls .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 104px;
+}
+.pb-scale { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
+.pb-profile { display: block; width: 100%; height: 72px; }
+.pb-profile path {
+    fill: var(--blue-wash);
+    stroke: var(--blue);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+}
+.pb-profile line { stroke: var(--magenta); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.pb input[type="range"] {
+    display: block;
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    accent-color: var(--magenta);
+    cursor: pointer;
+}
+.pb-info {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+    gap: 10px 18px;
+    margin-top: 10px;
+}
+.pb-info dt { font-size: 12px; color: var(--ink-2); }
+.pb-info dd { font-weight: 700; }
+
+/* 3D view of one aircraft */
+.card .go3d { margin-left: auto; padding: 5px 11px; font-size: 13px; font-weight: 700; }
+.three { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--ink); background: var(--ground); }
+.three-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; background: linear-gradient(var(--blue-wash), var(--ground) 65%); }
+.three-stage:active { cursor: grabbing; }
+.three-stage > * { position: absolute; pointer-events: none; }
+.three-ground {
+    width: 1536px; height: 1536px; overflow: hidden; transform-origin: 0 0;
+    -webkit-mask: radial-gradient(circle, #000 45%, transparent 70%); mask: radial-gradient(circle, #000 45%, transparent 70%);
+}
+.three-ground img { position: absolute; width: 128px; height: 128px; max-width: none; filter: brightness(1.6); }
+[data-theme="night"] .three-ground img { filter: brightness(1.2); }
+#three-canvas, #three-land { inset: 0; width: 100%; height: 100%; }
+#three-land, .hilly .three-ground { visibility: hidden; }
+.hilly #three-land { visibility: visible; }
+.three-head, .three-foot { position: absolute; left: 0; right: 0; pointer-events: none; }
+.three-head { top: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: calc(12px + env(safe-area-inset-top)) 12px 0 16px; }
+.three-head { text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 5px var(--halo); }
+.three-head b { display: block; font-size: 20px; line-height: 1.2; }
+.three-head button { flex: none; margin-left: 12px; pointer-events: auto; width: 40px; height: 40px; padding: 0; font-size: 22px; line-height: 1; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }
+.three-foot { bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
+.three-about { margin: 4px 0; font-size: 13px; line-height: 1.45; }
+.three-about > div { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
+.three-about .badge { width: 24px; height: 24px; margin-right: 2px; }
+.three-about .three-way { font-size: 15px; font-weight: 700; }
+.three-replay { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; pointer-events: auto; }
+.three-replay[hidden] { display: none; }
+.three-replay input { flex: 1; min-width: 0; }
+.three-replay .btn { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+.three-foot dl { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 4px; }
+.three-foot dt { font-size: 11px; color: var(--ink-2); }
+.three-foot dd { margin: 0; font-weight: 700; }
+.three-foot p { margin: 0; font-size: 11px; }
+
+/* Trends popup */
+.trends {
+    width: min(720px, 100vw - 24px); max-width: none; max-height: calc(100dvh - 40px);
+    padding: 0; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--surface); color: var(--ink); box-shadow: var(--shade); overflow-y: auto;
+}
+.trends::backdrop { background: rgba(0,0,0,.55); }
+.trends-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 8px 4px 18px; }
+.trends .trends-head h2 { margin: 0; font-size: 18px; }
+.trends-head button { width: 44px; height: 44px; border: 0; background: none; font-size: 24px; line-height: 1; color: var(--ink-2); }
+.trends-tabs { display: flex; gap: 6px; padding: 0 18px 12px; }
+.trends-tabs button {
+    flex: 1; min-height: 40px; padding: 6px 4px; border: 1px solid var(--line); border-radius: 6px;
+    background: none; color: var(--ink-2); font-size: 13px;
+}
+.trends-tabs button[aria-pressed="true"] { background: var(--blue-wash); color: var(--ink); font-weight: 700; }
+#trends-body { padding: 0 18px 20px; min-height: 330px; }
+.chart + .chart { margin-top: 22px; }
+.chart h3 { font-size: 14px; }
+.chart svg { display: block; width: 100%; touch-action: pan-y; }
+.chart text { font: 11px var(--sans); fill: var(--ink-2); }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .now { fill: none; stroke: var(--blue); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .before { fill: none; stroke: var(--ink-2); stroke-width: 2; stroke-linejoin: round; }
+.chart .bar { fill: var(--blue); }
+.chart .bar.part { opacity: .5; }
+.chart .bar.past { fill: var(--ink-2); opacity: .7; }
+.chart .heat { fill: var(--warn); }
+.chart .cursor { stroke: var(--ink-2); stroke-width: 1; }
+.chart .dot { fill: var(--blue); stroke: var(--surface); stroke-width: 2; }
+.readout { min-height: 21px; color: var(--ink-2); font-size: 13px; }
+.readout b { color: var(--ink); }
+.keys { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 4px; font-size: 12px; color: var(--ink-2); }
+.keys span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--k); }
+.trends details { margin-top: 16px; }
+.trends summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+.trends td, .trends th { padding: 5px 10px; }
+
+/* Station and about */
+.health { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.health::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ink-2); }
+.health.ok { color: var(--good); } .health.ok::before { background: var(--good); }
+.health.bad { color: var(--bad); } .health.bad::before { background: var(--bad); }
+.figures {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+}
+.figures > div { padding: 18px 20px; display: flex; flex-direction: column; }
+.figures > div + div { border-left: 1px solid var(--line); }
+.figures dt { color: var(--ink-2); font-size: 13px; }
+.figures .big { font-size: 28px; font-weight: 700; line-height: 1.3; }
+.figures .big small { font-size: 15px; font-weight: 400; color: var(--ink-2); }
+.figures .sub { font-weight: 400; }
+.meter { height: 6px; margin-top: 8px; border-radius: 3px; background: var(--line); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--good); }
+.meter i.warn { background: var(--warn); } .meter i.bad { background: var(--bad); }
+.page h2 { font-size: 16px; margin: 30px 0 10px; }
+.specs { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; }
+.specs dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+.specs dt { color: var(--ink-2); }
+.specs dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; }
+.device { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
+.device .health { float: right; margin-left: 10px; font-size: 12px; }
+#admin-close { margin-top: 18px; }
+.note { margin-top: 24px; font-size: 12px; color: var(--ink-2); }
+#view-about h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 1.08;
+    letter-spacing: -.02em;
+    max-width: 15ch;
+}
+.lead { font-size: 17px; line-height: 1.6; max-width: 58ch; color: var(--ink-2); margin: 16px 0 30px; }
+.prose p { max-width: 66ch; }
+.chain { display: grid; grid-template-columns: repeat(5, 1fr); margin: 20px 0 0; }
+.chain li { position: relative; padding: 18px 14px 0 0; border-top: 2px solid var(--line); }
+.chain li::before {
+    content: "";
+    position: absolute;
+    top: -7px;
+    left: 0;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--magenta);
+}
+.chain b { display: block; }
+
+.problems { padding: 8px var(--pad); background: var(--warn); color: #fff; font-size: 14px; }
+.problems p { margin: 2px 0; }
+
+.sheet-card { display: none; }
+.sm { display: none; }
+
+.foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 6px 24px;
+    flex-wrap: wrap;
+    padding: 9px var(--pad);
+    font-size: 12px;
+    color: var(--ink-2);
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+}
+.foot nav { display: flex; gap: 4px 16px; flex-wrap: wrap; }
+
+/* Desktop live view fits the window: map and traffic always in sight */
+@media (min-width: 1000px) and (min-height: 560px) {
+    body.on-live { height: 100vh; height: 100dvh; overflow: hidden; }
+}
+@media (min-width: 1000px) and (max-width: 1240px) {
+    .airspace { grid-template-columns: 430px minmax(0, 1fr); }
+    .stats dd { font-size: 18px; }
+    .stats > div + div { padding-left: 12px; }
+}
+@media (max-width: 999px) {
+    .stats { grid-template-columns: repeat(3, 1fr); }
+    .stats > div, .stats > div + div { padding: 10px 8px 10px 14px; border-left: 0; }
+    .stats > div:not(:nth-child(3n+1)) { border-left: 1px solid var(--line); }
+    .stats > div:nth-child(n+4) { border-top: 1px solid var(--line); }
+    .stats dd { font-size: 18px; }
+    .airspace { display: flex; flex-direction: column; }
+    .map-wrap { order: -1; height: 56vh; height: 56svh; min-height: 380px; }
+    .traffic { border-right: 0; border-top: 1px solid var(--line); }
+    #aircraft-list { overflow: visible; }
+}
+@media (max-width: 760px) {
+    body { padding-bottom: calc(58px + env(safe-area-inset-bottom)); }
+    .top { gap: 12px; position: static; }
+    .brand img { width: 36px; height: 36px; }
+    .seg button { padding: 9px 10px; }
+    .tabs {
+        position: fixed; z-index: 1300; left: 0; right: 0; bottom: 0; margin: 0; gap: 0; height: calc(58px + env(safe-area-inset-bottom));
+        padding-bottom: env(safe-area-inset-bottom); background: var(--raised); border-top: 1px solid var(--line);
+    }
+    .tabs a {
+        flex: 1;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        padding: 0;
+        font-size: 11px;
+        border-bottom: 0;
+    }
+    .tabs a[aria-current="page"] { border-top-color: var(--magenta); }
+    .tabs svg {
+        display: block;
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+    }
+    .page { padding-top: 16px; padding-bottom: 24px; }
+    #view-history .page-head {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        align-items: end;
+        margin-bottom: 14px;
+    }
+    #view-history .page-head > div:first-child { grid-column: 1 / -1; }
+    .page h1 { font-size: 22px; }
+    .sm { display: inline; } .lg { display: none; }
+    .top { min-height: 54px; padding-top: 6px; padding-bottom: 6px; }
+    /* Theme: one button that steps Auto, Light, Dark */
+    #theme button { display: none; border: 0; }
+    #theme button[aria-pressed="true"] { display: block; background: none; font-weight: 400; }
+    #theme button::before { content: "Theme: "; color: var(--ink-2); }
+    .stats > div, .stats > div + div { padding: 6px 6px 6px 14px; }
+    .stats dt { font-size: 11px; line-height: 1.3; }
+    .stats dd { font-size: 16px; }
+    .map-wrap { height: 46vh; height: 46svh; min-height: 300px; }
+    #map { bottom: 28px; }
+    .legend {
+        left: 0;
+        right: 0;
+        bottom: 0;
+        height: 28px;
+        justify-content: center;
+        gap: 16px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 0;
+        background: var(--surface);
+    }
+    .leaflet-control-zoom { display: none; }
+    .layers { top: 8px; right: 8px; gap: 6px; }
+    .full-toggle { right: 8px; bottom: 50px; width: 30px; height: 30px; }
+    .full-toggle svg { width: 15px; height: 15px; }
+    /* Small to look at, but still easy to hit with a thumb */
+    .full-toggle::after { content: ""; position: absolute; inset: -8px; }
+    .switch { padding: 6px 9px; gap: 7px; font-size: 12px; }
+    .traffic-head { padding: 10px 14px 6px; }
+    .cols, .row {
+        grid-template-columns: 30px 1.05fr 1fr .85fr 1fr;
+        gap: 8px;
+        padding-left: 14px;
+        padding-right: 10px;
+    }
+    .row .sl { display: none; }
+    /* Aircraft details slide up from the bottom instead of covering the map */
+    .sheet-card {
+        display: block; position: fixed; z-index: 1250; left: 0; right: 0; bottom: calc(58px + env(safe-area-inset-bottom));
+        background: var(--raised); border-top: 1px solid var(--line); border-radius: 14px 14px 0 0; box-shadow: 0 -8px 28px rgba(0,0,0,.35);
+    }
+    .sheet-close {
+        position: absolute;
+        top: 4px;
+        right: 4px;
+        width: 44px;
+        height: 44px;
+        border: 0;
+        background: none;
+        font-size: 24px;
+        line-height: 1;
+        color: var(--ink-2);
+    }
+    .sheet-card .card header { padding: 10px 50px 9px 14px; }
+    .sheet-card .card .route { padding: 7px 14px; }
+    .sheet-card .card dl, .sheet-card .card .two {
+        grid-template-columns: 1fr 1fr 1.25fr;
+        justify-content: stretch;
+        gap: 6px 12px;
+        padding: 8px 14px;
+    }
+    .sheet-card .card .two { border-top: 0; padding-top: 0; }
+    .sheet-card .card dt { font-size: 10.5px; line-height: 1.25; }
+    .filters { display: contents; }
+    .filters label { min-width: 0; gap: 2px; font-size: 11px; }
+    .filters label:nth-child(3) { grid-column: 1; }
+    .filters select, .filters input, .filters .pick {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        height: 40px;
+        padding: 0 10px;
+        font-size: 16px;
+    }
+    .filters .btn { height: 40px; }
+    .history-table thead { display: none; }
+    .history-table, .history-table tbody { display: block; }
+    .flight {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        column-gap: 6px;
+        padding: 11px 12px;
+        border-bottom: 1px solid var(--line);
+    }
+    .flight td { display: block; padding: 0; border: 0; text-align: left; min-width: 0; font-size: 13px; }
+    .flight .c-flight { grid-area: 1 / 1 / 3 / 3; }
+    .flight .c-flight .link { width: 100%; }
+    .flight .c-seen {
+        grid-area: 1 / 3 / 2 / 5;
+        padding-right: 48px;
+        text-align: right;
+        font-size: 12px;
+        white-space: nowrap;
+        justify-self: end;
+    }
+    .flight .c-icao {
+        grid-area: 2 / 3 / 3 / 5;
+        padding-right: 48px;
+        text-align: right;
+        font-size: 12px;
+        color: var(--ink-2);
+    }
+    .flight .c-play { grid-area: 1 / 4 / 3 / 5; justify-self: end; align-self: center; }
+    .flight .n { padding-top: 8px; }
+    .flight .n::before {
+        content: attr(data-l);
+        display: block;
+        font-size: 10.5px;
+        line-height: 1.3;
+        color: var(--ink-2);
+    }
+    .play {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        justify-content: center;
+        border-radius: 50%;
+        font-size: 0;
+        gap: 0;
+    }
+    .play svg { width: 14px; height: 14px; }
+    .playback, .playback > td, .history-table tr.plain, .history-table tr.plain td { display: block; }
+    .pb { padding: 12px; }
+    .pb-map { height: 46vh; min-height: 260px; }
+    .figures { grid-template-columns: 1fr 1fr; }
+    .figures > div { padding: 14px; }
+    .figures > div:nth-child(odd) { border-left: 0; }
+    .figures > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .figures .big { font-size: 23px; }
+    .specs { grid-template-columns: 1fr; }
+    .chain { grid-template-columns: 1fr; margin-left: 6px; }
+    .chain li { border-top: 0; border-left: 2px solid var(--line); padding: 0 0 18px 20px; }
+    .chain li:last-child { border-color: transparent; padding-bottom: 0; }
+    .chain li::before { top: 4px; left: -7px; }
+}
+@media (max-width: 400px) {
+    .cols, .row { gap: 6px; }
+    .row b { font-size: 13px; } .row i { font-size: 11px; }
+    .legend span { font-size: 10px; }
+    .feed { font-size: 11px; line-height: 1.3; white-space: normal; }
+    .feed::before { flex: none; }
+    .seg button { padding: 9px 7px; }
+}
+</style>
+</head>
+<body class="on-live">
+
+<header class="top">
+    <div class="brand">
+        <img src="/static/icon.svg" alt="" width="40" height="40">
+        <div>
+            <b>@@NAME@@</b>
+            <span class="feed" id="feed" role="status">Connecting</span>
+        </div>
+    </div>
+    <nav class="tabs" aria-label="Main">
+        <a href="#live" data-view="live"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 12 18 6M12 12v.01M7.5 12A4.5 4.5 0 0 1 12 7.5"/></svg>Live</a>
+        <a href="#history" data-view="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3M3.5 3.5v4.8h4.8M12 7.5V12l3 2"/></svg>History</a>
+        <a href="#station" data-view="station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v10M8.5 21h7M8.8 13.2a4.5 4.5 0 1 1 6.4 0M6 16a8.5 8.5 0 1 1 12 0"/></svg>Station</a>
+        <a href="#about" data-view="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg>About</a>
+    </nav>
+    <div class="seg" id="theme" role="group" aria-label="Colour theme">
+        <button type="button" data-mode="auto" title="Light by day, dark by night at the station">Auto</button>
+        <button type="button" data-mode="light">Light</button>
+        <button type="button" data-mode="dark">Dark</button>
+    </div>
+</header>
+<div class="problems" id="problems" role="status" hidden></div>
+
+<main>
+    <section class="view live" id="view-live" aria-label="Live airspace">
+        <dl class="stats">
+            <div><dt>Live aircraft</dt><dd><span id="live-count">–</span> <small id="lost-count"></small></dd></div>
+            <div><dt>Flights today</dt><dd id="tracked-today">–</dd></div>
+            <div><dt><span class="lg">Flights, 7 days</span><span class="sm">Flights 7d</span></dt><dd id="tracked-7-days">–</dd></div>
+            <div><dt><span class="lg">Max range, 7 days</span><span class="sm">Max range 7d</span></dt><dd id="max-range">–</dd></div>
+            <div><dt><span class="lg">Highest, 7 days</span><span class="sm">Highest 7d</span></dt><dd id="highest-altitude">–</dd></div>
+            <div><dt><span class="lg">Fastest, 7 days</span><span class="sm">Fastest 7d</span></dt><dd id="fastest-flight">–</dd></div>
+        </dl>
+        <div class="airspace">
+            <div class="traffic">
+                <div class="traffic-head"><h1>Live aircraft</h1><span class="sub">Nearest first, live</span></div>
+                <div class="cols" aria-hidden="true">
+                    <span></span><span>Callsign<br>ICAO</span><span>Altitude<br>Track</span><span>Speed<br>Squawk</span><span>Distance<br>Signal</span>
+                </div>
+                <ul id="aircraft-list"><li class="empty">Waiting for aircraft…</li></ul>
+            </div>
+            <div class="map-wrap" id="map-wrap">
+                <div id="map"></div>
+                <div class="layers">
+                    <button class="switch" id="weather-toggle" type="button" aria-pressed="false" title="Clouds and rain">Weather</button>
+                    <button class="switch" id="range-toggle" type="button" aria-pressed="true" title="Area covered by this receiver in the last 7 days">7-day range</button>
+                </div>
+                <button class="full-toggle" id="full-toggle" type="button" aria-pressed="false" aria-label="Full-screen map" title="Full-screen map">
+                    <svg class="grow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
+                    <svg class="shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
+                </button>
+                <div class="legend" aria-label="Aircraft colour shows altitude in thousands of feet">
+                    <span style="--c:var(--alt-1)">&lt;10k</span><span style="--c:var(--alt-2)">10–25k</span><span style="--c:var(--alt-3)">25–35k</span><span style="--c:var(--alt-4)">35k+ ft</span><span style="--c:var(--ink-2)">Lost</span>
+                </div>
+            </div>
+        </div>
+        <div class="sheet-card" id="sheet" role="region" aria-label="Selected aircraft" hidden>
+            <button type="button" class="sheet-close" id="sheet-close" aria-label="Close">×</button>
+            <div id="sheet-body"></div>
+        </div>
+    </section>
+
+    <section class="view page" id="view-history" hidden>
+        <div class="page-head">
+            <div><h1>Flight history</h1><p class="sub" id="history-count" role="status">Loading latest flights…</p></div>
+            <div class="filters">
+                <label>Airline<button type="button" class="pick" id="history-airline" value="" aria-haspopup="dialog"><span>All airlines</span></button></label>
+                <label>Date<input id="history-date" type="date"></label>
+                <label>Sort by<select id="history-sort">
+                    <option value="">Latest first</option>
+                    <option value="desc">Farthest first</option>
+                    <option value="asc">Nearest first</option>
+                </select></label>
+                <button class="btn" id="history-clear" type="button" hidden>Clear filters</button>
+            </div>
+        </div>
+        <dialog class="trends picker" id="airlines" aria-labelledby="airlines-title">
+            <div class="trends-head"><h2 id="airlines-title">Airline</h2><button type="button" id="airlines-close" aria-label="Close">×</button></div>
+            <input type="search" id="airlines-find" placeholder="Search name or code" aria-label="Search airlines" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+            <div id="airlines-list"></div>
+        </dialog>
+        <div class="sheet">
+            <table class="history-table">
+                <thead><tr><th>Callsign</th><th>ICAO</th><th>Last seen</th><th class="n">Max altitude</th><th class="n">Max speed</th><th class="n">Max distance</th><th class="n">Positions</th><th><span class="sub">Replay</span></th></tr></thead>
+                <tbody id="history-body"></tbody>
+            </table>
+            <div class="more" id="history-more" hidden>
+                <button class="btn" id="history-load" type="button">Load more</button>
+                <span class="sub" id="history-shown"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="view page" id="view-station" hidden>
+        <div class="page-head">
+            <div><h1>Receiver health</h1><p class="sub">Telemetry from the local RTL-SDR and readsb receiver.</p></div>
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px">
+                <span class="health" id="health" role="status">Checking</span>
+                <button class="btn primary" id="trends-open" type="button">Trends</button>
+                <button class="btn" id="station-refresh" type="button">Refresh</button>
+            </div>
+        </div>
+        <div id="station-data"><p class="empty">Reading receiver telemetry…</p></div>
+        <dialog class="trends" id="trends" aria-labelledby="trends-title">
+            <div class="trends-head"><h2 id="trends-title">Trends</h2><button type="button" id="trends-close" aria-label="Close">×</button></div>
+            <div class="trends-tabs">
+                <button type="button" data-trend="flights" aria-pressed="true">Flights</button>
+                <button type="button" data-trend="reception" aria-pressed="false">Reception</button>
+                <button type="button" data-trend="pi" aria-pressed="false">Pi</button>
+                <button type="button" data-trend="direction" aria-pressed="false">Direction</button>
+            </div>
+            <div id="trends-body"><p class="empty">Loading…</p></div>
+        </dialog>
+    </section>
+
+    <section class="view page" id="view-about" hidden>
+        <h1>A small window into the sky.</h1>
+        <p class="lead">Live 1090 MHz aircraft tracking from a Raspberry Pi, with local history and on-demand flight details.</p>
+        <dl class="figures">
+            <div><dt>ADS-B</dt><dd class="big">1090 <small>MHz</small></dd></div>
+            <div><dt>Rolling history</dt><dd class="big">7 <small>days</small></dd></div>
+            <div><dt>Live refresh</dt><dd class="big">1 <small>sec</small></dd></div>
+            <div><dt>Receiver</dt><dd class="big">24/7</dd></div>
+        </dl>
+        <div class="prose">
+            <h2>How it works</h2>
+            <p>Aircraft broadcast their position over ADS-B. The receiver picks it up, the decoder turns it into data, and this dashboard draws the map.</p>
+            <p>The live map updates every second while you are using it, and pauses when the page is hidden. Separately, positions are saved every 5 seconds to keep a week of history.</p>
+            <ol class="chain" style="list-style:none;padding:0">
+                <li><b>Aircraft</b><span class="sub">Broadcasts position</span></li>
+                <li><b>RTL-SDR</b><span class="sub">Receives 1090 MHz</span></li>
+                <li><b>readsb</b><span class="sub">Decodes messages</span></li>
+                <li><b>SQLite</b><span class="sub">Keeps 7 days</span></li>
+                <li><b>Dashboard</b><span class="sub">What you see here</span></li>
+            </ol>
+            <h2>On-demand flight details</h2>
+            <p>Point at or tap an aircraft to see its type, airline and route. Click or tap to draw the path it has flown within range, and a dotted line straight to its destination when that is known. The receiver data itself stays local and lightweight.</p>
+            <h2>About this data</h2>
+            <p>A personal, non-commercial hobby station. It only receives signals that aircraft broadcast openly. It never transmits.</p>
+            <p>Positions, routes and times are approximate. Not for navigation or safety use.</p>
+            <p class="sub">Map: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> &copy; <a href="https://carto.com/attribution" target="_blank" rel="noopener">CARTO</a>.
+                3D view: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">Sentinel-2 cloudless</a> by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. Heights: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS. Place names: OpenStreetMap contributors.
+                Aircraft: <a href="https://www.adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> and <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a> with data from PlaneBase. Routes: adsb.lol.
+                <a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>. Airline names belong to their owners.</p>
+            <p class="sub">Free to use, not to be changed. See the LICENSE file.</p>
+        </div>
+        <div class="specs">
+            <div>
+                <h2>Station</h2>
+                <dl>
+                    <div><dt>Receiver</dt><dd>RTL-SDR, 1090 MHz</dd></div>
+                    <div><dt>Decoder</dt><dd>readsb</dd></div>
+                    <div><dt>Database</dt><dd>SQLite, 7-day retention</dd></div>
+                    <div><dt>Web</dt><dd>Flask and Leaflet</dd></div>
+                </dl>
+            </div>
+        </div>
+        <h2>Admin console</h2>
+        <form class="key-form" id="admin-form">
+            <label>Admin key<input id="admin-key" type="password" autocomplete="current-password" maxlength="100"></label>
+            <button class="btn" type="submit">Open console</button>
+        </form>
+        <p class="sub" id="admin-status" role="status"></p>
+        <div id="admin-data" hidden></div>
+        <button class="btn" id="admin-close" type="button" hidden>Lock console</button>
+    </section>
+</main>
+
+<dialog class="three" id="three" aria-labelledby="three-name">
+    <div class="three-stage" id="three-stage">
+        <div class="three-ground" id="three-ground"></div>
+        <canvas id="three-land"></canvas>
+        <canvas id="three-canvas"></canvas>
+    </div>
+    <div class="three-head"><div><b class="mono" id="three-name"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><button type="button" id="three-close" aria-label="Close 3D view">×</button></div>
+    <div class="three-foot"><div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div><dl id="three-facts"></dl><p class="sub">Drag to turn, pinch to zoom. Satellite: Sentinel-2 cloudless by EOX. Hills: Mapzen</p></div>
+</dialog>
+
+<footer class="foot">
+    <span>Personal receiver station, live data</span>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+'use strict';
+const STATION_NAME = @@NAME_SCRIPT@@;
+const receiverLat = @@LATITUDE@@;
+const receiverLon = @@LONGITUDE@@;
+const CARTO_KEY = @@MAP_KEY@@;
+const OPENWEATHER_API_KEY = @@WEATHER_KEY@@;
+// English texts, with numbers and dates the way the visitor's browser writes them.
+const LOCALE = /^en\b/.test(navigator.language || '') ? navigator.language : 'en-GB';
+// ICAO code -> [name, IATA code]
+const AIRLINES = @@AIRLINES@@;
+// ICAO type -> [silhouette, size in px]
+const AIRCRAFT_ICONS = @@ICONS@@;
+// ICAO type -> [manufacturer, full name or '', map size of a private jet or 0]
+const AIRCRAFT_NAMES = @@NAMES@@;
+
+const $ = id => document.getElementById(id);
+const canHover = matchMedia('(hover: hover)').matches;
+// Callsigns arrive by radio and metadata from third parties: always escape.
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
+const num = (v, unit = '', digits = 0) => v == null || v === '' || !Number.isFinite(Number(v))
+    ? 'N/A'
+    : Number(v).toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits }) + unit;
+const feet = v => v === 'ground' ? 'Ground' : num(v, ' ft');
+const setText = (id, text) => { const el = $(id); if (el && el.textContent !== text) el.textContent = text; };
+const keyOf = a => (a.hex || '').trim().toLowerCase();
+const flightOf = a => (a.flight || a.callsign || '').trim().toUpperCase();
+
+const phone = matchMedia('(max-width: 760px)');
+// Airline from the first three letters of a callsign.
+function airlineOf(callsign) {
+    const cs = (callsign || '').trim().toUpperCase(), code = cs.slice(0, 3), known = /^[A-Z]{3}\d/.test(cs) && AIRLINES[code];
+    if (known) return { name: known[0], iata: known[1], code };
+    if (!cs) return { name: 'No callsign sent', code: '–' };
+    return /^[A-Z]{3}\d/.test(cs) ? { name: 'Unknown airline', code } : { name: 'Private or other flight', code: cs.slice(0, 2) };
+}
+// How bright a colour looks, from 0 (black) to 1 (white).
+function brightness(hex) {
+    const [r, g, b] = hex.match(/\w\w/g).map(v => parseInt(v, 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+    return .2126 * r + .7152 * g + .0722 * b;
+}
+// Letter badge of an airline, in the colours of its tail fin when they are known.
+function badge(code) {
+    const el = document.createElement('span');
+    el.className = 'badge'; el.textContent = code; el.setAttribute('aria-hidden', 'true');
+    const [body, fin] = LIVERIES[code] || [];
+    const colours = `${fin || ''} ${body || ''}`.split(' ').filter(colour => colour && colour !== '#ffffff');
+    if (colours.length) {
+        const [main, stripe = main] = colours;
+        el.style.background = `linear-gradient(${main} 82%, ${stripe} 82%)`;
+        el.style.color = brightness(main) > .18 ? '#0b1013' : '#ffffff';
+        el.style.borderColor = 'transparent';
+    }
+    return el;
+}
+// Mark of an airline: its code. Private jets get a small jet instead.
+function logoHtml(airline, jet = false) {
+    return jet ? '<span class="badge jet" aria-hidden="true"></span>' : badge(airline.code).outerHTML;
+}
+
+// Fetch JSON, retrying once.
+async function getJson(url, retry = true) {
+    try { return await fetchJson(url); }
+    catch (error) {
+        // Phones often drop the first request after waking up: try once more.
+        if (!retry || !(error instanceof TypeError)) throw error;
+        await new Promise(done => setTimeout(done, 1500));
+        return getJson(url, false);
+    }
+}
+// One request with a time limit.
+async function fetchJson(url) {
+    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout?.(45000) });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    return response.json();
+}
+
+// Distance from the receiver in km.
+function distanceKm(lat, lon) {
+    const rad = Math.PI / 180;
+    const dLat = (lat - receiverLat) * rad, dLon = (lon - receiverLon) * rad;
+    const h = Math.sin(dLat / 2) ** 2 + Math.cos(receiverLat * rad) * Math.cos(lat * rad) * Math.sin(dLon / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
+}
+
+// Signal strength as bars, a word and a number.
+function signalHtml(rssi) {
+    if (rssi == null) return 'N/A';
+    const r = Number(rssi);
+    const [label, level] = r >= -10 ? ['Strong', 4] : r >= -20 ? ['Good', 3] : r >= -30 ? ['Moderate', 2] : r >= -40 ? ['Weak', 1] : ['Very weak', 0];
+    const bars = [1, 2, 3, 4].map(i => `<u class="${i <= level ? 'on' : ''}"></u>`).join('');
+    return `<span title="${label}, ${r.toFixed(1)} dB"><span class="bars ${level < 2 ? 'low' : ''}">${bars}</span><span class="sl">${label} </span>${r.toFixed(1)}</span>`;
+}
+
+// readsb keeps a silent aircraft for about a minute, frozen at its last position.
+// After FADE_AFTER seconds without a position it is shown as fading, not as live.
+const FADE_AFTER = 12, KEEP_PINNED = 300;
+const ageOf = plane => (Date.now() - plane.at) / 1000 + Number(plane.a.seen_pos ?? plane.a.seen ?? 0);
+const agoText = seconds => seconds < 90 ? `${Math.round(seconds)} s` : `${Math.round(seconds / 60)} min`;
+
+// Colour band for an altitude. The map legend uses the same bands.
+function altitudeColor(a) {
+    const alt = a.alt_baro === 'ground' ? 0 : a.alt_baro;
+    if (alt == null) return 'var(--ink-2)';
+    return alt < 10000 ? 'var(--alt-1)' : alt < 25000 ? 'var(--alt-2)' : alt < 35000 ? 'var(--alt-3)' : 'var(--alt-4)';
+}
+
+/* ---------- Maps and theme ---------- */
+function baseLayer(night) {
+    return L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${night ? 'dark_all' : 'voyager'}/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_KEY)}`, {
+        maxZoom: 18,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attribution">CARTO</a>',
+        className: night ? 'night-base-map-layer' : ''
+    });
+}
+const themedMaps = new Set();
+// Give a map the base layer of the current theme, and keep it in step.
+function addThemedBase(target) { target.__base = null; themedMaps.add(target); paintBase(target); }
+// Swap a map's base layer when the theme changes.
+function paintBase(target) {
+    const night = window.isNightNow();
+    if (target.__base && target.__night === night) return;
+    const next = baseLayer(night).addTo(target);
+    if (target.__base) target.removeLayer(target.__base);
+    target.__base = next; target.__night = night;
+}
+// Apply day or night to the page and every map.
+function applyTheme() {
+    document.documentElement.dataset.theme = window.isNightNow() ? 'night' : 'day';
+    document.querySelectorAll('#theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === window.mapThemeMode)));
+    themedMaps.forEach(paintBase);
+    restyleCoverage();
+    drawTrail();
+}
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+
+const map = L.map('map', { zoomControl: false, scrollWheelZoom: false }).setView([receiverLat, receiverLon], 8);
+L.control.zoom({ position: 'topleft' }).addTo(map);
+[['coveragePane', 300], ['weatherCloudPane', 330], ['weatherRadarPane', 340]].forEach(([name, z]) => {
+    map.createPane(name).style.zIndex = z;
+});
+// Trackpad and mouse control. Two fingers sliding moves the map, pinching zooms at
+// the pointer, and a real mouse wheel zooms in half steps. Browsers report a pinch
+// as a wheel event with ctrlKey set.
+function isMouseWheel(event) {
+    if (event.deltaMode === 1) return true;
+    const ticks = event.wheelDeltaY || 0;
+    return event.deltaX === 0 && ticks !== 0 && ticks % 120 === 0 && Math.abs(event.deltaY) >= 50 && ticks !== -3 * event.deltaY;
+}
+function enableTrackpad(target) {
+    const box = target.getContainer();
+    let panX = 0, panY = 0, zoomBy = 0, at = null, frame = 0, pinching = false, pinchEnd = 0, kind = '', lastEvent = 0, wheelAt = 0;
+    const draw = () => {
+        frame = 0;
+        if (!box.isConnected) return;
+        if (zoomBy) {
+            const from = target.getZoom();
+            const to = Math.max(target.getMinZoom(), Math.min(target.getMaxZoom(), from + zoomBy));
+            zoomBy = 0;
+            if (to !== from) {
+                if (!pinching) { target._stop(); target._moveStart(true, false); pinching = true; }
+                // Keep the spot under the pointer where it is.
+                const offset = at.subtract(target.getSize().divideBy(2)).multiplyBy(1 - 1 / target.getZoomScale(to, from));
+                const centre = target.unproject(target.project(target.getCenter(), from).add(offset), from);
+                target._move(centre, to, { pinch: true, round: false });
+            }
+        }
+        const x = Math.trunc(panX), y = Math.trunc(panY);
+        if (x || y) { panX -= x; panY -= y; target.panBy([x, y], { animate: false }); }
+    };
+    const endPinch = () => { if (pinching && box.isConnected) { pinching = false; target._moveEnd(true); } };
+    box.addEventListener('wheel', event => {
+        event.preventDefault();
+        const now = performance.now();
+        // One gesture keeps one meaning, even if a fast swipe briefly looks like a wheel.
+        if (now - lastEvent > 180) kind = isMouseWheel(event) ? 'wheel' : 'trackpad';
+        lastEvent = target.__gestureAt = now;
+        at = target.mouseEventToContainerPoint(event);
+        if (event.ctrlKey || event.metaKey) {
+            zoomBy += Math.max(-.35, Math.min(.35, -event.deltaY * .015));
+            clearTimeout(pinchEnd);
+            pinchEnd = setTimeout(endPinch, 180);
+        } else if (kind === 'wheel') {
+            if (now - wheelAt < 110) return;
+            wheelAt = now;
+            target.options.zoomSnap = .5;
+            target.setZoomAround(at, target.getZoom() + (event.deltaY < 0 ? .5 : -.5));
+            target.options.zoomSnap = 1;
+            return;
+        } else {
+            if (pinching) { clearTimeout(pinchEnd); endPinch(); }
+            panX += event.deltaX; panY += event.deltaY;
+        }
+        if (!frame) frame = requestAnimationFrame(draw);
+    }, { passive: false });
+}
+
+// Aircraft shrink as the map zooms out, so they never dwarf the coverage area.
+function scaleWithZoom(target) {
+    const apply = zoom => {
+        const scale = Math.max(.2, Math.min(1.15, Math.pow(2, (zoom - 9) * .55)));
+        target.getContainer().style.setProperty('--zoom-scale', scale.toFixed(3));
+        target.getContainer().classList.toggle('zoomed-out', zoom < 7);
+    };
+    target.on('zoom', () => apply(target.getZoom()));
+    target.on('zoomanim', event => apply(event.zoom));
+    target.on('zoomend', () => apply(target.getZoom()));
+    apply(target.getZoom());
+}
+
+L.marker([receiverLat, receiverLon], {
+    icon: L.divIcon({ className: 'station-pin', iconSize: [28, 28] }), title: 'Receiver station', zIndexOffset: -1000
+}).addTo(map).bindPopup(`<div class="card-note"><b>${esc(STATION_NAME)}</b><br>Receiver station</div>`);
+
+/* ---------- 7-day coverage ---------- */
+const TEN_MINUTES = 10 * 60 * 1000;
+let coverageEnabled = true, coverageLayer = null, coverageBusy = false;
+
+// Recolour the coverage area after a theme change.
+function restyleCoverage() {
+    if (coverageLayer) coverageLayer.setStyle({ color: cssVar('--blue'), fillColor: cssVar('--blue') });
+}
+// Zoomed in, the area fills the whole view and would only dull the map: outline only.
+function fillCoverage() {
+    if (coverageLayer) coverageLayer.setStyle({ fillOpacity: map.getZoom() >= 9 ? 0 : .09 });
+}
+map.on('zoomend', fillCoverage);
+// Load the 7-day coverage area.
+async function refreshCoverage() {
+    if (!coverageEnabled || coverageBusy) return;
+    coverageBusy = true;
+    try {
+        const data = await getJson('/api/coverage');
+        if (coverageLayer) { map.removeLayer(coverageLayer); coverageLayer = null; }
+        if (data.available && Array.isArray(data.polygon) && data.polygon.length >= 3) {
+            coverageLayer = L.polygon(data.polygon, {
+                pane: 'coveragePane', weight: 1, opacity: .55, fillOpacity: .09, lineJoin: 'round', interactive: false
+            });
+            restyleCoverage();
+            fillCoverage();
+            if (coverageEnabled) coverageLayer.addTo(map);
+        }
+    } catch (error) { console.debug('Coverage refresh failed:', error); }
+    finally { coverageBusy = false; }
+}
+$('range-toggle').addEventListener('click', () => {
+    coverageEnabled = !coverageEnabled;
+    $('range-toggle').setAttribute('aria-pressed', String(coverageEnabled));
+    if (coverageLayer) coverageEnabled ? coverageLayer.addTo(map) : map.removeLayer(coverageLayer);
+    refreshCoverage();
+});
+
+/* ---------- Weather (off by default) ---------- */
+let weatherEnabled = false, weatherLayers = [];
+// One OpenWeather tile layer.
+function weatherLayer(name, pane, className, opacity, label) {
+    return L.tileLayer(`https://tile.openweathermap.org/map/${name}/{z}/{x}/{y}.png?appid=${encodeURIComponent(OPENWEATHER_API_KEY)}&v=${Math.floor(Date.now() / TEN_MINUTES)}`, {
+        opacity, pane, className, maxZoom: 18, updateWhenIdle: true, keepBuffer: 1, attribution: `${label}: <a href="https://openweathermap.org/">Weather data provided by OpenWeather</a>`
+    });
+}
+// Renew weather tiles when they are out of date.
+function refreshWeather() {
+    const old = weatherLayers;
+    weatherLayers = weatherEnabled ? [
+        weatherLayer('clouds_new', 'weatherCloudPane', 'weather-cloud-layer', .88, 'Clouds'),
+        weatherLayer('precipitation_new', 'weatherRadarPane', 'weather-precip-layer', .9, 'Precipitation')
+    ] : [];
+    weatherLayers.forEach(layer => layer.addTo(map));
+    old.forEach(layer => map.removeLayer(layer));
+}
+$('weather-toggle').hidden = !OPENWEATHER_API_KEY;       // no key, no weather
+$('weather-toggle').addEventListener('click', () => {
+    weatherEnabled = !weatherEnabled;
+    $('weather-toggle').setAttribute('aria-pressed', String(weatherEnabled));
+    refreshWeather();
+});
+
+/* ---------- Aircraft silhouettes ---------- */
+const FAMILY_HINTS = [
+    [['A388', 'A380'], 'A388'], [['A350', 'A359', 'A35K'], 'A359'], [['A330', 'A332', 'A333', 'A339'], 'A333'],
+    [['A321', 'A21N'], 'A321'], [['A320', 'A319', 'A318', 'A20N', 'A19N'], 'A320'],
+    [['B787', 'B788', 'B789', 'B78X', 'DREAMLINER'], 'B788'], [['B777', 'B772', 'B773', 'B77L', 'B77W'], 'B77W'],
+    [['B767', 'B764'], 'B767'], [['B747', 'B744', 'B748'], 'B744'], [['B38M', '737MAX'], 'B38M'], [['737'], 'B737'],
+    [['ATR', 'AT43', 'AT44', 'AT45', 'AT46', 'AT72', 'AT75', 'AT76'], 'AT75'],
+    [['A109'], 'A109'], [['A119'], 'A119'], [['A139'], 'A139'], [['A169'], 'A169']
+];
+const GENERIC = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 2 42 43'%3E%3Cpath d='M24 4C22.5 4 21.6 5.5 21.4 8L20.6 19 7 27v2l14-3.5.7 8.5-5.2 7v2l7.5-4 7.5 4v-2l-5.2-7 .7-8.5L41 29v-2l-13.6-8-.8-11C26.4 5.5 25.5 4 24 4Z'/%3E%3C/svg%3E";
+// Icon file and size for an aircraft type.
+function silhouette(type) {
+    const raw = String(type || '').trim().toUpperCase();
+    const jetSize = AIRCRAFT_NAMES[raw]?.[2];
+    if (jetSize) return ['/static/aircraft/jet.svg', jetSize];
+    let hit = AIRCRAFT_ICONS[raw];
+    if (!hit) {
+        const t = raw.replace(/[^A-Z0-9]/g, '');
+        const hint = t && FAMILY_HINTS.find(([names]) => names.some(n => t.includes(n)));
+        hit = hint && AIRCRAFT_ICONS[hint[1]];
+    }
+    return hit ? [`/static/aircraft/${hit[0]}`, hit[1]] : [GENERIC, 34];
+}
+// Markup of an aircraft marker.
+function planeHtml(url, track, label) {
+    return `<div class="turn" style="transform:rotate(${Number(track) || 0}deg)"><div class="shape" style="--m:url(&quot;${url}&quot;)"></div></div>` +
+        (label ? `<span class="tag">${esc(label)}<i class="way"></i></span>` : '');
+}
+
+/* ---------- Aircraft details (type, airline, route) ---------- */
+const details = new Map();   // "hex|callsign" -> { data, full, at, fastJob, fullJob }
+// Cached details for an aircraft, created on first use.
+function detailEntry(a) {
+    const key = keyOf(a) + '|' + flightOf(a);
+    if (!details.has(key)) details.set(key, { data: {}, full: false, at: 0 });
+    return details.get(key);
+}
+// Merge new details without overwriting known values with blanks.
+function absorb(entry, data) {
+    for (const [k, v] of Object.entries(data)) {
+        if (v != null && v !== '' && !(typeof v === 'object' && !Object.keys(v).length)) entry.data[k] = v;
+    }
+}
+// Address of the details request.
+function detailUrl(a, fast) {
+    const params = new URLSearchParams({ icao: keyOf(a), callsign: flightOf(a), lat: a.lat, lon: a.lon });
+    if (fast) params.set('fast', '1');
+    // Lets the site skip a route that leads the other way.
+    if (Number.isFinite(a.track)) params.set('track', a.track);
+    return '/api/aircraft-details?' + params;
+}
+// Fast stage: aircraft type and airline, also used to choose the silhouette.
+function loadFast(a) {
+    const entry = detailEntry(a);
+    entry.fastJob ??= getJson(detailUrl(a, true)).then(d => absorb(entry, d))
+        .catch(error => { console.debug('Aircraft lookup failed:', error); setTimeout(() => { entry.fastJob = null; }, 60000); });
+    return entry.fastJob;
+}
+// Full stage: route. A missing route is retried at most once a minute.
+function loadFull(a) {
+    const entry = detailEntry(a);
+    if (!flightOf(a)) return Promise.resolve();         // no callsign yet, nothing to look up
+    if (entry.full || entry.fullJob || Date.now() - entry.at < 60000) return entry.fullJob || Promise.resolve();
+    entry.at = Date.now();
+    entry.fullJob = getJson(detailUrl(a, false)).then(d => { absorb(entry, d); entry.full = Boolean(entry.data.origin || entry.data.destination); })
+        .catch(error => console.debug('Route lookup failed:', error))
+        .finally(() => { entry.fullJob = null; });
+    return entry.fullJob;
+}
+const typeOf = a => a.aircraft_type || a.aircraft || a.icao_type || a.t || '';
+// Manufacturer, full name and jet size of an aircraft's type, as far as they are known.
+const nameOf = a => AIRCRAFT_NAMES[String(a.icao_type || typeOf(a)).trim().toUpperCase()] || ['', '', 0];
+
+// Kilometres between two positions. NaN when either one is unknown.
+function kmBetween(lat1, lon1, lat2, lon2) {
+    if ([lat1, lon1, lat2, lon2].some(v => v == null || v === '')) return NaN;
+    const rad = Math.PI / 180;
+    const h = Math.sin((lat2 - lat1) * rad / 2) ** 2 +
+        Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin((lon2 - lon1) * rad / 2) ** 2;
+    return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+// Distance and rough time left to the destination: straight line at the current speed.
+function toGoHtml(a) {
+    const knots = Number(a.gs), km = kmBetween(a.lat, a.lon, a.destination?.latitude, a.destination?.longitude);
+    if (!Number.isFinite(km)) return '';
+    // Too slow to be en route: the time would be meaningless.
+    const minutes = knots >= 150 ? Math.max(5, Math.round(km / (knots * 1.852) * 12) * 5) : 0;
+    const hours = Math.floor(minutes / 60), rest = minutes % 60;
+    const time = minutes ? `, about ${hours ? hours + ' h ' : ''}${rest || !hours ? rest + ' min' : ''}`.trimEnd() : '';
+    return `<div class="to-go" title="Straight line at the current speed">${num(km, ' km')} to go${time}</div>`;
+}
+// Share of the trip flown, as a small plane on a track. A plain arrow when it is unknown.
+function tripHtml(a, moving) {
+    const flown = kmBetween(a.origin?.latitude, a.origin?.longitude, a.lat, a.lon);
+    const left = kmBetween(a.lat, a.lon, a.destination?.latitude, a.destination?.longitude);
+    const share = Math.round(flown / (flown + left) * 100);
+    if (!Number.isFinite(share)) return '<span class="arrow" aria-label="to">→</span>';
+    // Keep the plane clear of both city names.
+    const at = Math.max(10, Math.min(90, share));
+    return `<div class="trip${moving ? '' : ' still'}" style="--done:${at}%" role="img" aria-label="${share}% of the way">` +
+        '<i class="done"></i><i class="ahead"></i><svg viewBox="3 2 42 43"><path d="M24 4C22.5 4 21.6 5.5 21.4 8L20.6 19 7 27v2l14-3.5.7 8.5-5.2 7v2l7.5-4 ' +
+        `7.5 4v-2l-5.2-7 .7-8.5L41 29v-2l-13.6-8-.8-11C26.4 5.5 25.5 4 24 4Z"/></svg><small>${share}%</small></div>`;
+}
+// The card is redrawn every second: start its animations where the last ones were.
+function syncTrip(root) {
+    root?.querySelectorAll('.trip .ahead, .trip svg').forEach(el => {
+        if (!el.style.animationDelay) el.style.animationDelay = `-${Date.now() % 2000}ms`;
+    });
+}
+// Aircraft card, shared by the map, the phone sheet and History.
+function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
+    const flight = flightOf(a), hex = a.hex || a.icao || '-';
+    const known = airlineOf(flight), airline = AIRLINES[known.code] ? known.name : a.airline || known.name;
+    const [maker, model, jet] = nameOf(a);
+    const logo = logoHtml(known, jet > 0);
+    const place = p => {
+        const code = p.iata || p.icao || '', name = p.city || p.name || '';
+        return name || code ? `<strong>${esc(name || code)}</strong>${name ? esc(code) : ''}` : '<strong>Unknown</strong>';
+    };
+    const route = a.origin || a.destination
+        ? `<div class="route"><div>${place(a.origin || {})}</div>${live ? tripHtml(a, !lostFor) : '<span class="arrow" aria-label="to">→</span>'}<div>${place(a.destination || {})}</div></div>`
+        : `<div class="route none">${busy ? 'Looking up route…' : live && !flight ? 'Waiting for callsign…' : 'Route not available'}</div>`;
+    const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+    const stats = live ? `<dl>${item('Altitude', feet(a.alt_baro))}${item('Speed', num(a.gs, ' kt'))}${item('Track', num(a.track, '°'))}${
+        item('Distance', num(distanceKm(a.lat, a.lon), ' km', 1))}${item('Squawk', esc(a.squawk || 'N/A'))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
+    const position = live ? item('Latitude', Number(a.lat).toFixed(4)) + item('Longitude', Number(a.lon).toFixed(4)) : '';
+    return `<div class="card"><header>${logo}<div><b>${esc(flight || hex)}</b>${esc(airline)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${live && !lostFor ? toGoHtml(a) : ''}${stats}<dl class="two">${
+        item('Aircraft', esc(model || typeOf(a) || 'N/A'))}${item('Registration', esc(a.registration || a.r || 'N/A'))}${
+        item('Manufacturer', esc(maker || a.manufacturer || 'N/A'))}${item('ICAO', esc(hex))}${position}</dl></div>`;
+}
+
+/* ---------- Live traffic ---------- */
+const planes = new Map();    // hex -> { a, marker, li, iconKey }
+const list = $('aircraft-list');
+const card = L.popup({ offset: [0, -14], maxWidth: 292, minWidth: 292, autoPanPadding: [14, 14] });
+let picked = null, pinned = false, cardContent = '';
+
+// Draw the card of the picked aircraft.
+function paintCard(pan) {
+    const plane = picked && planes.get(picked);
+    if (!plane) return;
+    const entry = detailEntry(plane.a);
+    const age = ageOf(plane);
+    try { drawOnward(plane.a, entry.data.destination); } catch (error) { console.debug('Destination line failed:', error); }
+    const html = cardHtml({ ...entry.data, ...plane.a }, { busy: Boolean(entry.fullJob), lostFor: age > FADE_AFTER ? age : 0 });
+    if (phone.matches) {
+        if (html !== cardContent) { cardContent = html; $('sheet-body').innerHTML = html; syncTrip($('sheet-body')); }
+        $('sheet').hidden = false;
+        if (pan && !map.getBounds().pad(-.12).contains([plane.a.lat, plane.a.lon])) map.panTo([plane.a.lat, plane.a.lon]);
+        return;
+    }
+    // Pan only when the card opens or grows, so the map stays put while you look around.
+    card.options.autoPan = pan;
+    card.setLatLng([plane.a.lat, plane.a.lon]);
+    if (html !== cardContent) { cardContent = html; card.setContent(html); }
+    if (!map.hasLayer(card)) card.openOn(map);
+    syncTrip(card.getElement());
+    card.options.autoPan = false;
+}
+/* Path of the clicked aircraft: loaded once, then extended from the live feed. */
+let trail = null;            // { hex, points: [[time, lat, lon, altitude]], layer }
+// Remove the flight path from the map.
+function clearTrail() { if (trail?.layer) map.removeLayer(trail.layer); trail = null; }
+// Draw the path in altitude colours.
+function drawTrail() {
+    if (!trail) return;
+    if (trail.layer) map.removeLayer(trail.layer);
+    trail.layer = L.layerGroup();
+    const points = trail.points, runs = [];
+    for (let i = 1; i < points.length; i++) {
+        const [t0, lat0, lon0] = points[i - 1], [t1, lat1, lon1, alt] = points[i];
+        const color = altitudeColor({ alt_baro: alt }), gap = t1 - t0 > 90, run = runs[runs.length - 1];
+        if (run && run.color === color && run.gap === gap) run.path.push([lat1, lon1]);
+        else runs.push({ color, gap, path: [[lat0, lon0], [lat1, lon1]] });
+    }
+    const halo = cssVar('--halo');
+    runs.filter(run => !run.gap).forEach(run => L.polyline(run.path, { color: halo, weight: 6, opacity: .7, interactive: false }).addTo(trail.layer));
+    // Dashed where the receiver heard nothing for a while.
+    runs.forEach(run => L.polyline(run.path, {
+        color: cssVar(run.color.slice(4, -1)), weight: run.gap ? 2 : 3, dashArray: run.gap ? '4 7' : null, interactive: false
+    }).addTo(trail.layer));
+    trail.layer.addTo(map);
+}
+// Fetch the stored part of the path, once per click.
+async function loadTrail(hex) {
+    if (trail?.hex === hex) return;
+    clearTrail();
+    const own = trail = { hex, points: [], layer: null };
+    try {
+        const stored = await getJson('/api/track/' + encodeURIComponent(hex));
+        if (trail !== own) return;
+        const last = stored.length ? stored[stored.length - 1][0] : 0;
+        own.points = stored.concat(own.points.filter(p => p[0] > last));
+        drawTrail();
+    } catch (error) { console.debug('Flight path failed:', error); }
+    finally { own.ready = true; updateThree(); }
+}
+// Add the newest live position to the path.
+function extendTrail(hex, plane) {
+    if (trail?.hex !== hex || ageOf(plane) > FADE_AFTER) return;
+    const { lat, lon, alt_baro: alt } = plane.a, last = trail.points[trail.points.length - 1];
+    if (last && Math.abs(last[1] - lat) < .0002 && Math.abs(last[2] - lon) < .0002) return;
+    // Move the tip every second, but keep only one point per 4 seconds or so.
+    const before = trail.points[trail.points.length - 2];
+    if (before && last[0] - before[0] < 4) trail.points.pop();
+    trail.points.push([Date.now() / 1000 - ageOf(plane), lat, lon, alt]);
+    drawTrail();
+}
+/* Direct line from the clicked aircraft to its destination. The airport position comes
+   with the route lookup, so this costs the Pi nothing. It is not the filed route. */
+let onward = null;           // { line, end }
+function clearOnward() {
+    if (onward) { map.removeLayer(onward.line); map.removeLayer(onward.end); }
+    onward = null;
+}
+// Points along the shortest way over the globe between two positions.
+function greatCircle(lat1, lon1, lat2, lon2, steps = 32) {
+    const rad = Math.PI / 180;
+    const vector = (lat, lon) => [Math.cos(lat * rad) * Math.cos(lon * rad), Math.cos(lat * rad) * Math.sin(lon * rad), Math.sin(lat * rad)];
+    const a = vector(lat1, lon1), b = vector(lat2, lon2);
+    const angle = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+    if (angle < 1e-6) return [[lat1, lon1], [lat2, lon2]];
+    const path = [];
+    for (let i = 0; i <= steps; i++) {
+        const p = Math.sin((1 - i / steps) * angle), q = Math.sin(i / steps * angle);
+        const [x, y, z] = a.map((v, k) => (p * v + q * b[k]) / Math.sin(angle));
+        let lon = Math.atan2(y, x) / rad;
+        // Stay continuous across the 180 degree meridian.
+        if (i) lon += 360 * Math.round((path[i - 1][1] - lon) / 360);
+        path.push([Math.atan2(z, Math.hypot(x, y)) / rad, lon]);
+    }
+    return path;
+}
+// Draw or move the line. Nothing is drawn while the destination is unknown.
+function drawOnward(a, airport) {
+    if (!pinned || airport?.latitude == null || airport.longitude == null) { clearOnward(); return; }
+    const path = greatCircle(Number(a.lat), Number(a.lon), Number(airport.latitude), Number(airport.longitude));
+    if (!path.every(point => point.every(Number.isFinite))) { clearOnward(); return; }
+    const color = cssVar('--magenta'), tip = path[path.length - 1];
+    if (!onward) {
+        onward = {
+            line: L.polyline(path, { weight: 2, opacity: .85, dashArray: '2 8', interactive: false }).addTo(map),
+            end: L.circleMarker(tip, { radius: 5, weight: 2, fillOpacity: 1, interactive: false })
+                .bindTooltip(esc(airport.iata || airport.icao || airport.city || 'Destination'), { permanent: true, direction: 'top', offset: [0, -6] }).addTo(map)
+        };
+    }
+    onward.line.setLatLngs(path).setStyle({ color });
+    onward.end.setLatLng(tip).setStyle({ color, fillColor: cssVar('--raised') });
+}
+// Highlight the picked aircraft on the map and in the list.
+function markPicked(hex, on) {
+    const plane = planes.get(hex);
+    if (!plane) return;
+    plane.li.classList.toggle('is-picked', on);
+    plane.marker.getElement()?.classList.toggle('is-picked', on);
+    plane.marker.setZIndexOffset(on ? 1000 : 0);
+}
+// Open an aircraft. "pin" keeps it open after the pointer leaves.
+function pick(hex, pin) {
+    if (pinned && !pin && picked !== hex) return;       // hovering never steals a pinned card
+    if (picked !== hex) { unpick(); picked = hex; cardContent = ''; markPicked(hex, true); }
+    pinned = pinned || pin;
+    const plane = planes.get(hex);
+    if (!plane) return;
+    if (pin) loadTrail(hex);
+    loadCard(hex);
+    paintCard(true);
+}
+// Look up what the open card needs, then redraw it.
+function loadCard(hex) {
+    const { a } = planes.get(hex), repaint = () => { if (picked === hex) paintCard(true); };
+    loadFast(a).then(repaint);
+    loadFull(a).then(repaint);
+}
+// Close the open aircraft.
+function unpick() {
+    if (!picked) return;
+    markPicked(picked, false);
+    clearTrail();
+    clearOnward();
+    picked = null; pinned = false; cardContent = '';
+    $('sheet').hidden = true;
+    if (map.hasLayer(card)) map.closePopup(card);
+}
+$('sheet-close').addEventListener('click', unpick);
+map.on('click', () => { if (phone.matches) unpick(); });
+phone.addEventListener('change', unpick);
+map.attributionControl.setPrefix(false);
+map.on('popupclose', event => { if (event.popup === card) unpick(); });
+
+// Create the marker and list row for a new aircraft.
+function addPlane(hex) {
+    const li = document.createElement('li');
+    li.innerHTML = '<button type="button" class="row"></button>';
+    const button = li.firstChild;
+    button.addEventListener('click', () => {
+        pick(hex, true);
+        if (innerWidth < 1000) $('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    const marker = L.marker([0, 0], { icon: L.divIcon({ className: 'plane' }), riseOnHover: true });
+    marker.on('click', () => { pick(hex, true); if (phone.matches) $('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    if (canHover) {
+        // A short pause before opening, so sweeping across the list does not fire a lookup per row.
+        let intent = null;
+        button.addEventListener('mouseenter', () => { intent = setTimeout(() => pick(hex, false), 120); });
+        button.addEventListener('mouseleave', () => { clearTimeout(intent); if (!pinned) unpick(); });
+        // Ignore planes that merely slide under a still pointer while the map moves.
+        marker.on('mouseover', () => { if (performance.now() - (map.__gestureAt || 0) > 350) pick(hex, false); });
+    }
+    const plane = { marker, li, button, iconKey: '' };
+    planes.set(hex, plane);
+    return plane;
+}
+
+// Compass direction from one place to another, in degrees.
+function bearing(lat1, lon1, lat2, lon2) {
+    const rad = Math.PI / 180, dLon = (lon2 - lon1) * rad;
+    const y = Math.sin(dLon) * Math.cos(lat2 * rad);
+    const x = Math.cos(lat1 * rad) * Math.sin(lat2 * rad) - Math.sin(lat1 * rad) * Math.cos(lat2 * rad) * Math.cos(dLon);
+    return (Math.atan2(y, x) / rad + 360) % 360;
+}
+// Where the aircraft points. Without a track it keeps its last direction, and
+// follows its own movement if it still reports positions.
+function aim(plane) {
+    const a = plane.a, here = [Number(a.lat), Number(a.lon)];
+    const track = [a.track, a.calc_track, a.true_heading].find(v => v != null && Number.isFinite(Number(v)));
+    let next = null;
+    if (track != null) next = Number(track);
+    else if (plane.from && map.distance(plane.from, here) > 1000) next = bearing(...plane.from, ...here);
+    if (next != null) plane.turn = next;
+    if (next != null || !plane.from) plane.from = here;
+    if (plane.turn == null && !plane.asked) {
+        // The page was opened after the track was lost: ask the Pi once.
+        plane.asked = true;
+        getJson('/api/track/' + encodeURIComponent(keyOf(a))).then(stored => {
+            const last = stored.map(([, lat, lon]) => [lat, lon]).reverse().find(p => map.distance(p, here) > 1000);
+            if (last && plane.turn == null) { plane.turn = bearing(...last, ...here); paintPlane(plane); }
+        }).catch(error => console.debug('Direction lookup failed:', error));
+    }
+    return plane.turn ?? 0;
+}
+
+// Update an aircraft's marker and list row.
+function paintPlane(plane) {
+    const turn = aim(plane);
+    const a = plane.a, hex = keyOf(a), label = flightOf(a) || hex;
+    const known = { ...detailEntry(a).data, ...a };
+    const [url, size] = silhouette(known.icao_type || typeOf(known));
+    const iconKey = url + size + label;
+    const age = ageOf(plane), fading = age > FADE_AFTER;
+    const colour = fading ? 'var(--ink-2)' : altitudeColor(a);
+    plane.marker.setLatLng([a.lat, a.lon]);
+    if (plane.iconKey !== iconKey) {
+        plane.iconKey = iconKey;
+        plane.marker.setIcon(L.divIcon({ className: 'plane', iconSize: [size, size], html: planeHtml(url, turn, label) }));
+    }
+    if (!map.hasLayer(plane.marker)) plane.marker.addTo(map);
+    const el = plane.marker.getElement();
+    if (el) {
+        el.style.setProperty('--alt', colour);
+        el.querySelector('.turn').style.transform = `rotate(${turn}deg)`;
+        el.classList.toggle('is-picked', picked === hex);
+        el.setAttribute('aria-label', 'Aircraft ' + label);
+    }
+    plane.marker.setOpacity(fading ? Math.max(.35, .75 - (age - FADE_AFTER) / 120) : 1);
+    plane.li.classList.toggle('is-fading', fading);
+    const rate = Number(a.baro_rate ?? a.geom_rate ?? 0);
+    const trend = rate > 250 ? '<em title="Climbing">▲</em>' : rate < -250 ? '<em title="Descending">▼</em>' : '';
+    const way = el?.querySelector('.way'), arrow = fading ? '' : rate > 250 ? '▲' : rate < -250 ? '▼' : '';
+    if (way && way.textContent !== arrow) way.textContent = arrow;
+    plane.li.classList.toggle('is-picked', picked === hex);
+    plane.button.style.setProperty('--alt', colour);
+    const html = logoHtml(airlineOf(flightOf(a)), nameOf(known)[2] > 0) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b><i class="mono">${esc(hex)}</i></span>` +
+        `<span><b>${feet(a.alt_baro)}</b><i>${num(a.track, '°')} ${trend}</i></span>` +
+        `<span><b>${num(a.gs, ' kt')}</b><i>${esc(a.squawk || 'N/A')}</i></span>` +
+        `<span><b>${num(plane.km, ' km', 1)}</b><i>${fading ? `<span class="lost">Lost ${agoText(age)}</span>` : signalHtml(a.rssi)}</i></span>`;
+    if (plane.html !== html) { plane.html = html; plane.button.innerHTML = html; }
+}
+
+/* ---------- 3D view of one live aircraft ---------- */
+// The ground is a satellite picture, tilted by the browser. The path is drawn on a canvas with the
+// same camera, so no 3D library is needed. Everything comes from the open flight path and the
+// live feed: this asks the Pi for nothing more.
+const GROUND_RADIUS = 768, TILE = 256, EARTH_M = 40075016.7, FOOT_M = .3048;
+// Names written on the satellite picture, the most useful first.
+const PLACES = @@PLACES@@;
+const three = { hex: null, points: [], scene: null, yaw: 0, pitch: 58, zoom: 1, frame: 0, paint: null, lost: false, pb: null };
+
+// Position on the world map, from 0 to 1 in both directions.
+function mercator(lat, lon) {
+    const sin = Math.sin(lat * Math.PI / 180);
+    return [(lon + 180) / 360, .5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)];
+}
+
+// Choose map zoom, centre and height scale for the path, then place the map tiles.
+function buildScene(fresh) {
+    const spots = three.points.map(p => mercator(p[1], p[2]));
+    const xs = spots.map(p => p[0]), ys = spots.map(p => p[1]);
+    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+    const around = EARTH_M * Math.cos(three.points[0][1] * Math.PI / 180);
+    const reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 25000 / around);
+    const z = Math.max(5, Math.min(13, Math.floor(Math.log2(480 / (TILE * reach)))));
+    const world = TILE * 2 ** z, pixelsPerMetre = world / around;
+    const highest = Math.max(1000, ...three.points.map(p => p[3] * FOOT_M));
+    // Real heights look flat over long distances, so they are stretched. More than 3 turns hills into spikes.
+    const stretch = Math.max(1, Math.min(3, Math.round(.38 * reach * around / highest)));
+    three.scene = {
+        cx: cx * world, cy: cy * world, world, size: reach * world, stretch, top: highest * pixelsPerMetre * stretch,
+        lift: FOOT_M * pixelsPerMetre * stretch, metre: pixelsPerMetre * stretch, level: z, land: null, night: window.isNightNow()
+    };
+    if (fresh) {
+        // Start with the flight running from left to right and away from you, more so on a tall screen.
+        const first = spots[0], last = spots[spots.length - 1];
+        three.yaw = (innerHeight > innerWidth ? -48 : -22) - Math.atan2(last[1] - first[1], last[0] - first[0]) * 180 / Math.PI;
+        three.pitch = 58; three.zoom = 1; three.side = three.yaw;
+    }
+    // Satellite pictures, one zoom level deeper than the scene so that they stay sharp.
+    const ground = $('three-ground'), half = TILE / 2, left = cx * world, upper = cy * world;
+    ground.replaceChildren();
+    $('three').classList.remove('hilly');
+    for (let tx = Math.floor((left - GROUND_RADIUS) / half); tx * half < left + GROUND_RADIUS; tx++) {
+        for (let ty = Math.floor((upper - GROUND_RADIUS) / half); ty * half < upper + GROUND_RADIUS; ty++) {
+            const x = tx * half - left, y = ty * half - upper;
+            const near = Math.hypot(Math.max(x, 0, -x - half), Math.max(y, 0, -y - half));
+            if (near > GROUND_RADIUS * .97 || ty < 0 || ty >= 2 ** (z + 1)) continue;
+            const tile = new Image(half, half);
+            tile.alt = '';
+            tile.crossOrigin = 'anonymous';
+            tile.style.left = x + GROUND_RADIUS + 'px';
+            tile.style.top = y + GROUND_RADIUS + 'px';
+            tile.dataset.from = `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z + 1}/${ty}/${tx}.jpg`;
+            tile.middle = Math.hypot(x + half / 2, y + half / 2);
+            ground.append(tile);
+        }
+    }
+    const { scene } = three;
+    scene.corner = [0, 1].map(axis => Math.min(...[...ground.children].map(tile => pictureSpot(tile)[axis])));
+    scene.middle = loadGround(scene, [...ground.children]);
+    addHills(scene).catch(error => { scene.land = null; console.warn('Hills are not available:', error); });
+}
+
+// Place of a satellite picture, from the top left corner of the ground.
+const pictureSpot = tile => [parseFloat(tile.style.left), parseFloat(tile.style.top)];
+// Load the satellite pictures from the middle outwards. The server refuses many at once, so
+// six at a time, with two more tries. The returned promise ends when the middle has loaded.
+function loadGround(scene, tiles) {
+    const queue = tiles.sort((a, b) => a.middle - b.middle), enough = Math.min(36, queue.length);
+    let done = 0;
+    return new Promise(middleLoaded => {
+        const worker = async () => {
+            while (queue.length && three.scene === scene) {
+                const tile = queue.shift();
+                for (let attempt = 0; attempt < 3 && three.scene === scene; attempt++) {
+                    if (attempt) await new Promise(wait => setTimeout(wait, 1500 * attempt));
+                    tile.src = tile.dataset.from + (attempt ? '?again=' + attempt : '');
+                    try { await tile.decode(); tile.ready = true; break; } catch (_) { /* try again */ }
+                }
+                if (tile.ready) addPicture(scene, tile);
+                if (++done === enough) middleLoaded();
+            }
+            middleLoaded();
+        };
+        for (let i = 0; i < 6; i++) worker();
+    });
+}
+
+// A path point in scene pixels: east, south and up from the centre of the ground.
+function sceneSpot([, lat, lon, feetUp]) {
+    const { world, cx, cy, lift } = three.scene, [x, y] = mercator(lat, lon);
+    return [x * world - cx, y * world - cy, feetUp * lift];
+}
+
+/* Hills for the 3D view: the phone loads free public height tiles and draws the map over them.
+   Until they arrive, or if anything fails, the flat ground above stays in place. */
+const LAND_STEPS = 240, HEIGHT_CELL = 4, HEIGHT_GRID = GROUND_RADIUS * 2 / HEIGHT_CELL, LAND_TEXTURE = 4096;
+let landGl = null;           // { gl, at, spot, normal, count }, made once
+const LAND_VERTEX = `precision highp float;
+attribute vec3 spot; attribute vec3 normal;
+uniform vec3 aim; uniform vec4 turn; uniform vec4 lens; uniform vec2 size; uniform float far;
+varying vec2 place; varying vec3 facing;
+void main() {
+    vec3 p = (spot - aim) * lens.y;
+    float across = p.x * turn.y - p.y * turn.x, along = p.x * turn.x + p.y * turn.y;
+    float away = lens.x - (along * turn.z + p.z * turn.w);
+    float near = lens.x * .05;
+    gl_Position = vec4((2. * lens.z / size.x - 1.) * away + 2. * across * lens.x / size.x,
+        (1. - 2. * lens.w / size.y) * away - 2. * (along * turn.w - p.z * turn.z) * lens.x / size.y,
+        (far + near) / (far - near) * away - 2. * far * near / (far - near), away);
+    place = spot.xy; facing = normal;
+}`;
+const LAND_FRAGMENT = `precision highp float;
+uniform sampler2D map; uniform float radius; uniform float bright; uniform vec2 corner; uniform float across;
+varying vec2 place; varying vec3 facing;
+void main() {
+    vec3 sun = normalize(vec3(-.6, -.6, .65));
+    float light = dot(normalize(facing), sun) - sun.z;
+    vec3 colour = texture2D(map, (place + radius - corner) / across).rgb;
+    // Plain earth where no picture has arrived (yet), instead of a black hole.
+    colour = mix(vec3(.24, .25, .18), colour, smoothstep(0., .05, colour.r + colour.g + colour.b));
+    colour *= bright * (1. + 1.1 * light);
+    float fade = 1. - smoothstep(.64, .99, length(place) / radius);
+    gl_FragColor = vec4(clamp(colour, 0., 1.) * fade, fade);
+}`;
+
+function startLand() {
+    if (landGl) return landGl;
+    const gl = $('three-land').getContext('webgl', { antialias: true });
+    if (!gl) throw new Error('WebGL is not available');
+    const program = gl.createProgram();
+    [[gl.VERTEX_SHADER, LAND_VERTEX], [gl.FRAGMENT_SHADER, LAND_FRAGMENT]].forEach(([type, text]) => {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, text); gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(program, shader);
+    });
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+    gl.useProgram(program);
+    const corners = [], row = LAND_STEPS + 1;
+    for (let y = 0; y < LAND_STEPS; y++) for (let x = 0; x < LAND_STEPS; x++) {
+        const i = y * row + x;
+        corners.push(i, i + 1, i + row, i + 1, i + row + 1, i + row);
+    }
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(corners), gl.STATIC_DRAW);
+    const buffers = ['spot', 'normal'].map(name => {
+        const buffer = gl.createBuffer(), place = gl.getAttribLocation(program, name);
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.enableVertexAttribArray(place);
+        gl.vertexAttribPointer(place, 3, gl.FLOAT, false, 0, 0);
+        return buffer;
+    });
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    const sharper = gl.getExtension('EXT_texture_filter_anisotropic');   // keeps the map readable at low angles
+    if (sharper) gl.texParameterf(gl.TEXTURE_2D, sharper.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.enable(gl.DEPTH_TEST);
+    const at = Object.fromEntries(['aim', 'turn', 'lens', 'size', 'far', 'radius', 'bright', 'corner', 'across'].map(name => [name, gl.getUniformLocation(program, name)]));
+    return landGl = { gl, at, buffers, count: corners.length };
+}
+// Start afresh if the phone takes the graphics memory back.
+$('three-land').addEventListener('webglcontextlost', event => {
+    event.preventDefault();
+    landGl = null;
+    if (three.scene) three.scene.land = null;
+    $('three').classList.remove('hilly');
+    redrawThree();
+});
+$('three-land').addEventListener('webglcontextrestored', () => { if (three.scene) addHills(three.scene); });
+
+// Height of the ground in scene pixels. Zero until the hills have loaded.
+function groundAt(x, y) {
+    const { land, metre } = three.scene;
+    if (!land) return 0;
+    const limit = HEIGHT_GRID - 1.001, across = Math.max(0, Math.min(limit, (x + GROUND_RADIUS) / HEIGHT_CELL));
+    const down = Math.max(0, Math.min(limit, (y + GROUND_RADIUS) / HEIGHT_CELL));
+    const i = Math.floor(across), j = Math.floor(down), u = across - i, v = down - j, at = j * HEIGHT_GRID + i;
+    return metre * ((land[at] * (1 - u) + land[at + 1] * u) * (1 - v) + (land[at + HEIGHT_GRID] * (1 - u) + land[at + HEIGHT_GRID + 1] * u) * v);
+}
+
+// Load the heights for a scene, then replace its flat ground.
+async function addHills(scene) {
+    const tiles = [...$('three-ground').children];
+    const level = scene.level - 2, wide = TILE * HEIGHT_CELL, jobs = [];
+    const heights = document.createElement('canvas');
+    heights.width = heights.height = HEIGHT_GRID;
+    const pen = heights.getContext('2d', { willReadFrequently: true });
+    pen.imageSmoothingEnabled = false;      // the colours are coded heights: never blend them
+    for (let tx = Math.floor((scene.cx - GROUND_RADIUS) / wide); tx * wide < scene.cx + GROUND_RADIUS; tx++) {
+        for (let ty = Math.floor((scene.cy - GROUND_RADIUS) / wide); ty * wide < scene.cy + GROUND_RADIUS; ty++) {
+            const tile = new Image();
+            tile.crossOrigin = 'anonymous';
+            tile.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${level}/${tx}/${ty}.png`;
+            jobs.push(tile.decode().then(() => pen.drawImage(tile,
+                Math.round((tx * wide - scene.cx + GROUND_RADIUS) / HEIGHT_CELL), Math.round((ty * wide - scene.cy + GROUND_RADIUS) / HEIGHT_CELL))));
+        }
+    }
+    await Promise.all([...jobs, scene.middle]);
+    if (three.scene !== scene) return;       // closed or redrawn in the meantime
+
+    const coded = pen.getImageData(0, 0, HEIGHT_GRID, HEIGHT_GRID).data, land = new Float32Array(HEIGHT_GRID ** 2);
+    for (let i = 0; i < land.length; i++) land[i] = Math.max(0, coded[i * 4] * 256 + coded[i * 4 + 1] + coded[i * 4 + 2] / 256 - 32768);
+    // Soften single sharp points: the average of each spot and its neighbours.
+    const rough = land.slice(), row = HEIGHT_GRID;
+    for (let i = row + 1; i < land.length - row - 1; i++) {
+        land[i] = (4 * rough[i] + 2 * (rough[i - 1] + rough[i + 1] + rough[i - row] + rough[i + row]) +
+            rough[i - row - 1] + rough[i - row + 1] + rough[i + row - 1] + rough[i + row + 1]) / 16;
+    }
+
+    const { gl, buffers } = startLand();
+    scene.land = land;
+    const spots = [], normals = [], step = GROUND_RADIUS * 2 / LAND_STEPS, relief = Math.max(1, 3 / scene.stretch);
+    for (let j = 0; j <= LAND_STEPS; j++) for (let i = 0; i <= LAND_STEPS; i++) {
+        const x = i * step - GROUND_RADIUS, y = j * step - GROUND_RADIUS;
+        spots.push(x, y, groundAt(x, y));
+        // Slopes are shaded a little stronger than drawn, so low hills stay visible.
+        normals.push((groundAt(x - step, y) - groundAt(x + step, y)) * relief / (2 * step), (groundAt(x, y - step) - groundAt(x, y + step)) * relief / (2 * step), 1);
+    }
+    [spots, normals].forEach((values, i) => {
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
+    });
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, LAND_TEXTURE, LAND_TEXTURE, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
+    tiles.filter(tile => tile.ready).forEach(tile => addPicture(scene, tile, false));
+    gl.generateMipmap(gl.TEXTURE_2D);
+    $('three').classList.add('hilly');
+    redrawThree();
+}
+
+// Lay one satellite picture over the hills, straight to the graphics chip and in whole pixels.
+function addPicture(scene, tile, refresh = true) {
+    if (three.scene !== scene || !scene.land || !landGl) return;      // addHills takes the early ones
+    const { gl } = landGl, [x, y] = pictureSpot(tile).map((v, axis) => Math.round((v - scene.corner[axis]) * 2));
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGB, gl.UNSIGNED_BYTE, tile);
+    if (!refresh || scene.refresh) return;
+    scene.refresh = setTimeout(() => {
+        scene.refresh = 0;
+        if (three.scene !== scene || !landGl) return;
+        gl.generateMipmap(gl.TEXTURE_2D);
+        redrawThree();
+    }, 400);
+}
+
+// Draw the hills with the camera of the current frame.
+function drawLand({ width, height, ratio, aimAt, scale, depth, midX, midY, sinZ, cosZ, sinX, cosX }) {
+    const { gl, at, count } = landGl, canvas = $('three-land');
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+        canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.uniform3f(at.aim, ...aimAt);
+    gl.uniform4f(at.turn, sinZ, cosZ, sinX, cosX);
+    gl.uniform4f(at.lens, depth, scale, midX, midY);
+    gl.uniform2f(at.size, width, height);
+    gl.uniform1f(at.far, depth + GROUND_RADIUS * scale * 2);
+    gl.uniform1f(at.radius, GROUND_RADIUS);
+    gl.uniform1f(at.bright, three.scene.night ? 1.2 : 1.6);
+    gl.uniform2f(at.corner, ...three.scene.corner);
+    gl.uniform1f(at.across, LAND_TEXTURE / 2);       // two picture points per scene pixel
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+}
+
+// A small airliner, one unit long: faces of [forward, right, up] corners, each with the name of its part.
+const FIN_BANDS = 12;
+const MODEL = (() => {
+    const faces = [], add = (part, corners) => faces.push({ part, corners });
+    // A tube along the aircraft, from rings of [forward, radius, right, up].
+    const tube = (rings, sides, partAt) => {
+        const spot = ([f, radius, right, up], k) => {
+            const turn = k / sides * 2 * Math.PI;
+            return [f, right + radius * Math.cos(turn), up + radius * Math.sin(turn)];
+        };
+        for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) {
+            add(partAt(i, Math.sin((k + .5) / sides * 2 * Math.PI)), [spot(rings[i - 1], k), spot(rings[i - 1], k + 1), spot(rings[i], k + 1), spot(rings[i], k)]);
+        }
+    };
+    tube([[.5, .006, 0, -.008], [.47, .028, 0, -.004], [.41, .047, 0, 0], [.32, .055, 0, 0], [-.2, .055, 0, 0], [-.36, .036, 0, .014], [-.5, .008, 0, .032]], 10,
+        (ring, height) => ring === 2 && height > .5 ? 'glass' : height < -.5 ? 'belly' : 'body');
+    for (const side of [-1, 1]) {
+        add('wing', [[.13, .04 * side, -.025], [-.02, .27 * side, 0], [-.1, .27 * side, 0], [-.1, .04 * side, -.025]]);        // inner wing
+        add('wing', [[-.02, .27 * side, 0], [-.135, .47 * side, .025], [-.175, .47 * side, .025], [-.1, .27 * side, 0]]);        // outer wing
+        add('wing', [[-.36, .02 * side, .025], [-.46, .18 * side, .035], [-.5, .18 * side, .035], [-.46, .02 * side, .025]]);    // tailplane
+        tube([[.1, .02, .16 * side, -.055], [.07, .027, .16 * side, -.055], [-.03, .018, .16 * side, -.05]], 6, () => 'engine');                // engine
+    }
+    // The fin in thin bands from the top down, so that it can carry several colours.
+    const between = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+    for (let i = 0; i < FIN_BANDS; i++) {
+        const edge = t => [between([-.46, 0, .2], [-.31, 0, .045], t), between([-.52, 0, .2], [-.47, 0, .03], t)];
+        const [a, b] = edge(i / FIN_BANDS), [d, c] = edge((i + 1) / FIN_BANDS);
+        faces.push({ part: 'fin', band: i, corners: [a, b, c, d] });
+    }
+    return faces;
+})();
+
+// Airline colours for the 3D aircraft: body, fin (one colour, or bands from the top down), belly, engines.
+// Simple likenesses without logos. Anything not listed is drawn white with a grey fin.
+const LIVERIES = {
+    IGO: ['#ffffff', '#1f2f8f', '#1f2f8f', '#1f2f8f'], AIC: ['#ffffff', '#8c1233 #c8102e #d9a441', '#c8102e', '#c8102e'],
+    AXB: ['#ffffff', '#f26a21', '#f26a21', '#12a5a0'], AKJ: ['#ffffff', '#ff6a13 #5b2b82', '', '#5b2b82'],
+    SEJ: ['#ffffff', '#d7182a', '', '#d7182a'], LLR: ['#ffffff', '#d9431e'], BDA: ['#ffffff', '#1b2f7a', '#1b2f7a'],
+    UAE: ['#ffffff', '#c8102e #00843d #ffffff #1a1a1a'], QTR: ['#dfe1e4', '#5c0632'], ETD: ['#f1ebe0', '#b8975a'],
+    THY: ['#ffffff', '#c70a0c'], SIA: ['#ffffff', '#12264f'], SQC: ['#ffffff', '#12264f'], ALK: ['#ffffff', '#14377d'],
+    OMA: ['#ffffff', '#0b8a9c'], GFA: ['#ffffff', '#b08d57'], SVA: ['#ffffff', '#00693c'], FDB: ['#ffffff', '#f58220 #0067b1'],
+    ABY: ['#ffffff', '#c8102e'], ADY: ['#ffffff', '#c8102e'], KAC: ['#ffffff', '#0072bc'], BAW: ['#ffffff', '#14295e #ffffff #c8102e', '#14295e', '#14295e'],
+    DLH: ['#ffffff', '#0a1d57'], GEC: ['#ffffff', '#0a1d57'], AFR: ['#ffffff', '#0b2161 #ffffff #e1000f'], KLM: ['#2fa4dc', '#ffffff', '#ffffff', '#2fa4dc'],
+    VIR: ['#ffffff', '#d6001c', '', '#d6001c'], SWR: ['#ffffff', '#d6001c'], LOT: ['#ffffff', '#11397e'], MAS: ['#ffffff', '#d0103a #0b2d6b'],
+    THA: ['#ffffff', '#4b1c6f'], BTK: ['#ffffff', '#8b1a2b'], MXD: ['#ffffff', '#8b1a2b'], AXM: ['#ffffff', '#d71920', '#d71920', '#d71920'],
+    AIQ: ['#ffffff', '#d71920', '#d71920', '#d71920'], XAX: ['#ffffff', '#d71920', '#d71920', '#d71920'], CPA: ['#ffffff', '#006564'],
+    JAL: ['#ffffff', '#ffffff #cc0000 #ffffff'], ANA: ['#ffffff', '#13448f'], VJC: ['#ffffff', '#d71920'], HVN: ['#0f5c78', '#0f5c78', '', '#0f5c78'],
+    CSC: ['#ffffff', '#b5121b'], UAL: ['#ffffff', '#005daa'], AAL: ['#c4c9ce', '#c8102e #ffffff #14377d'], ACA: ['#ffffff', '#1a1a1a', '', '#1a1a1a'],
+    ETH: ['#ffffff', '#1f8a3b #f5c400 #d0202e'], MSR: ['#ffffff', '#12264f'], QFA: ['#ffffff', '#e0001b'], VOZ: ['#ffffff', '#d6001c'],
+    KQA: ['#ffffff', '#1a1a1a #c8102e #00743a'], ELY: ['#ffffff', '#1a4fa0 #ffffff #1a4fa0'], UBG: ['#ffffff', '#14377d #d0202e'],
+    BBC: ['#ffffff', '#006a4e'], AFL: ['#c3c8ce', '#1b3c86'], UPS: ['#ffffff', '#4a2a16'], FDX: ['#ffffff', '#4d148c'],
+    DHX: ['#ffcc00', '#ffcc00 #d40511'], PAL: ['#ffffff', '#0038a8 #ce1126'], GIA: ['#ffffff', '#0093a7'], RBA: ['#ffffff', '#f7d300'], IAW: ['#ffffff', '#007a3d']
+};
+// The colour of every part of the aircraft, as [red, green, blue].
+function paintOf(callsign) {
+    const rgb = hex => hex.match(/\w\w/g).map(v => parseInt(v, 16));
+    const [body, fin, belly, engine] = LIVERIES[airlineOf(callsign).code] || ['#ffffff', '#8d989f'];
+    const bands = fin.split(' ').map(rgb), white = rgb(body);
+    return { body: white, belly: belly ? rgb(belly) : white.map(v => v * .88), engine: rgb(engine || '#dfe3e6'), wing: rgb('#c3cacf'), glass: rgb('#27343c'),
+        fin: i => bands[Math.floor(i * bands.length / FIN_BANDS)] };
+}
+
+// Draw the aircraft at its place, with its real direction and climb. Level flight stays level.
+function drawModel(pen, project, spot, scale, towardsViewer) {
+    const rad = Math.PI / 180, turn = (three.turn || 0) * rad, climb = three.climb || 0, size = (three.span || 60) / scale;
+    const ahead = [Math.sin(turn), -Math.cos(turn)], right = [Math.cos(turn), Math.sin(turn)];
+    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const place = ([f, r, u]) => {
+        const flat = f * Math.cos(climb) - u * Math.sin(climb);
+        return [spot[0] + (ahead[0] * flat + right[0] * r) * size, spot[1] + (ahead[1] * flat + right[1] * r) * size,
+            spot[2] + (f * Math.sin(climb) + u * Math.cos(climb)) * size];
+    };
+    const sun = [-.5, -.5, .707], paint = three.paint || paintOf('');
+    const drawn = MODEL.map(({ part, band, corners: face }) => {
+        const colour = part === 'fin' ? paint.fin(band) : paint[part], corners = face.map(place), [a, b, c] = corners;
+        const p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
+        const normal = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+        const long = Math.hypot(...normal) || 1, sign = dot(normal, towardsViewer) < 0 ? -1 : 1;
+        const light = .82 + .26 * sign * dot(normal, sun) / long;
+        const flat = corners.map(corner => project(...corner));
+        return { flat, far: flat.every(Boolean) ? flat.reduce((sum, v) => sum + v[2], 0) / flat.length : null,
+            fill: `rgb(${colour.map(v => Math.round(Math.min(255, (three.lost ? 70 + v * .4 : v) * light))).join(',')})` };
+    }).filter(face => face.far != null).sort((x, y) => y.far - x.far);
+    const trace = flat => { pen.beginPath(); flat.forEach((v, i) => i ? pen.lineTo(v[0], v[1]) : pen.moveTo(v[0], v[1])); pen.closePath(); };
+    pen.setLineDash([]); pen.lineJoin = 'round'; pen.globalAlpha = .75;
+    pen.strokeStyle = '#0b1013'; pen.lineWidth = 3;
+    drawn.forEach(({ flat }) => { trace(flat); pen.stroke(); });
+    pen.globalAlpha = 1; pen.lineWidth = .6;
+    drawn.forEach(({ flat, fill }) => {
+        pen.fillStyle = pen.strokeStyle = fill;
+        trace(flat); pen.fill(); pen.stroke();
+    });
+}
+
+// The scale at which the whole path, down to the ground, fills the screen from the starting angle.
+function fitScene(spots, width, height) {
+    const { scene } = three, key = width + 'x' + height;
+    if (scene.fitFor === key) return scene.fit;
+    const rad = Math.PI / 180, sinZ = Math.sin(three.side * rad), cosZ = Math.cos(three.side * rad), across = [], down = [];
+    spots.forEach(([x, y, up]) => [0, up].forEach(h => {
+        across.push(x * cosZ - y * sinZ);
+        down.push((x * sinZ + y * cosZ) * Math.cos(58 * rad) - h * Math.sin(58 * rad));
+    }));
+    const span = values => Math.max(Math.max(...values) - Math.min(...values), scene.size * .5);
+    scene.fitFor = key;
+    return scene.fit = Math.min(.74 * width / span(across), .52 * height / span(down));
+}
+// Draw the scene for the current camera.
+function drawThree() {
+    three.frame = 0;
+    const stage = $('three-stage'), canvas = $('three-canvas'), scene = three.scene;
+    const width = stage.clientWidth, height = stage.clientHeight;
+    if (!scene || !width || !$('three').open) return;
+    const ratio = Math.min(2, devicePixelRatio || 1);
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+        canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+    }
+    const { points, at } = three.pb ? replayPath(three.pb) : { points: three.points, at: three.points.length - 1 };
+    const spots = points.map(sceneSpot), tip = spots[at];
+    // Zooming in moves the centre of the view from the whole path to the aircraft.
+    const follow = Math.max(0, Math.min(1, (three.zoom - 1) / 1.5));
+    const aimAt = [tip[0] * follow, tip[1] * follow, scene.top * .35 * (1 - follow) + tip[2] * follow];
+    const scale = fitScene(spots, width, height) * three.zoom;
+    const depth = 1.8 * Math.max(width, height), midX = width / 2, midY = height * .48;
+    const camera = `perspective(${depth}px) rotateX(${three.pitch}deg) rotateZ(${three.yaw}deg) scale3d(${scale},${scale},${scale}) ` +
+        `translate3d(${-aimAt[0]}px,${-aimAt[1]}px,${-aimAt[2]}px)`;
+    const ground = $('three-ground');
+    ground.style.left = midX + 'px';
+    ground.style.top = midY + 'px';
+    ground.style.transform = `${camera} translate(${-GROUND_RADIUS}px,${-GROUND_RADIUS}px)`;
+
+    const rad = Math.PI / 180, sinZ = Math.sin(three.yaw * rad), cosZ = Math.cos(three.yaw * rad);
+    const sinX = Math.sin(three.pitch * rad), cosX = Math.cos(three.pitch * rad);
+    // The same camera as the CSS above. Returns null for points behind the viewer.
+    const project = (x, y, up) => {
+        const east = (x - aimAt[0]) * scale, south = (y - aimAt[1]) * scale, high = (up - aimAt[2]) * scale;
+        const across = east * cosZ - south * sinZ, along = east * sinZ + south * cosZ;
+        const away = depth - (along * sinX + high * cosX);
+        return away < depth * .05 ? null : [midX + across * depth / away, midY + (along * cosX - high * sinX) * depth / away, away];
+    };
+
+    if (scene.land && landGl) drawLand({ width, height, ratio, aimAt, scale, depth, midX, midY, sinZ, cosZ, sinX, cosX });
+    const pen = canvas.getContext('2d');
+    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
+    pen.clearRect(0, 0, width, height);
+    pen.lineJoin = pen.lineCap = 'round';
+    const colours = {}, halo = cssVar('--halo'), ink = cssVar('--ink');
+    const colourAt = up => { const name = altitudeColor({ alt_baro: up }).slice(4, -1); return colours[name] ??= cssVar(name); };
+    const floors = spots.map(p => groundAt(p[0], p[1]));
+    // Reported heights are a little rough: never draw the path inside the ground.
+    const high = spots.map((p, i) => project(p[0], p[1], Math.max(p[2], floors[i]))), low = spots.map((p, i) => project(p[0], p[1], floors[i]));
+    const parts = [];
+    for (let i = 1; i < spots.length; i++) {
+        if (high[i - 1] && high[i] && low[i - 1] && low[i]) {
+            parts.push({ i, colour: colourAt(points[i][3]), gap: points[i][0] - points[i - 1][0] > 90 + (three.pb?.skip || 0) * 10, ahead: i > at });
+        }
+    }
+    const line = (from, to, colour, size, alpha, dash = []) => {
+        pen.globalAlpha = alpha; pen.strokeStyle = colour; pen.lineWidth = size; pen.setLineDash(dash);
+        pen.beginPath(); pen.moveTo(...from); pen.lineTo(...to); pen.stroke();
+    };
+    for (const { i, colour, gap, ahead } of parts) {           // curtain down to the ground, up to the aircraft
+        if (ahead) continue;
+        pen.globalAlpha = gap ? .08 : .24; pen.fillStyle = colour;
+        pen.beginPath(); pen.moveTo(...high[i - 1]); pen.lineTo(...high[i]); pen.lineTo(...low[i]); pen.lineTo(...low[i - 1]); pen.fill();
+    }
+    for (const { i, ahead } of parts) if (!ahead) line(low[i - 1], low[i], ink, 1.5, .35);
+    for (const { i, gap, ahead } of parts) if (!gap && !ahead) line(high[i - 1], high[i], halo, 6, .7);
+    for (const { i, colour, gap, ahead } of parts) line(high[i - 1], high[i], colour, gap || ahead ? 2 : 3, ahead ? .55 : 1, gap ? [4, 7] : []);
+    if (high[at] && low[at]) line(high[at], low[at], ink, 1.5, .7, [3, 4]);
+
+    const write = (text, spot, dy, font) => {
+        pen.globalAlpha = 1; pen.setLineDash([]); pen.font = font; pen.textAlign = 'center';
+        pen.strokeStyle = halo; pen.lineWidth = 4; pen.strokeText(text, spot[0], spot[1] + dy);
+        pen.fillStyle = ink; pen.fillText(text, spot[0], spot[1] + dy);
+    };
+    const [homeX, homeY] = sceneSpot([0, receiverLat, receiverLon, 0]), home = project(homeX, homeY, groundAt(homeX, homeY));
+    if (home && Math.hypot(homeX, homeY) < GROUND_RADIUS * .85) {
+        pen.globalAlpha = 1; pen.setLineDash([]); pen.fillStyle = cssVar('--magenta'); pen.strokeStyle = halo; pen.lineWidth = 2;
+        pen.beginPath(); pen.arc(home[0], home[1], 6, 0, 2 * Math.PI); pen.fill(); pen.stroke();
+        write(STATION_NAME, home, 20, '600 11px sans-serif');
+    }
+    const taken = [home, high[at]].filter(Boolean);       // keep names off the station and the aircraft
+    for (const [name, lat, lon] of PLACES) {
+        const [x, y] = sceneSpot([0, lat, lon, 0]), at = Math.hypot(x, y) < GROUND_RADIUS * .7 && project(x, y, groundAt(x, y));
+        if (!at || taken.some(other => Math.abs(other[0] - at[0]) < 76 && Math.abs(other[1] - at[1]) < 24)) continue;
+        taken.push(at);
+        pen.globalAlpha = 1; pen.fillStyle = ink; pen.beginPath(); pen.arc(at[0], at[1], 2.5, 0, 2 * Math.PI); pen.fill();
+        write(name, at, -7, '600 11px sans-serif');
+    }
+    const north = project(0, -GROUND_RADIUS * .8, 0);
+    if (north) write('N', north, 0, '700 14px sans-serif');
+    const nose = [tip[0], tip[1], Math.max(tip[2], floors[at])];
+    drawModel(pen, project, nose, scale, [sinZ * sinX, cosZ * sinX, cosX]);
+    // A running replay glides from one position to the next.
+    if (three.pb?.timer) redrawThree();
+}
+function redrawThree() { if (!three.frame) three.frame = requestAnimationFrame(drawThree); }
+
+// Take over the newest position and figures. Called after every live update.
+function updateThree() {
+    if (!three.hex || !$('three').open) return;
+    // Wait for the stored part of the path, so the view is framed only once.
+    if (trail?.hex === three.hex && !trail.ready) return;
+    const plane = planes.get(three.hex);
+    if (trail?.hex === three.hex && trail.points.length) {
+        // Some messages carry no height: keep the last known one. On the ground counts as 0.
+        let height = trail.points.find(p => p[3] != null)?.[3] ?? 0;
+        three.points = trail.points.map(([time, lat, lon, alt]) => [time, lat, lon, Number(height = alt ?? height) || 0]);
+    }
+    if (plane && !three.points.length) {
+        three.points = [[Date.now() / 1000 - ageOf(plane), Number(plane.a.lat), Number(plane.a.lon), Number(plane.a.alt_baro) || 0]];
+    }
+    if (!three.points.length) return;
+    const { scene } = three;
+    const outside = scene && three.points.some(p => { const [x, y] = sceneSpot(p); return Math.hypot(x, y) > scene.size * .85; });
+    if (!scene || outside || scene.night !== window.isNightNow()) buildScene(!scene);
+
+    const a = plane?.a, age = plane ? ageOf(plane) : null, lost = !plane || age > FADE_AFTER;
+    if (a) {
+        const known = { ...detailEntry(a).data, ...a }, [, size] = silhouette(known.icao_type || typeOf(known));
+        three.turn = plane.turn || 0;
+        const rate = Number(a.baro_rate ?? a.geom_rate ?? 0), way = lost ? '' : rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
+        three.span = size * 1.9;
+        three.paint = paintOf(flightOf(a));
+        three.lost = lost;
+        // The nose follows the drawn path, which is stretched like all heights.
+        const slope = way ? rate * FOOT_M / 60 / (Math.max(60, Number(a.gs) || 0) * .5144) * three.scene.stretch : 0;
+        three.climb = Math.max(-.45, Math.min(.45, Math.atan(slope)));
+        setText('three-name', flightOf(a) || three.hex);
+        showAbout(known, flightOf(a), three.hex, Boolean(detailEntry(a).fullJob));
+        $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', num(a.gs, ' kt')], ['Distance', num(plane.km, ' km', 1)]]
+            .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+    }
+    setText('three-note', lost ? (plane ? `Signal lost ${agoText(age)} ago` : 'Signal lost')
+        : three.scene.stretch > 1 ? `Heights drawn ${three.scene.stretch}× taller` : 'Heights to scale');
+    redrawThree();
+}
+
+// The replay's path with the aircraft's place in it: the points flown, the aircraft, then the rest.
+function replayPath(pb) {
+    const { points } = pb.three, i = pb.index, next = Math.min(i + 1, points.length - 1);
+    const part = pb.timer ? Math.min(1, (performance.now() - pb.stepAt) / pb.stepFor) : 0;
+    const now = points[i].map((v, k) => v + (points[next][k] - v) * part);
+    const flown = three.points.filter(p => p[0] <= points[i][0]), rest = three.points.filter(p => p[0] >= points[next][0] && p[0] > now[0]);
+    // Direction: the reported heading, gliding the short way round.
+    const { headings } = pb.three;
+    three.turn = headings[i] + ((headings[next] - headings[i] + 540) % 360 - 180) * part;
+    // Climb: from the heights about 20 seconds before and after.
+    const climb = k => {
+        const { before, after } = replayClimb(points, k), metres = distanceBetween(before, after);
+        return metres > 200 ? Math.atan((after[3] - before[3]) * FOOT_M * three.scene.stretch / metres) : 0;
+    };
+    const from = climb(i);
+    three.climb = Math.max(-.45, Math.min(.45, from + (climb(next) - from) * part));
+    return { points: [...flown, now, ...rest], at: flown.length };
+}
+function replayClimb(points, k) {
+    let a = k, b = k;
+    while (a > 0 && points[k][0] - points[a][0] < 20) a--;
+    while (b < points.length - 1 && points[b][0] - points[k][0] < 20) b++;
+    return { before: points[a], after: points[b] };
+}
+function distanceBetween(p, q) {
+    const rad = Math.PI / 180;
+    return Math.hypot(q[1] - p[1], (q[2] - p[2]) * Math.cos(p[1] * rad)) * rad * 6371000;
+}
+// Show the current moment of a replay in the 3D view.
+function updateReplay3d(pb) {
+    if (three.pb !== pb || !$('three').open) return;
+    const p = pb.points[pb.index], { points } = pb.three, { before, after } = replayClimb(points, pb.index);
+    const rate = (after[3] - before[3]) / Math.max(1, after[0] - before[0]) * 60;
+    const way = rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
+    $('three-facts').innerHTML = [['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
+        ['Altitude', pb.three.anyHeight ? feet(points[pb.index][3] || 'ground') + way : 'N/A'], ['Speed', num(p.speed_kt, ' kt')],
+        ['Distance', num(distanceKm(points[pb.index][1], points[pb.index][2]), ' km', 1)]]
+        .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+    $('three-slider').value = pb.index;
+    const label = pb.timer ? 'Pause' : 'Play';
+    if ($('three-toggle').textContent !== label) $('three-toggle').innerHTML = (pb.timer ? PAUSE_ICON : PLAY_ICON) + label;
+    setText('three-speed', pb.speed / 5 + '×');
+    redrawThree();
+}
+// Open the 3D view of the replay that is open in History.
+function openReplay3d(pb) {
+    const { points } = pb.three;
+    // A long flight has thousands of positions: draw about 500 of them.
+    pb.skip = Math.ceil(points.length / 500);
+    Object.assign(three, { hex: null, pb, scene: null, lost: false, span: pb.size * 1.9, paint: paintOf(pb.callsign),
+        points: points.filter((_, i) => i % pb.skip === 0 || i === points.length - 1) });
+    $('three-replay').hidden = false;
+    $('three-slider').max = points.length - 1;
+    setText('three-name', pb.callsign || pb.icao);
+    const about = busy => { if (three.pb === pb) showAbout(pastDetails.get(pb.id) || {}, pb.callsign, pb.icao, busy); };
+    about(true);
+    pastFlight(pb.id, pb.icao, pb.callsign).catch(error => console.debug('Flight details failed:', error)).then(() => about(false));
+    $('three').showModal();
+    buildScene(true);
+    setText('three-note', three.scene.stretch > 1 ? `Replay, heights drawn ${three.scene.stretch}× taller` : 'Replay, heights to scale');
+    updateReplay3d(pb);
+}
+$('three-toggle').addEventListener('click', () => three.pb?.toggle());
+$('three-speed').addEventListener('click', () => three.pb?.setSpeed({ 5: 10, 10: 25, 25: 5 }[three.pb.speed]));
+$('three-slider').addEventListener('input', event => three.pb?.seek(Number(event.target.value)));
+
+// Airline, route and aircraft, in the corner of the 3D view. Redrawn only when something changed.
+let aboutShown = '';
+function showAbout(data, callsign, hex, busy) {
+    const known = airlineOf(callsign), airline = AIRLINES[known.code] ? known.name : data.airline || known.name;
+    const [maker, model, jet] = nameOf(data), from = data.origin || {}, to = data.destination || {};
+    const place = p => {
+        const code = p.iata || p.icao || '', name = p.city || p.name || '';
+        return esc(name && code ? `${name} (${code})` : name || code || 'Unknown');
+    };
+    const route = place(from) !== 'Unknown' || place(to) !== 'Unknown' ? `${place(from)} → ${place(to)}` : busy ? 'Looking up route…' : '';
+    // Some model names already start with the maker.
+    const type = model && maker && !model.toLowerCase().startsWith(maker.toLowerCase()) ? `${maker} ${model}` : model || typeOf(data) || '';
+    const html = `<div>${logoHtml(known, jet > 0)}<span>${esc(airline)}</span></div>` +
+        (route ? `<div class="three-way">${route}</div>` : '') +
+        `<div>${[type, data.registration || data.r, (hex || '').toUpperCase()].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('<span aria-hidden="true">·</span>')}</div>`;
+    if (html !== aboutShown) $('three-about').innerHTML = aboutShown = html;
+}
+
+function openThree() {
+    if (!picked) return;
+    Object.assign(three, { hex: picked, pb: null, points: [], scene: null });
+    $('three-replay').hidden = true;
+    setText('three-note', 'Loading path…');
+    $('three-about').textContent = aboutShown = '';
+    $('three').showModal();
+    pick(three.hex, true);       // also loads the path, if it was not open yet
+    updateThree();
+}
+// The card is redrawn every second, so a tap can end on a newer copy of the button.
+document.addEventListener('click', event => {
+    const button = event.target.closest?.('[data-go3d]') || document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-go3d]');
+    if (button && !$('three').open) { event.stopPropagation(); openThree(); }
+}, true);
+$('three-close').addEventListener('click', () => $('three').close());
+$('three').addEventListener('close', () => {
+    Object.assign(three, { hex: null, pb: null, points: [], scene: null });
+    $('three-ground').replaceChildren();
+});
+
+// One finger or the mouse turns the view, two fingers or the wheel zoom it.
+const threeFingers = new Map();
+const threeSpread = () => { const [p, q] = [...threeFingers.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
+const zoomThree = factor => { three.zoom = Math.max(.5, Math.min(6, three.zoom * factor)); redrawThree(); };
+$('three-stage').addEventListener('pointerdown', event => {
+    event.currentTarget.setPointerCapture(event.pointerId);
+    threeFingers.set(event.pointerId, [event.clientX, event.clientY]);
+});
+$('three-stage').addEventListener('pointermove', event => {
+    const old = threeFingers.get(event.pointerId);
+    if (!old) return;
+    const spread = threeFingers.size === 2 ? threeSpread() : 0;
+    threeFingers.set(event.pointerId, [event.clientX, event.clientY]);
+    if (spread) { zoomThree(threeSpread() / spread); return; }
+    if (threeFingers.size > 1) return;
+    three.yaw -= (event.clientX - old[0]) * .35;
+    three.pitch = Math.max(0, Math.min(76, three.pitch - (event.clientY - old[1]) * .3));
+    redrawThree();
+});
+['pointerup', 'pointercancel'].forEach(type => $('three-stage').addEventListener(type, event => threeFingers.delete(event.pointerId)));
+$('three-stage').addEventListener('wheel', event => { event.preventDefault(); zoomThree(Math.exp(-event.deltaY * .002)); }, { passive: false });
+new ResizeObserver(redrawThree).observe($('three-stage'));
+
+let lastFeed = 0, liveBusy = false, lastTry = 0, liveFailed = false, lastUse = Date.now();
+// Milliseconds between live updates: every second only while the map is in use.
+// A hidden page or locked phone asks for nothing (see updateAircraft).
+// This reads the receiver's data in memory, never the database.
+function livePace() {
+    if (!document.body.classList.contains('on-live')) return 10000;
+    return liveFailed || Date.now() - lastUse > TEN_MINUTES ? 5000 : 1000;
+}
+// Fetch live aircraft and update the map and list.
+async function updateAircraft() {
+    if (document.hidden || liveBusy) return;
+    liveBusy = true;
+    lastTry = Date.now();
+    try {
+        const visible = (await getJson('/api/live')).filter(a =>
+            a.hex && a.lat != null && a.lon != null && Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lon)));
+        lastFeed = Date.now();
+        liveFailed = false;
+        const seen = new Set();
+        for (const a of visible) {
+            const hex = keyOf(a);
+            seen.add(hex);
+            const plane = planes.get(hex) || addPlane(hex);
+            plane.a = a;
+            plane.at = lastFeed;
+            plane.km = distanceKm(a.lat, a.lon);
+            paintPlane(plane);
+            try { extendTrail(hex, plane); } catch (error) { console.debug('Flight path failed:', error); }
+            const entry = detailEntry(a);
+            if (!typeOf(a) && !typeOf(entry.data) && !entry.fastJob) loadFast(a).then(() => { if (planes.get(hex) === plane) paintPlane(plane); });
+        }
+        for (const [hex, plane] of planes) {
+            if (seen.has(hex)) continue;
+            // An aircraft you opened stays at its last position for a few minutes.
+            if (pinned && picked === hex && ageOf(plane) < KEEP_PINNED) { paintPlane(plane); continue; }
+            if (picked === hex) unpick();
+            map.removeLayer(plane.marker); plane.li.remove(); planes.delete(hex);
+        }
+        const nearest = [...planes.values()].sort((x, y) => x.km - y.km);
+        const live = nearest.filter(p => ageOf(p) <= FADE_AFTER), lost = nearest.filter(p => !live.includes(p));
+        setText('live-count', String(live.length));
+        setText('lost-count', lost.length ? `${lost.length} just lost` : '');
+        list.querySelector(':scope > .empty')?.remove();
+        if (!planes.size) {
+            list.innerHTML = '<li class="empty">No aircraft in range right now.</li>';
+        } else {
+            // Keep rows still while someone is pointing at or tabbing through them.
+            const frozen = (canHover && list.matches(':hover')) || list.querySelector(':focus-visible');
+            if (frozen) nearest.filter(p => !p.li.isConnected).forEach(p => list.append(p.li));
+            else {
+                const rows = [...(live.length ? live.map(p => p.li) : [noneLive]), ...(lost.length ? [lostNote, ...lost.map(p => p.li)] : [])];
+                [noneLive, lostNote].filter(note => !rows.includes(note)).forEach(note => note.remove());
+                rows.forEach((li, i) => { if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null); });
+            }
+        }
+        if (picked) {
+            // A callsign often arrives after the card was opened: look up its route then.
+            const { a } = planes.get(picked);
+            if (flightOf(a) && !detailEntry(a).at) loadCard(picked);
+            paintCard(false);
+        }
+        try { updateThree(); } catch (error) { console.error('3D view failed:', error); }
+    } catch (error) { liveFailed = true; console.error('Unable to update aircraft:', error); }
+    finally { liveBusy = false; paintFeed(); }
+}
+// Headings in the list, so that lost aircraft are not mistaken for live ones.
+function listNote(html) {
+    const li = document.createElement('li');
+    li.className = 'lost-note';
+    li.innerHTML = html;
+    return li;
+}
+const noneLive = listNote('No live aircraft right now.');
+const lostNote = listNote('<b>Signal lost.</b> Last known positions, removed after about a minute.');
+
+// Show whether the live feed is up to date.
+function paintFeed() {
+    const age = Math.round((Date.now() - lastFeed) / 1000), ok = lastFeed && age < 20;
+    if (!lastFeed && performance.now() < 15000) return;
+    $('feed').className = 'feed ' + (ok ? 'ok' : 'down');
+    setText('feed', ok ? 'Live airspace monitoring' : lastFeed ? 'Feed lost, retrying' : 'Cannot reach receiver');
+}
+
+// Refresh the headline numbers.
+async function updateStats() {
+    if (document.hidden) return;
+    try {
+        const s = await getJson('/api/stats');
+        setText('tracked-today', num(s.tracked_today));
+        setText('tracked-7-days', num(s.tracked_7_days));
+        setText('max-range', num(Number(s.max_range_nm) * 1.852, ' km', 1));
+        setText('highest-altitude', feet(s.highest_altitude_ft));
+        setText('fastest-flight', num(s.fastest_speed_kt, ' kt', 1));
+    } catch (error) { console.error('Unable to update statistics:', error); }
+}
+
+/* ---------- History ---------- */
+const PAGE_SIZE = 100;
+const PLAY_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>';
+const PAUSE_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
+const history_ = { offset: 0, request: 0 };
+const historyBody = $('history-body');
+let airlinesAt = 0, airlinesDay = '', airlineFlights = {};   // airline code -> flights on the chosen day, or in 7 days
+const airlineLabel = code => AIRLINES[code]?.[0] || code;
+// Lower case without accents, so "algerie" finds "Algérie".
+const plainText = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+// Draw the airline list: matches of the search, the busiest first.
+function paintAirlines() {
+    const chosen = $('history-airline').value, words = plainText($('airlines-find').value).split(/\s+/).filter(Boolean);
+    const known = new Set([...Object.keys(airlineFlights), ...(chosen ? [chosen] : [])]);
+    const codes = [...known].filter(code => {
+        const text = plainText([airlineLabel(code), code, AIRLINES[code]?.[1] || ''].join(' '));
+        return words.every(word => text.includes(word));
+    }).sort((a, b) => (airlineFlights[b] || 0) - (airlineFlights[a] || 0) || airlineLabel(a).localeCompare(airlineLabel(b)));
+    const row = code => `<button type="button" data-airline="${esc(code)}" aria-pressed="${code === chosen}">${
+        logoHtml({ code })}<em>${esc(airlineLabel(code))}</em><i>${airlineFlights[code] ? num(airlineFlights[code]) : ''}</i></button>`;
+    $('airlines-list').innerHTML =
+        (words.length ? '' : `<button type="button" data-airline="" aria-pressed="${!chosen}"><em>All airlines</em></button>`) +
+        (codes.map(row).join('') ||
+            (words.length ? `<p class="empty">No match among the airlines received ${airlinesDay ? 'on this day' : 'in the last 7 days'}.</p>` :
+                `<p class="empty">${airlinesAt ? 'No airlines received.' : 'Loading…'}</p>`));
+}
+// Choose an airline, close the list and reload History.
+function pickAirline(code) {
+    $('airlines').close();
+    if (code === $('history-airline').value) return;
+    $('history-airline').value = code;
+    loadHistory(true);
+}
+$('history-airline').addEventListener('click', () => {
+    $('airlines-find').value = '';
+    paintAirlines();
+    $('airlines').showModal();
+    $('airlines-list').scrollTop = 0;
+    if (canHover) $('airlines-find').focus();      // on a phone the keyboard would hide half the list
+    loadAirlines();
+});
+$('airlines-find').addEventListener('input', () => { paintAirlines(); $('airlines-list').scrollTop = 0; });
+$('airlines-find').addEventListener('keydown', event => {
+    const first = $('airlines-list').querySelector('button');
+    if (event.key === 'Enter' && event.target.value.trim() && first) { event.preventDefault(); pickAirline(first.dataset.airline); }
+});
+$('airlines-list').addEventListener('click', event => {
+    const row = event.target.closest('button');
+    if (row) pickAirline(row.dataset.airline);
+});
+$('airlines-close').addEventListener('click', () => $('airlines').close());
+$('airlines').addEventListener('click', event => { if (event.target === $('airlines')) $('airlines').close(); });
+// Start and end of the chosen day, for the Pi.
+function dayRange(date) {
+    const start = Math.floor(new Date(date + 'T00:00:00').getTime() / 1000);
+    return { date_start: start, date_end: start + 86400 };
+}
+// Airlines received on the chosen day or in the last 7 days, refreshed at most every 10 minutes.
+async function loadAirlines() {
+    const day = $('history-date').value;
+    if (day === airlinesDay && Date.now() - airlinesAt < TEN_MINUTES) return;
+    if (day !== airlinesDay) airlineFlights = {};
+    airlinesDay = day; airlinesAt = Date.now();
+    try {
+        const flights = await getJson('/api/airlines' + (day ? '?' + new URLSearchParams(dayRange(day)) : ''));
+        if (day !== airlinesDay) return;                // another date was chosen meanwhile
+        airlineFlights = flights;
+        paintAirlines();
+        let added = false;
+        for (const code of Object.keys(flights).filter(c => !AIRLINES[c])) {
+            const found = await getJson('/api/airlines/' + code);
+            if (!found.name) continue;
+            AIRLINES[code] = [found.name, null];
+            added = true;
+        }
+        if (added) paintAirlines();
+    } catch (error) {
+        console.debug('Airline list failed:', error);
+        if (day !== airlinesDay) return;
+        airlinesAt = 0;
+        // Without the list from the Pi, offer every airline the page knows.
+        if (!Object.keys(airlineFlights).length) {
+            airlineFlights = Object.fromEntries(Object.keys(AIRLINES).map(code => [code, 0]));
+            paintAirlines();
+        }
+    }
+}
+
+const plainRow = text => `<tr class="plain"><td colspan="8" class="empty">${text}</td></tr>`;
+// One row of the History table.
+function flightRow(f) {
+    const id = Number(f.session_id), icao = esc(f.icao || ''), flight = esc(f.callsign || '');
+    const airline = airlineOf(f.callsign);
+    const seen = f.last_seen ? new Date(f.last_seen * 1000).toLocaleString(LOCALE, {
+        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+    const data = `data-id="${id}" data-icao="${icao}" data-callsign="${flight}"`;
+    return `<tr class="flight" id="flight-${id}">
+        <td class="c-flight"><button type="button" class="link" ${data}><span class="who">${logoHtml(airline)}<span><b>${flight || icao || '–'}</b><span class="sub">${esc(airline.name)}</span></span></span></button></td>
+        <td class="c-icao"><button type="button" class="link mono" ${data}>${icao || '-'}</button></td>
+        <td class="c-seen">${esc(seen)}</td>
+        <td class="n" data-l="Max alt">${num(f.max_altitude_ft || 0, ' ft')}</td>
+        <td class="n" data-l="Max speed">${num(f.max_speed_kt || 0, ' kt', 1)}</td>
+        <td class="n" data-l="Max dist">${num((f.max_distance_nm || 0) * 1.852, ' km', 1)}</td>
+        <td class="n" data-l="Positions">${num(f.total_positions || 0)}</td>
+        <td class="c-play"><button type="button" class="play" data-play="${id}" data-icao="${icao}" aria-label="Replay ${flight || icao}">${PLAY_ICON}Play</button></td>
+    </tr>`;
+}
+// Load History from the start, or the next page.
+async function loadHistory(reset) {
+    const request = ++history_.request;                 // a newer filter choice wins over a slow older one
+    const airline = $('history-airline').value, date = $('history-date').value, order = $('history-sort').value;
+    if (reset) {
+        closePlayback(); closePlacard();
+        history_.offset = 0;
+        historyBody.innerHTML = plainRow('Loading flights…');
+        setText('history-count', 'Loading flights…');
+        $('history-more').hidden = true;
+        $('history-clear').hidden = !(airline || date || order);
+        $('history-airline').firstElementChild.textContent = airline ? airlineLabel(airline) : 'All airlines';
+        loadAirlines();
+    }
+    const button = $('history-load');
+    button.disabled = true; button.textContent = 'Loading…';
+    try {
+        const query = new URLSearchParams({ limit: PAGE_SIZE, offset: history_.offset });
+        if (date) {
+            for (const [name, value] of Object.entries(dayRange(date))) query.set(name, value);
+        }
+        if (airline) query.set('airline', airline);
+        if (order) { query.set('sort', 'distance'); query.set('order', order); }
+        const result = await getJson('/api/aircraft?' + query);
+        if (request !== history_.request) return;
+        const items = result.items || [];
+        const rows = items.map(flightRow).join('');
+        if (history_.offset) historyBody.insertAdjacentHTML('beforeend', rows);
+        else historyBody.innerHTML = rows || plainRow(airline || date ? 'No flights match these filters.' : 'No flights recorded yet.');
+        history_.offset += items.length;
+        const shown = history_.offset.toLocaleString(LOCALE), total = Number(result.total || 0).toLocaleString(LOCALE);
+        setText('history-count', `Showing ${shown} of ${total} flights` + (date ? ` on ${new Date(date + 'T00:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}` : ', last 7 days'));
+        setText('history-shown', `Showing ${shown} of ${total}`);
+        $('history-more').hidden = !result.has_more;
+    } catch (error) {
+        console.error('Unable to load history:', error);
+        if (request !== history_.request) return;
+        if (!history_.offset) historyBody.innerHTML = plainRow('Could not load flight history. Change a filter or reopen this page to try again.');
+        else setText('history-shown', 'Could not load more. Try again.');
+    } finally {
+        if (request === history_.request) { button.disabled = false; button.textContent = 'Load more'; }
+    }
+}
+['history-date', 'history-sort'].forEach(id => $(id).addEventListener('change', () => loadHistory(true)));
+$('history-load').addEventListener('click', () => loadHistory(false));
+$('history-clear').addEventListener('click', () => {
+    $('history-airline').value = ''; $('history-date').value = ''; $('history-sort').value = '';
+    loadHistory(true);
+});
+
+// Aircraft details for a past flight: point at it, or tap/click to keep it open.
+const pastDetails = new Map();
+let placard = null, placardFor = null, placardPinned = false;
+// Close the History aircraft card.
+function closePlacard() { placard?.remove(); placard = null; placardFor = null; placardPinned = false; }
+// Keep the card next to its row and inside the window.
+function placePlacard() {
+    if (!placard) return;
+    const at = placardFor.getBoundingClientRect(), box = placard.getBoundingClientRect();
+    const left = Math.max(10, Math.min(at.left, innerWidth - box.width - 10));
+    const top = at.bottom + 8 + box.height < innerHeight - (innerWidth <= 760 ? 66 : 8) ? at.bottom + 8 : Math.max(8, at.top - box.height - 8);
+    placard.style.left = left + 'px'; placard.style.top = top + 'px';
+}
+// Details of a past flight, remembered until the page closes.
+async function pastFlight(id, icao, callsign) {
+    if (!pastDetails.has(id)) {
+        const entry = { data: {} };
+        absorb(entry, await getJson('/api/aircraft-details?' + new URLSearchParams({ icao: icao.toLowerCase(), callsign, session_id: id })));
+        pastDetails.set(id, entry.data);
+    }
+    return pastDetails.get(id);
+}
+// Shape for a replay, with its picture already loaded. Skips the slow route lookup.
+async function pastShape(id, icao, callsign) {
+    const ask = () => getJson('/api/aircraft-details?' + new URLSearchParams({ icao: icao.toLowerCase(), callsign, fast: '1', past: '1' }));
+    let data = pastDetails.get(id) || await ask();
+    // A slow source answers the server a little later: ask once more.
+    if (!typeOf(data)) {
+        await new Promise(done => setTimeout(done, 2000));
+        data = await ask();
+    }
+    const shape = silhouette(data.icao_type || typeOf(data));
+    if (shape[0] !== GENERIC) await fetch(shape[0]).then(r => r.blob());
+    return shape;
+}
+// Open the aircraft card for a past flight.
+async function openPlacard(trigger, pin) {
+    if (placardFor === trigger) { placardPinned = placardPinned || pin; return; }
+    closePlacard();
+    const { id, icao, callsign } = trigger.dataset;
+    if (!icao) return;
+    placardFor = trigger; placardPinned = pin;
+    placard = document.createElement('div');
+    placard.className = 'placard';
+    const own = placard;
+    const paint = (data, busy) => {
+        if (placard !== own) return;
+        own.innerHTML = cardHtml({ ...data, hex: icao, callsign }, { live: false, busy });
+        placePlacard();
+    };
+    document.body.append(own);
+    paint(pastDetails.get(id) || {}, !pastDetails.has(id));
+    if (pastDetails.has(id)) return;
+    try { paint(await pastFlight(id, icao, callsign), false); }
+    catch (error) { console.debug('Flight details failed:', error); paint({}, false); }
+}
+historyBody.addEventListener('click', event => {
+    const play = event.target.closest('[data-play]'), link = event.target.closest('.link');
+    if (play) playHistory(play.dataset.play, play.dataset.icao);
+    else if (link) { if (placardFor === link && placardPinned) closePlacard(); else openPlacard(link, true); }
+});
+if (canHover) {
+    historyBody.addEventListener('mouseover', event => { const link = event.target.closest('.link'); if (link && !placardPinned) openPlacard(link, false); });
+    historyBody.addEventListener('mouseout', event => {
+        const link = event.target.closest('.link');
+        if (link && link === placardFor && !link.contains(event.relatedTarget) && !placardPinned) closePlacard();
+    });
+}
+document.addEventListener('click', event => { if (placard && !placard.contains(event.target) && !event.target.closest?.('.link')) closePlacard(); });
+document.addEventListener('keydown', event => { if (event.key === 'Escape' && !$('three').open) { closePlacard(); unpick(); if (document.body.classList.contains('map-full')) showFullMap(false); } });
+addEventListener('scroll', () => { if (placard) closePlacard(); }, { passive: true });
+
+/* ---------- Playback ---------- */
+let playback = null;
+// Close the open replay.
+function closePlayback() {
+    if (!playback) return;
+    clearTimeout(playback.timer);
+    playback.timer = null;
+    if (three.pb === playback) $('three').close();
+    if (playback.map) { themedMaps.delete(playback.map); playback.map.remove(); }
+    playback.row.remove();
+    $('flight-' + playback.id)?.classList.remove('is-open');
+    playback = null;
+}
+// Open the replay of a stored flight.
+async function playHistory(id, icao) {
+    if (playback?.id === id) { closePlayback(); return; }
+    closePlayback(); closePlacard();
+    const flight = $('flight-' + id);
+    if (!flight) return;
+    flight.classList.add('is-open');
+    const row = document.createElement('tr');
+    row.className = 'playback';
+    row.innerHTML = `<td colspan="8"><div class="pb">
+        <div class="pb-head"><div><b>Flight replay</b><div class="sub" data-title>Loading positions…</div></div><button type="button" class="btn" data-close>Close</button></div>
+        <div data-stage hidden>
+            <div class="pb-map"></div>
+            <div class="pb-controls">
+                <button type="button" class="btn primary" data-toggle></button>
+                <div class="seg" role="group" aria-label="Replay speed">
+                    <button type="button" data-speed="5">1×</button><button type="button" data-speed="10">2×</button><button type="button" data-speed="25">5×</button>
+                </div>
+                <button type="button" class="btn" data-three>3D</button>
+            </div>
+            <div class="pb-scale"><b>Altitude</b><span class="sub"></span></div>
+            <svg class="pb-profile" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path/><line y1="0" y2="100"/></svg>
+            <input type="range" min="0" value="0" aria-label="Position in flight">
+            <dl class="pb-info"></dl>
+        </div></div></td>`;
+    flight.after(row);
+    const find = selector => row.querySelector(selector);
+    const pb = playback = { id, row, timer: null, index: 0, speed: 25, map: null };
+    find('[data-close]').onclick = closePlayback;
+    // Looked up while the positions load, so the replay can start with the right shape.
+    const shapeJob = pastShape(id, icao, flight.querySelector('.link')?.dataset.callsign || '')
+        .catch(error => { console.debug('Aircraft type failed:', error); return silhouette(''); });
+    let shape = null;
+    try {
+        const raw = await getJson('/api/history/session/' + encodeURIComponent(id));
+        if (playback !== pb) return;
+        pb.points = raw.filter(p => p.latitude != null && p.longitude != null && Number.isFinite(Number(p.latitude)) && Number.isFinite(Number(p.longitude)));
+        if (!pb.points.length) { find('[data-title]').textContent = 'No recorded positions found.'; return; }
+        shape = await Promise.race([shapeJob, new Promise(done => setTimeout(done, 2000))]);
+        if (playback !== pb) return;
+    } catch (error) {
+        console.error('Unable to load flight:', error);
+        if (playback === pb) find('[data-title]').textContent = 'Could not load this flight. Close it and try again.';
+        return;
+    }
+    const points = pb.points, last = points.length - 1, first = points[0];
+    find('[data-title]').textContent = [first.callsign, first.icao || icao, new Date(first.timestamp * 1000).toLocaleDateString(LOCALE, { day: '2-digit', month: 'short' }), `${num(points.length)} positions`].filter(Boolean).join(', ');
+    find('[data-stage]').hidden = false;
+
+    const path = points.map(p => [Number(p.latitude), Number(p.longitude)]);
+    pb.map = L.map(find('.pb-map'), { scrollWheelZoom: false });
+    pb.map.attributionControl.setPrefix(false);
+    pb.map.fitBounds(L.latLngBounds(path), { padding: [40, 40], maxZoom: 10 });
+    addThemedBase(pb.map);
+    scaleWithZoom(pb.map);
+    enableTrackpad(pb.map);
+    L.polyline(path, { color: '#ffffff', weight: 7, opacity: .75, interactive: false }).addTo(pb.map);
+    L.polyline(path, { color: '#5b7fa8', weight: 3.5, interactive: false }).addTo(pb.map);
+    const flown = L.polyline([path[0]], { color: '#d1307f', weight: 4, interactive: false }).addTo(pb.map);
+    const planeIcon = ([url, size]) => {
+        const heading = points.slice(0, pb.index + 1).findLast?.(p => p.heading_deg != null) || points.find(p => p.heading_deg != null);
+        return L.divIcon({ className: 'plane', iconSize: [size, size], html: planeHtml(url, heading?.heading_deg, '') });
+    };
+    const marker = L.marker(path[0], { interactive: false, icon: planeIcon(shape || silhouette('')) }).addTo(pb.map);
+    // Only when the lookup was slow: change the plain shape once it arrives.
+    if (!shape) shapeJob.then(late => { if (playback === pb && late[0] !== GENERIC) marker.setIcon(planeIcon(late)); });
+
+    // Some messages carry no height: keep the last known one. On the ground counts as 0.
+    let height = points.find(p => p.altitude_ft != null)?.altitude_ft;
+    const altitudes = points.map(p => Number(height = p.altitude_ft ?? height) || 0);
+    const anyHeight = height != null, lowest = Math.min(...altitudes), highest = Math.max(...altitudes);
+    // The chart spans this flight's own heights, but at least 2,000 ft, so that a level flight looks level.
+    const span = Math.max(highest - lowest, 2000), floor = (lowest + highest - span) / 2;
+    find('.pb-scale .sub').textContent = !anyHeight ? 'Not received'
+        : lowest === highest ? `Level at ${feet(highest || 'ground')}` : `${feet(lowest || 'ground')} to ${feet(highest)}`;
+    const x = i => last ? i / last * 1000 : 0;
+    find('.pb-profile path').setAttribute('d', 'M-5 105 ' + altitudes.map((v, i) => `L${x(i).toFixed(1)} ${(92 - (v - floor) / span * 84).toFixed(1)}`).join(' ') + ' L1005 105Z');
+    const cursor = find('.pb-profile line'), slider = find('input'), toggle = find('[data-toggle]'), info = find('.pb-info');
+    slider.max = last;
+
+    // The same flight for the 3D view: [time, latitude, longitude, feet] and a heading for every position.
+    let turn = Number(points.find(p => p.heading_deg != null)?.heading_deg) || 0;
+    pb.three = { points: points.map((p, i) => [Number(p.timestamp), ...path[i], altitudes[i]]), headings: points.map(p => turn = Number(p.heading_deg ?? turn)), anyHeight };
+    pb.callsign = (points.find(p => p.callsign)?.callsign || '').trim();
+    pb.icao = first.icao || icao;
+    pb.size = (shape || silhouette(''))[1];
+    if (!shape) shapeJob.then(late => { pb.size = late[1]; if (three.pb === pb) three.span = pb.size * 1.9; });
+    find('[data-three]').onclick = () => openReplay3d(pb);
+
+    const paint = () => {
+        const p = points[pb.index];
+        marker.setLatLng(path[pb.index]);
+        flown.setLatLngs(path.slice(0, pb.index + 1));
+        if (p.heading_deg != null) marker.getElement().querySelector('.turn').style.transform = `rotate(${Number(p.heading_deg)}deg)`;
+        slider.value = pb.index;
+        cursor.setAttribute('x1', x(pb.index)); cursor.setAttribute('x2', x(pb.index));
+        info.innerHTML = [
+            ['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
+            ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : 'N/A'], ['Speed', num(p.speed_kt, ' kt', 1)],
+            ['Distance', num(distanceKm(...path[pb.index]), ' km', 1)], ['Heading', num(p.heading_deg, '°')],
+            ['Signal', signalHtml(p.rssi)], ['Squawk', esc(p.squawk || 'N/A')], ['Position', path[pb.index].map(v => v.toFixed(5)).join(', ')]
+        ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        updateReplay3d(pb);
+    };
+    const paintControls = () => {
+        toggle.innerHTML = pb.timer ? PAUSE_ICON + 'Pause' : PLAY_ICON + 'Play';
+        row.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === pb.speed)));
+        updateReplay3d(pb);
+    };
+    const pause = () => { clearTimeout(pb.timer); pb.timer = null; paintControls(); };
+    const schedule = () => {
+        if (pb.index >= last) { pause(); return; }
+        const gap = Math.max(.2, points[pb.index + 1].timestamp - points[pb.index].timestamp);
+        pb.stepAt = performance.now();
+        pb.stepFor = Math.max(40, Math.min(2000, gap * 1000 / pb.speed));
+        pb.timer = setTimeout(() => { pb.index++; paint(); schedule(); }, pb.stepFor);
+    };
+    const start = () => { if (pb.index >= last) { pb.index = 0; paint(); } schedule(); paintControls(); };
+    pb.toggle = () => pb.timer ? pause() : start();
+    pb.seek = index => { pb.index = index; paint(); if (pb.timer) { clearTimeout(pb.timer); schedule(); } };
+    pb.setSpeed = speed => {
+        pb.speed = speed;
+        if (pb.timer) { clearTimeout(pb.timer); schedule(); }
+        paintControls();
+    };
+    toggle.onclick = pb.toggle;
+    slider.oninput = () => pb.seek(Number(slider.value));
+    row.querySelectorAll('[data-speed]').forEach(b => {
+        b.onclick = () => pb.setSpeed(Number(b.dataset.speed));
+    });
+    paint(); start();
+    row.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+/* ---------- Station ---------- */
+async function loadStation() {
+    const health = $('health'), button = $('station-refresh');
+    button.disabled = true;
+    try {
+        const d = await getJson('/api/station-status');
+        const span = seconds => {
+            if (seconds == null) return 'N/A';
+            const dd = Math.floor(seconds / 86400), hh = Math.floor(seconds % 86400 / 3600), mm = Math.floor(seconds % 3600 / 60);
+            return dd ? `${dd}d ${hh}h` : hh ? `${hh}h ${mm}m` : `${mm}m`;
+        };
+        const nm = Number(d.max_range_nm || 0);
+        const figure = (label, value, unit, extra) => `<div><dt>${label}</dt><dd><span class="big">${value}${unit ? ` <small>${unit}</small>` : ''}</span>${extra}</dd></div>`;
+        const meter = (label, value, unit, warn, bad) => figure(label, value == null ? 'N/A' : esc(value), value == null ? '' : unit,
+            `<div class="meter"><i class="${value >= bad ? 'bad' : value >= warn ? 'warn' : ''}" style="width:${Math.max(0, Math.min(100, Number(value) || 0))}%"></i></div>`);
+        const sub = text => `<div class="sub">${text}</div>`;
+        const specs = (title, rows) => `<div><h2>${title}</h2><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v ?? 'N/A')}</dd></div>`).join('')}</dl></div>`;
+        const db = (v, unit = ' dB') => v == null ? 'N/A' : v + unit;
+        const missed = d.samples_processed_total ? (d.samples_missed_total / d.samples_processed_total * 100).toFixed(2) + '%' : 'N/A';
+        const heat = d.heat_limited == null ? 'N/A' : d.heat_limited ? 'Slowed by heat' : 'Normal';
+        const power = d.low_voltage == null ? 'N/A' : d.low_voltage ? 'Low voltage now' : d.low_voltage_since_boot ? 'Dipped since boot' : 'Normal';
+        $('station-data').innerHTML = `
+            <h2 style="margin-top:0">Reception</h2>
+            <dl class="figures">
+                ${figure('Messages per second', num(d.messages_per_sec || 0, '', 1), '', sub('Last 60 seconds'))}
+                ${figure('Aircraft', num(d.aircraft), '', sub(num(d.aircraft_with_position) + ' with position'))}
+                ${figure('Positions per minute', num(d.positions_per_min || 0), '', sub('Decoded position reports'))}
+                ${figure('Max range, 7 days', num(nm * 1.852, '', 1), 'km', sub(num(nm, ' NM', 1)))}
+            </dl>
+            <h2>Raspberry Pi</h2>
+            <dl class="figures">
+                ${meter('CPU', d.cpu, '%', 70, 90)}${meter('Memory', d.ram, '%', 80, 92)}${meter('Temperature', d.temperature, '°C', 60, 75)}${meter('Disk', d.disk, '%', 80, 92)}
+            </dl>
+            <div class="specs">
+                ${specs('Radio', [['Signal', db(d.signal, ' dBFS')], ['Noise', db(d.noise, ' dBFS')], ['Gain', db(d.gain_db)]])}
+                ${specs('Receiver integrity', [['Samples missed, last minute', num((d.samples_dropped || 0) + (d.samples_lost || 0))], ['Missed since receiver start', missed], ['Receiver running for', span(d.uptime_seconds)]])}
+                ${specs('Hardware', [['Computer', d.computer], ['Frequency', d.frequency], ['Pi running for', span(d.pi_uptime_seconds)], ['Pi speed', heat], ['Pi power', power]])}
+                ${specs('Software', [['Decoder', 'readsb by wiedehopf'], ['Version', d.readsb_version]])}
+            </div>
+            <p class="note">Read at ${new Date().toLocaleTimeString(LOCALE)}. Telemetry is read when this page opens or you press Refresh.</p>`;
+        const online = d.online ?? d.uptime_seconds != null;
+        const healthy = online && !Number(d.samples_dropped || 0) && !Number(d.samples_lost || 0) && !d.low_voltage;
+        health.className = 'health ' + (healthy ? 'ok' : 'bad');
+        health.textContent = !online ? 'Receiver offline' : healthy ? 'Receiver online' : d.low_voltage ? 'Low power supply' : 'Losing samples';
+    } catch (error) {
+        console.error('Station telemetry error:', error);
+        $('station-data').innerHTML = '<p class="empty">Receiver telemetry could not be loaded. Press Refresh to try again.</p>';
+        health.className = 'health bad'; health.textContent = 'Unavailable';
+    } finally { button.disabled = false; }
+}
+$('station-refresh').addEventListener('click', loadStation);
+
+/* ---------- Trends popup ---------- */
+const trends = { data: null, tab: 'flights', busy: false };
+const hourName = h => `${h % 12 || 12} ${h % 24 < 12 ? 'am' : 'pm'}`;
+const clockOf = seconds => new Date(seconds * 1000).toLocaleTimeString(LOCALE, { timeZone: TIME_ZONE, hour: 'numeric', minute: '2-digit' });
+const CHART = { left: 38, right: 10, top: 10, bottom: 22 };
+
+// Round steps for an axis, about four of them, and never fewer than two.
+function axisSteps(low, high) {
+    const rough = Math.max((high - low) / 4, 1), power = 10 ** Math.floor(Math.log10(rough));
+    const step = [1, 2, 5, 10].map(n => n * power).find(n => n >= rough);
+    const steps = [];
+    for (let v = Math.floor(low / step) * step; v < high + step; v += step) steps.push(v);
+    if (steps.length < 2) steps.push(steps[0] + step);
+    return steps;
+}
+// An empty chart frame with a heading and a line that explains the touched point.
+function chartFrame(title, hint) {
+    const box = document.createElement('div');
+    box.className = 'chart';
+    box.innerHTML = `<h3>${title}</h3><p class="readout" aria-live="off">${hint}</p><svg role="img" aria-label="${title}"></svg>`;
+    $('trends-body').append(box);
+    const svg = box.querySelector('svg');
+    return { box, svg, width: Math.max(260, box.clientWidth), say: html => { box.querySelector('.readout').innerHTML = html || hint; } };
+}
+function setHeight(svg, width, height) {
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    svg.style.height = height + 'px';
+}
+function gridLines(steps, y, width) {
+    return steps.map(v => `<line class="grid" x1="${CHART.left}" x2="${width - CHART.right}" y1="${y(v)}" y2="${y(v)}"/><text x="${CHART.left - 6}" y="${y(v) + 4}" text-anchor="end">${num(v)}</text>`).join('');
+}
+// Call show(position from 0 to 1) while a finger or pointer is on the chart.
+function onTouchChart(chart, show) {
+    const inner = chart.width - CHART.left - CHART.right;
+    const move = event => {
+        const box = chart.svg.getBoundingClientRect();
+        show(Math.max(0, Math.min(1, ((event.clientX - box.left) / box.width * chart.width - CHART.left) / inner)));
+    };
+    chart.svg.addEventListener('pointerdown', move);
+    chart.svg.addEventListener('pointermove', move);
+}
+
+// One measure over the last 24 hours. Gaps in the readings stay gaps.
+function timeChart(title, hint, column, unit, marked) {
+    const rows = trends.data.readings.filter(r => r[column] != null);
+    const chart = chartFrame(title, hint);
+    if (rows.length < 2) { chart.say('Not enough readings yet. One is added every 5 minutes.'); return; }
+    const { svg, width } = chart, height = 170;
+    const values = rows.map(r => r[column]), steps = axisSteps(Math.min(...values), Math.max(...values));
+    const low = steps[0], high = steps[steps.length - 1];
+    // While there is less than a day of readings, use the whole width for them.
+    const end = trends.data.now, start = Math.max(rows[0][0], end - 86400), span = Math.max(end - start, 600);
+    const x = t => CHART.left + (t - start) / span * (width - CHART.left - CHART.right);
+    const y = v => CHART.top + (high - v) / (high - low) * (height - CHART.top - CHART.bottom);
+    const path = rows.map((r, i) => `${i && r[0] - rows[i - 1][0] < 900 ? 'L' : 'M'}${x(r[0]).toFixed(1)} ${y(r[column]).toFixed(1)}`).join('');
+    const heat = marked ? rows.filter(r => r[4]).map(r => `<rect class="heat" x="${(x(r[0]) - 1.5).toFixed(1)}" y="${height - CHART.bottom - 4}" width="3" height="4"/>`).join('') : '';
+    const labels = [0, .5, 1].map(f => `<text x="${x(start + f * span)}" y="${height - 6}" text-anchor="${['start', 'middle', 'end'][f * 2]}">${clockOf(start + f * span)}</text>`).join('');
+    svg.innerHTML = gridLines(steps, y, width) + heat + `<path class="now" d="${path}"/>` + labels + '<line class="cursor" hidden/><circle class="dot" r="5" hidden/>';
+    setHeight(svg, width, height);
+    const cursor = svg.querySelector('.cursor'), dot = svg.querySelector('.dot');
+    const show = row => {
+        const px = x(row[0]);
+        cursor.setAttribute('x1', px); cursor.setAttribute('x2', px);
+        cursor.setAttribute('y1', CHART.top); cursor.setAttribute('y2', height - CHART.bottom);
+        dot.setAttribute('cx', px); dot.setAttribute('cy', y(row[column]));
+        cursor.removeAttribute('hidden'); dot.removeAttribute('hidden');
+        chart.say(`<b>${num(row[column], unit, Number.isInteger(row[column]) ? 0 : 1)}</b> at ${clockOf(row[0])}${marked && row[4] ? ', slowed by heat' : ''}`);
+    };
+    onTouchChart(chart, f => {
+        const t = start + f * span;
+        show(rows.reduce((best, r) => Math.abs(r[0] - t) < Math.abs(best[0] - t) ? r : best));
+    });
+}
+
+function paintFlightTrend() {
+    const a = trends.data.flights, change = a.total_today - a.yesterday_by_now;
+    const keys = (now, before) => `<div class="keys"><span style="--k:var(--blue)">${now}</span><span style="--k:var(--ink-2)">${before}</span></div>`;
+    const inner = width => width - CHART.left - CHART.right;
+
+    // Two bars for each hour: yesterday, then today.
+    const hours = chartFrame('New flights each hour', `<b>${num(a.total_today)}</b> flights so far today, ${num(Math.abs(change))} ${change < 0 ? 'fewer' : 'more'} than by this time yesterday`);
+    const w = hours.width, height = 190, slot = inner(w) / 24, floor = height - CHART.bottom;
+    const steps = axisSteps(0, Math.max(...a.today, ...a.yesterday, 4)), top = steps[steps.length - 1];
+    const y = v => CHART.top + (top - v) / top * (floor - CHART.top);
+    const labels = (width, step) => [0, 6, 12, 18].map(h => `<text x="${CHART.left + h * step}" y="${height - 6}">${hourName(h)}</text>`).join('');
+    const bar = (v, left, kind) => v ? `<rect class="${kind}" x="${left}" y="${y(v)}" width="${slot / 2 - 1}" height="${floor - y(v)}" rx="1.5"/>` : '';
+    hours.svg.innerHTML = gridLines(steps, y, w) + a.today.map((v, h) => {
+        const left = CHART.left + h * slot;
+        return bar(a.yesterday[h], left + .5, 'bar past') + bar(v, left + slot / 2, h === a.hour ? 'bar part' : 'bar');
+    }).join('') + labels(w, slot);
+    setHeight(hours.svg, w, height);
+    hours.box.insertAdjacentHTML('beforeend', keys('Today, the running hour is paler', 'Yesterday'));
+    onTouchChart(hours, f => {
+        const h = Math.min(23, Math.floor(f * 24));
+        hours.say(`From ${hourName(h)}: ${h > a.hour ? '' : `<b>${num(a.today[h])}</b> today${h === a.hour ? ' so far' : ''}, `}${num(a.yesterday[h])} yesterday`);
+    });
+
+    // Running totals: where today is heading.
+    const sums = list => list.reduce((all, v) => [...all, all[all.length - 1] + v], [0]);
+    const now = sums(a.today).slice(0, a.hour + 2), before = sums(a.yesterday);
+    const total = chartFrame('Flights adding up', `Yesterday ended with <b>${num(a.total_yesterday)}</b> flights`);
+    const tops = axisSteps(0, Math.max(now[now.length - 1], a.total_yesterday, 4)), max = tops[tops.length - 1];
+    const ty = v => CHART.top + (max - v) / max * (floor - CHART.top);
+    const minutes = stationHour(trends.data.now * 1000);
+    const tx = h => CHART.left + h * slot;
+    const line = list => list.map((v, h) => `${h ? 'L' : 'M'}${tx(list === now ? Math.min(h, minutes) : h).toFixed(1)} ${ty(v).toFixed(1)}`).join('');
+    total.svg.innerHTML = gridLines(tops, ty, w) + `<path class="before" d="${line(before)}"/><path class="now" d="${line(now)}"/><circle class="dot" r="5" cx="${tx(minutes)}" cy="${ty(now[now.length - 1])}"/>` + labels(w, slot);
+    setHeight(total.svg, w, height);
+    total.box.insertAdjacentHTML('beforeend', keys('Today', 'Yesterday'));
+    onTouchChart(total, f => {
+        const h = Math.max(1, Math.min(24, Math.round(f * 24)));
+        total.say(`By ${h === 24 ? 'midnight' : hourName(h)}: ${h <= a.hour ? `<b>${num(now[h])}</b> today, ` : ''}${num(before[h])} yesterday`);
+    });
+
+    $('trends-body').insertAdjacentHTML('beforeend', `<details><summary>Show the numbers</summary><table><thead><tr><th>From</th><th class="n">Today</th><th class="n">Yesterday</th></tr></thead><tbody>${
+        a.yesterday.map((v, h) => `<tr><td>${hourName(h)}</td><td class="n">${h > a.hour ? '–' : num(a.today[h])}</td><td class="n">${num(v)}</td></tr>`).join('')}</tbody></table></details>`);
+}
+
+// Farthest aircraft in each direction over 7 days, seen from above.
+function paintReach() {
+    const reach = trends.data.reach;
+    const best = Math.max(...reach, 0), NAMES = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
+    if (!best) { $('trends-body').innerHTML = '<p class="empty">The range is still being worked out. Try again in a minute.</p>'; return; }
+    const step = 360 / reach.length;
+    const sides = NAMES.map((name, i) => [name, Math.max(...reach.filter((_, n) => Math.round(n * step / 45) % 8 === i))]);
+    const weakest = sides.reduce((a, b) => b[1] < a[1] ? b : a), strongest = sides.reduce((a, b) => b[1] > a[1] ? b : a);
+    const chart = chartFrame('Farthest aircraft in each direction, 7 days', `Best: ${strongest[0].toLowerCase()}, <b>${num(strongest[1], ' km')}</b>. Shortest: ${weakest[0].toLowerCase()}, <b>${num(weakest[1], ' km')}</b>`);
+    const { width } = chart, size = Math.min(width, 400), cx = width / 2, cy = size / 2, radius = size / 2 - 24;
+    const rings = axisSteps(0, best).filter(v => v > 0), scale = radius / rings[rings.length - 1];
+    const at = (angle, r) => `${(cx + r * Math.sin(angle * Math.PI / 180)).toFixed(1)} ${(cy - r * Math.cos(angle * Math.PI / 180)).toFixed(1)}`;
+    const wedges = reach.map((km, i) => {
+        const r = km * scale, a = (i - .42) * step, b = (i + .42) * step;
+        return km ? `<path class="bar" d="M${cx} ${cy}L${at(a, r)}A${r} ${r} 0 0 1 ${at(b, r)}Z"/>` : '';
+    }).join('');
+    chart.svg.innerHTML = rings.map(v => `<circle class="grid" fill="none" cx="${cx}" cy="${cy}" r="${v * scale}"/>`).join('') + wedges +
+        rings.map(v => `<text x="${cx + 4}" y="${cy - v * scale + 13}" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${num(v)}</text>`).join('') +
+        [['N', 0], ['E', 90], ['S', 180], ['W', 270]].map(([name, angle]) => {
+            const [x, y] = at(angle, radius + 14).split(' ');
+            return `<text x="${x}" y="${Number(y) + 4}" text-anchor="middle" style="font-weight:700">${name}</text>`;
+        }).join('');
+    setHeight(chart.svg, width, size);
+    const point = event => {
+        const box = chart.svg.getBoundingClientRect();
+        const dx = (event.clientX - box.left) / box.width * width - cx, dy = cy - (event.clientY - box.top) / box.height * size;
+        const angle = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, i = Math.round(angle / step) % reach.length;
+        chart.say(`${NAMES[Math.round(i * step / 45) % 8]}, ${num(i * step, '°')}: <b>${reach[i] ? num(reach[i], ' km') : 'nothing heard'}</b>`);
+    };
+    chart.svg.addEventListener('pointerdown', point);
+    chart.svg.addEventListener('pointermove', point);
+    $('trends-body').insertAdjacentHTML('beforeend', `<p class="note">A short side can be blocked by walls or buildings, or simply have few flights. Numbers on the rings are km.</p>
+        <details><summary>Show the numbers</summary><table><thead><tr><th>Direction</th><th class="n">Farthest</th></tr></thead><tbody>${
+        sides.map(([name, km]) => `<tr><td>${name}</td><td class="n">${num(km, ' km')}</td></tr>`).join('')}</tbody></table></details>`);
+}
+
+function paintTrends() {
+    const body = $('trends-body');
+    document.querySelectorAll('.trends-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.trend === trends.tab)));
+    if (!trends.data) return;
+    body.innerHTML = '';
+    if (trends.tab === 'flights') paintFlightTrend();
+    if (trends.tab === 'reception') {
+        timeChart('Background noise, dB', 'Lower is better. A sudden rise means interference.', 1, ' dB');
+        timeChart('Messages per minute', 'Follows air traffic, so nights and afternoons are quieter.', 2, ' a minute');
+    }
+    if (trends.tab === 'pi') {
+        timeChart('Temperature, °C', 'The Pi starts to slow itself down at about 60°C.', 3, '°C', true);
+        body.insertAdjacentHTML('beforeend', '<div class="keys"><span style="--k:var(--blue)">Temperature</span><span style="--k:var(--warn)">Slowed by heat</span></div>');
+    }
+    if (trends.tab === 'direction') paintReach();
+}
+async function loadTrends() {
+    if (trends.busy || document.hidden || !$('trends').open) return;
+    trends.busy = true;
+    try { trends.data = await getJson('/api/trends'); paintTrends(); }
+    catch (error) {
+        console.error('Trends failed:', error);
+        if (!trends.data) $('trends-body').innerHTML = '<p class="empty">The trends could not be loaded. Close this and try again.</p>';
+    } finally { trends.busy = false; }
+}
+$('trends-open').addEventListener('click', () => { $('trends').showModal(); paintTrends(); loadTrends(); });
+$('trends-close').addEventListener('click', () => $('trends').close());
+$('trends').addEventListener('click', event => { if (event.target === $('trends')) $('trends').close(); });
+document.querySelectorAll('.trends-tabs button').forEach(b => b.addEventListener('click', () => { trends.tab = b.dataset.trend; paintTrends(); }));
+setInterval(loadTrends, 5 * 60000);
+
+/* ---------- Admin console ---------- */
+// Tell the Pi what kind of device this is, for the owner's device list.
+async function sayHello() {
+    const details = await navigator.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']).catch(() => null);
+    fetch('/api/hello', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            model: details?.model, version: details?.platformVersion,
+            screen: `${screen.width} × ${screen.height}`
+        })
+    }).catch(() => {});
+}
+let adminOpen = false, adminBusy = false;
+function showAdmin(open) {
+    adminOpen = open;
+    $('admin-form').hidden = open;
+    $('admin-data').hidden = $('admin-close').hidden = !open;
+    if (!open) $('admin-data').innerHTML = '';
+    try { open ? localStorage.setItem('admin', '1') : localStorage.removeItem('admin'); } catch (_) {}
+}
+async function adminSession(method, data) {
+    const response = await fetch('/api/admin/session', {
+        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
+    });
+    const reply = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(reply.error || 'The station did not answer. Try again.');
+}
+// 1536 -> "1.5 KB"
+function size(bytes) {
+    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+    let step = 0;
+    while (bytes >= 1024 && step < 4) { bytes /= 1024; step++; }
+    return num(bytes, ' ' + units[step], step ? 1 : 0);
+}
+function duration(seconds) {
+    const s = Math.round(seconds), m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
+    return d ? `${d}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : m ? `${m}m` : `${s}s`;
+}
+function deviceCard(d, totalWork) {
+    // The live map asks every second. This console and other pages ask far less.
+    const active = d.last_minute >= 30, open = d.last_minute > 0;
+    const name = d.other ? 'Visitors without an ID' : [d.model || d.system, d.model && d.system].filter(Boolean).join(', ');
+    const kind = d.other ? 'Bots, scripts and first visits, counted together'
+        : [d.browser, d.screen].filter(Boolean).join(', ');
+    const share = totalWork ? Math.round(d.work / totalWork * 100) : 0;
+    return `<div class="device">
+        <span class="health ${open ? 'ok' : ''}">${active ? 'Live map in use' : open ? 'Open' : 'Not loading the Pi'}</span>
+        <b>${esc(name)}${d.this ? ' (this device)' : ''}</b>
+        <div class="sub">${esc(kind)}</div>
+        <div class="sub">Last seen ${duration(d.last_ago)} ago, first seen ${duration(d.first_ago)} ago</div>
+        <div class="sub">${num(d.last_minute)} requests in the last minute, ${num(d.requests)} in total, ${size(d.bytes)} sent</div>
+        <div class="sub">${share}% of the website's answering time, ${num(d.work, ' s', 1)}</div>
+        <div class="sub">Address ${esc(d.address)}</div>
+    </div>`;
+}
+function paintAdmin(a) {
+    const { pi, load, devices, lookups } = a;
+    const work = devices.reduce((sum, d) => sum + d.work, 0);
+    const known = devices.filter(d => !d.other), open = known.filter(d => d.last_minute > 0).length;
+    const figure = (label, value, sub) => `<div><dt>${label}</dt><dd><span class="big">${value}</span><div class="sub">${sub}</div></dd></div>`;
+    const rows = list => `<dl>${list.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
+    $('admin-data').innerHTML = `
+        <dl class="figures">
+            ${figure('Devices open now', num(open), num(known.length) + ' seen since the count began')}
+            ${figure('CPU', num(load.cpu, '%'), 'Load ' + esc(pi.load) + ', 4 cores')}
+            ${figure('Memory', num(pi.memory_used / pi.memory_total * 100, '%'), size(pi.memory_used) + ' of ' + size(pi.memory_total))}
+            ${figure('Temperature', num(pi.temperature, '°C', 1), 'Slows down from 60°C')}
+        </dl>
+        <h2>Devices</h2>
+        <div class="devices">${devices.map(d => deviceCard(d, work)).join('')}</div>
+        <div class="specs">
+            <div><h2>What uses the Pi</h2>${rows(load.services.map(s => [s.name, `${num(s.cpu, '%', 1)} CPU, ${size(s.memory)}`]))}</div>
+            <div><h2>Storage, network and lookups</h2>${rows([
+                ['SD card writing', size(load.write_rate) + '/s'],
+                ['Written since start', size(load.written)],
+                ['SD card free', size(pi.disk_free)],
+                ['Flight database', size(pi.database)],
+                ['Swap used', size(pi.swap_used)],
+                ['Network sending', size(load.send_rate) + '/s'],
+                ['Network receiving', size(load.receive_rate) + '/s'],
+                ['Remembered aircraft and routes', `${num(lookups.aircraft)} and ${num(lookups.routes)}`],
+                ['Paused lookup sites', lookups.paused.join(', ') || 'None'],
+                ['Wrong admin keys, last hour', num(a.wrong_keys)],
+                ['Pi running for', duration(pi.uptime)]
+            ])}</div>
+        </div>
+        <p class="note">Updates every 5 seconds while this page is open. Devices have been counted for ${duration(a.counting_for)}, since the website last restarted.</p>`;
+}
+async function loadAdmin() {
+    if (!adminOpen || adminBusy || document.hidden || $('view-about').hidden) return;
+    adminBusy = true;
+    try {
+        const stats = await getJson('/api/admin/stats');
+        if (adminOpen) paintAdmin(stats);
+        setText('admin-status', '');
+    } catch (error) {
+        if (error.message === 'HTTP 401') { showAdmin(false); setText('admin-status', 'Enter the admin key again.'); }
+        else setText('admin-status', 'The console could not be updated. Trying again.');
+    } finally { adminBusy = false; }
+}
+$('admin-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    setText('admin-status', 'One moment…');
+    try {
+        await adminSession('POST', { key: $('admin-key').value });
+        $('admin-key').value = '';
+        showAdmin(true);
+        loadAdmin();
+    } catch (error) { setText('admin-status', error.message); }
+});
+$('admin-close').addEventListener('click', () => {
+    adminSession('DELETE', {}).catch(() => {});
+    showAdmin(false);
+    setText('admin-status', 'Console locked.');
+});
+setInterval(loadAdmin, 5000);
+
+/* ---------- Navigation and start ---------- */
+const VIEWS = ['live', 'history', 'station', 'about'];
+// Show the section named in the address.
+function route() {
+    const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'live';
+    VIEWS.forEach(name => { $('view-' + name).hidden = name !== view; });
+    document.body.classList.toggle('on-live', view === 'live');
+    document.querySelectorAll('.tabs a').forEach(a => a.dataset.view === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
+    closePlacard();
+    $('trends').close();
+    scrollTo(0, 0);
+    if (view === 'live') map.invalidateSize();
+    if (view !== 'live') { unpick(); if (document.body.classList.contains('map-full')) $('full-toggle').click(); }
+    if (view !== 'history') closePlayback();
+    if (view === 'history') loadHistory(true);
+    if (view === 'station') loadStation();
+    if (view === 'about') loadAdmin();
+}
+addEventListener('hashchange', route);
+
+/* ---------- Full-screen map ---------- */
+function showFullMap(on) {
+    document.body.classList.toggle('map-full', on);
+    const button = $('full-toggle'), name = on ? 'Leave full screen' : 'Full-screen map';
+    button.setAttribute('aria-pressed', String(on));
+    button.setAttribute('aria-label', name);
+    button.title = name;
+    if (!on) scrollTo(0, 0);
+    map.invalidateSize();
+}
+$('full-toggle').addEventListener('click', () => {
+    const on = !document.body.classList.contains('map-full');
+    showFullMap(on);
+    // Also hide the browser's own bars where it allows that. The map fills the page either way.
+    if (on) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+});
+// The phone's Back gesture and the Esc key end full screen: put the page back too.
+document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement && document.body.classList.contains('map-full')) showFullMap(false);
+});
+// Sections share names with the tabs, so switch views without the browser jumping.
+document.querySelectorAll('.tabs a').forEach(a => a.addEventListener('click', () => {
+    if (a.dataset.view === 'history' && location.hash === '#history') loadHistory(true);
+}));
+document.querySelectorAll('#theme button').forEach(b => b.addEventListener('click', () => {
+    const modes = ['auto', 'light', 'dark'];
+    const mode = phone.matches ? modes[(modes.indexOf(window.mapThemeMode) + 1) % 3] : b.dataset.mode;
+    window.mapThemeMode = mode;
+    try { localStorage.setItem('theme', mode); } catch (_) {}
+    applyTheme();
+}));
+
+try { if (localStorage.getItem('admin')) showAdmin(true); } catch (_) {}
+sayHello();
+addThemedBase(map);
+applyTheme();
+scaleWithZoom(map);
+enableTrackpad(map);
+route();
+new ResizeObserver(() => map.invalidateSize()).observe($('map-wrap'));
+updateAircraft(); updateStats(); refreshCoverage();
+setInterval(() => { if (Date.now() - lastTry >= livePace() - 50) updateAircraft(); }, 1000);
+['pointerdown', 'pointermove', 'wheel', 'keydown', 'scroll'].forEach(type =>
+    addEventListener(type, () => { lastUse = Date.now(); }, { passive: true, capture: true }));
+setInterval(paintFeed, 5000);
+setInterval(updateStats, 30000);
+// Missing keys or a receiver that is not running: say it at the top of the page.
+async function showProblems() {
+    if (document.hidden) return;
+    try {
+        const found = await getJson('/api/problems');
+        $('problems').hidden = !found.length;
+        $('problems').innerHTML = found.map(text => `<p>${esc(text)}</p>`).join('');
+    } catch (error) { console.debug('Check failed:', error); }
+}
+showProblems();
+setInterval(showProblems, 60000);
+// Range area and weather: every ten minutes, and never while the page is hidden.
+let lastSlowRefresh = Date.now();
+function refreshSlow() {
+    if (document.hidden || Date.now() - lastSlowRefresh < TEN_MINUTES) return;
+    lastSlowRefresh = Date.now();
+    refreshCoverage();
+    refreshWeather();
+}
+setInterval(refreshSlow, 60000);
+setInterval(applyTheme, 60000);
+document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    lastUse = Date.now();
+    updateAircraft();
+    updateStats();
+    refreshSlow();
+    // Fill in the part of an open flight path that was missed while away.
+    if (trail) { const { hex } = trail; clearTrail(); loadTrail(hex); }
+});
+</script>
+</body>
+</html>
