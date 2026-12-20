@@ -18,10 +18,10 @@ READSB = Path("/run/readsb")
 
 AGENT = {"User-Agent": "My-Sky-ADS-B/1.0"}     # how this program names itself to other services
 
-NO_LOCATION = "Bro, your location is not set."
-NO_MAP_KEY = "Bro, the map key is missing, so the map has no proper background."
-NO_READSB = "Bro, there is no data from readsb. Is the receiver plugged in?"
-CHANGED = "Bro, the code was changed. Please download the original again."
+NO_LOCATION = "Your location is not set."
+NO_MAP_KEY = "The map key is missing, so the map has no proper background."
+NO_READSB = "There is no data from readsb. Please check that the receiver is connected."
+CHANGED = "The code was changed. Please download the original again."
 RUN_SETUP = "python3 setup.py"
 
 

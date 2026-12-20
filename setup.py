@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 if os.geteuid() == 0:
-    raise SystemExit("Bro, run this without sudo: python3 setup.py")
+    raise SystemExit("Please run this without sudo: python3 setup.py")
 
 import settings
 
@@ -25,7 +25,7 @@ try:
     import places
     import requests
 except ImportError as error:
-    raise SystemExit(f"Bro, {error.name} is missing. Run this first: sudo apt install python3-flask python3-requests")
+    raise SystemExit(f"{error.name} is missing. Please run this first: sudo apt install python3-flask python3-requests")
 
 WEB, COLLECTOR = "my-sky-web", "my-sky-collector"
 UNITS = Path("/etc/systemd/system")
@@ -58,9 +58,9 @@ def station_name(text):
 def location(text):
     numbers = re.findall(r"-?\d+(?:\.\d+)?", text)
     if len(numbers) != 2 or re.search(r"[°'\"NSEW]", text, re.IGNORECASE):
-        raise ValueError("Bro, I need two numbers with a comma, like 51.5074, -0.1278. South and west are negative.")
+        raise ValueError("Please enter two numbers with a comma, like 51.5074, -0.1278. South and west are negative.")
     if not settings.valid_location(*numbers):
-        raise ValueError("Bro, that place does not exist. Latitude comes first, then longitude.")
+        raise ValueError("This place does not exist. Latitude comes first, then longitude.")
     return float(numbers[0]), float(numbers[1])
 
 
@@ -86,7 +86,7 @@ def map_key(key):
         without = requests.get(tile, headers=AGENT, timeout=15)
         with_key = requests.get(tile, params={"key": key}, headers=AGENT, timeout=15)
         if with_key.status_code in (401, 403) or (with_key.ok and with_key.content == without.content):
-            raise ValueError("Bro, CARTO does not accept this key. Check it, or press Enter to skip it.")
+            raise ValueError("CARTO does not accept this key. Please check it, or press Enter to skip it.")
         print("  The key works." if with_key.ok else "  CARTO could not check the key now. Saved as it is.")
     except requests.RequestException:
         print("  No internet to check the key. Saved as it is.")
@@ -174,7 +174,7 @@ def free_port(first=5000):
                 return port
             except OSError:
                 continue
-    stop("Bro, no free port was found between 5000 and 5049.")
+    stop("No free port was found between 5000 and 5049.")
 
 
 def unit(title, script, restart):
@@ -199,7 +199,7 @@ WantedBy=multi-user.target
 def sudo(*command, text=None):
     result = subprocess.run(["sudo", *command], input=text, text=True, stdout=subprocess.DEVNULL)
     if result.returncode:
-        stop(f"Bro, this did not work: sudo {' '.join(command)}")
+        stop(f"This command did not work: sudo {' '.join(command)}")
 
 
 def install():
@@ -229,7 +229,7 @@ def running(port):
 def main():
     install_it = "--settings-only" not in sys.argv[1:]
     if re.search(r'[%"\\$\n]', str(settings.FOLDER)):
-        stop("Bro, the folder name has a character that does not work. Use a simple name, like my-sky.")
+        stop("The folder name has a character that does not work. Please use a simple name, like my-sky.")
 
     changed = originals.changed_files()
     if changed:
@@ -254,7 +254,7 @@ def main():
         key = getpass.getpass(f"Admin key, 8 characters or more{' [keep the old one]' if has_key else ''} (stays hidden): ").strip()
         if (not key and has_key) or 8 <= len(key) <= 100:
             break
-        print("  Bro, it needs 8 to 100 characters.")
+        print("  The key needs 8 to 100 characters.")
 
     answers["home_network"] = ask("Open from other devices at home? y or n",
                                   "y" if old.get("home_network") else "n", yes_no)
@@ -283,7 +283,7 @@ def main():
     port = answers["port"]
     problems = running(port)
     if problems is None:
-        stop(f"Bro, the website did not start. This shows why: sudo journalctl -u {WEB} -n 20")
+        stop(f"The website did not start. This shows why: sudo journalctl -u {WEB} -n 20")
     for problem in problems:
         print(f"\n{problem}")
     print(f"\nDone. Open http://localhost:{port} on this Pi.")

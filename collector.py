@@ -7,7 +7,9 @@ program that writes to the database, and it keeps a strict rolling 7 days.
 
 import json
 import math
+import signal
 import sqlite3
+import sys
 import time
 from datetime import datetime
 
@@ -20,6 +22,8 @@ RECEIVER_LAT = settings.LATITUDE
 RECEIVER_LON = settings.LONGITUDE
 
 # All intervals are in seconds.
+# Positions are read every SAMPLE_INTERVAL but written together: far less wear on the SD card.
+SAVE_INTERVAL = 30
 SAMPLE_INTERVAL = 5
 CLEANUP_INTERVAL = 900
 
@@ -346,7 +350,7 @@ def record_flight_session(
 
 
 def main():
-    """Sample the receiver forever and clean up every CLEANUP_INTERVAL."""
+    """Check that everything is in place, then collect until stopped."""
     changed = originals.changed_files()
     if changed:
         print(f"{settings.CHANGED} ({', '.join(changed[:5])})", flush=True)
@@ -367,13 +371,25 @@ def main():
     create_session_table(conn)
     backfill_sessions(conn)
 
+    # Save what is still in memory when the Pi or the service is stopped.
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+    try:
+        collect(conn)
+    finally:
+        conn.commit()
+        conn.close()
+
+
+def collect(conn):
+    """Read the aircraft every few seconds and store them."""
+    last_save = time.time()
+
     # Last stored position of each aircraft in range: icao -> (time, lat, lon)
     last_positions = {}
 
     while True:
         aircraft, snapshot_time = get_aircraft()
         timestamp = time.time()
-        stored = 0
 
         # Forget aircraft that have left, so this never grows.
         in_range = {a.get("hex") for a in aircraft}
@@ -521,10 +537,10 @@ def main():
                 distance,
             )
 
-            stored += 1
-
-        conn.commit()
         current_time = time.time()
+        if current_time - last_save >= SAVE_INTERVAL:
+            conn.commit()
+            last_save = current_time
 
         # Remove everything older than the retention window.
         if (

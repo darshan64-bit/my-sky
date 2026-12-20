@@ -7,6 +7,7 @@ in memory, because the Pi has 512 MB of RAM and its storage is an SD card.
 """
 
 import functools
+import gzip
 import html
 import json
 import logging
@@ -41,6 +42,20 @@ def cache_aircraft_svgs(response):
         response.cache_control.public = True
         response.cache_control.max_age = 604800
         response.cache_control.no_cache = False
+    return response
+
+
+@app.after_request
+def compress(response):
+    """Send the page and its data compressed. A long aircraft list shrinks to about a sixth."""
+    if (response.status_code == 200 and not response.direct_passthrough
+            and response.mimetype in ("application/json", "text/html")
+            and "gzip" in request.headers.get("Accept-Encoding", "")
+            and "Content-Encoding" not in response.headers
+            and len(response.get_data()) > 500):
+        response.set_data(gzip.compress(response.get_data(), 5))
+        response.headers["Content-Encoding"] = "gzip"
+        response.vary.add("Accept-Encoding")
     return response
 
 
