@@ -5,8 +5,9 @@
 > [!CAUTION]
 > ## Please read this before you install
 >
-> **Personal use only.** Use My Sky at home, on your own local network. Please do
-> not use it commercially, and do not publish it as your own.
+> **Strictly no commercial use.** My Sky is for personal use at home, on your own
+> local network. Please do not sell it, earn money with it, or publish it as your
+> own.
 >
 > **Fair use.** The maps, pictures and flight data come from other services. Each
 > has its own limits and terms, and these can change at any time. Please do not
@@ -15,9 +16,8 @@
 > **Do not put it on the open internet.** Some features may stop working, because
 > the terms of these services can be different for public websites.
 >
-> **Do not change the code.** This is because of credits and copyright. Adding
-> airline logos or other people's material, for example, can be copyright
-> infringement. If you do not agree with this, please do not install it.
+> **Keep the credits.** The maps, pictures and data belong to others. Adding
+> airline logos or other people's material can be copyright infringement.
 >
 > **Use a high endurance SD card.** My Sky writes to the card all day, every day.
 > This can wear out a cheap or badly prepared card.
@@ -49,6 +49,19 @@ own station, and the problems I found there were fixed here too.
 
 My Sky does not collect any data. It is installed only on your own Raspberry Pi,
 and nothing is sent to me. See [Privacy](#privacy).
+
+## Quick install
+
+You need a Raspberry Pi with a working [readsb](https://github.com/wiedehopf/readsb),
+and a free [CARTO key](https://www.carto.com/basemaps/apikey/) for the map. Then run
+this one command:
+
+```bash
+wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y /tmp/my-sky.deb && sudo my-sky-setup
+```
+
+It downloads My Sky, installs it and asks you a few questions. If you are new to
+this, follow the [step by step guide](#installation).
 
 ## What you can do with it
 
@@ -132,22 +145,15 @@ and the second is the longitude.
 
 ### 3. Install My Sky
 
-Run these three commands, one after the other:
+Run this one command:
 
 ```bash
-wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb
+wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y /tmp/my-sky.deb && sudo my-sky-setup
 ```
 
-```bash
-sudo apt update && sudo apt install /tmp/my-sky.deb
-```
-
-```bash
-sudo my-sky-setup
-```
-
-This works on Raspberry Pi OS and Debian, version 12 (Bookworm) or newer. If you
-prefer git, see [Installing with git](#installing-with-git).
+It works on Raspberry Pi OS and Debian, version 12 (Bookworm) or newer. Python,
+Flask and everything else it needs are installed for you. If you prefer git, see
+[Installing with git](#installing-with-git-optional).
 
 The setup first shows the rules above and asks if you agree. Then it asks for:
 
@@ -183,7 +189,7 @@ Aircraft should appear within a minute, if any are flying near you.
 | Your location is not set | Run `sudo my-sky-setup` and enter your location |
 | The map key is missing | Run `sudo my-sky-setup` and enter your CARTO key |
 | There is no data from readsb | Check the receiver, then run `sudo systemctl status readsb` |
-| The code was changed | See [Licence](#licence) for how to repair it |
+| The page looks broken | Run `sudo my-sky-update --again` to install the files again |
 | The map opens in the wrong place | Latitude and longitude may be swapped. Run `sudo my-sky-setup` again |
 | No aircraft and no message | Wait a few minutes, then check the antenna and its cable |
 | The page does not open | Run `sudo journalctl -u my-sky-web -n 20` to see the reason |
@@ -214,9 +220,10 @@ To remove everything, including your settings and history:
 sudo apt purge my-sky
 ```
 
-## Installing with git
+## Installing with git (optional)
 
-You can also run My Sky directly from a folder. It is the same program.
+You can also run My Sky directly from a folder. It is the same program, and this is
+the easier way if you want to change the code.
 
 ```bash
 sudo apt install git python3-flask python3-requests
@@ -332,26 +339,17 @@ do not earn money with this website.
 
 ## Licence
 
-You are welcome to install and use My Sky at home, free of charge, and to read
-all of the code.
+My Sky is free for personal and other non-commercial use, under the
+[PolyForm Noncommercial License 1.0.0](LICENSE). You may read the code, change it and
+share it, as long as you keep the licence and the copyright notice with it.
 
-Please do not change the code, share a changed version, copy parts of it into
-another project, or sell it. It uses maps, pictures and flight data from others,
-and each has its own rules. A changed version could break them. The full text is
-in [LICENSE](LICENSE).
+**Commercial use is strictly not allowed.** You may not sell My Sky, offer it as a
+paid service, or use it to earn money.
 
-For this reason, the website checks its files when it starts, and stops if one
-was changed. Your settings and history are not affected. To repair it:
+The maps, pictures and flight data are not mine, and each has its own terms. If you
+change or share My Sky, please check those terms too.
 
-```bash
-sudo my-sky-update --again
-```
-
-With git:
-
-```bash
-cd ~/my-sky && git checkout . && git pull && python3 setup.py
-```
+An update replaces the program files, so please keep a copy of your own changes.
 
 If you find a mistake or have an idea, please open an issue. I would be glad to
 hear from you.

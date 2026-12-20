@@ -6,18 +6,15 @@ version=${1:?"Which version? Example: packaging/build.sh 0.9.0"}
 echo "$version" | grep -Eqx '[0-9]+(\.[0-9]+)+' || { echo "Not a version number: $version"; exit 1; }
 
 cd "$(dirname "$0")/.."
-python3 -B -c 'import originals, sys; sys.exit(" ".join(originals.changed_files()) or 0)'
 
 root=$(mktemp -d)
 trap 'rm -rf "$root"' EXIT
 chmod 755 "$root"
 program=$root/usr/share/my-sky
 
-# Exactly the files on the list of originals, and the list itself.
-while read -r _ name; do
+find ./*.py ./*.sql ./*.json ./*.html static -type f | while read -r name; do
     install -D -m 644 "$name" "$program/$name"
-done < files.sha256
-install -m 644 files.sha256 "$program/files.sha256"
+done
 
 install -D -m 755 packaging/my-sky-setup "$root/usr/bin/my-sky-setup"
 install -D -m 755 packaging/my-sky-update "$root/usr/bin/my-sky-update"
@@ -44,7 +41,7 @@ Description: Your own aircraft radar website
  Shows the aircraft that your antenna receives on a live map and in 3D, and
  keeps the last 7 days for replay. It needs a working readsb.
  .
- Free for personal use at home. The licence does not allow changes.
+ Free for personal use at home. Commercial use is not allowed.
 CONTROL
 
 mkdir -p dist

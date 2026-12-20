@@ -53,9 +53,6 @@ My Sky is made for your own local network. Please do not open it to the internet
 - **Your location.** The website shows it rounded to about 1 km. The exact
   location is in `/var/lib/my-sky` (with git, `~/my-sky/data`), so please do not
   share that folder.
-- **The file check.** My Sky stops if one of its files was changed. This protects
-  against accidents and bad downloads. It does not protect against someone who
-  already has access to your Pi.
 
 Please also keep Raspberry Pi OS up to date. Flask and the other system packages
 get their security fixes from there:

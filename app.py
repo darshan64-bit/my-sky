@@ -24,7 +24,6 @@ import requests
 from flask import Flask, Response, jsonify, request
 
 import admin
-import originals
 import places
 import settings
 import trends
@@ -740,9 +739,6 @@ def get_live_aircraft():
 
 # ---------- The page ----------
 
-changed = originals.changed_files()
-
-
 def for_script(value):
     """A value as JavaScript that cannot end the script it stands in."""
     return json.dumps(value, ensure_ascii=False).replace("<", "\\u003c")
@@ -785,15 +781,13 @@ def page():
 
 @app.before_request
 def stop_when_not_ready():
-    """Without the original files or a location there is nothing to show."""
-    if not changed and settings.HAS_LOCATION:
+    """Without a location there is nothing to show."""
+    if settings.HAS_LOCATION:
         return None
-    message = settings.CHANGED if changed else settings.NO_LOCATION
+    message = settings.NO_LOCATION
     if request.path.startswith("/api/"):
         return jsonify({"error": message}), 503
     help_text = (
-        "<p>Changed: " + html.escape(", ".join(changed[:10])) + "</p><p>The README explains how to repair it.</p>"
-        if changed else
         f"<p>Open a terminal on the Pi{'' if settings.PACKAGED else ', go to the folder of this program'} and run:</p>"
         f"<pre>{settings.RUN_SETUP}</pre>"
     )
@@ -1756,9 +1750,7 @@ def lookup_state():
 
 def start():
     """Say what is wrong, if anything, then serve the page."""
-    if changed:
-        print(f"{settings.CHANGED} ({', '.join(changed[:5])})", flush=True)
-    elif not settings.HAS_LOCATION:
+    if not settings.HAS_LOCATION:
         print(f"{settings.NO_LOCATION} Run: {settings.RUN_SETUP}", flush=True)
     else:
         for problem in problems():

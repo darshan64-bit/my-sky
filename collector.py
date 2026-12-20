@@ -13,7 +13,6 @@ import sys
 import time
 from datetime import datetime
 
-import originals
 import settings
 
 AIRCRAFT_FILE = settings.READSB / "aircraft.json"
@@ -351,13 +350,9 @@ def record_flight_session(
 
 def main():
     """Check that everything is in place, then collect until stopped."""
-    changed = originals.changed_files()
-    if changed:
-        print(f"{settings.CHANGED} ({', '.join(changed[:5])})", flush=True)
-        raise SystemExit(3)      # 3: stopped on purpose, do not start again
     if not settings.HAS_LOCATION:
         print(f"{settings.NO_LOCATION} Run: {settings.RUN_SETUP}", flush=True)
-        raise SystemExit(3)
+        raise SystemExit(3)      # 3: stopped on purpose, do not start again
 
     print("ADS-B collector started")
     print(f"Reading: {AIRCRAFT_FILE}")

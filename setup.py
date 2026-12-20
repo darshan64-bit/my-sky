@@ -27,7 +27,6 @@ if settings.PACKAGED and getpass.getuser() != "my-sky":
 
 try:
     import admin
-    import originals
     import places
     import requests
 except ImportError as error:
@@ -36,11 +35,12 @@ except ImportError as error:
 RULES = """
 PLEASE READ THIS FIRST
 
- - Personal use only, at home, on your own local network. No commercial use.
+ - For personal use at home, on your own local network.
+ - Commercial use is strictly not allowed.
  - The maps and flight data come from other services. Their limits and terms
    can change at any time. Please use them fairly.
  - Do not open the website to the internet. Some features may stop working.
- - Do not change the code or add logos. This is because of copyright.
+ - Please keep the credits. Adding airline logos can break copyright.
  - Use a high endurance SD card. My Sky writes to the card all the time, which
    can wear out a cheap or badly prepared card.
 
@@ -250,10 +250,6 @@ def main():
     install_it = "--settings-only" not in sys.argv[1:]
     if re.search(r'[%"\\$\n]', str(settings.FOLDER)):
         stop("The folder name has a character that does not work. Please use a simple name, like my-sky.")
-
-    changed = originals.changed_files()
-    if changed:
-        stop(f"{settings.CHANGED}\nChanged: {', '.join(changed[:10])}\nTo repair it: {settings.REPAIR}")
 
     old = settings.read_json(settings.SETTINGS_FILE, {})
     if not old.get("agreed"):

@@ -23,9 +23,7 @@ AGENT = {"User-Agent": "My-Sky-ADS-B/1.0"}     # how this program names itself t
 NO_LOCATION = "Your location is not set."
 NO_MAP_KEY = "The map key is missing, so the map has no proper background."
 NO_READSB = "There is no data from readsb. Please check that the receiver is connected."
-CHANGED = "The code was changed. Please download the original again."
 RUN_SETUP = "sudo my-sky-setup" if PACKAGED else "python3 setup.py"
-REPAIR = "sudo my-sky-update --again" if PACKAGED else "git checkout . && git pull"
 
 
 def read_json(path, default):

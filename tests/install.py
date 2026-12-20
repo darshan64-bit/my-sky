@@ -16,7 +16,6 @@ import subprocess
 import sys
 import threading
 import time
-import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -92,8 +91,6 @@ def wait_for_site():
     for _ in range(40):
         try:
             return get("/")
-        except urllib.error.HTTPError:
-            raise     # it answers, with an error
         except OSError:
             time.sleep(1)
     check(False, "the website answers")
@@ -143,17 +140,9 @@ def main():
     check(stored() >= before, "the history is kept")
     check("Test Sky" in get("/")[1], "the settings are kept")
 
-    print("\n== a changed file", flush=True)
+    print("\n== a damaged file", flush=True)
     page = Path("/usr/share/my-sky/page.html")
-    original = page.read_bytes()
-    page.write_bytes(original + b"\n")
-    run("systemctl", "restart", "my-sky-web")
-    time.sleep(5)
-    try:
-        wait_for_site()
-        check(False, "a changed file stops the website")
-    except urllib.error.HTTPError as error:
-        check(error.code == 503, "a changed file stops the website")
+    page.write_text("damaged")
     run("apt-get", "install", "-y", "--reinstall", package)
     check("Test Sky" in wait_for_site()[1], "installing again repairs it")
 
