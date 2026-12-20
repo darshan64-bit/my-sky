@@ -186,6 +186,7 @@ Aircraft should appear within a minute, if any are flying near you.
 | The page does not open | Run `sudo journalctl -u my-sky-web -n 20` to see the reason |
 
 If you are still stuck, please [open an issue](https://github.com/darshan64-bit/my-sky/issues).
+For a security problem, please read [SECURITY.md](SECURITY.md) first.
 
 ## Updating and removing
 
