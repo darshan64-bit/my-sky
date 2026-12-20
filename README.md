@@ -2,6 +2,33 @@
 
 # My Sky
 
+> [!CAUTION]
+> ## Please read this before you install
+>
+> **Personal use only.** Use My Sky at home, on your own local network. Please do
+> not use it commercially, and do not publish it as your own.
+>
+> **Fair use.** The maps, pictures and flight data come from other services. Each
+> has its own limits and terms, and these can change at any time. Please do not
+> overload them.
+>
+> **Do not put it on the open internet.** Some features may stop working, because
+> the terms of these services can be different for public websites.
+>
+> **Do not change the code.** This is because of credits and copyright. Adding
+> airline logos or other people's material, for example, can be copyright
+> infringement. If you do not agree with this, please do not install it.
+>
+> **Use a high endurance SD card.** My Sky writes to the card all day, every day.
+> This can wear out a cheap or badly prepared card.
+
+I actively maintain this project. I have tested it thoroughly, including the
+stored data and the stability of the system. If you find a problem, please
+[open an issue](https://github.com/darshan64-bit/my-sky/issues) and I will work
+on a fix.
+
+---
+
 I built this website to see which aircraft are flying over my home. It runs on
 a small Raspberry Pi with a simple antenna, and I am sharing it so that you can
 use it at home too.
@@ -16,13 +43,8 @@ The map and 3D pictures on this page show a demo in Innsbruck, with live data
 from [adsb.fi](https://adsb.fi). Your website will show the aircraft that your
 own antenna receives.
 
-**Please note**
-
-- It is free for personal use at home. Please do not change the code, sell it or
-  copy it into another project. The reasons are under
-  [Licence](#licence).
-- It does not collect any data. It is installed only on your own Raspberry Pi,
-  and nothing is sent to me. See [Privacy](#privacy).
+My Sky does not collect any data. It is installed only on your own Raspberry Pi,
+and nothing is sent to me. See [Privacy](#privacy).
 
 ## What you can do with it
 
@@ -64,6 +86,7 @@ The charts help when you move the antenna or try something new.
 ## What you need
 
 - A Raspberry Pi with Raspberry Pi OS and internet
+- A high endurance SD card and a good power supply
 - An RTL-SDR receiver and a 1090 MHz antenna
 - [readsb](https://github.com/wiedehopf/readsb), the program that reads the receiver
 - The latitude and longitude of your antenna
@@ -119,7 +142,7 @@ git clone https://github.com/darshan64-bit/my-sky.git ~/my-sky
 cd ~/my-sky && python3 setup.py
 ```
 
-The setup asks for:
+The setup first shows the rules above and asks if you agree. Then it asks for:
 
 | Question | What to enter |
 |---|---|
@@ -158,7 +181,7 @@ Aircraft should appear within a minute, if any are flying near you.
 | No aircraft and no message | Wait a few minutes, then check the antenna and its cable |
 | The page does not open | Run `sudo journalctl -u my-sky-web -n 20` to see the reason |
 
-If you are still stuck, please open an issue and I will try to help.
+If you are still stuck, please [open an issue](https://github.com/darshan64-bit/my-sky/issues).
 
 ## Updating and removing
 
@@ -199,10 +222,14 @@ Positions are read every 5 seconds but saved together every 30 seconds, which
 is much gentler on the card. If the power goes out, you may lose the last half
 minute.
 
-**Will it wear out the card?** Every card wears out slowly, but this is a small
-amount. My careful estimate for a 64 GB card is more than 20 years with a quiet
-sky and about 10 years with a busy one. Cards differ, so please keep a copy of
-anything important.
+**How long will the card last?** Nobody can promise a number. It depends on the
+quality of the card, what else runs on the Pi, how full the card is, and the
+power supply. A weak power supply or sudden power cuts can damage a card long
+before it wears out.
+
+- Use a high endurance card from a known brand, bought from a trusted seller.
+- Use a good power supply, and shut the Pi down properly.
+- Keep a copy of anything important.
 
 **Internet.** The Pi makes a few small requests for each new flight. Opening a 3D
 view for the first time loads about 3 to 4 MB of pictures. The website stops
@@ -221,7 +248,7 @@ A few things to know:
 - Anyone who can open your website can also read your map and weather keys, so
   please use free keys.
 - The website shows your location rounded to about 1 km.
-- It is made for your home network. Please do not open it to the internet.
+- It is made for your local network at home. Please do not open it to the internet.
 
 ## Thanks to
 
