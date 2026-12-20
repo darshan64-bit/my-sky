@@ -14,6 +14,11 @@ no cloud.
 ![Memory](https://img.shields.io/badge/memory-about%2040%20MB-25703a)
 ![Licence](https://img.shields.io/badge/licence-use%2C%20do%20not%20change-a3480b)
 
+![A flight over the Alps in 3D, with its path above the mountains](docs/3d-alps.webp)
+
+<sub>A real flight crossing the Alps. Map and 3D pictures show a demo set in Innsbruck,
+with live data from [adsb.fi](https://adsb.fi). Yours shows what your own antenna receives.</sub>
+
 [What it does](#what-it-does) · [Install](#what-you-need) · [If something is wrong](#if-something-is-wrong) · [How it works](#how-it-works) · [Licence](#licence-use-it-but-do-not-change-it)
 
 > **Free to use. Open to read. Not to be changed.**
@@ -36,6 +41,10 @@ no cloud.
 - Your **real range** drawn on the map, measured from what your antenna received.
 - Optional clouds and rain, light and dark colours, full-screen mode.
 
+![Live map with a list of aircraft and one flight opened](docs/live-map.webp)
+
+<sub>Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors © [CARTO](https://carto.com/attribution)</sub>
+
 ### 3D view
 
 - Any flight, live or from history, over **satellite ground and real hills**.
@@ -44,11 +53,17 @@ no cloud.
 - Names of the towns and airports around **you**, found automatically at setup.
 - Runs in the browser, without a 3D library. Drag to turn, pinch to zoom.
 
+![A flight from the plains into the mountains in 3D](docs/3d-dolomites.webp)
+
+<sub>Satellite: [Sentinel-2 cloudless](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hills: [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/)</sub>
+
 ### History and replay
 
 - Every flight of the **last 7 days**, with search by airline and date.
 - Replay it on the map or in 3D, with play, speed and a slider.
 - Older flights are removed automatically, so the SD card does not fill up.
+
+![Choosing an airline, with coloured badges](docs/airlines.png)
 
 ### Station page
 
@@ -57,6 +72,10 @@ no cloud.
 - Charts of flights, noise, temperature and range by direction: useful when you
   move the antenna or try a filter.
 - An admin console behind your own key: what uses the Pi and who is connected.
+
+![Receiver health: messages, range, temperature, signal and noise](docs/station.png)
+
+<p align="center"><img src="docs/trends.png" alt="Charts of flights per hour, today and yesterday" width="60%"></p>
 
 ### It tells you what is wrong
 
