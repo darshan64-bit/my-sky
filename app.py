@@ -94,6 +94,8 @@ FAILED_PAUSE = 60
 REQUEST_TIMEOUT = 4
 paused_until = {}
 COVERAGE_CACHE_TTL = 10 * 60
+COVERAGE_FIRST_TTL = 45       # while a new station has no shape yet
+COVERAGE_FIRST_POINTS = 5000  # with more positions than this, looking often costs too much
 coverage_cache = {"time": 0.0, "data": None}
 coverage_warmup_started = False
 AIRLINES_CACHE_TTL = 10 * 60
@@ -1331,11 +1333,12 @@ def coverage(force_refresh=False):
     """
     now = time.time()
     cached = coverage_cache.get("data")
+    starting = cached and not cached["available"] and cached["points"] < COVERAGE_FIRST_POINTS
 
     if (
         not force_refresh
         and cached is not None
-        and now - coverage_cache.get("time", 0.0) < COVERAGE_CACHE_TTL
+        and now - coverage_cache.get("time", 0.0) < (COVERAGE_FIRST_TTL if starting else COVERAGE_CACHE_TTL)
     ):
         return jsonify(cached)
 

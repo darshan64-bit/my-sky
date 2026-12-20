@@ -192,6 +192,7 @@ Aircraft should appear within a minute, if any are flying near you.
 | There is no data from readsb | Check the receiver, then run `sudo systemctl status readsb` |
 | The page looks broken | Run `sudo my-sky-update --again` to install the files again |
 | The map opens in the wrong place | Latitude and longitude may be swapped. Run `sudo my-sky-setup` again |
+| The range button says "Still collecting" | Nothing is wrong. The range appears once aircraft were heard in enough directions |
 | No aircraft and no message | Wait a few minutes, then check the antenna and its cable |
 | The page does not open | Run `sudo journalctl -u my-sky-web -n 20` to see the reason |
 

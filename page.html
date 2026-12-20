@@ -1306,7 +1306,7 @@ L.marker([receiverLat, receiverLon], {
 
 /* ---------- 7-day coverage ---------- */
 const TEN_MINUTES = 10 * 60 * 1000;
-let coverageEnabled = true, coverageLayer = null, coverageBusy = false;
+let coverageEnabled = true, coverageLayer = null, coverageBusy = false, coverageTimer = null;
 
 // Recolour the coverage area after a theme change.
 function restyleCoverage() {
@@ -1321,6 +1321,7 @@ map.on('zoomend', fillCoverage);
 async function refreshCoverage() {
     if (!coverageEnabled || coverageBusy) return;
     coverageBusy = true;
+    clearTimeout(coverageTimer);
     try {
         const data = await getJson('/api/coverage');
         if (coverageLayer) { map.removeLayer(coverageLayer); coverageLayer = null; }
@@ -1332,6 +1333,13 @@ async function refreshCoverage() {
             fillCoverage();
             if (coverageEnabled) coverageLayer.addTo(map);
         }
+        // A new station needs aircraft from several directions before there is a shape.
+        const collecting = !data.available;
+        $('range-toggle').textContent = collecting ? 'Still collecting' : '7-day range';
+        $('range-toggle').title = collecting
+            ? 'The range appears once aircraft were heard in at least 12 of 72 directions'
+            : 'Area covered by this receiver in the last 7 days';
+        if (collecting) coverageTimer = setTimeout(() => { if (!document.hidden) refreshCoverage(); }, 60 * 1000);
     } catch (error) { console.debug('Coverage refresh failed:', error); }
     finally { coverageBusy = false; }
 }
@@ -3339,6 +3347,7 @@ document.addEventListener('visibilitychange', () => {
     lastUse = Date.now();
     updateAircraft();
     updateStats();
+    if (coverageTimer && !coverageLayer) refreshCoverage();     // still collecting
     refreshSlow();
     // Fill in the part of an open flight path that was missed while away.
     if (trail) { const { hex } = trail; clearTrail(); loadTrail(hex); }
