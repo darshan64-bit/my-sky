@@ -43,6 +43,11 @@ The map and 3D pictures on this page show a demo in Innsbruck, with live data
 from [adsb.fi](https://adsb.fi). Your website will show the aircraft that your
 own antenna receives.
 
+**About AI.** I used AI to build My Sky and to improve its features, and it wrote
+most of the code. This is not AI slop. I decided what it should do, it grew out
+of the website I run for my own station, and the problems I found there were
+fixed here too.
+
 My Sky does not collect any data. It is installed only on your own Raspberry Pi,
 and nothing is sent to me. See [Privacy](#privacy).
 
