@@ -67,6 +67,8 @@ ADSBLOL_HEX = "https://api.adsb.lol/v2/hex"
 ADSBFI_HEX = "https://opendata.adsb.fi/api/v2/hex"
 ADSBDB_AIRCRAFT = "https://api.adsbdb.com/v0/aircraft"
 VRS_ROUTES = "https://vrs-standing-data.adsb.lol/routes"
+# Where flights really went in the last 7 days, rebuilt every night (ODbL).
+OVERHEAD = "https://raw.githubusercontent.com/GumDropSoftware/overhead-routes/main"
 
 http = requests.Session()
 http.headers.update({
@@ -317,10 +319,33 @@ def vrs_route(response):
     }
 
 
+def overhead_route(cs, response):
+    """Route from an airline's file in the Overhead list, or None."""
+    flight = cs[:3] + cs[3:].lstrip("0")
+    rows = [line.split(",") for line in response.text.splitlines()
+            if line.startswith(flight + ",")]
+    if not rows:
+        return None
+    seen = [int(row[3]) for row in rows]
+    if max(seen) == 1 and len(rows) > 1:
+        return None  # a different trip each time, so no regular route
+    ends = rows[seen.index(max(seen))][1:3]
+
+    found = {}
+    airports = ask("overhead-routes", f"{OVERHEAD}/airports.tsv")
+    for line in airports.text.splitlines() if airports is not None else ():
+        a = line.split("\t")
+        if a[1] in ends:
+            found[a[1]] = {"iata": a[0] or None, "icao": a[1], "lat": float(a[3]), "lon": float(a[4]),
+                           "name": a[5], "location": a[6], "countryiso2": a[7]}
+    return {"airline_code": cs[:3], "_airports": [found[end] for end in ends]}
+
+
 def fetch_route(callsign, lat=None, lon=None, track=None):
     """Origin and destination for a callsign, cached in memory.
 
-    The route files of adsb.lol may be reused freely (CC0).
+    The route files of adsb.lol may be reused freely (CC0). The Overhead list is
+    asked when they do not know the flight, like IGO174K.
     """
     cs = (callsign or "").strip().upper()
     if not re.fullmatch(r"[A-Z0-9]{3,8}", cs):
@@ -337,6 +362,9 @@ def fetch_route(callsign, lat=None, lon=None, track=None):
     sources = (
         ("adsb.lol routes", f"{VRS_ROUTES}/{cs[:2]}/{cs}.json", vrs_route),
     )
+    if re.match(r"[A-Z]{3}\d", cs):
+        sources += (("overhead-routes", f"{OVERHEAD}/routes/{cs[0]}/{cs[:3]}.csv",
+                     functools.partial(overhead_route, cs)),)
     routes, asked, leg = list(cached["routes"]), list(cached["asked"]), None
 
     for source, url, read in sources:
@@ -348,8 +376,10 @@ def fetch_route(callsign, lat=None, lon=None, track=None):
         try:
             route = None
             if response.status_code != 404:
-                route = {**read(response), "callsign": cs, "_source": source}
-        except (KeyError, TypeError, ValueError) as exc:
+                route = read(response)
+            if route:
+                route = {**route, "callsign": cs, "_source": source}
+        except (IndexError, KeyError, TypeError, ValueError) as exc:
             print(f"route {cs}: unexpected reply from {source}: {exc}", flush=True)
             continue
 
