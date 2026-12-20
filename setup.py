@@ -184,7 +184,7 @@ def nearest_zone(lat, lon):
 
 # ---------- Saving and starting ----------
 
-def home_address():
+def lan_ip():
     """Address of this Pi on the home network, or None without a network."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as test:
         try:
@@ -206,7 +206,7 @@ def is_free(address, port):
 
 def free_port(first=5000):
     """The first port that no other program uses."""
-    addresses = [a for a in ("127.0.0.1", home_address()) if a]
+    addresses = [a for a in ("127.0.0.1", lan_ip()) if a]
     for port in range(first, first + 50):
         if all(is_free(address, port) for address in addresses):
             return port
@@ -329,9 +329,9 @@ def show_result(port, home_network):
         print(f"\n{problem}")
     print(f"\nDone. Open http://localhost:{port} on this Pi.")
     if home_network:
-        address = home_address()
-        if address:
-            print(f"On your phone or computer at home: http://{address}:{port}")
+        ip = lan_ip()
+        if ip:
+            print(f"On your phone or computer at home: http://{ip}:{port}")
 
 
 if __name__ == "__main__":
