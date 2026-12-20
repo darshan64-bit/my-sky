@@ -184,16 +184,32 @@ def nearest_zone(lat, lon):
 
 # ---------- Saving and starting ----------
 
+def home_address():
+    """Address of this Pi on the home network, or None without a network."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as test:
+        try:
+            test.connect(("192.0.2.1", 9))     # sends nothing, only finds the own address
+            return test.getsockname()[0]
+        except OSError:
+            return None
+
+
+def is_free(address, port):
+    with socket.socket() as test:
+        test.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            test.bind((address, port))
+            return True
+        except OSError:
+            return False
+
+
 def free_port(first=5000):
     """The first port that no other program uses."""
+    addresses = [a for a in ("127.0.0.1", home_address()) if a]
     for port in range(first, first + 50):
-        with socket.socket() as test:
-            test.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            try:
-                test.bind(("0.0.0.0", port))
-                return port
-            except OSError:
-                continue
+        if all(is_free(address, port) for address in addresses):
+            return port
     stop("No free port was found between 5000 and 5049.")
 
 
@@ -313,12 +329,9 @@ def show_result(answers):
         print(f"\n{problem}")
     print(f"\nDone. Open http://localhost:{port} on this Pi.")
     if answers.get("home_network"):
-        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as test:
-            try:
-                test.connect(("192.0.2.1", 9))     # sends nothing, only finds the own address
-                print(f"On your phone or computer at home: http://{test.getsockname()[0]}:{port}")
-            except OSError:
-                pass
+        address = home_address()
+        if address:
+            print(f"On your phone or computer at home: http://{address}:{port}")
 
 
 if __name__ == "__main__":
