@@ -24,7 +24,7 @@ READSB = Path("/run/readsb")
 SERVICES = ("my-sky-web", "my-sky-collector")
 SITE = "http://127.0.0.1:5000"
 PIP = Path(f"/usr/local/lib/python3.{sys.version_info.minor}/dist-packages")     # where "sudo pip" puts packages
-ANSWERS = ("y", "Test Sky", "51.5, -0.1", "Europe/London", "", "", "a-test-key", "n")
+ANSWERS = ("y", "Test Sky", "51.5, -0.1", "Europe/London", "", "", "n")
 
 
 def run(*command, ok=True):

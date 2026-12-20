@@ -7,6 +7,7 @@ if [ "$1" = configure ]; then
     # The video group may read the power warnings of the Pi.
     if getent group video >/dev/null; then adduser --quiet my-sky video; fi
     install -d -o my-sky -g my-sky -m 700 /var/lib/my-sky
+    rm -f /var/lib/my-sky/admin-key.txt     # versions before 0.9.6
 
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload

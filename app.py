@@ -23,14 +23,12 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from flask import Flask, Response, jsonify, request
 
-import admin
 import places
 import settings
 import trends
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
-app.register_blueprint(admin.api)
 app.register_blueprint(trends.api)
 
 
@@ -1741,16 +1739,6 @@ def station_status():
     })
 
 
-def lookup_state():
-    """Remembered lookups and paused sources, for the admin console."""
-    now = time.time()
-    return {
-        "aircraft": len(aircraft_cache),
-        "routes": len(route_cache),
-        "paused": [name for name, until in list(paused_until.items()) if until > now],
-    }
-
-
 def start():
     """Say what is wrong, if anything, then serve the page."""
     if not settings.HAS_LOCATION:
@@ -1758,7 +1746,6 @@ def start():
     else:
         for problem in problems():
             print(problem, flush=True)
-        admin.lookups = lookup_state
         trends.open_database = db
         trends.reach_by_direction = lambda: (coverage_cache["data"] or {}).get("reach", [])
         trends.start()

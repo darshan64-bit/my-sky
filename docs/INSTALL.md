@@ -1,0 +1,179 @@
+# Installation, step by step
+
+You do not need any experience with Linux. Take the steps in order, and copy each
+command exactly.
+
+**Already using readsb?** Go straight to [step 4](#step-4-get-your-free-map-key).
+
+## What you need
+
+- A Raspberry Pi with Raspberry Pi OS, version Bookworm or newer, and internet
+- A high endurance SD card and a good power supply
+- An RTL-SDR receiver (a USB stick)
+- A 1090 MHz antenna, as close to the open sky as possible
+
+## Step 1: Open a terminal on the Pi
+
+The terminal is a window in which you type commands.
+
+**With a screen on the Pi:** click the black terminal icon at the top of the desktop.
+
+**From another computer:** open *Terminal* on a Mac, or *PowerShell* on Windows. Type
+this, with your own user name and the name of your Pi, and press Enter:
+
+```bash
+ssh pi@raspberrypi.local
+```
+
+The first time, type `yes`. Then type your password. **Nothing appears while you type
+a password. That is normal.** If it does not connect, SSH may be switched off. You can
+switch it on in Raspberry Pi Imager when you prepare the card.
+
+> **How to use the commands below:** point at a grey box, click the copy button on its
+> right, paste it into the terminal and press Enter. To paste, use right-click in
+> PowerShell, or Ctrl + Shift + V on the Pi. Wait until the command has finished before
+> you take the next one.
+
+## Step 2: Connect the receiver
+
+1. Screw the antenna onto the USB stick.
+2. Plug the stick into the Pi.
+
+**Do you have an RTL-SDR Blog V4?** It needs an extra driver first. Please follow
+[their instructions](https://www.rtl-sdr.com/V4/).
+
+## Step 3: Install readsb
+
+[readsb](https://github.com/wiedehopf/readsb) is the program that reads the receiver.
+It is made by someone else, and My Sky needs it. If you already use another decoder,
+such as dump1090, please read
+[their page](https://github.com/wiedehopf/adsb-scripts/wiki/Automatic-installation-for-readsb)
+first, because readsb replaces it.
+
+```bash
+sudo bash -c "$(wget -O - https://github.com/wiedehopf/adsb-scripts/raw/master/readsb-install.sh)"
+```
+
+This can take several minutes. Then restart the Pi:
+
+```bash
+sudo reboot
+```
+
+Wait two minutes and open the terminal again, as in step 1. Now check that it works:
+
+```bash
+ls -l /run/readsb/aircraft.json
+```
+
+**Good:** you see one line that ends with `/run/readsb/aircraft.json`.
+
+**Not good:** you see "No such file or directory". Check that the stick is plugged in
+firmly, restart the Pi and try again.
+
+## Step 4: Get your free map key
+
+1. Open [carto.com/basemaps/apikey](https://www.carto.com/basemaps/apikey/).
+2. Fill in the form. The key comes by email.
+3. Keep the email open. You need the key in step 6.
+
+**Would you also like clouds and rain on the map?** This is optional. Create a free
+account at [OpenWeather](https://openweathermap.org/price) and copy the key from
+[this page](https://home.openweathermap.org/api_keys). A new key can take a few hours
+to work.
+
+## Step 5: Find your location
+
+1. Open [Google Maps](https://www.google.com/maps).
+2. Find the place of your antenna.
+3. On a computer, right-click on it. On a phone, press and hold.
+4. You see two numbers, for example `51.5074, -0.1278`. Copy them.
+
+The first number is the latitude, the second is the longitude. Please do not share your
+exact numbers with others, because they show where you live.
+
+## Step 6: Install My Sky
+
+Copy this one command:
+
+```bash
+wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
+```
+
+It downloads and installs everything, and then asks a few questions. Type the answer and
+press Enter. If there is something in [brackets], you can press Enter to accept it.
+
+| It asks | You type |
+|---|---|
+| `Do you agree? y or n` | Read the short rules, then `y` |
+| `Station name` | Any name, for example `London Sky` |
+| `Latitude, longitude of the antenna` | The two numbers from step 5, with the comma |
+| `Time zone` | Press Enter if it is right. If not, type yours, for example `Europe/London` |
+| `CARTO key for the map` | The key from step 4 |
+| `OpenWeather key` | Your weather key, or press Enter to skip it |
+| `Open from other devices at home?` | `y` to see it on your phone and computer too |
+
+Then it looks for the towns near you, which can take a few minutes. If it says that
+OpenStreetMap is busy, that is fine. The website tries again by itself.
+
+## Step 7: Open your website
+
+At the end you see something like this:
+
+```text
+Done. Open http://localhost:5000 on this Pi.
+On your phone or computer at home: http://192.168.1.20:5000
+```
+
+Type the second address into the browser of your phone or computer. It must use the
+same network as your Pi. Aircraft appear within a minute, if any are flying near you.
+
+**That is all!** The website starts by itself whenever the Pi starts.
+
+The "7-day range" needs some time. Until enough aircraft were heard, its button says
+"Still collecting".
+
+## Changing an answer later
+
+```bash
+sudo my-sky-setup
+```
+
+Your history is kept.
+
+## If something does not work
+
+| What you see | What to do |
+|---|---|
+| Your location is not set | Run `sudo my-sky-setup` and enter your location |
+| The map key is missing | Run `sudo my-sky-setup` and enter your CARTO key |
+| "Temporary failure in name resolution" | The Pi has no internet. Check its Wi-Fi or cable |
+| There is no data from readsb | Check the receiver, then restart the Pi with `sudo reboot` |
+| The page looks broken | Run `sudo my-sky-update --again` to install the files again |
+| The map opens in the wrong place | Latitude and longitude may be swapped. Run `sudo my-sky-setup` again |
+| The range button says "Still collecting" | Nothing is wrong. The range appears once aircraft were heard in enough directions |
+| No aircraft and no message | Wait a few minutes, then check the antenna and its cable |
+| The page does not open | Run `sudo journalctl -u my-sky-web -n 20` to see the reason |
+
+If you are still stuck, please [open an issue](https://github.com/darshan64-bit/my-sky/issues).
+For a security problem, please read [SECURITY.md](../SECURITY.md) first.
+
+## Updating and removing
+
+To update:
+
+```bash
+sudo my-sky-update
+```
+
+To remove the program but keep your settings and history:
+
+```bash
+sudo apt remove my-sky
+```
+
+To remove everything, including your settings and history:
+
+```bash
+sudo apt purge my-sky
+```

@@ -43,13 +43,9 @@ My Sky is made for your own local network. Please do not open it to the internet
 - **Who can open it.** Only the Pi itself, unless you answered `y` to "Open from
   other devices at home?" during setup. After that, every device on your network
   can open it without a password.
-- **No encryption.** The website uses plain `http`. Please choose an admin key
-  that you do not use anywhere else.
+- **No encryption.** The website uses plain `http`, like many devices at home.
 - **Map and weather keys.** Anyone who can open the website can read them. Please
   use free keys with no payment method attached.
-- **Admin key.** Only a scrambled form (a hash) is stored. After five wrong tries
-  in an hour, that address has to wait. The admin console shows information and
-  cannot change anything.
 - **Your location.** The website shows it rounded to about 1 km. The exact
   location is in `/var/lib/my-sky` (with git, `~/my-sky/data`), so please do not
   share that folder.

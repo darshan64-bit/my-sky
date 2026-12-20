@@ -435,11 +435,7 @@ body.map-full { overflow: hidden; padding: 0; }
 /* History */
 .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .filters label { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
-.key-form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-top: 10px; }
-.key-form p { flex-basis: 100%; margin: 0; }
-.key-form label { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
-.key-form [hidden] { display: none; }
-.filters select, .filters input, .filters .pick, .key-form input, .btn {
+.filters select, .filters input, .filters .pick, .btn {
     height: 38px; padding: 0 12px; font-size: 14px; color: var(--ink);
     background: var(--raised); border: 1px solid var(--line); border-radius: 6px;
 }
@@ -653,10 +649,6 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 .specs dt { color: var(--ink-2); }
 .specs dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
-.devices { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 10px; }
-.device { padding: 12px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; overflow-wrap: anywhere; }
-.device .health { float: right; margin-left: 10px; font-size: 12px; }
-#admin-close { margin-top: 18px; }
 .note { margin-top: 24px; font-size: 12px; color: var(--ink-2); }
 #view-about h1 {
     font-size: clamp(32px, 5vw, 52px);
@@ -1063,14 +1055,6 @@ tbody tr:last-child td { border-bottom: 0; }
                 </dl>
             </div>
         </div>
-        <h2>Admin console</h2>
-        <form class="key-form" id="admin-form">
-            <label>Admin key<input id="admin-key" type="password" autocomplete="current-password" maxlength="100"></label>
-            <button class="btn" type="submit">Open console</button>
-        </form>
-        <p class="sub" id="admin-status" role="status"></p>
-        <div id="admin-data" hidden></div>
-        <button class="btn" id="admin-close" type="button" hidden>Lock console</button>
     </section>
 </main>
 
@@ -3136,124 +3120,6 @@ $('trends').addEventListener('click', event => { if (event.target === $('trends'
 document.querySelectorAll('.trends-tabs button').forEach(b => b.addEventListener('click', () => { trends.tab = b.dataset.trend; paintTrends(); }));
 setInterval(loadTrends, 5 * 60000);
 
-/* ---------- Admin console ---------- */
-// Tell the Pi what kind of device this is, for the owner's device list.
-async function sayHello() {
-    const details = await navigator.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']).catch(() => null);
-    fetch('/api/hello', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-            model: details?.model, version: details?.platformVersion,
-            screen: `${screen.width} × ${screen.height}`
-        })
-    }).catch(() => {});
-}
-let adminOpen = false, adminBusy = false;
-function showAdmin(open) {
-    adminOpen = open;
-    $('admin-form').hidden = open;
-    $('admin-data').hidden = $('admin-close').hidden = !open;
-    if (!open) $('admin-data').innerHTML = '';
-    try { open ? localStorage.setItem('admin', '1') : localStorage.removeItem('admin'); } catch (_) {}
-}
-async function adminSession(method, data) {
-    const response = await fetch('/api/admin/session', {
-        method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data)
-    });
-    const reply = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(reply.error || 'The station did not answer. Try again.');
-}
-// 1536 -> "1.5 KB"
-function size(bytes) {
-    const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-    let step = 0;
-    while (bytes >= 1024 && step < 4) { bytes /= 1024; step++; }
-    return num(bytes, ' ' + units[step], step ? 1 : 0);
-}
-function duration(seconds) {
-    const s = Math.round(seconds), m = Math.floor(s / 60), h = Math.floor(m / 60), d = Math.floor(h / 24);
-    return d ? `${d}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : m ? `${m}m` : `${s}s`;
-}
-function deviceCard(d, totalWork) {
-    // The live map asks every second. This console and other pages ask far less.
-    const active = d.last_minute >= 30, open = d.last_minute > 0;
-    const name = d.other ? 'Visitors without an ID' : [d.model || d.system, d.model && d.system].filter(Boolean).join(', ');
-    const kind = d.other ? 'Bots, scripts and first visits, counted together'
-        : [d.browser, d.screen].filter(Boolean).join(', ');
-    const share = totalWork ? Math.round(d.work / totalWork * 100) : 0;
-    return `<div class="device">
-        <span class="health ${open ? 'ok' : ''}">${active ? 'Live map in use' : open ? 'Open' : 'Not loading the Pi'}</span>
-        <b>${esc(name)}${d.this ? ' (this device)' : ''}</b>
-        <div class="sub">${esc(kind)}</div>
-        <div class="sub">Last seen ${duration(d.last_ago)} ago, first seen ${duration(d.first_ago)} ago</div>
-        <div class="sub">${num(d.last_minute)} requests in the last minute, ${num(d.requests)} in total, ${size(d.bytes)} sent</div>
-        <div class="sub">${share}% of the website's answering time, ${num(d.work, ' s', 1)}</div>
-        <div class="sub">Address ${esc(d.address)}</div>
-    </div>`;
-}
-function paintAdmin(a) {
-    const { pi, load, devices, lookups } = a;
-    const work = devices.reduce((sum, d) => sum + d.work, 0);
-    const known = devices.filter(d => !d.other), open = known.filter(d => d.last_minute > 0).length;
-    const figure = (label, value, sub) => `<div><dt>${label}</dt><dd><span class="big">${value}</span><div class="sub">${sub}</div></dd></div>`;
-    const rows = list => `<dl>${list.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`;
-    $('admin-data').innerHTML = `
-        <dl class="figures">
-            ${figure('Devices open now', num(open), num(known.length) + ' seen since the count began')}
-            ${figure('CPU', num(load.cpu, '%'), 'Load ' + esc(pi.load) + ', 4 cores')}
-            ${figure('Memory', num(pi.memory_used / pi.memory_total * 100, '%'), size(pi.memory_used) + ' of ' + size(pi.memory_total))}
-            ${figure('Temperature', num(pi.temperature, '°C', 1), 'Slows down from 60°C')}
-        </dl>
-        <h2>Devices</h2>
-        <div class="devices">${devices.map(d => deviceCard(d, work)).join('')}</div>
-        <div class="specs">
-            <div><h2>What uses the Pi</h2>${rows(load.services.map(s => [s.name, `${num(s.cpu, '%', 1)} CPU, ${size(s.memory)}`]))}</div>
-            <div><h2>Storage, network and lookups</h2>${rows([
-                ['SD card writing', size(load.write_rate) + '/s'],
-                ['Written since start', size(load.written)],
-                ['SD card free', size(pi.disk_free)],
-                ['Flight database', size(pi.database)],
-                ['Swap used', size(pi.swap_used)],
-                ['Network sending', size(load.send_rate) + '/s'],
-                ['Network receiving', size(load.receive_rate) + '/s'],
-                ['Remembered aircraft and routes', `${num(lookups.aircraft)} and ${num(lookups.routes)}`],
-                ['Paused lookup sites', lookups.paused.join(', ') || 'None'],
-                ['Wrong admin keys, last hour', num(a.wrong_keys)],
-                ['Pi running for', duration(pi.uptime)]
-            ])}</div>
-        </div>
-        <p class="note">Updates every 5 seconds while this page is open. Devices have been counted for ${duration(a.counting_for)}, since the website last restarted.</p>`;
-}
-async function loadAdmin() {
-    if (!adminOpen || adminBusy || document.hidden || $('view-about').hidden) return;
-    adminBusy = true;
-    try {
-        const stats = await getJson('/api/admin/stats');
-        if (adminOpen) paintAdmin(stats);
-        setText('admin-status', '');
-    } catch (error) {
-        if (error.message === 'HTTP 401') { showAdmin(false); setText('admin-status', 'Enter the admin key again.'); }
-        else setText('admin-status', 'The console could not be updated. Trying again.');
-    } finally { adminBusy = false; }
-}
-$('admin-form').addEventListener('submit', async event => {
-    event.preventDefault();
-    setText('admin-status', 'One moment…');
-    try {
-        await adminSession('POST', { key: $('admin-key').value });
-        $('admin-key').value = '';
-        showAdmin(true);
-        loadAdmin();
-    } catch (error) { setText('admin-status', error.message); }
-});
-$('admin-close').addEventListener('click', () => {
-    adminSession('DELETE', {}).catch(() => {});
-    showAdmin(false);
-    setText('admin-status', 'Console locked.');
-});
-setInterval(loadAdmin, 5000);
-
 /* ---------- Navigation and start ---------- */
 const VIEWS = ['live', 'history', 'station', 'about'];
 // Show the section named in the address.
@@ -3270,7 +3136,6 @@ function route() {
     if (view !== 'history') closePlayback();
     if (view === 'history') loadHistory(true);
     if (view === 'station') loadStation();
-    if (view === 'about') loadAdmin();
 }
 addEventListener('hashchange', route);
 
@@ -3307,8 +3172,6 @@ document.querySelectorAll('#theme button').forEach(b => b.addEventListener('clic
     applyTheme();
 }));
 
-try { if (localStorage.getItem('admin')) showAdmin(true); } catch (_) {}
-sayHello();
 addThemedBase(map);
 applyTheme();
 scaleWithZoom(map);

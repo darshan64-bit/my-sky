@@ -26,7 +26,6 @@ if settings.PACKAGED and getpass.getuser() != "my-sky":
     raise SystemExit(f"Please run: {settings.RUN_SETUP}")
 
 try:
-    import admin
     import places
     import requests
 except ImportError as error:
@@ -285,21 +284,13 @@ def main():
     answers["map_key"] = ask_key("CARTO key for the map", old.get("map_key", ""), map_key)
     answers["weather_key"] = ask_key("OpenWeather key (Enter to skip)", old.get("weather_key", ""), weather_key)
 
-    has_key = admin.KEY_FILE.exists()
-    while True:
-        key = getpass.getpass(f"Admin key, 8 characters or more{' [keep the old one]' if has_key else ''} (stays hidden): ").strip()
-        if (not key and has_key) or 8 <= len(key) <= 100:
-            break
-        print("  The key needs 8 to 100 characters.")
-
     home_network = ask("Open from other devices at home? y or n",
                        "y" if settings.HOME_NETWORK else "n", yes_no)
     port = settings.PORT if isinstance(old.get("port"), int) else free_port()
     answers.update(home_network=home_network, port=port)
 
     settings.save(settings.SETTINGS_FILE, answers)
-    if key:
-        admin.save_key(key)
+    (settings.DATA / "admin-key.txt").unlink(missing_ok=True)     # versions before 0.9.6
 
     if moved or not settings.PLACES_FILE.exists():
         print("\nLooking for towns and airports near you. This can take a few minutes…", flush=True)
