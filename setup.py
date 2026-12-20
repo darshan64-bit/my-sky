@@ -316,19 +316,18 @@ def main():
         return
 
     install()
-    show_result(answers)
+    show_result(answers["port"], answers["home_network"])
 
 
-def show_result(answers):
+def show_result(port, home_network):
     """Wait for the website and print its address."""
-    port = answers["port"]
     problems = running(port)
     if problems is None:
         stop(f"The website did not start. This shows why: sudo journalctl -u {WEB} -n 20")
     for problem in problems:
         print(f"\n{problem}")
     print(f"\nDone. Open http://localhost:{port} on this Pi.")
-    if answers.get("home_network"):
+    if home_network:
         address = home_address()
         if address:
             print(f"On your phone or computer at home: http://{address}:{port}")
@@ -337,7 +336,7 @@ def show_result(answers):
 if __name__ == "__main__":
     try:
         if "--result" in sys.argv[1:]:
-            show_result(settings.read_json(settings.SETTINGS_FILE, {"port": 5000}))
+            show_result(settings.PORT, settings.HOME_NETWORK)
         else:
             main()
     except (KeyboardInterrupt, EOFError):
