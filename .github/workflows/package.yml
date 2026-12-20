@@ -62,7 +62,7 @@ jobs:
           echo '{"agreed": true, "name": "Test Sky", "latitude": 51.5, "longitude": -0.1, "time_zone": "Europe/London", "port": 5000}' > /var/lib/my-sky/settings.json
           chown my-sky: /var/lib/my-sky/settings.json
           runuser -u my-sky -- python3 -B /usr/share/my-sky/app.py &
-          for _ in $(seq 30); do sleep 1; curl -fs localhost:5000 | grep -q "Test Sky" && exit 0; done
+          for _ in $(seq 30); do sleep 1; [[ $(curl -fs localhost:5000) == *"Test Sky"* ]] && exit 0; done
           exit 1
         shell: bash
       - run: apt-get purge -y my-sky && test ! -e /var/lib/my-sky && test ! -e /usr/share/my-sky

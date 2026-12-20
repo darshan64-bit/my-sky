@@ -92,6 +92,8 @@ def wait_for_site():
     for _ in range(40):
         try:
             return get("/")
+        except urllib.error.HTTPError:
+            raise     # it answers, with an error
         except OSError:
             time.sleep(1)
     check(False, "the website answers")
