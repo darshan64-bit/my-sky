@@ -1,0 +1,82 @@
+name: Package
+
+# A version tag (v0.9.0) builds the package, tests it and publishes it.
+# Started by hand, it only builds and tests.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          case "$GITHUB_REF" in
+            refs/tags/v*) echo "version=${GITHUB_REF#refs/tags/v}" ;;
+            *) echo "version=0.0.$GITHUB_RUN_NUMBER" ;;
+          esac >> "$GITHUB_OUTPUT"
+      - run: packaging/build.sh "$VERSION"
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: dist/*.deb
+          retention-days: 3
+
+  # A whole computer with systemd: install, set up, update, break, repair, remove.
+  full-test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: {name: package, path: dist}
+      - run: sudo apt-get update -q
+      - run: sudo python3 -u tests/install.py dist/*.deb
+
+  # The Debian versions that Raspberry Pi OS is made from.
+  debian:
+    needs: build
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        version: [bookworm, trixie]
+    container: debian:${{ matrix.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: package, path: dist}
+      - run: apt-get update -q && apt-get install -y -q ./dist/*.deb curl
+      - name: The website answers
+        run: |
+          echo '{"agreed": true, "name": "Test Sky", "latitude": 51.5, "longitude": -0.1, "time_zone": "Europe/London", "port": 5000}' > /var/lib/my-sky/settings.json
+          chown my-sky: /var/lib/my-sky/settings.json
+          runuser -u my-sky -- python3 -B /usr/share/my-sky/app.py &
+          for _ in $(seq 30); do sleep 1; curl -fs localhost:5000 | grep -q "Test Sky" && exit 0; done
+          exit 1
+        shell: bash
+      - run: apt-get purge -y my-sky && test ! -e /var/lib/my-sky && test ! -e /usr/share/my-sky
+
+  publish:
+    needs: [build, full-test, debian]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {name: package, path: dist}
+      # Always the same file name, so the link in the README never changes.
+      - run: mv dist/*.deb my-sky.deb
+      - run: gh release create "$GITHUB_REF_NAME" my-sky.deb --repo "$GITHUB_REPOSITORY" --title "My Sky ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

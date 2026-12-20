@@ -1,0 +1,21 @@
+[Unit]
+Description=My Sky flight history
+After=network.target
+
+[Service]
+User=my-sky
+WorkingDirectory=/usr/share/my-sky
+ExecStart=/usr/bin/python3 -B /usr/share/my-sky/collector.py
+StateDirectory=my-sky
+StateDirectoryMode=0700
+Restart=always
+RestartSec=10
+# 3: the program stopped on purpose, with a message.
+RestartPreventExitStatus=3
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

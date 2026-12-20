@@ -3,6 +3,9 @@
 
     python3 setup.py                 ask everything, then install and start
     python3 setup.py --settings-only ask everything, but install nothing
+    python3 setup.py --result        only show if the website runs
+
+The Debian package starts this file with: sudo my-sky-setup
 """
 
 import getpass
@@ -18,6 +21,9 @@ if os.geteuid() == 0:
     raise SystemExit("Please run this without sudo: python3 setup.py")
 
 import settings
+
+if settings.PACKAGED and getpass.getuser() != "my-sky":
+    raise SystemExit(f"Please run: {settings.RUN_SETUP}")
 
 try:
     import admin
@@ -247,7 +253,7 @@ def main():
 
     changed = originals.changed_files()
     if changed:
-        stop(f"{settings.CHANGED}\nChanged: {', '.join(changed[:10])}\nTo repair it: git checkout . && git pull")
+        stop(f"{settings.CHANGED}\nChanged: {', '.join(changed[:10])}\nTo repair it: {settings.REPAIR}")
 
     old = settings.read_json(settings.SETTINGS_FILE, {})
     if not old.get("agreed"):
@@ -294,10 +300,15 @@ def main():
             print(f"  Found {len(found)}: {', '.join(p[0] for p in found[:6])}…" if found else "  None found.")
 
     if not install_it:
-        print("\nSaved. Nothing was installed or started.")
+        print("\nSaved." if settings.PACKAGED else "\nSaved. Nothing was installed or started.")
         return
 
     install()
+    show_result(answers)
+
+
+def show_result(answers):
+    """Wait for the website and print its address."""
     port = answers["port"]
     problems = running(port)
     if problems is None:
@@ -305,7 +316,7 @@ def main():
     for problem in problems:
         print(f"\n{problem}")
     print(f"\nDone. Open http://localhost:{port} on this Pi.")
-    if answers["home_network"]:
+    if answers.get("home_network"):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as test:
             try:
                 test.connect(("192.0.2.1", 9))     # sends nothing, only finds the own address
@@ -316,6 +327,9 @@ def main():
 
 if __name__ == "__main__":
     try:
-        main()
+        if "--result" in sys.argv[1:]:
+            show_result(settings.read_json(settings.SETTINGS_FILE, {"port": 5000}))
+        else:
+            main()
     except (KeyboardInterrupt, EOFError):
-        stop("Stopped. Run python3 setup.py again when you are ready.")
+        stop(f"Stopped. Run this again when you are ready: {settings.RUN_SETUP}")

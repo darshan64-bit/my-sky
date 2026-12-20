@@ -1,0 +1,23 @@
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+    if ! getent passwd my-sky >/dev/null; then
+        adduser --system --group --quiet --home /var/lib/my-sky --no-create-home my-sky
+    fi
+    # The video group may read the power warnings of the Pi.
+    if getent group video >/dev/null; then adduser --quiet my-sky video; fi
+    install -d -o my-sky -g my-sky -m 700 /var/lib/my-sky
+
+    if [ -d /run/systemd/system ]; then
+        systemctl daemon-reload
+        # After an update. A first installation starts with my-sky-setup.
+        for name in my-sky-web my-sky-collector; do
+            if systemctl --quiet is-enabled "$name" 2>/dev/null; then systemctl restart "$name"; fi
+        done
+    fi
+    if [ ! -e /var/lib/my-sky/settings.json ]; then
+        echo
+        echo "My Sky is installed. To set it up, run: sudo my-sky-setup"
+        echo
+    fi
+fi

@@ -135,16 +135,19 @@ and the second is the longitude.
 Run these three commands, one after the other:
 
 ```bash
-sudo apt install git python3-flask python3-requests
+wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb
 ```
 
 ```bash
-git clone https://github.com/darshan64-bit/my-sky.git ~/my-sky
+sudo apt update && sudo apt install /tmp/my-sky.deb
 ```
 
 ```bash
-cd ~/my-sky && python3 setup.py
+sudo my-sky-setup
 ```
+
+This works on Raspberry Pi OS and Debian, version 12 (Bookworm) or newer. If you
+prefer git, see [Installing with git](#installing-with-git).
 
 The setup first shows the rules above and asks if you agree. Then it asks for:
 
@@ -161,7 +164,7 @@ The setup first shows the rules above and asks if you agree. Then it asks for:
 It then looks up the towns near you and starts the website. The website also
 starts by itself whenever the Pi restarts.
 
-You can run `python3 setup.py` again at any time to change an answer. Your
+You can run `sudo my-sky-setup` again at any time to change an answer. Your
 history is kept.
 
 ### 4. Open the website
@@ -177,15 +180,18 @@ Aircraft should appear within a minute, if any are flying near you.
 
 | What you see | What to do |
 |---|---|
-| Your location is not set | Run `python3 setup.py` and enter your location |
-| The map key is missing | Run `python3 setup.py` and enter your CARTO key |
+| Your location is not set | Run `sudo my-sky-setup` and enter your location |
+| The map key is missing | Run `sudo my-sky-setup` and enter your CARTO key |
 | There is no data from readsb | Check the receiver, then run `sudo systemctl status readsb` |
 | The code was changed | See [Licence](#licence) for how to repair it |
-| The map opens in the wrong place | Latitude and longitude may be swapped. Run `python3 setup.py` again |
+| The map opens in the wrong place | Latitude and longitude may be swapped. Run `sudo my-sky-setup` again |
 | No aircraft and no message | Wait a few minutes, then check the antenna and its cable |
 | The page does not open | Run `sudo journalctl -u my-sky-web -n 20` to see the reason |
 
 If you are still stuck, please [open an issue](https://github.com/darshan64-bit/my-sky/issues).
+If you installed with git, run `python3 setup.py` in the `my-sky` folder instead of
+`sudo my-sky-setup`.
+
 For a security problem, please read [SECURITY.md](SECURITY.md) first.
 
 ## Updating and removing
@@ -193,11 +199,44 @@ For a security problem, please read [SECURITY.md](SECURITY.md) first.
 To update:
 
 ```bash
+sudo my-sky-update
+```
+
+To remove the program but keep your settings and history:
+
+```bash
+sudo apt remove my-sky
+```
+
+To remove everything, including your settings and history:
+
+```bash
+sudo apt purge my-sky
+```
+
+## Installing with git
+
+You can also run My Sky directly from a folder. It is the same program.
+
+```bash
+sudo apt install git python3-flask python3-requests
+```
+
+```bash
+git clone https://github.com/darshan64-bit/my-sky.git ~/my-sky
+```
+
+```bash
+cd ~/my-sky && python3 setup.py
+```
+
+To update:
+
+```bash
 cd ~/my-sky && git pull && python3 setup.py
 ```
 
-To remove it, run these commands. The last one also deletes your settings and
-history.
+To stop it and remove the services:
 
 ```bash
 sudo systemctl disable --now my-sky-web my-sky-collector
@@ -207,8 +246,20 @@ sudo systemctl disable --now my-sky-web my-sky-collector
 sudo rm /etc/systemd/system/my-sky-web.service /etc/systemd/system/my-sky-collector.service
 ```
 
+Your settings and history are in `~/my-sky/data`. Delete the `my-sky` folder if you
+no longer need them.
+
+### Changing from git to the package
+
+First run the two commands above to stop the git version. Then install the package,
+but copy your settings and history before the setup:
+
 ```bash
-rm -rf ~/my-sky
+sudo cp ~/my-sky/data/* /var/lib/my-sky/ && sudo chown my-sky: /var/lib/my-sky/*
+```
+
+```bash
+sudo my-sky-setup
 ```
 
 ## How much it uses
@@ -243,8 +294,8 @@ asking for data when you leave the page.
 ## Privacy
 
 There is no account, no tracking, no advertising and no statistics. Your
-history, keys and exact location stay on your Pi, in a folder called `data`.
-Please do not upload that folder.
+history, keys and exact location stay on your Pi, in the folder `/var/lib/my-sky`
+(with git: `~/my-sky/data`). Please do not upload that folder.
 
 A few things to know:
 
@@ -291,6 +342,12 @@ in [LICENSE](LICENSE).
 
 For this reason, the website checks its files when it starts, and stops if one
 was changed. Your settings and history are not affected. To repair it:
+
+```bash
+sudo my-sky-update --again
+```
+
+With git:
 
 ```bash
 cd ~/my-sky && git checkout . && git pull && python3 setup.py

@@ -15,7 +15,7 @@ Please tell me:
 - the steps to see it
 - your Raspberry Pi model and Raspberry Pi OS version
 
-Please do not include your keys, your exact location or your `data` folder.
+Please do not include your keys, your exact location or your data folder.
 
 This is a hobby project that I look after in my free time. I will read every
 report and reply as soon as I can, but I cannot promise a date.
@@ -25,6 +25,12 @@ For anything else, please [open an issue](https://github.com/darshan64-bit/my-sk
 ## Which version gets fixes
 
 Only the newest version. To update:
+
+```bash
+sudo my-sky-update
+```
+
+With git:
 
 ```bash
 cd ~/my-sky && git pull && python3 setup.py
@@ -45,7 +51,8 @@ My Sky is made for your own local network. Please do not open it to the internet
   in an hour, that address has to wait. The admin console shows information and
   cannot change anything.
 - **Your location.** The website shows it rounded to about 1 km. The exact
-  location is in the `data` folder, so please do not share that folder.
+  location is in `/var/lib/my-sky` (with git, `~/my-sky/data`), so please do not
+  share that folder.
 - **The file check.** My Sky stops if one of its files was changed. This protects
   against accidents and bad downloads. It does not protect against someone who
   already has access to your Pi.

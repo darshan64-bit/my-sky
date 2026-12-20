@@ -1,6 +1,7 @@
 """The owner's answers from setup.py, and where everything is stored.
 
-Everything personal is in the data folder next to this file. Git ignores it.
+With git, everything personal is in the data folder next to this file, which git
+ignores. The Debian package keeps it in /var/lib/my-sky.
 """
 
 import json
@@ -10,7 +11,8 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 FOLDER = Path(__file__).resolve().parent
-DATA = FOLDER / "data"
+PACKAGED = FOLDER == Path("/usr/share/my-sky")     # installed from the .deb
+DATA = Path("/var/lib/my-sky") if PACKAGED else FOLDER / "data"
 SETTINGS_FILE = DATA / "settings.json"
 PLACES_FILE = DATA / "places.json"
 DB_FILE = DATA / "flights.db"
@@ -22,7 +24,8 @@ NO_LOCATION = "Your location is not set."
 NO_MAP_KEY = "The map key is missing, so the map has no proper background."
 NO_READSB = "There is no data from readsb. Please check that the receiver is connected."
 CHANGED = "The code was changed. Please download the original again."
-RUN_SETUP = "python3 setup.py"
+RUN_SETUP = "sudo my-sky-setup" if PACKAGED else "python3 setup.py"
+REPAIR = "sudo my-sky-update --again" if PACKAGED else "git checkout . && git pull"
 
 
 def read_json(path, default):

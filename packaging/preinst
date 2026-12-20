@@ -1,0 +1,8 @@
+#!/bin/sh
+set -e
+# The git version has services with the same names. Both cannot run together.
+if [ -e /etc/systemd/system/my-sky-web.service ]; then
+    echo "My Sky is already installed with git." >&2
+    echo "Please see 'Changing from git to the package' in the README first." >&2
+    exit 1
+fi

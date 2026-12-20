@@ -1,0 +1,17 @@
+#!/bin/sh
+# Asks for the settings, then starts My Sky. Run it again to change an answer.
+set -e
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Please run: sudo my-sky-setup"
+    exit 1
+fi
+setup() {
+    # The questions and the website run as the my-sky user, not as root.
+    runuser -u my-sky -- env HOME=/var/lib/my-sky USER=my-sky LOGNAME=my-sky \
+        /usr/bin/python3 -B /usr/share/my-sky/setup.py "$@"
+}
+cd /
+setup --settings-only
+systemctl enable --quiet my-sky-web my-sky-collector
+systemctl restart my-sky-web my-sky-collector
+setup --result

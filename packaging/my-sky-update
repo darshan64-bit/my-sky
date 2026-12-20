@@ -1,0 +1,78 @@
+#!/usr/bin/python3
+"""Downloads the newest My Sky package from GitHub and installs it.
+
+    sudo my-sky-update           install a newer version, if there is one
+    sudo my-sky-update --check   only show if there is one
+    sudo my-sky-update --again   install the newest version again, to repair files
+"""
+
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import urllib.request
+
+LATEST = "https://api.github.com/repos/darshan64-bit/my-sky/releases/latest"
+LARGEST = 50 * 1024 * 1024
+
+
+def get(url):
+    request = urllib.request.Request(url, headers={"User-Agent": "My-Sky-ADS-B/1.0"})
+    with urllib.request.urlopen(request, timeout=60) as reply:
+        data = reply.read(LARGEST + 1)
+    if len(data) > LARGEST:
+        raise ValueError("the file is too large")
+    return data
+
+
+def main():
+    options = set(sys.argv[1:])
+    if options - {"--check", "--again"}:
+        raise SystemExit(__doc__)
+    if "--check" not in options and os.geteuid() != 0:
+        raise SystemExit("Please run: sudo my-sky-update")
+
+    have = subprocess.run(["dpkg-query", "-W", "-f", "${Version}", "my-sky"],
+                          capture_output=True, text=True, check=True).stdout.strip()
+    try:
+        release = json.loads(get(LATEST))
+        newest = release["tag_name"].removeprefix("v")
+        if not re.fullmatch(r"\d+(\.\d+)+", newest):
+            raise ValueError("unexpected version number")
+        file = next(a for a in release["assets"] if a["name"] == "my-sky.deb")
+    except StopIteration:
+        raise SystemExit("The newest version has no package yet. Please try again later.")
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        raise SystemExit(f"Could not ask GitHub for the newest version: {error}")
+
+    newer = subprocess.run(["dpkg", "--compare-versions", newest, "gt", have]).returncode == 0
+    print(f"Installed: {have}. Newest: {newest}.")
+    if "--check" in options:
+        return
+    if not newer and not ("--again" in options and newest == have):
+        print("Nothing to update.")
+        return
+
+    try:
+        data = get(file["browser_download_url"])
+    except (OSError, ValueError) as error:
+        raise SystemExit(f"The download did not work: {error}")
+    if file.get("digest") != "sha256:" + hashlib.sha256(data).hexdigest():
+        raise SystemExit("The download is damaged or incomplete. Nothing was installed.")
+
+    with tempfile.TemporaryDirectory(prefix="my-sky-") as folder:
+        os.chmod(folder, 0o755)     # apt reads the file as its own user
+        path = os.path.join(folder, "my-sky.deb")
+        with open(path, "wb") as package:
+            package.write(data)
+        result = subprocess.run(["apt-get", "install", "-y", "--reinstall", path])
+    if result.returncode:
+        raise SystemExit("The installation did not work. The messages above show why.")
+    print(f"\nMy Sky {newest} is installed. Your settings and history are kept.")
+
+
+if __name__ == "__main__":
+    main()

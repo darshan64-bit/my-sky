@@ -794,7 +794,8 @@ def stop_when_not_ready():
     help_text = (
         "<p>Changed: " + html.escape(", ".join(changed[:10])) + "</p><p>The README explains how to repair it.</p>"
         if changed else
-        f"<p>Open a terminal on the Pi, go to the folder of this program and run:</p><pre>{settings.RUN_SETUP}</pre>"
+        f"<p>Open a terminal on the Pi{'' if settings.PACKAGED else ', go to the folder of this program'} and run:</p>"
+        f"<pre>{settings.RUN_SETUP}</pre>"
     )
     return (
         "<!DOCTYPE html><html lang=en><meta charset=utf-8>"
