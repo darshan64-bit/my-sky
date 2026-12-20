@@ -1042,7 +1042,7 @@ tbody tr:last-child td { border-bottom: 0; }
                 <li><b>Dashboard</b><span class="sub">What you see here</span></li>
             </ol>
             <h2>On-demand flight details</h2>
-            <p>Point at or tap an aircraft to see its type, airline and route. Click or tap to draw the path it has flown within range, and a dotted line straight to its destination when that is known. The receiver data itself stays local and lightweight.</p>
+            <p>Click or tap an aircraft to see its type, airline and route, the path it has flown within range, and a dotted line straight to its destination when that is known. The receiver data itself stays local and lightweight.</p>
             <h2>About this data</h2>
             <p>A personal, non-commercial hobby station. It only receives signals that aircraft broadcast openly. It never transmits.</p>
             <p>Positions, routes and times are approximate. Not for navigation or safety use.</p>
@@ -1081,7 +1081,7 @@ tbody tr:last-child td { border-bottom: 0; }
         <canvas id="three-canvas"></canvas>
     </div>
     <div class="three-head"><div><b class="mono" id="three-name"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><button type="button" id="three-close" aria-label="Close 3D view">×</button></div>
-    <div class="three-foot"><div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div><dl id="three-facts"></dl><p class="sub">Drag to turn, pinch to zoom. Satellite: Sentinel-2 cloudless by EOX. Hills: Mapzen</p></div>
+    <div class="three-foot"><div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div><dl id="three-facts"></dl><p class="sub"><span id="three-help">Drag to turn, two fingers to move and zoom.</span> Satellite: Sentinel-2 cloudless by EOX. Hills: Mapzen</p></div>
 </dialog>
 
 <footer class="foot">
@@ -1266,7 +1266,7 @@ function enableTrackpad(target) {
         const now = performance.now();
         // One gesture keeps one meaning, even if a fast swipe briefly looks like a wheel.
         if (now - lastEvent > 180) kind = isMouseWheel(event) ? 'wheel' : 'trackpad';
-        lastEvent = target.__gestureAt = now;
+        lastEvent = now;
         at = target.mouseEventToContainerPoint(event);
         if (event.ctrlKey || event.metaKey) {
             zoomBy += Math.max(-.35, Math.min(.35, -event.deltaY * .015));
@@ -1502,7 +1502,7 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
 const planes = new Map();    // hex -> { a, marker, li, iconKey }
 const list = $('aircraft-list');
 const card = L.popup({ offset: [0, -14], maxWidth: 292, minWidth: 292, autoPanPadding: [14, 14] });
-let picked = null, pinned = false, cardContent = '';
+let picked = null, cardContent = '';
 
 // Draw the card of the picked aircraft.
 function paintCard(pan) {
@@ -1602,7 +1602,7 @@ function greatCircle(lat1, lon1, lat2, lon2, steps = 32) {
 }
 // Draw or move the line. Nothing is drawn while the destination is unknown.
 function drawOnward(a, airport) {
-    if (!pinned || airport?.latitude == null || airport.longitude == null) { clearOnward(); return; }
+    if (!picked || airport?.latitude == null || airport.longitude == null) { clearOnward(); return; }
     const path = greatCircle(Number(a.lat), Number(a.lon), Number(airport.latitude), Number(airport.longitude));
     if (!path.every(point => point.every(Number.isFinite))) { clearOnward(); return; }
     const color = cssVar('--magenta'), tip = path[path.length - 1];
@@ -1624,14 +1624,13 @@ function markPicked(hex, on) {
     plane.marker.getElement()?.classList.toggle('is-picked', on);
     plane.marker.setZIndexOffset(on ? 1000 : 0);
 }
-// Open an aircraft. "pin" keeps it open after the pointer leaves.
-function pick(hex, pin) {
-    if (pinned && !pin && picked !== hex) return;       // hovering never steals a pinned card
+// Open an aircraft. Only a click or tap does this: with many aircraft on the map,
+// opening them under a passing pointer gets in the way.
+function pick(hex) {
     if (picked !== hex) { unpick(); picked = hex; cardContent = ''; markPicked(hex, true); }
-    pinned = pinned || pin;
     const plane = planes.get(hex);
     if (!plane) return;
-    if (pin) loadTrail(hex);
+    loadTrail(hex);
     loadCard(hex);
     paintCard(true);
 }
@@ -1647,7 +1646,7 @@ function unpick() {
     markPicked(picked, false);
     clearTrail();
     clearOnward();
-    picked = null; pinned = false; cardContent = '';
+    picked = null; cardContent = '';
     $('sheet').hidden = true;
     if (map.hasLayer(card)) map.closePopup(card);
 }
@@ -1663,19 +1662,11 @@ function addPlane(hex) {
     li.innerHTML = '<button type="button" class="row"></button>';
     const button = li.firstChild;
     button.addEventListener('click', () => {
-        pick(hex, true);
+        pick(hex);
         if (innerWidth < 1000) $('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
     const marker = L.marker([0, 0], { icon: L.divIcon({ className: 'plane' }), riseOnHover: true });
-    marker.on('click', () => { pick(hex, true); if (phone.matches) $('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
-    if (canHover) {
-        // A short pause before opening, so sweeping across the list does not fire a lookup per row.
-        let intent = null;
-        button.addEventListener('mouseenter', () => { intent = setTimeout(() => pick(hex, false), 120); });
-        button.addEventListener('mouseleave', () => { clearTimeout(intent); if (!pinned) unpick(); });
-        // Ignore planes that merely slide under a still pointer while the map moves.
-        marker.on('mouseover', () => { if (performance.now() - (map.__gestureAt || 0) > 350) pick(hex, false); });
-    }
+    marker.on('click', () => { pick(hex); if (phone.matches) $('map-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     const plane = { marker, li, button, iconKey: '' };
     planes.set(hex, plane);
     return plane;
@@ -1753,7 +1744,7 @@ function paintPlane(plane) {
 const GROUND_RADIUS = 768, TILE = 256, EARTH_M = 40075016.7, FOOT_M = .3048;
 // Names written on the satellite picture, the most useful first.
 const PLACES = @@PLACES@@;
-const three = { hex: null, points: [], scene: null, yaw: 0, pitch: 58, zoom: 1, frame: 0, paint: null, lost: false, pb: null };
+const three = { hex: null, points: [], scene: null, yaw: 0, pitch: 58, zoom: 1, shift: [0, 0], scale: 1, frame: 0, paint: null, lost: false, pb: null };
 
 // Position on the world map, from 0 to 1 in both directions.
 function mercator(lat, lon) {
@@ -1773,6 +1764,8 @@ function buildScene(fresh) {
     const highest = Math.max(1000, ...three.points.map(p => p[3] * FOOT_M));
     // Real heights look flat over long distances, so they are stretched. More than 3 turns hills into spikes.
     const stretch = Math.max(1, Math.min(3, Math.round(.38 * reach * around / highest)));
+    // A longer path can change the map zoom: keep the view where it was moved to.
+    if (three.scene) three.shift = three.shift.map(v => v * world / three.scene.world);
     three.scene = {
         cx: cx * world, cy: cy * world, world, size: reach * world, stretch, top: highest * pixelsPerMetre * stretch,
         lift: FOOT_M * pixelsPerMetre * stretch, metre: pixelsPerMetre * stretch, level: z, land: null, night: window.isNightNow()
@@ -1781,7 +1774,7 @@ function buildScene(fresh) {
         // Start with the flight running from left to right and away from you, more so on a tall screen.
         const first = spots[0], last = spots[spots.length - 1];
         three.yaw = (innerHeight > innerWidth ? -48 : -22) - Math.atan2(last[1] - first[1], last[0] - first[0]) * 180 / Math.PI;
-        three.pitch = 58; three.zoom = 1; three.side = three.yaw;
+        three.pitch = 58; three.zoom = 1; three.shift = [0, 0]; three.side = three.yaw;
     }
     // Satellite pictures, one zoom level deeper than the scene so that they stay sharp.
     const ground = $('three-ground'), half = TILE / 2, left = cx * world, upper = cy * world;
@@ -2063,7 +2056,26 @@ const LIVERIES = {
     ETH: ['#ffffff', '#1f8a3b #f5c400 #d0202e'], MSR: ['#ffffff', '#12264f'], QFA: ['#ffffff', '#e0001b'], VOZ: ['#ffffff', '#d6001c'],
     KQA: ['#ffffff', '#1a1a1a #c8102e #00743a'], ELY: ['#ffffff', '#1a4fa0 #ffffff #1a4fa0'], UBG: ['#ffffff', '#14377d #d0202e'],
     BBC: ['#ffffff', '#006a4e'], AFL: ['#c3c8ce', '#1b3c86'], UPS: ['#ffffff', '#4a2a16'], FDX: ['#ffffff', '#4d148c'],
-    DHX: ['#ffcc00', '#ffcc00 #d40511'], PAL: ['#ffffff', '#0038a8 #ce1126'], GIA: ['#ffffff', '#0093a7'], RBA: ['#ffffff', '#f7d300'], IAW: ['#ffffff', '#007a3d']
+    DHX: ['#ffcc00', '#ffcc00 #d40511'], PAL: ['#ffffff', '#0038a8 #ce1126'], GIA: ['#ffffff', '#0093a7'], RBA: ['#ffffff', '#f7d300'], IAW: ['#ffffff', '#007a3d'],
+    EZY: ['#ffffff', '#ff6600'], EJU: ['#ffffff', '#ff6600'], EZS: ['#ffffff', '#ff6600'], RYR: ['#ffffff', '#073590 #f1c933'],
+    RUK: ['#ffffff', '#073590 #f1c933'], WZZ: ['#ffffff', '#c6007e #06038d'], WUK: ['#ffffff', '#c6007e #06038d'], WMT: ['#ffffff', '#c6007e #06038d'],
+    SAS: ['#ffffff', '#000f9f'], NOZ: ['#ffffff', '#d81939'], NSZ: ['#ffffff', '#d81939'], EWG: ['#ffffff', '#97003f #00a7cf'],
+    AUA: ['#ffffff', '#d81e05 #ffffff #d81e05'], BEL: ['#ffffff', '#17255a #d8102d'], IBE: ['#ffffff', '#d7192d #fbb500'],
+    IBS: ['#ffffff', '#d7192d #fbb500'], VLG: ['#ffffff', '#ffcc00'], TAP: ['#ffffff', '#00a160 #e4002b'], TRA: ['#ffffff', '#00c463'],
+    TVF: ['#ffffff', '#00c463'], ITY: ['#1b66b1', '#1b66b1'], AEE: ['#ffffff', '#1a3e72'], EIN: ['#ffffff', '#00857c'], EXS: ['#ffffff', '#e2001a'],
+    TOM: ['#ffffff', '#70cbf4 #d40e14'], TUI: ['#ffffff', '#70cbf4 #d40e14'], CFG: ['#ffffff', '#ffb400 #ffffff #ffb400'], ICE: ['#ffffff', '#001b71'],
+    BTI: ['#ffffff', '#b9d532'], CTN: ['#ffffff', '#0f4c9b #d8102d'], ASL: ['#ffffff', '#b2142f #0c2340'], PGT: ['#ffffff', '#fdb913 #d2232a'],
+    SXS: ['#ffffff', '#0067b1 #ffd100'], DLA: ['#ffffff', '#0a1d57'], CLH: ['#ffffff', '#0a1d57'], LHX: ['#ffffff', '#0a1d57'],
+    KLC: ['#2fa4dc', '#ffffff'], AHY: ['#ffffff', '#0092bc'], MEA: ['#ffffff', '#00873e'], RJA: ['#ffffff', '#2b2b2e #c8102e'],
+    RAM: ['#ffffff', '#c1272d #006233'], SAA: ['#ffffff', '#de3831 #002395 #007a4d'], DAL: ['#ffffff', '#c01933 #003a70'],
+    SWA: ['#304cb2', '#304cb2 #d5152e #ffbf27'], JBU: ['#ffffff', '#003876'], ASA: ['#ffffff', '#01426a'], NKS: ['#ffec00', '#ffec00'],
+    FFT: ['#ffffff', '#006643'], HAL: ['#ffffff', '#413691 #ce0c88'], WJA: ['#ffffff', '#00a7b5 #0c2340'], AMX: ['#ffffff', '#0b2343'],
+    LAN: ['#ffffff', '#1b0088 #e8114b'], TAM: ['#ffffff', '#1b0088 #e8114b'], GLO: ['#ffffff', '#ff6a13'], AZU: ['#ffffff', '#0033a0'],
+    AVA: ['#ffffff', '#da291c'], ARG: ['#ffffff', '#6cace4'], CMP: ['#ffffff', '#0b3b8c'], CCA: ['#ffffff', '#e30613'],
+    CSN: ['#ffffff', '#00539b #e40521'], CHH: ['#ffffff', '#c8102e #f2b700'], CXA: ['#ffffff', '#00559d'], EVA: ['#ffffff', '#00653b #f58220'],
+    KAL: ['#8fc3e8', '#8fc3e8'], JST: ['#ffffff', '#ff5115'], ANZ: ['#ffffff', '#1a1a1a'], CEB: ['#ffffff', '#ffcb05 #0076a3'],
+    LNI: ['#ffffff', '#e31e24'], CTV: ['#ffffff', '#5da12e'], TGW: ['#ffffff', '#ffdd00'], PIA: ['#ffffff', '#00653b'],
+    BCS: ['#ffcc00', '#ffcc00 #d40511'], DHK: ['#ffcc00', '#ffcc00 #d40511']
 };
 // The colour of every part of the aircraft, as [red, green, blue].
 function paintOf(callsign) {
@@ -2133,8 +2145,9 @@ function drawThree() {
     const spots = points.map(sceneSpot), tip = spots[at];
     // Zooming in moves the centre of the view from the whole path to the aircraft.
     const follow = Math.max(0, Math.min(1, (three.zoom - 1) / 1.5));
-    const aimAt = [tip[0] * follow, tip[1] * follow, scene.top * .35 * (1 - follow) + tip[2] * follow];
+    const aimAt = [tip[0] * follow + three.shift[0], tip[1] * follow + three.shift[1], scene.top * .35 * (1 - follow) + tip[2] * follow];
     const scale = fitScene(spots, width, height) * three.zoom;
+    three.scale = scale;
     const depth = 1.8 * Math.max(width, height), midX = width / 2, midY = height * .48;
     const camera = `perspective(${depth}px) rotateX(${three.pitch}deg) rotateZ(${three.yaw}deg) scale3d(${scale},${scale},${scale}) ` +
         `translate3d(${-aimAt[0]}px,${-aimAt[1]}px,${-aimAt[2]}px)`;
@@ -2342,7 +2355,7 @@ function openThree() {
     setText('three-note', 'Loading path…');
     $('three-about').textContent = aboutShown = '';
     $('three').showModal();
-    pick(three.hex, true);       // also loads the path, if it was not open yet
+    pick(three.hex);       // also loads the path, if it was not open yet
     updateThree();
 }
 // The card is redrawn every second, so a tap can end on a newer copy of the button.
@@ -2356,10 +2369,26 @@ $('three').addEventListener('close', () => {
     $('three-ground').replaceChildren();
 });
 
-// One finger or the mouse turns the view, two fingers or the wheel zoom it.
+if (canHover) setText('three-help', 'Drag to turn, Shift + drag to move, scroll or pinch to zoom, double-click to reset.');
+// One finger, dragging, or swiping on a touchpad turns the view. Two fingers, Shift or the
+// right button move it. Pinching and the mouse wheel zoom, and a double click starts again.
 const threeFingers = new Map();
 const threeSpread = () => { const [p, q] = [...threeFingers.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
 const zoomThree = factor => { three.zoom = Math.max(.5, Math.min(6, three.zoom * factor)); redrawThree(); };
+function turnThree(dx, dy) {
+    three.yaw -= dx * .35;
+    three.pitch = Math.max(0, Math.min(76, three.pitch - dy * .3));
+    redrawThree();
+}
+// Move over the ground, so that it stays under the pointer. Not beyond the satellite picture.
+function moveThree(dx, dy) {
+    const rad = Math.PI / 180, sin = Math.sin(three.yaw * rad), cos = Math.cos(three.yaw * rad);
+    const across = -dx / three.scale, along = -dy / three.scale / Math.max(.35, Math.cos(three.pitch * rad));
+    const x = three.shift[0] + across * cos + along * sin, y = three.shift[1] - across * sin + along * cos;
+    const limit = Math.min(1, GROUND_RADIUS * .7 / (Math.hypot(x, y) || 1));
+    three.shift = [x * limit, y * limit];
+    redrawThree();
+}
 $('three-stage').addEventListener('pointerdown', event => {
     event.currentTarget.setPointerCapture(event.pointerId);
     threeFingers.set(event.pointerId, [event.clientX, event.clientY]);
@@ -2367,16 +2396,27 @@ $('three-stage').addEventListener('pointerdown', event => {
 $('three-stage').addEventListener('pointermove', event => {
     const old = threeFingers.get(event.pointerId);
     if (!old) return;
-    const spread = threeFingers.size === 2 ? threeSpread() : 0;
+    const fingers = threeFingers.size, spread = fingers === 2 ? threeSpread() : 0;
+    const dx = event.clientX - old[0], dy = event.clientY - old[1];
     threeFingers.set(event.pointerId, [event.clientX, event.clientY]);
-    if (spread) { zoomThree(threeSpread() / spread); return; }
-    if (threeFingers.size > 1) return;
-    three.yaw -= (event.clientX - old[0]) * .35;
-    three.pitch = Math.max(0, Math.min(76, three.pitch - (event.clientY - old[1]) * .3));
-    redrawThree();
+    if (fingers === 2) {
+        if (spread) zoomThree(threeSpread() / spread);
+        moveThree(dx / 2, dy / 2);      // each finger counts for half
+    } else if (fingers === 1) (event.shiftKey || event.buttons & 2 ? moveThree : turnThree)(dx, dy);
 });
 ['pointerup', 'pointercancel'].forEach(type => $('three-stage').addEventListener(type, event => threeFingers.delete(event.pointerId)));
-$('three-stage').addEventListener('wheel', event => { event.preventDefault(); zoomThree(Math.exp(-event.deltaY * .002)); }, { passive: false });
+$('three-stage').addEventListener('contextmenu', event => event.preventDefault());
+$('three-stage').addEventListener('dblclick', () => { three.shift = [0, 0]; three.zoom = 1; redrawThree(); });
+let threeWheel = '', threeWheelAt = 0;
+$('three-stage').addEventListener('wheel', event => {
+    event.preventDefault();
+    const now = performance.now();
+    if (now - threeWheelAt > 180) threeWheel = isMouseWheel(event) ? 'wheel' : 'trackpad';
+    threeWheelAt = now;
+    if (event.ctrlKey || event.metaKey) zoomThree(Math.exp(Math.max(-30, Math.min(30, -event.deltaY)) * .012));
+    else if (threeWheel === 'wheel') zoomThree(event.deltaY < 0 ? 1.2 : 1 / 1.2);
+    else (event.shiftKey ? moveThree : turnThree)(-event.deltaX, -event.deltaY);
+}, { passive: false });
 new ResizeObserver(redrawThree).observe($('three-stage'));
 
 let lastFeed = 0, liveBusy = false, lastTry = 0, liveFailed = false, lastUse = Date.now();
@@ -2413,7 +2453,7 @@ async function updateAircraft() {
         for (const [hex, plane] of planes) {
             if (seen.has(hex)) continue;
             // An aircraft you opened stays at its last position for a few minutes.
-            if (pinned && picked === hex && ageOf(plane) < KEEP_PINNED) { paintPlane(plane); continue; }
+            if (picked === hex && ageOf(plane) < KEEP_PINNED) { paintPlane(plane); continue; }
             if (picked === hex) unpick();
             map.removeLayer(plane.marker); plane.li.remove(); planes.delete(hex);
         }

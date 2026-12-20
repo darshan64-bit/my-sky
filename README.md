@@ -19,9 +19,13 @@ no cloud.
 <sub>A real flight crossing the Alps. Map and 3D pictures show a demo set in Innsbruck,
 with live data from [adsb.fi](https://adsb.fi). Yours shows what your own antenna receives.</sub>
 
-[What it does](#what-it-does) · [Install](#what-you-need) · [If something is wrong](#if-something-is-wrong) · [How it works](#how-it-works) · [Licence](#licence-use-it-but-do-not-change-it)
+[What it does](#what-it-does) · [Install](#what-you-need) · [If something is wrong](#if-something-is-wrong) · [How it works](#how-it-works) · [What it costs your Pi](#what-it-costs-your-pi) · [Privacy](#your-privacy) · [Licence](#licence-use-it-but-do-not-change-it)
 
 > **Free to use. Open to read. Not to be changed.**
+>
+> **Nothing is collected.** My Sky is installed only on your own Pi. No account,
+> no tracking, no ads, and nothing is sent to the author.
+> [Details](#your-privacy)
 >
 > Install it and use it at home for free, and read all of the code. You may
 > **not** change the code, copy it into another project, or sell it.
@@ -34,9 +38,9 @@ with live data from [adsb.fi](https://adsb.fi). Yours shows what your own antenn
 - Aircraft move on the map **every second** while you watch.
 - Shapes for airliners, four-engine jets, propeller planes, private jets and
   helicopters, turned the way they fly and sized by type.
-- Tap one to see its type, airline, height, speed, signal strength and
+- Click or tap one to see its type, airline, height, speed, signal strength and
   **where it comes from and where it goes**, with its path coloured by height.
-- **Coloured airline badges:** 61 airlines in the colours of their tail fin.
+- **Coloured airline badges:** 134 airlines in the colours of their tail fin.
   They are only colours and letters, drawn by My Sky. There are no airline logos.
 - Your **real range** drawn on the map, measured from what your antenna received.
 - Optional clouds and rain, light and dark colours, full-screen mode.
@@ -51,7 +55,9 @@ with live data from [adsb.fi](https://adsb.fi). Yours shows what your own antenn
 - Watch how a plane climbs out of a valley or comes down past a mountain.
 - A 3D airliner with the real direction and climb, in the colours of its airline.
 - Names of the towns and airports around **you**, found automatically at setup.
-- Runs in the browser, without a 3D library. Drag to turn, pinch to zoom.
+- Runs in the browser, without a 3D library.
+- Laptop: drag or swipe to turn, Shift + drag to move, scroll or pinch to zoom.
+  Phone: one finger to turn, two to move and zoom.
 
 ![A flight from the plains into the mountains in 3D](docs/3d-dolomites.webp)
 
@@ -239,7 +245,42 @@ be light:
 
 It only receives. It never transmits.
 
+## What it costs your Pi
+
+Measured on a Raspberry Pi 3A+ with a **SanDisk 64 GB** microSD card. The busy
+column comes from a test with 100 made-up aircraft.
+
+| | Quiet sky (1 to 6 aircraft) | Busy sky (100 aircraft) |
+|---|---|---|
+| Memory | about 40 MB | more, not measured |
+| Space for 7 days of history | about 25 MB | about 2 GB (calculated) |
+| Written to the card | about 0.9 GB a day | 2.2 GB a day or more |
+| Website to your browser, while you watch | up to about 10 MB an hour | up to about 180 MB an hour |
+
+**Will it wear out the SD card?** Every card wears out slowly, and makers rarely
+say how much writing one can take. A careful estimate for a 64 GB card:
+
+| Sky | Written in a year | Expected life of the card |
+|---|---|---|
+| Quiet | about 0.35 TB | around 9 years |
+| Busy | about 1 TB | around 3 years |
+
+This assumes that the card survives being filled 500 times, and that it writes
+ten times more inside than it is asked to, because the writes are small. Yours
+can last much longer or shorter. With a busy sky, use a "High Endurance" card,
+and keep a backup of anything you care about.
+
+**Internet use** is small. The Pi looks up each new flight with a few small
+requests. Your browser loads the map pictures, and one 3D view is roughly 3 to
+4 MB the first time. The traffic between the Pi and your browser stays on your
+home network, and it stops when the page is hidden.
+
 ## Your privacy
+
+**Nothing is collected.** My Sky runs only on your own Pi. It has no account, no
+tracking, no advertisements and no statistics, and it sends nothing to the
+author. What leaves your home is only what the map and flight services need to
+answer, as listed here:
 
 - Your keys, exact location and history stay in the `data` folder on your Pi.
   Git ignores that folder. **Never upload it.**
