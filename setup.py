@@ -292,9 +292,10 @@ def main():
             break
         print("  The key needs 8 to 100 characters.")
 
-    answers["home_network"] = ask("Open from other devices at home? y or n",
-                                  "y" if old.get("home_network") else "n", yes_no)
-    answers["port"] = old["port"] if isinstance(old.get("port"), int) else free_port()
+    home_network = ask("Open from other devices at home? y or n",
+                       "y" if settings.HOME_NETWORK else "n", yes_no)
+    port = settings.PORT if isinstance(old.get("port"), int) else free_port()
+    answers.update(home_network=home_network, port=port)
 
     settings.save(settings.SETTINGS_FILE, answers)
     if key:
@@ -316,7 +317,7 @@ def main():
         return
 
     install()
-    show_result(answers["port"], answers["home_network"])
+    show_result(port, home_network)
 
 
 def show_result(port, home_network):
