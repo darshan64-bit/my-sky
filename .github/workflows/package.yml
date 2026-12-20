@@ -90,9 +90,9 @@ jobs:
       - run: sudo apt-get update -q && sudo apt-get install -y -q /tmp/my-sky.deb
       - run: my-sky-update --check
       - run: sudo my-sky-update --again
-      - name: Update from the first version
+      - name: Update from an older version
         run: |
-          wget -nv -O /tmp/old.deb "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.9.0/my-sky.deb"
+          wget -nv -O /tmp/old.deb "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.9.4/my-sky.deb"
           sudo apt-get install -y -q --allow-downgrades /tmp/old.deb
           sudo my-sky-update
           test "$(dpkg-query -W -f '${Version}' my-sky)" = "${GITHUB_REF_NAME#v}"
