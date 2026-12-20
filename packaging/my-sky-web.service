@@ -5,6 +5,8 @@ After=network.target
 [Service]
 User=my-sky
 WorkingDirectory=/usr/share/my-sky
+# Debian's packages first, so that versions installed with pip cannot break it.
+Environment=PYTHONPATH=/usr/lib/python3/dist-packages
 ExecStart=/usr/bin/python3 -B /usr/share/my-sky/app.py
 StateDirectory=my-sky
 StateDirectoryMode=0700

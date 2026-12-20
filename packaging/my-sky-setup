@@ -8,6 +8,7 @@ fi
 setup() {
     # The questions and the website run as the my-sky user, not as root.
     runuser -u my-sky -- env HOME=/var/lib/my-sky USER=my-sky LOGNAME=my-sky \
+        PYTHONPATH=/usr/lib/python3/dist-packages \
         /usr/bin/python3 -B /usr/share/my-sky/setup.py "$@"
 }
 cd /

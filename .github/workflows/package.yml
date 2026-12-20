@@ -55,7 +55,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with: {name: package, path: dist}
-      - run: apt-get update -q && apt-get install -y -q ./dist/*.deb curl
+      - run: apt-get update -q && apt-get install -y -q --no-install-recommends ./dist/*.deb curl
       - name: The website answers
         run: |
           echo '{"agreed": true, "name": "Test Sky", "latitude": 51.5, "longitude": -0.1, "time_zone": "Europe/London", "port": 5000}' > /var/lib/my-sky/settings.json

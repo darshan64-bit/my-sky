@@ -23,6 +23,7 @@ DATA = Path("/var/lib/my-sky")
 READSB = Path("/run/readsb")
 SERVICES = ("my-sky-web", "my-sky-collector")
 SITE = "http://127.0.0.1:5000"
+PIP = Path(f"/usr/local/lib/python3.{sys.version_info.minor}/dist-packages")     # where "sudo pip" puts packages
 ANSWERS = ("y", "Test Sky", "51.5, -0.1", "Europe/London", "", "", "a-test-key", "n")
 
 
@@ -82,6 +83,16 @@ def fake_receiver():
         time.sleep(1)
 
 
+def broken_pip_packages():
+    """What a Pi can look like after "sudo pip install": versions that do not work."""
+    for name in ("flask", "werkzeug", "requests"):
+        folder = PIP / name
+        folder.mkdir(parents=True)
+        (folder / "__init__.py").write_text("raise ImportError('the wrong copy was used')\n")
+    result = subprocess.run(["/usr/bin/python3", "-c", "import flask"], capture_output=True, text=True)
+    check("the wrong copy" in result.stderr, "other programs would use the broken Flask")
+
+
 def get(path):
     with urllib.request.urlopen(SITE + path, timeout=20) as reply:
         return reply.status, reply.read().decode()
@@ -114,7 +125,8 @@ def main():
     package = os.path.abspath(sys.argv[1])
     threading.Thread(target=fake_receiver, daemon=True).start()
 
-    run("apt-get", "install", "-y", package)
+    broken_pip_packages()
+    run("apt-get", "install", "-y", "--no-install-recommends", package)
     check(not any(active(name) for name in SERVICES), "nothing starts before the setup")
 
     status, text, left = answer(["my-sky-setup"], ("n",))
@@ -153,6 +165,7 @@ def main():
     run("apt-get", "purge", "-y", "my-sky")
     check(not DATA.exists(), "purge deletes the history")
     check(not Path("/usr/share/my-sky").exists(), "no program files are left")
+    check((PIP / "flask/__init__.py").exists(), "packages of the owner are not touched")
     print("\nAll checks passed.")
 
 

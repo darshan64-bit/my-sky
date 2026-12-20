@@ -75,7 +75,7 @@ def main():
         inside = subprocess.run(["dpkg-deb", "-f", path, "Package", "Version"], capture_output=True, text=True)
         if inside.stdout.split() != ["Package:", "my-sky", "Version:", newest]:
             raise SystemExit("The download is damaged or incomplete. Nothing was installed.")
-        result = subprocess.run(["apt-get", "install", "-y", "--reinstall", path])
+        result = subprocess.run(["apt-get", "install", "-y", "--no-install-recommends", "--reinstall", path])
     if result.returncode:
         raise SystemExit("The installation did not work. The messages above show why.")
     print(f"\nMy Sky {newest} is installed. Your settings and history are kept.")

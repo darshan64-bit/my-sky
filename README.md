@@ -57,7 +57,7 @@ and a free [CARTO key](https://www.carto.com/basemaps/apikey/) for the map. Then
 this one command:
 
 ```bash
-wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y /tmp/my-sky.deb && sudo my-sky-setup
+wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
 ```
 
 It downloads My Sky, installs it and asks you a few questions. If you are new to
@@ -148,11 +148,12 @@ and the second is the longitude.
 Run this one command:
 
 ```bash
-wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y /tmp/my-sky.deb && sudo my-sky-setup
+wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
 ```
 
 It works on Raspberry Pi OS and Debian, version 12 (Bookworm) or newer. Python,
-Flask and everything else it needs are installed for you. If you prefer git, see
+Flask and everything else it needs are installed for you. Python packages that you
+already have are not changed. If you prefer git, see
 [Installing with git](#installing-with-git-optional).
 
 The setup first shows the rules above and asks if you agree. Then it asks for:
