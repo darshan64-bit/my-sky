@@ -5,7 +5,6 @@ name: Package
 on:
   push:
     tags: ["v*"]
-    branches: [package-test]
   workflow_dispatch:
 
 permissions:
@@ -17,7 +16,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: version
         run: |
           case "$GITHUB_REF" in
@@ -27,7 +26,7 @@ jobs:
       - run: packaging/build.sh "$VERSION"
         env:
           VERSION: ${{ steps.version.outputs.version }}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: package
           path: dist/*.deb
@@ -39,8 +38,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with: {name: package, path: dist}
       - run: sudo apt-get update -q
       - run: sudo python3 -u tests/install.py dist/*.deb
@@ -54,7 +53,7 @@ jobs:
         version: [bookworm, trixie]
     container: debian:${{ matrix.version }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: {name: package, path: dist}
       - run: apt-get update -q && apt-get install -y -q ./dist/*.deb curl
       - name: The website answers
@@ -74,10 +73,27 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with: {name: package, path: dist}
       # Always the same file name, so the link in the README never changes.
       - run: mv dist/*.deb my-sky.deb
       - run: gh release create "$GITHUB_REF_NAME" my-sky.deb --repo "$GITHUB_REPOSITORY" --title "My Sky ${GITHUB_REF_NAME#v}" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+
+  # The published file, the way people get it.
+  after:
+    needs: publish
+    runs-on: ubuntu-24.04
+    steps:
+      - run: wget -nv -O /tmp/my-sky.deb "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/my-sky.deb"
+      - run: sudo apt-get update -q && sudo apt-get install -y -q /tmp/my-sky.deb
+      - run: my-sky-update --check
+      - run: sudo my-sky-update --again
+      - name: Update from the first version
+        run: |
+          wget -nv -O /tmp/old.deb "https://github.com/$GITHUB_REPOSITORY/releases/download/v0.9.0/my-sky.deb"
+          sudo apt-get install -y -q --allow-downgrades /tmp/old.deb
+          sudo my-sky-update
+          test "$(dpkg-query -W -f '${Version}' my-sky)" = "${GITHUB_REF_NAME#v}"
+      - run: dpkg -V my-sky
