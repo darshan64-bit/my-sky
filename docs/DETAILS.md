@@ -51,7 +51,9 @@ It should say `my-sky.deb: OK`. `sudo my-sky-update` does this check by itself, 
 installs nothing if the file does not match.
 
 **The build certificate** proves that GitHub built this exact file from this repository.
-It needs the [GitHub command line tool](https://cli.github.com) and a GitHub account:
+It needs a GitHub account and the [GitHub command line tool](https://cli.github.com), version
+2.49 or newer. The one in Raspberry Pi OS is older, so install it from that page, or run
+the check on another computer:
 
 ```bash
 gh attestation verify /tmp/my-sky.deb --repo darshan64-bit/my-sky
