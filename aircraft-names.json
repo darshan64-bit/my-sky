@@ -93,5 +93,9 @@
  "PC24": ["Pilatus", "PC-24", 29],
  "PRM1": ["Beechcraft", "Premier I", 27],
  "SF50": ["Cirrus", "Vision Jet", 26],
- "WW24": ["IAI", "Westwind", 28]
+ "WW24": ["IAI", "Westwind", 28],
+ "ALH": ["HAL", "Dhruv", 0],
+ "ALO3": ["Aérospatiale", "Alouette III (Chetak)", 0],
+ "LAMA": ["Aérospatiale", "Lama (Cheetah)", 0],
+ "MI8": ["Mil", "Mi-8 / Mi-17", 0]
 }

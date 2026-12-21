@@ -1382,6 +1382,13 @@ function silhouette(type) {
     }
     return hit ? [`/static/aircraft/${hit[0]}`, hit[1]] : [GENERIC, 34];
 }
+// Shape for a live aircraft. Category A7 is what the transponder itself sends
+// for a helicopter, so it works even when the type is not known.
+const HELICOPTER = ['/static/aircraft/helicopter.svg', 29];
+function shapeOf(a) {
+    const shape = silhouette(a.icao_type || typeOf(a));
+    return a.category === 'A7' && !shape[0].includes('helicopter') ? HELICOPTER : shape;
+}
 // Markup of an aircraft marker.
 function planeHtml(url, track, label) {
     return `<div class="turn" style="transform:rotate(${Number(track) || 0}deg)"><div class="shape" style="--m:url(&quot;${url}&quot;)"></div></div>` +
@@ -1697,7 +1704,7 @@ function paintPlane(plane) {
     const turn = aim(plane);
     const a = plane.a, hex = keyOf(a), label = flightOf(a) || hex;
     const known = { ...detailEntry(a).data, ...a };
-    const [url, size] = silhouette(known.icao_type || typeOf(known));
+    const [url, size] = shapeOf(known);
     const iconKey = url + size + label;
     const age = ageOf(plane), fading = age > FADE_AFTER;
     const colour = fading ? 'var(--ink-2)' : altitudeColor(a);
@@ -2237,7 +2244,7 @@ function updateThree() {
 
     const a = plane?.a, age = plane ? ageOf(plane) : null, lost = !plane || age > FADE_AFTER;
     if (a) {
-        const known = { ...detailEntry(a).data, ...a }, [, size] = silhouette(known.icao_type || typeOf(known));
+        const known = { ...detailEntry(a).data, ...a }, [, size] = shapeOf(known);
         three.turn = plane.turn || 0;
         const rate = Number(a.baro_rate ?? a.geom_rate ?? 0), way = lost ? '' : rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
         three.span = size * 1.9;
