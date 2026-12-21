@@ -25,6 +25,7 @@ Then copy this one command:
 
 [![Verified build](https://github.com/darshan64-bit/my-sky/actions/workflows/package.yml/badge.svg?event=push)](docs/DETAILS.md#checking-the-download)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/darshan64-bit/my-sky/badge)](https://scorecard.dev/viewer/?uri=github.com/darshan64-bit/my-sky)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18492/badge)](https://www.bestpractices.dev/projects/18492)
 
 ```bash
 wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
