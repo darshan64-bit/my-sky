@@ -4,6 +4,11 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.18 (21 December 2026)
+
+- The 3D view draws the right kind of aircraft: narrow-body, wide-body, four-engine,
+  turboprop (such as the ATR and Q400), business jet or helicopter.
+
 ## 0.9.17 (21 December 2026)
 
 - The bottom of every page shows your version of My Sky.

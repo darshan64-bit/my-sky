@@ -1401,14 +1401,14 @@ const GENERIC = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' vi
 function silhouette(type) {
     const raw = String(type || '').trim().toUpperCase();
     const jetSize = AIRCRAFT_NAMES[raw]?.[2];
-    if (jetSize) return ['/static/aircraft/jet.svg', jetSize];
+    if (jetSize) return ['/static/aircraft/jet.svg', jetSize, raw];
     let hit = AIRCRAFT_ICONS[raw];
     if (!hit) {
         const t = raw.replace(/[^A-Z0-9]/g, '');
         const hint = t && FAMILY_HINTS.find(([names]) => names.some(n => t.includes(n)));
         hit = hint && AIRCRAFT_ICONS[hint[1]];
     }
-    return hit ? [`/static/aircraft/${hit[0]}`, hit[1]] : [GENERIC, 34];
+    return hit ? [`/static/aircraft/${hit[0]}`, hit[1], raw] : [GENERIC, 34, raw];
 }
 // Shape for a live aircraft. Category A7 is what the transponder itself sends
 // for a helicopter, so it works even when the type is not known.
@@ -2032,37 +2032,136 @@ function drawLand({ width, height, ratio, aimAt, scale, depth, midX, midY, sinZ,
     gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
 }
 
-// A small airliner, one unit long: faces of [forward, right, up] corners, each with the name of its part.
+// Simple likenesses of six aircraft families, one unit long, matching the map shapes:
+// faces of [forward, right, up] corners, each with the name of its part. Drawn in code, no outside models.
 const FIN_BANDS = 12;
-const MODEL = (() => {
-    const faces = [], add = (part, corners) => faces.push({ part, corners });
-    // A tube along the aircraft, from rings of [forward, radius, right, up].
-    const tube = (rings, sides, partAt) => {
-        const spot = ([f, radius, right, up], k) => {
-            const turn = k / sides * 2 * Math.PI;
-            return [f, right + radius * Math.cos(turn), up + radius * Math.sin(turn)];
-        };
-        for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) {
-            add(partAt(i, Math.sin((k + .5) / sides * 2 * Math.PI)), [spot(rings[i - 1], k), spot(rings[i - 1], k + 1), spot(rings[i], k + 1), spot(rings[i], k)]);
-        }
-    };
-    tube([[.5, .006, 0, -.008], [.47, .028, 0, -.004], [.41, .047, 0, 0], [.32, .055, 0, 0], [-.2, .055, 0, 0], [-.36, .036, 0, .014], [-.5, .008, 0, .032]], 10,
-        (ring, height) => ring === 2 && height > .5 ? 'glass' : height < -.5 ? 'belly' : 'body');
-    for (const side of [-1, 1]) {
-        add('wing', [[.13, .04 * side, -.025], [-.02, .27 * side, 0], [-.1, .27 * side, 0], [-.1, .04 * side, -.025]]);        // inner wing
-        add('wing', [[-.02, .27 * side, 0], [-.135, .47 * side, .025], [-.175, .47 * side, .025], [-.1, .27 * side, 0]]);        // outer wing
-        add('wing', [[-.36, .02 * side, .025], [-.46, .18 * side, .035], [-.5, .18 * side, .035], [-.46, .02 * side, .025]]);    // tailplane
-        tube([[.1, .02, .16 * side, -.055], [.07, .027, .16 * side, -.055], [-.03, .018, .16 * side, -.05]], 6, () => 'engine');                // engine
-    }
-    // The fin in thin bands from the top down, so that it can carry several colours.
+const MODELS = (() => {
     const between = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
-    for (let i = 0; i < FIN_BANDS; i++) {
-        const edge = t => [between([-.46, 0, .2], [-.31, 0, .045], t), between([-.52, 0, .2], [-.47, 0, .03], t)];
-        const [a, b] = edge(i / FIN_BANDS), [d, c] = edge((i + 1) / FIN_BANDS);
-        faces.push({ part: 'fin', band: i, corners: [a, b, c, d] });
-    }
-    return faces;
+    const start = () => {
+        const faces = [], add = (part, corners) => faces.push({ part, corners });
+        // A tube along the aircraft, from rings of [forward, radius, right, up].
+        const tube = (rings, sides, partAt) => {
+            const spot = ([f, radius, right, up], k) => {
+                const turn = k / sides * 2 * Math.PI;
+                return [f, right + radius * Math.cos(turn), up + radius * Math.sin(turn)];
+            };
+            for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) {
+                add(partAt(i, Math.sin((k + .5) / sides * 2 * Math.PI)), [spot(rings[i - 1], k), spot(rings[i - 1], k + 1), spot(rings[i], k + 1), spot(rings[i], k)]);
+            }
+        };
+        const body = (r, tailUp = .032) => tube([[.5, r * .11, 0, -r * .15], [.47, r * .5, 0, -r * .07], [.41, r * .85, 0, 0], [.32, r, 0, 0],
+            [-.2, r, 0, 0], [-.36, r * .65, 0, r * .25], [-.5, r * .15, 0, tailUp]], 10,
+            (ring, height) => ring === 2 && height > .5 ? 'glass' : height < -.5 ? 'belly' : 'body');
+        const engine = (f, right, up, r, length = .13) =>
+            tube([[f, r * .74, right, up], [f - .03, r, right, up], [f - length, r * .67, right, up]], 6, () => 'engine');
+        // The fin in thin bands from the top down, so that it can carry several colours.
+        const fin = (topFront, topBack, baseFront, baseBack) => {
+            for (let i = 0; i < FIN_BANDS; i++) {
+                const edge = t => [between(topFront, baseFront, t), between(topBack, baseBack, t)];
+                const [a, b] = edge(i / FIN_BANDS), [d, c] = edge((i + 1) / FIN_BANDS);
+                faces.push({ part: 'fin', band: i, corners: [a, b, c, d] });
+            }
+        };
+        // A part and its mirror image, in strips from root to tip so that it is drawn in the right order.
+        const both = (part, [a, b, c, d], strips = 4) => {
+            for (const side of [-1, 1]) for (let i = 0; i < strips; i++) {
+                const piece = [between(a, b, i / strips), between(a, b, (i + 1) / strips), between(d, c, (i + 1) / strips), between(d, c, i / strips)];
+                add(part, piece.map(([f, r, u]) => [f, r * side, u]));
+            }
+        };
+        // Rotor or propeller blades around a centre: across the aircraft ('ru'), flat ('fr') or upright along it ('fu').
+        const blades = (part, [f, r, u], count, length, width, plane, first = 0) => {
+            for (let n = 0; n < count; n++) {
+                const turn = first + n / count * 2 * Math.PI, c = Math.cos(turn), s = Math.sin(turn);
+                const at = (along, across) => {
+                    const x = along * c - across * s, y = along * s + across * c;
+                    return plane === 'ru' ? [f, r + x, u + y] : plane === 'fr' ? [f + x, r + y, u] : [f + x, r, u + y];
+                };
+                add(part, [at(.01, -width / 2), at(length, -width / 3), at(length, width / 3), at(.01, width / 2)]);
+            }
+        };
+        return { faces, add, tube, body, engine, fin, both, blades };
+    };
+    const airliner = engines => {
+        const m = start(), big = engines > 0;
+        if (!big) {
+            m.body(.055);
+            m.both('wing', [[.13, .04, -.025], [-.02, .27, 0], [-.1, .27, 0], [-.1, .04, -.025]]);
+            m.both('wing', [[-.02, .27, 0], [-.135, .47, .025], [-.175, .47, .025], [-.1, .27, 0]]);
+            m.both('wing', [[-.36, .02, .025], [-.46, .18, .035], [-.5, .18, .035], [-.46, .02, .025]]);
+            for (const side of [-1, 1]) m.engine(.1, .16 * side, -.055, .027);
+            m.fin([-.46, 0, .2], [-.52, 0, .2], [-.31, 0, .045], [-.47, 0, .03]);
+            return m.faces;
+        }
+        m.body(.064, .036);
+        m.both('wing', [[.15, .045, -.035], [-.04, .25, -.005], [-.13, .25, -.005], [-.13, .045, -.035]]);
+        m.both('wing', [[-.04, .25, -.005], [-.21, .5, .03], [-.25, .5, .03], [-.13, .25, -.005]]);
+        m.both('wing', [[-.34, .025, .03], [-.46, .2, .045], [-.5, .2, .045], [-.47, .025, .03]]);
+        for (const side of [-1, 1]) {
+            if (engines === 2) m.engine(.13, .18 * side, -.07, .037, .16);
+            else { m.engine(.11, .15 * side, -.065, .027); m.engine(.03, .3 * side, -.04, .025); }
+        }
+        m.fin([-.45, 0, .22], [-.52, 0, .22], [-.29, 0, .05], [-.47, 0, .035]);
+        return m.faces;
+    };
+    const jet = () => {      // business jet: engines at the back, T-tail
+        const m = start();
+        m.body(.05);
+        m.both('wing', [[.06, .04, -.03], [-.05, .22, -.015], [-.12, .22, -.015], [-.12, .04, -.03]]);
+        m.both('wing', [[-.05, .22, -.015], [-.13, .4, .005], [-.16, .4, .005], [-.12, .22, -.015]]);
+        for (const side of [-1, 1]) {
+            m.engine(-.18, .085 * side, .035, .028, .15);
+            m.add('wing', [[-.22, .03 * side, .02], [-.22, .065 * side, .03], [-.28, .065 * side, .03], [-.28, .03 * side, .02]]);
+        }
+        m.fin([-.4, 0, .21], [-.49, 0, .21], [-.28, 0, .045], [-.46, 0, .03]);
+        m.both('wing', [[-.4, .005, .205], [-.46, .16, .21], [-.5, .16, .21], [-.49, .005, .205]]);
+        return m.faces;
+    };
+    const prop = () => {     // turboprop: high straight wing, six-blade propellers, T-tail
+        const m = start();
+        m.body(.05);
+        m.both('wing', [[.08, 0, .055], [.06, .3, .056], [-.03, .3, .056], [-.05, 0, .055]]);
+        m.both('wing', [[.06, .3, .056], [.045, .56, .05], [-.005, .56, .05], [-.03, .3, .056]]);
+        for (const side of [-1, 1]) {
+            const y = .17 * side;
+            m.tube([[.2, .012, y, .036], [.17, .026, y, .036], [-.02, .024, y, .04], [-.13, .008, y, .048]], 6, () => 'engine');
+            m.blades('prop', [.205, y, .036], 6, .095, .022, 'ru', .3);
+        }
+        m.fin([-.36, 0, .23], [-.47, 0, .23], [-.25, 0, .05], [-.46, 0, .035]);
+        m.both('wing', [[-.37, .005, .225], [-.43, .15, .23], [-.47, .15, .23], [-.47, .005, .225]]);
+        return m.faces;
+    };
+    const helicopter = () => {
+        const m = start();
+        m.tube([[.32, .012, 0, -.02], [.27, .075, 0, -.005], [.15, .1, 0, .005], [0, .1, 0, .01], [-.1, .07, 0, .03],
+            [-.16, .028, 0, .05], [-.5, .014, 0, .065]], 10,
+            (ring, height) => ring === 1 && height > -.3 ? 'glass' : height < -.6 && ring < 4 ? 'belly' : 'body');
+        m.tube([[.02, .035, 0, .1], [0, .02, 0, .14], [-.02, .015, 0, .14]], 6, () => 'engine');
+        m.blades('rotor', [0, 0, .145], 4, .52, .035, 'fr', .4);
+        m.fin([-.44, 0, .17], [-.5, 0, .17], [-.43, 0, .06], [-.5, 0, .06]);
+        m.blades('rotor', [-.49, .025, .13], 2, .08, .02, 'fu', .7);
+        for (const side of [-1, 1]) {            // skids
+            const y = .075 * side;
+            m.add('rotor', [[.17, y - .007, -.135], [-.15, y - .007, -.135], [-.15, y + .007, -.135], [.17, y + .007, -.135]]);
+            m.add('rotor', [[.08, y, -.135], [.07, y * .7, -.08], [.06, y * .7, -.08], [.07, y, -.135]]);
+            m.add('rotor', [[-.07, y, -.135], [-.08, y * .7, -.08], [-.09, y * .7, -.08], [-.08, y, -.135]]);
+        }
+        return m.faces;
+    };
+    return { narrow: airliner(0), wide: airliner(2), quad: airliner(4), jet: jet(), prop: prop(), helicopter: helicopter() };
 })();
+// Aircraft types whose family the shape file alone may not tell.
+const TYPE_FAMILIES = Object.fromEntries(Object.entries({
+    quad: 'A342 A343 A345 A346 A380 A388 A124 B741 B742 B743 B744 B748 IL76 IL96',
+    wide: 'A306 A310 A330 A332 A333 A338 A339 A350 A359 A35K B762 B763 B764 B767 B772 B773 B77L B77W B787 B788 B789 B78X',
+    prop: 'AT43 AT44 AT45 AT46 AT72 AT75 AT76 DH8A DH8B DH8C DH8D A140 SF34 F50'
+}).flatMap(([family, types]) => types.split(' ').map(type => [type, family])));
+// The 3D model for a shape from silhouette(): [file, size, type].
+function modelOf(shape) {
+    const name = (String(shape?.[0] || '').match(/(\w+)\.svg/) || [])[1] || '';
+    if (name === 'helicopter' || name === 'jet') return name;
+    return TYPE_FAMILIES[String(shape?.[2] || '').toUpperCase()] || TYPE_FAMILIES[name] || (name in MODELS ? name : 'narrow');
+}
 
 // Airline colours for the 3D aircraft: body, fin (one colour, or bands from the top down), belly, engines.
 // Simple likenesses without logos. Anything not listed is drawn white with a grey fin.
@@ -2109,7 +2208,7 @@ function paintOf(callsign) {
     const rgb = hex => hex.match(/\w\w/g).map(v => parseInt(v, 16));
     const [body, fin, belly, engine] = LIVERIES[airlineOf(callsign).code] || ['#ffffff', '#8d989f'];
     const bands = fin.split(' ').map(rgb), white = rgb(body);
-    return { body: white, belly: belly ? rgb(belly) : white.map(v => v * .88), engine: rgb(engine || '#dfe3e6'), wing: rgb('#c3cacf'), glass: rgb('#27343c'),
+    return { body: white, belly: belly ? rgb(belly) : white.map(v => v * .88), engine: rgb(engine || '#dfe3e6'), wing: rgb('#c3cacf'), glass: rgb('#27343c'), prop: rgb('#2b3034'), rotor: rgb('#2b3034'),
         fin: i => bands[Math.floor(i * bands.length / FIN_BANDS)] };
 }
 
@@ -2124,7 +2223,7 @@ function drawModel(pen, project, spot, scale, towardsViewer) {
             spot[2] + (f * Math.sin(climb) + u * Math.cos(climb)) * size];
     };
     const sun = [-.5, -.5, .707], paint = three.paint || paintOf('');
-    const drawn = MODEL.map(({ part, band, corners: face }) => {
+    const drawn = (MODELS[three.model] || MODELS.narrow).map(({ part, band, corners: face }) => {
         const colour = part === 'fin' ? paint.fin(band) : paint[part], corners = face.map(place), [a, b, c] = corners;
         const p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
         const normal = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
@@ -2272,10 +2371,11 @@ function updateThree() {
 
     const a = plane?.a, age = plane ? ageOf(plane) : null, lost = !plane || age > FADE_AFTER;
     if (a) {
-        const known = { ...detailEntry(a).data, ...a }, [, size] = shapeOf(known);
+        const known = { ...detailEntry(a).data, ...a }, shape = shapeOf(known), size = shape[1];
         three.turn = plane.turn || 0;
         const rate = Number(a.baro_rate ?? a.geom_rate ?? 0), way = lost ? '' : rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
         three.span = size * 1.9;
+        three.model = modelOf(shape);
         three.paint = paintOf(flightOf(a));
         three.lost = lost;
         // The nose follows the drawn path, which is stretched like all heights.
@@ -2340,7 +2440,7 @@ function openReplay3d(pb) {
     const { points } = pb.three;
     // A long flight has thousands of positions: draw about 500 of them.
     pb.skip = Math.ceil(points.length / 500);
-    Object.assign(three, { hex: null, pb, scene: null, lost: false, span: pb.size * 1.9, paint: paintOf(pb.callsign),
+    Object.assign(three, { hex: null, pb, scene: null, lost: false, span: pb.size * 1.9, model: pb.model, paint: paintOf(pb.callsign),
         points: points.filter((_, i) => i % pb.skip === 0 || i === points.length - 1) });
     $('three-replay').hidden = false;
     $('three-slider').max = points.length - 1;
@@ -2868,7 +2968,11 @@ async function playHistory(id, icao) {
     pb.callsign = (points.find(p => p.callsign)?.callsign || '').trim();
     pb.icao = first.icao || icao;
     pb.size = (shape || silhouette(''))[1];
-    if (!shape) shapeJob.then(late => { pb.size = late[1]; if (three.pb === pb) three.span = pb.size * 1.9; });
+    pb.model = modelOf(shape || silhouette(''));
+    if (!shape) shapeJob.then(late => {
+        pb.size = late[1]; pb.model = modelOf(late);
+        if (three.pb === pb) Object.assign(three, { span: pb.size * 1.9, model: pb.model });
+    });
     find('[data-three]').onclick = () => openReplay3d(pb);
 
     const paint = () => {
