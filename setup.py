@@ -147,6 +147,25 @@ def days(text):
     return int(text)
 
 
+def no_screen():
+    """True when this Pi is set up from another computer or has no desktop."""
+    if os.environ.get("SSH_CONNECTION"):
+        return True
+    try:
+        # sudo hides SSH_CONNECTION, but "who -m" still shows where the login comes from.
+        login = subprocess.run(["who", "-m"], capture_output=True, text=True, timeout=5).stdout
+        if re.search(r"\((?!:)[^)]+\)", login):
+            return True
+    except (OSError, subprocess.SubprocessError):
+        pass
+    try:
+        target = subprocess.run(["systemctl", "get-default"], capture_output=True,
+                                text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return False
+    return target != "graphical.target"
+
+
 def yes_no(text):
     if text.lower() not in ("y", "yes", "n", "no"):
         raise ValueError("Please type y or n.")
@@ -347,8 +366,18 @@ def main():
                             find_receiver(old.get("source", "")), receiver_source)
     answers["days"] = ask("Days of history to keep, 1 to 7", str(settings.KEEP_DAYS), days)
 
-    home_network = ask("Open from other devices at home? y or n",
-                       "y" if settings.HOME_NETWORK else "n", yes_no)
+    headless = no_screen()
+    print("\nWhere will you open the website?\n"
+          "  y = on your phone and computers at home. Choose this if the Pi has no screen.\n"
+          "  n = only on this Pi, with its own screen and keyboard.")
+    if headless:
+        print("  This Pi seems to have no screen of its own, so y is suggested.")
+    first_time = "home_network" not in old
+    home_network = ask("Open from phones and computers at home? y or n",
+                       "y" if settings.HOME_NETWORK or (first_time and headless) else "n", yes_no)
+    if not home_network and headless:
+        print("  Note: with n, the website opens only in a browser on the Pi itself.\n"
+              f"  To change this later, run: {settings.RUN_SETUP}")
     port = settings.PORT if isinstance(old.get("port"), int) else free_port()
     answers.update(home_network=home_network, port=port)
 
@@ -381,11 +410,15 @@ def show_result(port, home_network):
         stop(f"The website did not start. This shows why: sudo journalctl -u {WEB} -n 20")
     for problem in problems:
         print(f"\n{problem}")
-    print(f"\nDone. Open http://localhost:{port} on this Pi.")
     if home_network:
         ip = lan_ip()
+        print("\nDone." if ip else f"\nDone. Open http://localhost:{port} on this Pi.")
         if ip:
-            print(f"On your phone or computer at home: http://{ip}:{port}")
+            print(f"Open this on your phone or computer at home: http://{ip}:{port}")
+            print(f"On the Pi itself: http://localhost:{port}")
+    else:
+        print(f"\nDone. Open http://localhost:{port} in a browser on this Pi.")
+        print(f"Phones and computers cannot open it. To allow them, run: {settings.RUN_SETUP}")
 
 
 if __name__ == "__main__":

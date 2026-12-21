@@ -121,7 +121,7 @@ press Enter. If there is something in [brackets], you can press Enter to accept 
 | `OpenWeather key` | Your weather key, or press Enter to skip it |
 | `Receiver data` | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
 | `Days of history to keep` | Press Enter for 7, or a smaller number for a very busy sky or a small card |
-| `Open from other devices at home?` | `y` to see it on your phone and computer too |
+| `Open from phones and computers at home?` | **`y` if your Pi has no screen**, or if you want it on your phone. Only `n` if you use the Pi's own screen and keyboard |
 
 Then it looks for the towns near you, which can take a few minutes. If it says that
 OpenStreetMap is busy, that is fine. The website tries again by itself.
@@ -131,12 +131,14 @@ OpenStreetMap is busy, that is fine. The website tries again by itself.
 At the end you see something like this:
 
 ```text
-Done. Open http://localhost:5000 on this Pi.
-On your phone or computer at home: http://192.168.1.20:5000
+Done.
+Open this on your phone or computer at home: http://192.168.1.20:5000
+On the Pi itself: http://localhost:5000
 ```
 
-Type the second address into the browser of your phone or computer. It must use the
-same network as your Pi. Aircraft appear within a minute, if any are flying near you.
+Type the first address into the browser of your phone or computer. It must use the
+same Wi-Fi or network as your Pi. If it says "Phones and computers cannot open it",
+you answered `n`: run `sudo my-sky-setup` again and answer `y`. Aircraft appear within a minute, if any are flying near you.
 
 **That is all!** The website starts by itself whenever the Pi starts.
 
