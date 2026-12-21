@@ -42,4 +42,3 @@ A few things to know:
 - Anyone who can open your website can also read your map and weather keys, so
   please use free keys.
 - The website shows your location rounded to about 1 km.
-- It is made for your local network at home. Please do not open it to the internet.

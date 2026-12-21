@@ -118,7 +118,6 @@ press Enter. If there is something in [brackets], you can press Enter to accept 
 
 | It asks | You type |
 |---|---|
-| `Do you agree? y or n` | Read the short rules, then `y` |
 | `Station name` | Any name, for example `London Sky` |
 | `Latitude, longitude of the antenna` | The two numbers from step 5, with the comma |
 | `Time zone` | Press Enter if it is right. If not, type yours, for example `Europe/London` |

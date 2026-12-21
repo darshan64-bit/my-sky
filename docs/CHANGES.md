@@ -4,6 +4,19 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.20 (21 December 2026)
+
+- My Sky is now open source, under the MIT licence. Setup no longer asks you to agree
+  to rules; it shows two short tips instead.
+- The "What's new" button looks the same on every screen, and the list of changes has
+  bullet points.
+- 3D view: a new Follow button flies close behind the aircraft. Zoomed in, the ground
+  and hills around the aircraft are sharper.
+- 3D view: choose between two satellite pictures, Sat 2016 and Sat 2025.
+- An aircraft keeps its callsign when the receiver briefly loses it.
+- Routes for callsigns with letters, like IGO174K, appear much faster. A missing route
+  is asked for again after 15 seconds.
+
 ## 0.9.19 (21 December 2026)
 
 - History: the aircraft card shows the type and registration again for flights that

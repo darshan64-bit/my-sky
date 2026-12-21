@@ -3,13 +3,13 @@
 <p align="center"><b>See the aircraft above your home, live and in 3D.<br>
 With your own antenna and a Raspberry Pi.</b></p>
 
-<p align="center">Free for personal, non-commercial use.
-<a href="#before-you-install">Please read this before you install.</a></p>
+<p align="center">Free and open source, under the MIT licence.
+<a href="#good-to-know">Good to know before you install.</a></p>
 
 ![A flight over the Alps in 3D](docs/3d-alps.webp)
 
 - **Live map.** Aircraft move every second. Click one to see where it is going.
-- **3D view.** Fly along above the real hills and valleys.
+- **3D view.** Fly along above the real hills and valleys, or follow an aircraft close up.
 - **Up to 7 days of history.** Find any flight and watch it again. You choose 1 to 7 days.
 - **Made for small computers.** It runs on a Raspberry Pi with 512 MB of memory.
 - **Private.** Everything stays on your Pi. Nothing is sent to me.
@@ -75,26 +75,15 @@ Found a problem, or have an idea? Please
 [open an issue](https://github.com/darshan64-bit/my-sky/issues). I actively maintain this
 project and I would be glad to hear from you.
 
-## Before you install
+## Good to know
 
-**Strictly no commercial use.** My Sky is for personal use at home, on your own
-local network. Please do not sell it, earn money with it, or publish it as your
-own.
+**The maps and flight data have their own terms.** They come from other services,
+named in the [credits](docs/CREDITS.md). The MIT licence covers My Sky's own code,
+not their data: some of them, like the 2025 satellite pictures and CARTO's map, allow
+only non-commercial use. Please keep their credits
+and use them fairly.
 
-**Fair use.** The maps, pictures and flight data come from other services. Each
-has its own limits and terms, and these can change at any time. Please do not
-overload them.
-
-**Do not put it on the open internet.** Some features may stop working, because
-the terms of these services can be different for public websites.
-
-**Keep the credits.** The maps, pictures and data belong to others. Adding
-airline logos or other people's material can be copyright infringement.
-
-**Use a high endurance SD card.** My Sky writes to the card all day, every day.
-This can wear out a cheap or badly prepared card.
-
-**Not for navigation or safety.** My Sky is a hobby project.
+**Not for navigation or safety.** Positions, routes and times are approximate.
 
 ## About
 
@@ -104,8 +93,6 @@ the website I run for my own station, and the problems I found there were fixed 
 
 ## Licence
 
-Free for personal and other non-commercial use, under the
-[PolyForm Noncommercial License 1.0.0](LICENSE). You may change the code and share it, as
-long as you keep the licence and the copyright notice. **Commercial use is strictly not
-allowed.** The maps and data have their own terms, so please check the
-[credits](docs/CREDITS.md) too.
+My Sky is free and open source, under the [MIT licence](LICENSE). You may use, change
+and share it for any purpose, as long as you keep the copyright notice. The maps and
+flight data have their own terms, so please check the [credits](docs/CREDITS.md) too.

@@ -24,7 +24,7 @@ READSB = Path("/run/readsb")
 SERVICES = ("my-sky-web", "my-sky-collector")
 SITE = "http://127.0.0.1:5000"
 PIP = Path(f"/usr/local/lib/python3.{sys.version_info.minor}/dist-packages")     # where "sudo pip" puts packages
-ANSWERS = ("y", "Test Sky", "51.5, -0.1", "Europe/London", "", "", "", "", "n")
+ANSWERS = ("Test Sky", "51.5, -0.1", "Europe/London", "", "", "", "", "n")
 
 
 def run(*command, ok=True):
@@ -128,9 +128,6 @@ def main():
     broken_pip_packages()
     run("apt-get", "install", "-y", "--no-install-recommends", package)
     check(not any(active(name) for name in SERVICES), "nothing starts before the setup")
-
-    status, text, left = answer(["my-sky-setup"], ("n",))
-    check(status != 0 and "Nothing was installed" in text and not active("my-sky-web"), "saying no stops the setup")
 
     status, text, left = answer(["my-sky-setup"], ANSWERS)
     check(status == 0 and not left and "Done. Open http://localhost:5000" in text, "the setup finishes")

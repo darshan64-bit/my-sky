@@ -104,6 +104,9 @@ paused_until = {}
 DAILY_LIMIT = 480
 CARD_RESERVE = 100
 REQUESTS_FILE = settings.DATA / "requests-today.json"
+# Airport list for the Overhead routes, fetched again once a week. Not part of the database.
+AIRPORTS_FILE = settings.DATA / "overhead-airports.tsv"
+AIRPORTS_MAX_AGE = 7 * 24 * 60 * 60
 requests_lock = threading.Lock()
 
 # Never more than one request a second to the same service (adsb.fi asks for
@@ -510,14 +513,32 @@ def overhead_route(cs, response):
         return None  # a different trip each time, so no regular route
     ends = rows[seen.index(max(seen))][1:3]
 
-    found = {}
-    airports = ask("overhead-routes", f"{OVERHEAD}/airports.tsv")
-    for line in airports.text.splitlines() if airports is not None else ():
-        a = line.split("\t")
-        if a[1] in ends:
-            found[a[1]] = {"iata": a[0] or None, "icao": a[1], "lat": float(a[3]), "lon": float(a[4]),
-                           "name": a[5], "location": a[6], "countryiso2": a[7]}
+    found = overhead_airports(ends)
     return {"airline_code": cs[:3], "_airports": [found[end] for end in ends]}
+
+
+def overhead_airports(wanted):
+    """Airports from the Overhead list, kept on disk and fetched again once a week.
+
+    The list is about 700 KB and slow to download, so asking for it with every
+    route made lookups run out of time.
+    """
+    fresh = AIRPORTS_FILE.exists() and time.time() - AIRPORTS_FILE.stat().st_mtime < AIRPORTS_MAX_AGE
+    if not fresh:
+        response = ask("overhead-routes", f"{OVERHEAD}/airports.tsv")
+        if response is not None and response.status_code == 200 and response.text.count("\n") > 1000:
+            spare = AIRPORTS_FILE.with_suffix(".part")
+            spare.write_text(response.text)
+            spare.replace(AIRPORTS_FILE)
+    found = {}
+    if AIRPORTS_FILE.exists():
+        with AIRPORTS_FILE.open() as lines:
+            for line in lines:
+                a = line.rstrip("\n").split("\t")
+                if len(a) > 7 and a[1] in wanted:
+                    found[a[1]] = {"iata": a[0] or None, "icao": a[1], "lat": float(a[3]), "lon": float(a[4]),
+                                   "name": a[5], "location": a[6], "countryiso2": a[7]}
+    return found
 
 
 def fetch_route(callsign, lat=None, lon=None, track=None):

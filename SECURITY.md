@@ -38,7 +38,7 @@ cd ~/my-sky && git pull && python3 setup.py
 
 ## What to know before you use it
 
-My Sky is made for your own local network. Please do not open it to the internet.
+My Sky has no login. It is made for your own local network.
 
 - **Who can open it.** Only the Pi itself, unless you answered `y` to "Open from
   other devices at home?" during setup. After that, every device on your network

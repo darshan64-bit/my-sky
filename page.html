@@ -282,6 +282,7 @@ body.map-full { overflow: hidden; padding: 0; }
 [data-theme="night"] .osm-night { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.55); }
 .update-note { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--blue-wash); }
 .update-note code { font-weight: 600; }
+.update-note .update-link { font-weight: 600; }
 .weather-cloud-layer .leaflet-tile {
     opacity: .35 !important;
     filter: grayscale(1) contrast(2.8) brightness(1.18);
@@ -569,6 +570,9 @@ tbody tr:last-child td { border-bottom: 0; }
 .three-head { top: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: calc(12px + env(safe-area-inset-top)) 12px 0 16px; }
 .three-head { text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 5px var(--halo); }
 .three-head b { display: block; font-size: 20px; line-height: 1.2; }
+.three-buttons { display: flex; gap: 8px; flex: none; }
+.three-head #three-follow, .three-head #three-year { width: auto; padding: 0 12px; font-size: 14px; font-weight: 700; color: var(--ink); text-shadow: none; }
+.three-head #three-follow[aria-pressed="true"] { background: var(--blue-wash); border-color: var(--ink-2); }
 .three-head button { flex: none; margin-left: 12px; pointer-events: auto; width: 40px; height: 40px; padding: 0; font-size: 22px; line-height: 1; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }
 .three-foot { bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
 .three-about { margin: 4px 0; font-size: 13px; line-height: 1.45; }
@@ -695,12 +699,13 @@ tbody tr:last-child td { border-bottom: 0; }
     border-top: 1px solid var(--line);
 }
 .foot nav { display: flex; gap: 4px 16px; flex-wrap: wrap; }
-.foot .update-link { border: 0; padding: 0; background: none; font: inherit; color: var(--blue, inherit); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.update-link { border: 0; padding: 0; background: none; font: inherit; color: var(--blue, inherit); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .whats-new { width: min(520px, 100vw - 24px); }
 .whats-new-body { padding: 0 18px 18px; max-height: min(65vh, 560px); overflow-y: auto; font-size: 14px; line-height: 1.5; }
 .whats-new-body h3 { margin: 16px 0 4px; font-size: 15px; }
 .whats-new-body h3 small { font-weight: 400; color: var(--ink-2); }
-.whats-new-body ul { margin: 0; padding-left: 20px; }
+.whats-new-body ul { margin: 0; padding-left: 20px; list-style: disc; }
+.whats-new-body li { margin: 2px 0; }
 .whats-new-body .how { margin: 0 0 4px; padding: 10px 12px; border-radius: 8px; background: var(--blue-wash); }
 
 /* Desktop live view fits the window: map and traffic always in sight */
@@ -1049,13 +1054,13 @@ tbody tr:last-child td { border-bottom: 0; }
             <h2>On-demand flight details</h2>
             <p>Click or tap an aircraft to see its type, airline and route, the path it has flown within range, and a dotted line straight to its destination when that is known. The receiver data itself stays local and lightweight.</p>
             <h2>About this data</h2>
-            <p>A personal, non-commercial hobby station. It only receives signals that aircraft broadcast openly. It never transmits.</p>
+            <p>A hobby station. It only receives signals that aircraft broadcast openly. It never transmits.</p>
             <p>Positions, routes and times are approximate. Not for navigation or safety use.</p>
             <p class="sub">Map: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>@@MAP_CREDIT@@.
-                3D view: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2016 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>. Hills: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS, with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">others</a>. Place names: OpenStreetMap contributors.
+                3D view: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2016 and 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017, and 2025; the 2025 pictures are <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>, non-commercial use only), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>. Hills: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS, with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">others</a>. Place names: OpenStreetMap contributors.
                 Aircraft: <a href="https://www.adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> and <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a> with data from PlaneBase. Routes: adsb.lol and <a href="https://github.com/GumDropSoftware/overhead-routes" target="_blank" rel="noopener">overhead-routes</a> (ODbL).
                 <a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>. Airline names belong to their owners.</p>
-            <p class="sub">Free for non-commercial use. See the LICENSE file.</p>
+            <p class="sub">My Sky is free and open source, under the MIT licence.</p>
         </div>
         <div class="specs">
             <div>
@@ -1078,8 +1083,8 @@ tbody tr:last-child td { border-bottom: 0; }
         <canvas id="three-land"></canvas>
         <canvas id="three-canvas"></canvas>
     </div>
-    <div class="three-head"><div><b class="mono" id="three-name"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><button type="button" id="three-close" aria-label="Close 3D view">×</button></div>
-    <div class="three-foot"><div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div><dl id="three-facts"></dl><p class="sub"><span id="three-help">Drag to turn, two fingers to move and zoom.</span> Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless 2016</a> by EOX, CC BY 4.0. Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p></div>
+    <div class="three-head"><div><b class="mono" id="three-name"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-follow" aria-pressed="false" title="Follow the aircraft, close up">Follow</button><button type="button" id="three-close" aria-label="Close 3D view">×</button></div></div>
+    <div class="three-foot"><div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div><dl id="three-facts"></dl><p class="sub"><span id="three-help">Drag to turn, two fingers to move and zoom.</span> <span id="three-credit">Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless 2016</a> by EOX, CC BY 4.0.</span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p></div>
 </dialog>
 
 <footer class="foot">
@@ -1452,12 +1457,15 @@ function loadFast(a) {
         .catch(error => { console.debug('Aircraft lookup failed:', error); setTimeout(() => { entry.fastJob = null; }, 60000); });
     return entry.fastJob;
 }
-// Full stage: route. A missing route is retried at most once a minute.
+// Full stage: route. A missing route is asked again after 15 s twice (a slow source may
+// have answered meanwhile), then at most once a minute.
 function loadFull(a) {
     const entry = detailEntry(a);
     if (!flightOf(a)) return Promise.resolve();         // no callsign yet, nothing to look up
-    if (entry.full || entry.fullJob || Date.now() - entry.at < 60000) return entry.fullJob || Promise.resolve();
+    const wait = (entry.tries || 0) <= 2 ? 15000 : 60000;
+    if (entry.full || entry.fullJob || Date.now() - entry.at < wait) return entry.fullJob || Promise.resolve();
     entry.at = Date.now();
+    entry.tries = (entry.tries || 0) + 1;
     entry.fullJob = getJson(detailUrl(a, false)).then(d => { absorb(entry, d); entry.full = Boolean(entry.data.origin || entry.data.destination); })
         .catch(error => console.debug('Route lookup failed:', error))
         .finally(() => { entry.fullJob = null; });
@@ -1782,6 +1790,30 @@ const GROUND_RADIUS = 768, TILE = 256, EARTH_M = 40075016.7, FOOT_M = .3048;
 const PLACES = @@PLACES@@;
 const three = { hex: null, points: [], scene: null, yaw: 0, pitch: 58, zoom: 1, shift: [0, 0], scale: 1, frame: 0, paint: null, lost: false, pb: null };
 
+// Two satellite years: 2016 (more buildings and texture, any use) and 2025 (smoother
+// colours, non-commercial use only). Remembered.
+const LOOKS = { 2016: 'Sat 2016', 2025: 'Sat 2025' };
+three.year = '2016';
+try { three.year = localStorage.getItem('ground3dLook') || '2016'; } catch (_) { /* private mode */ }
+const groundTile = (z, x, y) =>
+    `https://tiles.maps.eox.at/wmts/1.0.0/${three.year === '2025' ? 's2cloudless-2025_3857' : 's2cloudless_3857'}/default/g/${z}/${y}/${x}.jpg`;
+function showYear() {
+    setText('three-year', LOOKS[three.year] || LOOKS[2016]);
+    const year = three.year === '2025' ? '2025' : '2016';
+    $('three-credit').innerHTML = `Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless ${year}</a> by EOX, ` +
+        (year === '2025' ? 'CC BY-NC-SA 4.0, non-commercial use only.' : 'CC BY 4.0.');
+}
+showYear();
+$('three-year').addEventListener('click', () => {
+    three.year = three.year === '2025' ? '2016' : '2025';
+    try { localStorage.setItem('ground3dLook', three.year); } catch (_) { /* private mode */ }
+    showYear();
+    if (three.near && landGl) { landGl.gl.deleteTexture(three.near.texture); three.near.buffers.forEach(b => landGl.gl.deleteBuffer(b)); landGl.gl.deleteBuffer(three.near.indices); }
+    three.near = null; three.nearAt = 0;
+    if (three.scene) buildScene(false);
+    redrawThree();
+});
+
 // Position on the world map, from 0 to 1 in both directions.
 function mercator(lat, lon) {
     const sin = Math.sin(lat * Math.PI / 180);
@@ -1826,7 +1858,7 @@ function buildScene(fresh) {
             tile.crossOrigin = 'anonymous';
             tile.style.left = x + GROUND_RADIUS + 'px';
             tile.style.top = y + GROUND_RADIUS + 'px';
-            tile.dataset.from = `https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/${z + 1}/${ty}/${tx}.jpg`;
+            tile.dataset.from = groundTile(z + 1, tx, ty);
             tile.middle = Math.hypot(x + half / 2, y + half / 2);
             ground.append(tile);
         }
@@ -1887,9 +1919,11 @@ void main() {
     place = spot.xy; facing = normal;
 }`;
 const LAND_FRAGMENT = `precision highp float;
-uniform sampler2D map; uniform float radius; uniform float bright; uniform vec2 corner; uniform float across;
+uniform sampler2D map; uniform float radius; uniform float bright; uniform vec2 corner; uniform float across; uniform vec4 hole;
 varying vec2 place; varying vec3 facing;
 void main() {
+    // The sharp patch around the aircraft is drawn there instead.
+    if (hole.z > hole.x && place.x > hole.x && place.x < hole.z && place.y > hole.y && place.y < hole.w) discard;
     vec3 sun = normalize(vec3(-.6, -.6, .65));
     float light = dot(normalize(facing), sun) - sun.z;
     vec3 colour = texture2D(map, (place + radius - corner) / across).rgb;
@@ -1900,6 +1934,17 @@ void main() {
     gl_FragColor = vec4(clamp(colour, 0., 1.) * fade, fade);
 }`;
 
+// A picture on the graphics chip that stays readable at low angles.
+function makeTexture(gl) {
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    const sharper = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (sharper) gl.texParameterf(gl.TEXTURE_2D, sharper.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    return texture;
+}
 function startLand() {
     if (landGl) return landGl;
     const gl = $('three-land').getContext('webgl', { antialias: true });
@@ -1919,29 +1964,21 @@ function startLand() {
         const i = y * row + x;
         corners.push(i, i + 1, i + row, i + 1, i + row + 1, i + row);
     }
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+    const indices = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(corners), gl.STATIC_DRAW);
-    const buffers = ['spot', 'normal'].map(name => {
-        const buffer = gl.createBuffer(), place = gl.getAttribLocation(program, name);
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.enableVertexAttribArray(place);
-        gl.vertexAttribPointer(place, 3, gl.FLOAT, false, 0, 0);
-        return buffer;
-    });
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    const sharper = gl.getExtension('EXT_texture_filter_anisotropic');   // keeps the map readable at low angles
-    if (sharper) gl.texParameterf(gl.TEXTURE_2D, sharper.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    const places = ['spot', 'normal'].map(name => gl.getAttribLocation(program, name));
+    places.forEach(place => gl.enableVertexAttribArray(place));
+    const buffers = places.map(() => gl.createBuffer());
+    const texture = makeTexture(gl);
     gl.enable(gl.DEPTH_TEST);
-    const at = Object.fromEntries(['aim', 'turn', 'lens', 'size', 'far', 'radius', 'bright', 'corner', 'across'].map(name => [name, gl.getUniformLocation(program, name)]));
-    return landGl = { gl, at, buffers, count: corners.length };
+    const at = Object.fromEntries(['aim', 'turn', 'lens', 'size', 'far', 'radius', 'bright', 'corner', 'across', 'hole'].map(name => [name, gl.getUniformLocation(program, name)]));
+    return landGl = { gl, at, buffers, indices, places, texture, count: corners.length };
 }
 // Start afresh if the phone takes the graphics memory back.
 $('three-land').addEventListener('webglcontextlost', event => {
     event.preventDefault();
-    landGl = null;
+    landGl = null; three.near = null;
     if (three.scene) three.scene.land = null;
     $('three').classList.remove('hilly');
     redrawThree();
@@ -1950,6 +1987,14 @@ $('three-land').addEventListener('webglcontextrestored', () => { if (three.scene
 
 // Height of the ground in scene pixels. Zero until the hills have loaded.
 function groundAt(x, y) {
+    const near = three.near;
+    if (near?.ready && near.scene === three.scene) {
+        const h = nearHeight(near, x, y);
+        if (h != null) return h;
+    }
+    return coarseGround(x, y);
+}
+function coarseGround(x, y) {
     const { land, metre } = three.scene;
     if (!land) return 0;
     const limit = HEIGHT_GRID - 1.001, across = Math.max(0, Math.min(limit, (x + GROUND_RADIUS) / HEIGHT_CELL));
@@ -1987,7 +2032,7 @@ async function addHills(scene) {
             rough[i - row - 1] + rough[i - row + 1] + rough[i + row - 1] + rough[i + row + 1]) / 16;
     }
 
-    const { gl, buffers } = startLand();
+    const { gl, buffers, texture } = startLand();
     scene.land = land;
     const spots = [], normals = [], step = GROUND_RADIUS * 2 / LAND_STEPS, relief = Math.max(1, 3 / scene.stretch);
     for (let j = 0; j <= LAND_STEPS; j++) for (let i = 0; i <= LAND_STEPS; i++) {
@@ -2000,6 +2045,7 @@ async function addHills(scene) {
         gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]);
         gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
     });
+    gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, LAND_TEXTURE, LAND_TEXTURE, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
     tiles.filter(tile => tile.ready).forEach(tile => addPicture(scene, tile, false));
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -2011,11 +2057,13 @@ async function addHills(scene) {
 function addPicture(scene, tile, refresh = true) {
     if (three.scene !== scene || !scene.land || !landGl) return;      // addHills takes the early ones
     const { gl } = landGl, [x, y] = pictureSpot(tile).map((v, axis) => Math.round((v - scene.corner[axis]) * 2));
+    gl.bindTexture(gl.TEXTURE_2D, landGl.texture);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGB, gl.UNSIGNED_BYTE, tile);
     if (!refresh || scene.refresh) return;
     scene.refresh = setTimeout(() => {
         scene.refresh = 0;
         if (three.scene !== scene || !landGl) return;
+        gl.bindTexture(gl.TEXTURE_2D, landGl.texture);
         gl.generateMipmap(gl.TEXTURE_2D);
         redrawThree();
     }, 400);
@@ -2037,8 +2085,125 @@ function drawLand({ width, height, ratio, aimAt, scale, depth, midX, midY, sinZ,
     gl.uniform1f(at.radius, GROUND_RADIUS);
     gl.uniform1f(at.bright, three.scene.night ? 1.2 : 1.6);
     gl.uniform2f(at.corner, ...three.scene.corner);
+    const near = three.near?.ready && three.near.scene === three.scene ? three.near : null;
+    const mesh = (buffers, indices, texture, total) => {
+        buffers.forEach((buffer, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.vertexAttribPointer(landGl.places[i], 3, gl.FLOAT, false, 0, 0); });
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
+        gl.bindTexture(gl.TEXTURE_2D, texture);
+        gl.drawElements(gl.TRIANGLES, total, gl.UNSIGNED_SHORT, 0);
+    };
     gl.uniform1f(at.across, LAND_TEXTURE / 2);       // two picture points per scene pixel
-    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, 0);
+    gl.uniform4f(at.hole, ...(near ? [near.left + near.edge, near.top + near.edge, near.left + near.span - near.edge, near.top + near.span - near.edge] : [0, 0, 0, 0]));
+    mesh(landGl.buffers, landGl.indices, landGl.texture, count);
+    if (!near) return;
+    gl.uniform4f(at.hole, 0, 0, 0, 0);
+    gl.uniform2f(at.corner, near.left + GROUND_RADIUS, near.top + GROUND_RADIUS);
+    gl.uniform1f(at.across, near.span);
+    mesh(near.buffers, near.indices, near.texture, near.count);
+}
+
+/* A sharp patch of ground around the aircraft, for the close view. The free satellite pictures
+   are real down to zoom 14 (about 10 m a pixel); deeper ones are only enlarged. Loaded only when
+   zoomed in, about 0.7 MB, and moved along when the aircraft nears its edge. */
+const NEAR_LEVEL = 14, NEAR_TILES = 8, NEAR_STEPS = 128, NEAR_GRID = 512;
+three.near = null;
+function nearHeight(near, x, y) {
+    const u = (x - near.left) / near.span, v = (y - near.top) / near.span;
+    if (u < 0 || v < 0 || u > 1 || v > 1) return null;
+    const limit = NEAR_GRID - 1.001, across = Math.min(limit, u * NEAR_GRID), down = Math.min(limit, v * NEAR_GRID);
+    const i = Math.floor(across), j = Math.floor(down), a = across - i, b = down - j, at = j * NEAR_GRID + i, land = near.land;
+    const fine = three.scene.metre * ((land[at] * (1 - a) + land[at + 1] * a) * (1 - b) + (land[at + NEAR_GRID] * (1 - a) + land[at + NEAR_GRID + 1] * a) * b);
+    // Blend into the coarse hills towards the edge, so that there is no step.
+    const edge = Math.min(u, v, 1 - u, 1 - v) / .1;
+    return edge >= 1 ? fine : coarseGround(x, y) + (fine - coarseGround(x, y)) * Math.max(0, edge);
+}
+// Keep a sharp patch under the aircraft while zoomed in.
+function keepNear(tip) {
+    const scene = three.scene, near = three.near, close = three.chase || three.zoom >= 2.5;
+    if (!close || !scene?.land || !landGl || NEAR_LEVEL <= scene.level + 1) return;
+    const middle = near && near.scene === scene && Math.abs(tip[0] - (near.left + near.span / 2)) < near.span / 4 &&
+        Math.abs(tip[1] - (near.top + near.span / 2)) < near.span / 4;
+    if (middle || three.nearBusy || Date.now() - (three.nearAt || 0) < 4000) return;
+    three.nearBusy = true; three.nearAt = Date.now();
+    buildNear(scene, tip).catch(error => console.debug('Sharp ground failed:', error)).finally(() => { three.nearBusy = false; });
+}
+async function buildNear(scene, tip) {
+    const year = three.year, piece = TILE * 2 ** (scene.level - NEAR_LEVEL);             // one picture, in scene pixels
+    const first = [0, 1].map(axis => Math.floor((tip[axis] + (axis ? scene.cy : scene.cx)) / piece) - NEAR_TILES / 2);
+    const left = first[0] * piece - scene.cx, top = first[1] * piece - scene.cy, span = NEAR_TILES * piece;
+    // Pictures, six at a time like the ground, and the heights, one level up from the pictures.
+    const pictures = document.createElement('canvas');
+    pictures.width = pictures.height = TILE * NEAR_TILES;
+    const paint = pictures.getContext('2d');
+    const queue = [];
+    for (let i = 0; i < NEAR_TILES; i++) for (let j = 0; j < NEAR_TILES; j++) queue.push([i, j]);
+    const worker = async () => {
+        while (queue.length && three.scene === scene) {
+            const [i, j] = queue.shift(), tile = new Image();
+            tile.crossOrigin = 'anonymous';
+            for (let attempt = 0; attempt < 3 && three.scene === scene; attempt++) {
+                if (attempt) await new Promise(wait => setTimeout(wait, 1500 * attempt));
+                tile.src = groundTile(NEAR_LEVEL, first[0] + i, first[1] + j) + (attempt ? '?again=' + attempt : '');
+                try { await tile.decode(); paint.drawImage(tile, i * TILE, j * TILE); break; } catch (_) { /* try again */ }
+            }
+        }
+    };
+    const level = NEAR_LEVEL - 2, wide = piece * 4, cell = span / NEAR_GRID;
+    const heights = document.createElement('canvas');
+    heights.width = heights.height = NEAR_GRID;
+    const pen = heights.getContext('2d', { willReadFrequently: true });
+    pen.imageSmoothingEnabled = false;      // coded heights: never blend them
+    const jobs = [];
+    for (let tx = Math.floor((left + scene.cx) / wide); tx * wide < left + scene.cx + span; tx++) {
+        for (let ty = Math.floor((top + scene.cy) / wide); ty * wide < top + scene.cy + span; ty++) {
+            const tile = new Image();
+            tile.crossOrigin = 'anonymous';
+            tile.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${level}/${tx}/${ty}.png`;
+            jobs.push(tile.decode().then(() => pen.drawImage(tile, Math.round((tx * wide - scene.cx - left) / cell), Math.round((ty * wide - scene.cy - top) / cell))));
+        }
+    }
+    await Promise.all([...Array.from({ length: 6 }, worker), ...jobs]);
+    if (three.scene !== scene || !landGl) return;
+
+    const coded = pen.getImageData(0, 0, NEAR_GRID, NEAR_GRID).data, land = new Float32Array(NEAR_GRID ** 2);
+    for (let i = 0; i < land.length; i++) land[i] = Math.max(0, coded[i * 4] * 256 + coded[i * 4 + 1] + coded[i * 4 + 2] / 256 - 32768);
+    const rough = land.slice(), row = NEAR_GRID;
+    for (let i = row + 1; i < land.length - row - 1; i++) {
+        land[i] = (4 * rough[i] + 2 * (rough[i - 1] + rough[i + 1] + rough[i - row] + rough[i + row]) +
+            rough[i - row - 1] + rough[i - row + 1] + rough[i + row - 1] + rough[i + row + 1]) / 16;
+    }
+    const { gl } = landGl, old = three.near;
+    if (year !== three.year) return;          // switched to the other year meanwhile
+    const next = { scene, left, top, span, land, edge: span * .02, ready: false };
+    // The mesh: heights from this patch, blended into the coarse hills at the edge.
+    const spots = [], normals = [], corners = [], step = span / NEAR_STEPS, row2 = NEAR_STEPS + 1, relief = Math.max(1, 3 / scene.stretch);
+    const height = (x, y) => nearHeight(next, x, y) ?? coarseGround(x, y);
+    for (let j = 0; j <= NEAR_STEPS; j++) for (let i = 0; i <= NEAR_STEPS; i++) {
+        const x = left + i * step, y = top + j * step;
+        spots.push(x, y, height(x, y));
+        normals.push((height(x - step, y) - height(x + step, y)) * relief / (2 * step), (height(x, y - step) - height(x, y + step)) * relief / (2 * step), 1);
+    }
+    for (let y = 0; y < NEAR_STEPS; y++) for (let x = 0; x < NEAR_STEPS; x++) {
+        const i = y * row2 + x;
+        corners.push(i, i + 1, i + row2, i + 1, i + row2 + 1, i + row2);
+    }
+    next.buffers = [spots, normals].map(values => {
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
+        return buffer;
+    });
+    next.indices = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, next.indices);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(corners), gl.STATIC_DRAW);
+    next.count = corners.length;
+    next.texture = makeTexture(gl);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pictures);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    next.ready = true;
+    three.near = next;
+    if (old?.texture) { gl.deleteTexture(old.texture); old.buffers.forEach(b => gl.deleteBuffer(b)); gl.deleteBuffer(old.indices); }
+    redrawThree();
 }
 
 // Simple likenesses of six aircraft families, one unit long, matching the map shapes:
@@ -2278,11 +2443,23 @@ function drawThree() {
     }
     const { points, at } = three.pb ? replayPath(three.pb) : { points: three.points, at: three.points.length - 1 };
     const spots = points.map(sceneSpot), tip = spots[at];
+    const fit = fitScene(spots, width, height);
+    // Close in: a few km across the screen at most, and a closer view in Follow.
+    three.maxZoom = Math.max(6, width / (2500 * scene.metre / scene.stretch) / fit);
+    if (three.chase) {
+        // Behind the aircraft, turning with it unless the view was turned by hand just now.
+        if (performance.now() - (three.touchedAt || 0) > 4000) {
+            const want = -(three.turn || 0), diff = ((want - three.yaw) % 360 + 540) % 360 - 180;
+            if (Math.abs(diff) > .3) { three.yaw += diff * .12; requestAnimationFrame(redrawThree); }
+        }
+        three.shift = [0, 0];
+    }
     // Zooming in moves the centre of the view from the whole path to the aircraft.
-    const follow = Math.max(0, Math.min(1, (three.zoom - 1) / 1.5));
+    const follow = three.chase ? 1 : Math.max(0, Math.min(1, (three.zoom - 1) / 1.5));
     const aimAt = [tip[0] * follow + three.shift[0], tip[1] * follow + three.shift[1], scene.top * .35 * (1 - follow) + tip[2] * follow];
-    const scale = fitScene(spots, width, height) * three.zoom;
+    const scale = fit * three.zoom;
     three.scale = scale;
+    keepNear(tip);
     const depth = 1.8 * Math.max(width, height), midX = width / 2, midY = height * .48;
     const camera = `perspective(${depth}px) rotateX(${three.pitch}deg) rotateZ(${three.yaw}deg) scale3d(${scale},${scale},${scale}) ` +
         `translate3d(${-aimAt[0]}px,${-aimAt[1]}px,${-aimAt[2]}px)`;
@@ -2501,7 +2678,9 @@ document.addEventListener('click', event => {
 }, true);
 $('three-close').addEventListener('click', () => $('three').close());
 $('three').addEventListener('close', () => {
-    Object.assign(three, { hex: null, pb: null, points: [], scene: null });
+    if (three.near && landGl) { landGl.gl.deleteTexture(three.near.texture); three.near.buffers.forEach(b => landGl.gl.deleteBuffer(b)); landGl.gl.deleteBuffer(three.near.indices); }
+    Object.assign(three, { hex: null, pb: null, points: [], scene: null, near: null, chase: false });
+    $('three-follow').setAttribute('aria-pressed', 'false');
     $('three-ground').replaceChildren();
 });
 
@@ -2510,8 +2689,9 @@ if (canHover) setText('three-help', 'Drag to turn, Shift + drag to move, scroll 
 // right button move it. Pinching and the mouse wheel zoom, and a double click starts again.
 const threeFingers = new Map();
 const threeSpread = () => { const [p, q] = [...threeFingers.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
-const zoomThree = factor => { three.zoom = Math.max(.5, Math.min(6, three.zoom * factor)); redrawThree(); };
+const zoomThree = factor => { three.zoom = Math.max(.5, Math.min(three.maxZoom || 6, three.zoom * factor)); redrawThree(); };
 function turnThree(dx, dy) {
+    three.touchedAt = performance.now();
     three.yaw -= dx * .35;
     three.pitch = Math.max(0, Math.min(76, three.pitch - dy * .3));
     redrawThree();
@@ -2542,7 +2722,16 @@ $('three-stage').addEventListener('pointermove', event => {
 });
 ['pointerup', 'pointercancel'].forEach(type => $('three-stage').addEventListener(type, event => threeFingers.delete(event.pointerId)));
 $('three-stage').addEventListener('contextmenu', event => event.preventDefault());
-$('three-stage').addEventListener('dblclick', () => { three.shift = [0, 0]; three.zoom = 1; redrawThree(); });
+$('three-stage').addEventListener('dblclick', () => { three.shift = [0, 0]; three.zoom = 1; setFollow(false); });
+// Follow: close behind the aircraft, turning with it.
+function setFollow(on) {
+    three.chase = on;
+    $('three-follow').setAttribute('aria-pressed', String(on));
+    if (on) { three.zoom = Math.max(three.zoom, (three.maxZoom || 6) * .55); three.pitch = 70; three.touchedAt = 0; }
+    else if (three.zoom > 6) three.zoom = 6;
+    redrawThree();
+}
+$('three-follow').addEventListener('click', () => setFollow(!three.chase));
 let threeWheel = '', threeWheelAt = 0;
 $('three-stage').addEventListener('wheel', event => {
     event.preventDefault();
@@ -2578,6 +2767,10 @@ async function updateAircraft() {
             const hex = keyOf(a);
             seen.add(hex);
             const plane = planes.get(hex) || addPlane(hex);
+            // The receiver drops a callsign it has not heard for a while: keep the last one.
+            const callsign = flightOf(a);
+            if (callsign) plane.callsign = callsign;
+            else if (plane.callsign) a.flight = a.callsign = plane.callsign;
             plane.a = a;
             plane.at = lastFeed;
             plane.km = distanceKm(a.lat, a.lon);

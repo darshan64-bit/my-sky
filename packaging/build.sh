@@ -45,7 +45,7 @@ Description: Your own aircraft radar website
  keeps up to 7 days for replay. It needs a working decoder: readsb, dump1090-fa,
  ultrafeeder or adsb.im.
  .
- Free for personal use at home. Commercial use is not allowed.
+ Free and open source, under the MIT licence.
 CONTROL
 
 mkdir -p dist

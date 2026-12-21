@@ -33,19 +33,12 @@ try:
 except ImportError as error:
     raise SystemExit(f"{error.name} is missing. Please run this first: sudo apt install python3-flask python3-requests")
 
-RULES = """
-PLEASE READ THIS FIRST
+TIPS = """
+Good to know
 
- - For personal use at home, on your own local network.
- - Commercial use is strictly not allowed.
- - The maps and flight data come from other services. Their limits and terms
-   can change at any time. Please use them fairly.
- - Do not open the website to the internet. Some features may stop working.
- - Please keep the credits. Adding airline logos can break copyright.
- - Use a high endurance SD card. My Sky writes to the card all the time, which
-   can wear out a cheap or badly prepared card.
-
-The README and the LICENSE file have the details.
+ - The maps and flight data come from other services, with their own terms.
+   Some allow only non-commercial use. The README names them all.
+ - Positions, routes and times are approximate. Not for navigation or safety.
 """
 
 WEB, COLLECTOR = "my-sky-web", "my-sky-collector"
@@ -379,12 +372,10 @@ def main():
         stop("The folder name has a character that does not work. Please use a simple name, like my-sky.")
 
     old = settings.read_json(settings.SETTINGS_FILE, {})
-    if not old.get("agreed"):
-        print(RULES)
-        if not ask("Do you agree? y or n", check=yes_no):
-            stop("Nothing was installed.")
+    if not old:
+        print(TIPS)
     print("\nMy Sky setup. Press Enter to keep the answer in [brackets].\n")
-    answers = {"agreed": True, "name": ask("Station name", old.get("name", "My Sky"), station_name)}
+    answers = {"name": ask("Station name", old.get("name", "My Sky"), station_name)}
 
     before = f"{settings.LATITUDE}, {settings.LONGITUDE}" if settings.HAS_LOCATION else ""
     lat, lon = ask("Latitude, longitude of the antenna", before, location)
