@@ -28,7 +28,7 @@ Then copy this one command:
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18492/badge)](https://www.bestpractices.dev/projects/18492)
 
 ```bash
-wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
+wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
 ```
 
 To update later: `sudo my-sky-update`. See [what's new](docs/CHANGES.md) in each version.
@@ -42,8 +42,11 @@ To update later: `sudo my-sky-update`. See [what's new](docs/CHANGES.md) in each
 - It only reads your receiver's data. Your decoder, tar1090 and feeders are not changed.
 
 To remove it: `sudo apt remove my-sky` keeps your settings and history,
-`sudo apt purge my-sky` removes everything. Each release comes with a checksum and a
-build certificate, so you can [check the download](docs/DETAILS.md#checking-the-download) first.
+`sudo apt purge my-sky` removes everything.
+
+**Checking the download.** The install command compares the file with its published
+checksum and stops if the download is damaged. To also prove that GitHub built it from
+this code, [check its build certificate](docs/DETAILS.md#checking-the-download).
 
 **New to this? Follow the [step by step guide](docs/INSTALL.md).** It starts from zero and
 explains every question.

@@ -34,8 +34,9 @@ asking for data when you leave the page.
 Every release is built and tested by GitHub, from the code you see here, never on my own
 computer. Each one comes with two things you can check before installing:
 
-**The checksum** shows that the file is complete and unchanged. First download the
-package without installing it:
+**The checksum** catches a damaged or incomplete download. The install command in the
+README does this check by itself. To do it by hand, first download the package without
+installing it:
 
 ```bash
 wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb
@@ -44,7 +45,7 @@ wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/
 Then check it:
 
 ```bash
-cd /tmp && wget https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && sha256sum -c my-sky.deb.sha256
+wget -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256)
 ```
 
 It should say `my-sky.deb: OK`. `sudo my-sky-update` does this check by itself, and
