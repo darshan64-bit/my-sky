@@ -50,8 +50,9 @@ published files.
   After that, My Sky waits until the next day.
 - **When a service says it is busy,** My Sky stops asking it for at least a minute, or
   as long as the service asks.
-- **Checking for updates:** when you open the About page, My Sky asks GitHub for the
-  newest version number, at most once a day. Nothing else is sent.
+- **Checking for updates:** while the website is open, My Sky asks GitHub for the
+  newest version number at most once a day. Only when there is a newer one, it also
+  reads that version's list of changes. Nothing about you or your station is sent.
 - **It says who it is.** Each request names My Sky and links to this page, so a service
   can [contact us](https://github.com/darshan64-bit/my-sky/issues) if something is wrong.
   Nothing about you or your Pi is sent with it.

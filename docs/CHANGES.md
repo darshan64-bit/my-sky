@@ -1,0 +1,58 @@
+# What's new in My Sky
+
+The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
+You can skip versions: an update always brings every change since your version, and
+your settings and history stay.
+
+## 0.9.16 (21 December 2026)
+
+- A small note at the bottom of every page tells you when an update is out.
+  Click it to see what changed since your version.
+
+## 0.9.15 (21 December 2026)
+
+- The map works without any key. It uses OpenStreetMap, made dark at night.
+- The CARTO key is now optional, for a cleaner map with a proper dark version.
+- The About page shows your version.
+
+## 0.9.14 (21 December 2026)
+
+- The About page shows the days of history you chose and your own decoder.
+- New airlines appear in the History airline list within a minute.
+- Setup explains how many days to keep, with the free space on your card.
+
+## 0.9.13 (21 December 2026)
+
+- Setup explains the "phones and computers" question, and suggests yes on a Pi
+  without a screen.
+- The install guide says to skip readsb when you already feed with another decoder.
+
+## 0.9.12 (21 December 2026)
+
+- dump1090-fa: the Station page shows the aircraft, running time, noise and decoder.
+
+## 0.9.11 (21 December 2026)
+
+- Works with dump1090-fa (PiAware), ultrafeeder and adsb.im, not only readsb.
+- Choose to keep 1 to 7 days of history.
+
+## 0.9.10 (21 December 2026)
+
+- Helicopters have their own shape on the map, with more helicopter models.
+
+## 0.9.9 (21 December 2026)
+
+- Aircraft shapes appear within seconds, and the card you open is looked up first.
+
+## 0.9.8 (21 December 2026)
+
+- Aircraft are looked up in groups, at most one request a second to each service.
+
+## 0.9.7 (21 December 2026)
+
+- A daily limit for lookups, and clearer credits.
+
+## 0.9.0 to 0.9.6 (20 December 2026)
+
+- The first versions: the Debian package, one command to install, a step-by-step
+  install guide and the range shape.

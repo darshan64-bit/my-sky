@@ -934,23 +934,8 @@ def problems():
     return found
 
 
-update_check = {"until": 0, "newest": ""}
-
-
-def newest_version():
-    """The newest version on GitHub, asked at most once a day and only when About is opened."""
-    now = time.time()
-    if now >= update_check["until"]:
-        newest = ""
-        try:
-            reply = requests.head(settings.LATEST_RELEASE, headers=settings.AGENT,
-                                  timeout=10, allow_redirects=False)
-            tag = reply.headers.get("Location", "").rpartition("/tag/v")[2]
-            newest = tag if re.fullmatch(r"\d+(\.\d+)+", tag) else ""
-        except requests.RequestException:
-            pass
-        update_check.update(until=now + (86400 if newest else 6 * 3600), newest=newest)
-    return update_check["newest"]
+update_check = {"until": 0, "newest": "", "changes": []}
+update_lock = threading.Lock()
 
 
 def version_tuple(text):
@@ -960,13 +945,59 @@ def version_tuple(text):
         return ()
 
 
+def read_changes(text):
+    """The sections of CHANGES.md: version, date and the points under it."""
+    sections = []
+    for block in re.split(r"^## ", text, flags=re.M)[1:]:
+        title, _, body = block.partition("\n")
+        numbers = re.findall(r"\d+\.\d+\.\d+", title)
+        if not numbers:
+            continue
+        date = re.search(r"\(([^)]+)\)", title)
+        points = [re.sub(r"\s+", " ", point).strip()
+                  for point in re.split(r"^- ", body, flags=re.M)[1:]]
+        sections.append({"title": title.split(" (")[0].strip(), "last": numbers[-1],
+                         "date": date.group(1) if date else "", "points": points[:12]})
+    return sections[:40]
+
+
+def newest_release():
+    """The newest version and its list of changes, asked at most once a day."""
+    with update_lock:
+        now = time.time()
+        if now < update_check["until"]:
+            return update_check
+        newest, changes = "", []
+        try:
+            reply = requests.head(settings.LATEST_RELEASE, headers=settings.AGENT,
+                                  timeout=10, allow_redirects=False)
+            tag = reply.headers.get("Location", "").rpartition("/tag/v")[2]
+            newest = tag if re.fullmatch(r"\d+(\.\d+)+", tag) else ""
+            if newest and version_tuple(newest) > version_tuple(settings.VERSION):
+                # Only when there is something new: the list as it was at that release.
+                reply = requests.get(settings.CHANGES_FILE.format(version=newest),
+                                     headers=settings.AGENT, timeout=10)
+                if reply.ok and len(reply.content) < 200_000:
+                    changes = read_changes(reply.text)
+        except requests.RequestException:
+            pass
+        update_check.update(until=now + (86400 if newest else 6 * 3600), newest=newest, changes=changes)
+        return update_check
+
+
 @app.route("/api/update")
 def update():
-    """Whether a newer version of My Sky is out."""
+    """Whether a newer version of My Sky is out, and what changed since this one."""
     have = settings.VERSION
-    newest = newest_version() if version_tuple(have) else ""
+    if not version_tuple(have):
+        return jsonify(installed=have, newer=False)
+    found = newest_release()
+    newest = found["newest"]
     newer = bool(newest) and version_tuple(newest) > version_tuple(have)
-    return jsonify(installed=have, newest=newest, newer=newer, command=settings.RUN_UPDATE)
+    changes = [c for c in found["changes"]
+               if version_tuple(have) < version_tuple(c["last"]) <= version_tuple(newest)] if newer else []
+    return jsonify(installed=have, newest=newest, newer=newer, command=settings.RUN_UPDATE,
+                   changes=changes, page=settings.LATEST_RELEASE)
 
 
 def page_decoder():

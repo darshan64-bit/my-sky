@@ -27,6 +27,8 @@ Then copy this one command:
 wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
 ```
 
+To update later: `sudo my-sky-update`. See [what's new](docs/CHANGES.md) in each version.
+
 **New to this? Follow the [step by step guide](docs/INSTALL.md).** It starts from zero and
 explains every question.
 

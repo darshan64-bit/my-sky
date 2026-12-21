@@ -24,6 +24,7 @@ NO_READSB = "There is no data from the receiver. Please check that it is connect
 RUN_SETUP = "sudo my-sky-setup" if PACKAGED else "python3 setup.py"
 RUN_UPDATE = "sudo my-sky-update" if PACKAGED else "git pull, then python3 setup.py"
 LATEST_RELEASE = "https://github.com/darshan64-bit/my-sky/releases/latest"
+CHANGES_FILE = "https://raw.githubusercontent.com/darshan64-bit/my-sky/v{version}/docs/CHANGES.md"
 
 
 def read_json(path, default):

@@ -695,6 +695,13 @@ tbody tr:last-child td { border-bottom: 0; }
     border-top: 1px solid var(--line);
 }
 .foot nav { display: flex; gap: 4px 16px; flex-wrap: wrap; }
+.foot .update-link { border: 0; padding: 0; background: none; font: inherit; color: var(--blue, inherit); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.whats-new { width: min(520px, 100vw - 24px); }
+.whats-new-body { padding: 0 18px 18px; max-height: min(65vh, 560px); overflow-y: auto; font-size: 14px; line-height: 1.5; }
+.whats-new-body h3 { margin: 16px 0 4px; font-size: 15px; }
+.whats-new-body h3 small { font-weight: 400; color: var(--ink-2); }
+.whats-new-body ul { margin: 0; padding-left: 20px; }
+.whats-new-body .how { margin: 0 0 4px; padding: 10px 12px; border-radius: 8px; background: var(--blue-wash); }
 
 /* Desktop live view fits the window: map and traffic always in sight */
 @media (min-width: 1000px) and (min-height: 560px) {
@@ -1077,7 +1084,13 @@ tbody tr:last-child td { border-bottom: 0; }
 
 <footer class="foot">
     <span>Personal receiver station, live data</span>
+    <button type="button" class="update-link" id="update-link" hidden></button>
 </footer>
+
+<dialog class="trends whats-new" id="whats-new" aria-labelledby="whats-new-title">
+    <div class="trends-head"><h2 id="whats-new-title">What's new</h2><button type="button" id="whats-new-close" aria-label="Close">×</button></div>
+    <div class="whats-new-body" id="whats-new-body"></div>
+</dialog>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -3156,20 +3169,34 @@ function route() {
     if (view !== 'history') closePlayback();
     if (view === 'history') loadHistory(true);
     if (view === 'station') loadStation();
-    if (view === 'about') checkUpdate();
 }
-// Tell the owner about a newer version, asked once per visit.
-let updateAsked = false;
+
+/* ---------- Update notice ---------- */
+// Text from the list of changes, with `code` shown as code.
+const changeText = text => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
+// Ask once per visit. The Pi asks GitHub at most once a day.
 async function checkUpdate() {
-    if (updateAsked) return;
-    updateAsked = true;
     try {
         const u = await getJson('/api/update');
         if (!u.newer) return;
-        $('update-note').innerHTML = `<b>My Sky ${esc(u.newest)} is available.</b> You have ${esc(u.installed)}. To update, run <code>${esc(u.command)}</code> on the Pi.`;
+        const skipped = u.changes.length > 1 ? ` (${u.changes.length} updates)` : '';
+        $('update-link').textContent = `Update available: ${u.newest}${skipped} · What's new`;
+        $('update-link').hidden = false;
+        $('update-note').innerHTML = `<b>My Sky ${esc(u.newest)} is available.</b> You have ${esc(u.installed)}. To update, run <code>${esc(u.command)}</code> on the Pi. <button type="button" class="update-link">What's new</button>`;
         $('update-note').hidden = false;
+        $('whats-new-body').innerHTML =
+            `<p class="how">You have ${esc(u.installed)}. To update to ${esc(u.newest)}, run <code>${esc(u.command)}</code> on the Pi. ` +
+            `Skipped versions are no problem: you get every change below at once, and your settings and history stay.</p>` +
+            (u.changes.map(c => `<h3>${esc(c.title)} <small>${esc(c.date)}</small></h3><ul>${
+                c.points.map(p => `<li>${changeText(p)}</li>`).join('')}</ul>`).join('') ||
+             `<p>See the <a href="${esc(u.page)}" target="_blank" rel="noopener">release page</a> for the changes.</p>`);
     } catch (error) { console.debug('Update check failed:', error); }
 }
+document.addEventListener('click', event => {
+    if (event.target.closest('.update-link')) $('whats-new').showModal();
+});
+$('whats-new-close').addEventListener('click', () => $('whats-new').close());
+$('whats-new').addEventListener('click', event => { if (event.target === $('whats-new')) $('whats-new').close(); });
 addEventListener('hashchange', route);
 
 /* ---------- Full-screen map ---------- */
@@ -3212,6 +3239,7 @@ enableTrackpad(map);
 route();
 new ResizeObserver(() => map.invalidateSize()).observe($('map-wrap'));
 updateAircraft(); updateStats(); refreshCoverage();
+setTimeout(checkUpdate, 3000);          // after the map, so it never slows the start
 setInterval(() => { if (Date.now() - lastTry >= livePace() - 50) updateAircraft(); }, 1000);
 ['pointerdown', 'pointermove', 'wheel', 'keydown', 'scroll'].forEach(type =>
     addEventListener(type, () => { lastUse = Date.now(); }, { passive: true, capture: true }));
