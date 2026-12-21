@@ -1084,7 +1084,7 @@ tbody tr:last-child td { border-bottom: 0; }
 
 <footer class="foot">
     <span>Personal receiver station, live data</span>
-    <button type="button" class="update-link" id="update-link" hidden></button>
+    <span>My Sky @@VERSION@@ <button type="button" class="update-link" id="update-link" hidden></button></span>
 </footer>
 
 <dialog class="trends whats-new" id="whats-new" aria-labelledby="whats-new-title">
@@ -3180,7 +3180,7 @@ async function checkUpdate() {
         const u = await getJson('/api/update');
         if (!u.newer) return;
         const skipped = u.changes.length > 1 ? ` (${u.changes.length} updates)` : '';
-        $('update-link').textContent = `Update available: ${u.newest}${skipped} · What's new`;
+        $('update-link').textContent = `· Update available: ${u.newest}${skipped}, what's new`;
         $('update-link').hidden = false;
         $('update-note').innerHTML = `<b>My Sky ${esc(u.newest)} is available.</b> You have ${esc(u.installed)}. To update, run <code>${esc(u.command)}</code> on the Pi. <button type="button" class="update-link">What's new</button>`;
         $('update-note').hidden = false;

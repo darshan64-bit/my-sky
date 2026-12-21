@@ -934,7 +934,8 @@ def problems():
     return found
 
 
-update_check = {"until": 0, "newest": "", "changes": []}
+UPDATE_FILE = settings.DATA / "update-check.json"     # kept, so a restart does not ask again
+update_check = settings.read_json(UPDATE_FILE, {})
 update_lock = threading.Lock()
 
 
@@ -965,7 +966,7 @@ def newest_release():
     """The newest version and its list of changes, asked at most once a day."""
     with update_lock:
         now = time.time()
-        if now < update_check["until"]:
+        if now < update_check.get("until", 0):
             return update_check
         newest, changes = "", []
         try:
@@ -981,7 +982,12 @@ def newest_release():
                     changes = read_changes(reply.text)
         except requests.RequestException:
             pass
-        update_check.update(until=now + (86400 if newest else 6 * 3600), newest=newest, changes=changes)
+        update_check.clear()
+        update_check.update(until=now + 86400, newest=newest, changes=changes)
+        try:
+            settings.save(UPDATE_FILE, update_check)
+        except OSError:
+            pass
         return update_check
 
 
@@ -992,9 +998,9 @@ def update():
     if not version_tuple(have):
         return jsonify(installed=have, newer=False)
     found = newest_release()
-    newest = found["newest"]
+    newest = found.get("newest", "")
     newer = bool(newest) and version_tuple(newest) > version_tuple(have)
-    changes = [c for c in found["changes"]
+    changes = [c for c in found.get("changes", [])
                if version_tuple(have) < version_tuple(c["last"]) <= version_tuple(newest)] if newer else []
     return jsonify(installed=have, newest=newest, newer=newer, command=settings.RUN_UPDATE,
                    changes=changes, page=settings.LATEST_RELEASE)
@@ -1028,7 +1034,7 @@ def page():
         "DAYS": str(settings.KEEP_DAYS),
         "DAYS_WORD": "day" if settings.KEEP_DAYS == 1 else "days",
         "DECODER": html.escape(page_decoder()),
-        "VERSION": html.escape(settings.VERSION or "unknown"),
+        "VERSION": html.escape(settings.VERSION or ""),
         "MAP_CREDIT": ' &copy; <a href="https://carto.com/attribution" target="_blank" rel="noopener">CARTO</a>' if settings.MAP_KEY else "",
     }.items():
         text = text.replace(f"@@{name}@@", value)

@@ -162,9 +162,13 @@ def days_advice(source):
     data = read_aircraft(source)
     if data:
         seen = sum(1 for a in data.get("aircraft", []) if "lat" in a)
-        week = max(seen, 1) * MB_PER_AIRCRAFT_DAY * 7
-        print(f"  Right now your receiver sees {seen} aircraft with a position. If it is this busy")
-        print(f"  all day, 7 days need about {week:,.0f} MB. Traffic changes during the day.")
+        if seen:
+            week = seen * MB_PER_AIRCRAFT_DAY * 7
+            print(f"  Right now your receiver sees {seen} aircraft with a position. If it is this busy")
+            print(f"  all day, 7 days need about {week:,.0f} MB. Traffic changes during the day.")
+        else:
+            print("  No aircraft in view right now, so the space cannot be estimated. As a guide,\n"
+                  "  a busy station with 100 aircraft at once needs about 2 GB for 7 days.")
     try:
         free = shutil.disk_usage(settings.DATA if settings.DATA.exists() else settings.FOLDER).free
         print(f"  Your card has {free / 1e9:.1f} GB free.")
@@ -387,6 +391,8 @@ def main():
     answers.update(latitude=lat, longitude=lon)
     moved = before != f"{lat}, {lon}"
     guess = (not moved and old.get("time_zone")) or system_zone() or zone_at(lat, lon)
+    if guess:
+        print(f"  Your time zone looks like {guess}. Press Enter if it is right.")
     answers["time_zone"] = ask("Time zone", guess, zone)
 
     print("\nThe map works without a key, using OpenStreetMap. A free CARTO key gives a\n"

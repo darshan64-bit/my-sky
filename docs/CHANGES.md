@@ -4,6 +4,14 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.17 (21 December 2026)
+
+- The bottom of every page shows your version of My Sky.
+- The check for updates happens at most once a day, also after a restart, and only
+  while the website is open. After you update, the notice goes away.
+- Setup says when to just press Enter for the time zone, and no longer guesses the
+  space needed when no aircraft are in view.
+
 ## 0.9.16 (21 December 2026)
 
 - A small note at the bottom of every page tells you when an update is out.
