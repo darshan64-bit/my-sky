@@ -23,7 +23,7 @@ You need a Raspberry Pi with a working receiver, using
 [CARTO map key](https://www.carto.com/basemaps/apikey/) is optional, for a cleaner map.
 Then copy this one command:
 
-[![Verified build](https://github.com/darshan64-bit/my-sky/actions/workflows/package.yml/badge.svg)](docs/DETAILS.md#checking-the-download)
+[![Verified build](https://github.com/darshan64-bit/my-sky/actions/workflows/package.yml/badge.svg?event=push)](docs/DETAILS.md#checking-the-download)
 
 ```bash
 wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
