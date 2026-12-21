@@ -783,15 +783,15 @@ def local_session_metadata(conn, icao, callsign=None, session_id=None):
     }
 
 
-def enrich_one(conn, icao, callsign, lat=None, lon=None, track=None):
-    """Look up aircraft, route and airline for one flight."""
+def enrich_one(conn, icao, callsign, lat=None, lon=None, track=None, landed=False):
+    """Look up aircraft, route and airline for one flight. landed: ask the aircraft database first."""
     cs = (callsign or "").strip().upper()
     icao = (icao or "").strip().lower()
 
     # Run aircraft lookup and route lookup together when both are needed.
     futures = {}
 
-    futures["aircraft"] = executor.submit(fetch_aircraft, icao)
+    futures["aircraft"] = executor.submit(fetch_aircraft, icao, landed)
 
     route_needed = (
         bool(cs)
@@ -877,7 +877,7 @@ def session_info(conn, session_id):
     return conn.execute(
         """
         SELECT id, icao, callsign, first_latitude, first_longitude,
-               last_latitude, last_longitude
+               last_latitude, last_longitude, last_seen
         FROM flight_sessions
         WHERE id=?
         """,
@@ -1187,13 +1187,17 @@ def aircraft_details():
         if not callsign and session:
             callsign = (session["callsign"] or "").strip().upper()
 
+        # A flight in History that has ended: the live feeds no longer know the aircraft.
+        landed = request.args.get("past") == "1" or bool(
+            session and session["last_seen"] and time.time() - session["last_seen"] > 120)
         data = enrich_one(
             conn,
             icao,
             callsign,
             lat,
             lon,
-            track
+            track,
+            landed
         )
 
         local_meta = local_session_metadata(conn, icao, callsign, session_id)

@@ -4,6 +4,12 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.19 (21 December 2026)
+
+- History: the aircraft card shows the type and registration again for flights that
+  have ended. It asks the aircraft database first, and once more if the answer is slow.
+- Live map: a card no longer closes right after you open it.
+
 ## 0.9.18 (21 December 2026)
 
 - The 3D view draws the right kind of aircraft: narrow-body, wide-body, four-engine,
