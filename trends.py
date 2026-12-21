@@ -60,7 +60,8 @@ def take_reading(now):
     noise = messages = temperature = None
     try:
         stats = receiver.read("stats.json")
-        if now - stats.get("now", 0) < STATS_STALE_AFTER:
+        written = stats.get("now") or stats.get("last1min", {}).get("end", 0)   # dump1090-fa has no "now"
+        if now - written < STATS_STALE_AFTER:
             recent = stats.get("last5min", {})
             noise = recent.get("local", {}).get("noise")
             messages = round(recent.get("messages", 0) / 5)

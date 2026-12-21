@@ -1735,12 +1735,11 @@ def stats():
         conn.close()
 
 
-def decoder_name(version):
-    """The program that decodes the signals, from its version text."""
-    text = str(version or "").lower()
-    if "dump1090" in text or any(word in receiver.SOURCE for word in ("dump1090", "skyaware")):
-        return "dump1090-fa by FlightAware"
-    return "readsb by wiedehopf"
+def decoder_name(about):
+    """The program that decodes the signals. readsb says so in receiver.json."""
+    if about.get("readsb") or "wiedehopf" in str(about.get("version", "")):
+        return "readsb by wiedehopf"
+    return "dump1090-fa by FlightAware" if about.get("version") else "Unknown"
 
 
 @app.route("/api/station-status")
@@ -1862,10 +1861,23 @@ def station_status():
     flags = read_throttled()
 
     # readsb rewrites stats.json regularly. Old or missing data means it stopped.
-    data_age = time.time() - stats["now"] if stats.get("now") else None
+    written = stats.get("now") or last1.get("end")      # dump1090-fa has no "now"
+    data_age = time.time() - written if written else None
 
     aircraft_with_pos = status.get("aircraft_with_pos", 0)
     aircraft_without_pos = status.get("aircraft_without_pos", 0)
+    uptime = status.get("uptime")
+    positions = last1.get("position_count_total")
+    if not status:
+        # dump1090-fa writes no status.json: count from the other files instead.
+        heard = receiver.aircraft()[0]
+        aircraft_with_pos = sum(1 for a in heard if "lat" in a)
+        aircraft_without_pos = len(heard) - aircraft_with_pos
+        started = stats.get("total", {}).get("start")
+        uptime = time.time() - started if started else None
+    if positions is None:
+        cpr = last1.get("cpr", {})
+        positions = cpr.get("global_ok", 0) + cpr.get("local_ok", 0)
 
     messages = last1.get("messages", 0)
 
@@ -1891,8 +1903,8 @@ def station_status():
     return jsonify({
         "computer": read_computer(),
         "frequency": "1090 MHz",
-        "uptime_seconds": status.get("uptime"),
-        "decoder": decoder_name(about.get("version")),
+        "uptime_seconds": uptime,
+        "decoder": decoder_name(about),
         "readsb_version": (about.get("version") or "N/A").split()[0],
 
         "messages_per_sec": messages_per_sec,
@@ -1900,7 +1912,7 @@ def station_status():
 
         "aircraft": aircraft_with_pos + aircraft_without_pos,
         "aircraft_with_position": aircraft_with_pos,
-        "positions_per_min": last1.get("position_count_total", 0),
+        "positions_per_min": positions,
 
         "max_range_nm": round(float(max_range_nm), 1),
 
