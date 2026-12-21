@@ -29,6 +29,18 @@ wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/
 
 To update later: `sudo my-sky-update`. See [what's new](docs/CHANGES.md) in each version.
 
+**What it installs.** One program, `my-sky`, as a normal Debian package:
+
+- The program in `/usr/share/my-sky`, and two commands: `my-sky-setup` and `my-sky-update`.
+- Two services, `my-sky-web` and `my-sky-collector`. Both run as their own user, `my-sky`, not as root.
+- Your settings and history in `/var/lib/my-sky`, and nowhere else.
+- The website on port 5000 (or the next free one), for this Pi only or for your home network, as you choose.
+- It only reads your receiver's data. Your decoder, tar1090 and feeders are not changed.
+
+To remove it: `sudo apt remove my-sky` keeps your settings and history,
+`sudo apt purge my-sky` removes everything. Each release comes with a checksum and a
+build certificate, so you can [check the download](docs/DETAILS.md#checking-the-download) first.
+
 **New to this? Follow the [step by step guide](docs/INSTALL.md).** It starts from zero and
 explains every question.
 

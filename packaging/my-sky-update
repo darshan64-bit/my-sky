@@ -6,6 +6,7 @@
     sudo my-sky-update --again   install the newest version again, to repair files
 """
 
+import hashlib
 import os
 import re
 import subprocess
@@ -40,6 +41,16 @@ def download(version):
     return data
 
 
+def checksum(version):
+    """The SHA-256 checksum published with a version, from 0.9.21 on."""
+    with ask(f"{RELEASES}/download/v{version}/my-sky.deb.sha256") as reply:
+        line = reply.read(1000).decode("ascii", "replace")
+    found = re.match(r"([0-9a-f]{64})\s", line)
+    if not found:
+        raise ValueError("unexpected checksum file")
+    return found.group(1)
+
+
 def main():
     options = set(sys.argv[1:])
     if options - {"--check", "--again"}:
@@ -64,8 +75,11 @@ def main():
 
     try:
         data = download(newest)
+        expected = checksum(newest)
     except (OSError, HTTPException, ValueError) as error:
         raise SystemExit(f"The download did not work: {error}")
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise SystemExit("The download does not match its published checksum. Nothing was installed.")
 
     with tempfile.TemporaryDirectory(prefix="my-sky-") as folder:
         os.chmod(folder, 0o755)     # apt reads the file as its own user

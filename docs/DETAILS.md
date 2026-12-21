@@ -29,6 +29,55 @@ before it wears out.
 view for the first time loads about 3 to 4 MB of pictures. The website stops
 asking for data when you leave the page.
 
+## Checking the download
+
+Every release is built and tested by GitHub, from the code you see here, never on my own
+computer. Each one comes with two things you can check before installing:
+
+**The checksum** shows that the file is complete and unchanged. First download the
+package without installing it:
+
+```bash
+wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb
+```
+
+Then check it:
+
+```bash
+cd /tmp && wget https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && sha256sum -c my-sky.deb.sha256
+```
+
+It should say `my-sky.deb: OK`. `sudo my-sky-update` does this check by itself, and
+installs nothing if the file does not match.
+
+**The build certificate** proves that GitHub built this exact file from this repository.
+It needs the [GitHub command line tool](https://cli.github.com) and a GitHub account:
+
+```bash
+gh attestation verify /tmp/my-sky.deb --repo darshan64-bit/my-sky
+```
+
+You can also see every certificate on the
+[attestations page](https://github.com/darshan64-bit/my-sky/attestations).
+
+## What it installs
+
+| What | Where |
+|---|---|
+| The program | `/usr/share/my-sky` |
+| Commands | `/usr/bin/my-sky-setup`, `/usr/bin/my-sky-update` |
+| Services | `my-sky-web` (the website) and `my-sky-collector` (the history), in `/usr/lib/systemd/system` |
+| User | `my-sky`, a system user without a login. It is added to the `video` group, only to read the Pi's power warnings |
+| Your data | `/var/lib/my-sky`: settings, the flight history (`flights.db`) and a few small files that save requests |
+| Network | The website on port 5000, or the next free port up to 5049. It listens only on the Pi itself, unless you answer `y` to "Open from phones and computers at home?" |
+| Other programs | Nothing is changed. My Sky only reads the data that your decoder already writes |
+
+The services run with extra protection from systemd: they cannot gain new rights and
+cannot change system files or home folders.
+
+`sudo apt remove my-sky` removes the program but keeps `/var/lib/my-sky`.
+`sudo apt purge my-sky` also removes that folder and the `my-sky` user.
+
 ## Privacy
 
 There is no account, no tracking, no advertising and no statistics. Your

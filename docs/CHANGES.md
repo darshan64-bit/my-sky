@@ -4,6 +4,13 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.21 (21 December 2026)
+
+- Each release now comes with a checksum and a build certificate, so you can check the
+  download. `sudo my-sky-update` checks the checksum by itself.
+- The README and the [details](DETAILS.md#what-it-installs) list exactly what My Sky
+  installs and how to remove it.
+
 ## 0.9.20 (21 December 2026)
 
 - My Sky is now open source, under the MIT licence. Setup no longer asks you to agree

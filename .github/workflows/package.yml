@@ -72,12 +72,20 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      id-token: write       # for the build certificate
+      attestations: write
     steps:
       - uses: actions/download-artifact@v8
         with: {name: package, path: dist}
       # Always the same file name, so the link in the README never changes.
       - run: mv dist/*.deb my-sky.deb
-      - run: gh release create "$GITHUB_REF_NAME" my-sky.deb --repo "$GITHUB_REPOSITORY" --title "My Sky ${GITHUB_REF_NAME#v}" --generate-notes
+      # A checksum, so anyone can see that the download is complete and unchanged.
+      - run: sha256sum my-sky.deb | tee my-sky.deb.sha256
+      # A signed certificate that this file was built here, from this version's code.
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: my-sky.deb
+      - run: gh release create "$GITHUB_REF_NAME" my-sky.deb my-sky.deb.sha256 --repo "$GITHUB_REPOSITORY" --title "My Sky ${GITHUB_REF_NAME#v}" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
 
@@ -87,6 +95,13 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - run: wget -nv -O /tmp/my-sky.deb "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/my-sky.deb"
+      - name: The checksum and the build certificate match, as the README shows
+        run: |
+          wget -nv -O /tmp/my-sky.deb.sha256 "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/my-sky.deb.sha256"
+          (cd /tmp && sha256sum -c my-sky.deb.sha256)
+          gh attestation verify /tmp/my-sky.deb --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: sudo apt-get update -q && sudo apt-get install -y -q /tmp/my-sky.deb
       - run: my-sky-update --check
       - run: sudo my-sky-update --again
