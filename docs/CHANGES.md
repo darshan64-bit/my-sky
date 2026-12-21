@@ -4,6 +4,11 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.22 (not released yet)
+
+- Each release also carries its build certificate as a file, and releases are locked
+  once published.
+
 ## 0.9.21 (21 December 2026)
 
 - Each release now comes with a checksum and a build certificate, so you can check the

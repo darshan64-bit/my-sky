@@ -1,0 +1,10 @@
+# Offers updates for the GitHub actions used to build and check My Sky.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
