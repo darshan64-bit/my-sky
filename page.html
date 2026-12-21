@@ -277,6 +277,11 @@ body.map-full { overflow: hidden; padding: 0; }
     opacity: .85;
 }
 [data-theme="night"] .night-base-map-layer { filter: brightness(1.5) contrast(1.02); }
+/* OpenStreetMap has no dark map: turn the light one dark, keeping water blue. */
+.osm-day { filter: saturate(.8) contrast(.96); }
+[data-theme="night"] .osm-night { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.55); }
+.update-note { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--blue-wash); }
+.update-note code { font-weight: 600; }
 .weather-cloud-layer .leaflet-tile {
     opacity: .35 !important;
     filter: grayscale(1) contrast(2.8) brightness(1.18);
@@ -1014,6 +1019,7 @@ tbody tr:last-child td { border-bottom: 0; }
     </section>
 
     <section class="view page" id="view-about" hidden>
+        <p class="update-note" id="update-note" hidden></p>
         <h1>A small window into the sky.</h1>
         <p class="lead">Live 1090 MHz aircraft tracking from a Raspberry Pi, with local history and on-demand flight details.</p>
         <dl class="figures">
@@ -1038,7 +1044,7 @@ tbody tr:last-child td { border-bottom: 0; }
             <h2>About this data</h2>
             <p>A personal, non-commercial hobby station. It only receives signals that aircraft broadcast openly. It never transmits.</p>
             <p>Positions, routes and times are approximate. Not for navigation or safety use.</p>
-            <p class="sub">Map: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a> &copy; <a href="https://carto.com/attribution" target="_blank" rel="noopener">CARTO</a>.
+            <p class="sub">Map: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>@@MAP_CREDIT@@.
                 3D view: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2016 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>. Hills: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS, with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">others</a>. Place names: OpenStreetMap contributors.
                 Aircraft: <a href="https://www.adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> and <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a> with data from PlaneBase. Routes: adsb.lol and <a href="https://github.com/GumDropSoftware/overhead-routes" target="_blank" rel="noopener">overhead-routes</a> (ODbL).
                 <a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>. Airline names belong to their owners.</p>
@@ -1052,6 +1058,7 @@ tbody tr:last-child td { border-bottom: 0; }
                     <div><dt>Decoder</dt><dd>@@DECODER@@</dd></div>
                     <div><dt>Database</dt><dd>SQLite, @@DAYS@@-day retention</dd></div>
                     <div><dt>Web</dt><dd>Flask and Leaflet</dd></div>
+                    <div><dt>My Sky</dt><dd>Version @@VERSION@@</dd></div>
                 </dl>
             </div>
         </div>
@@ -1185,6 +1192,12 @@ function altitudeColor(a) {
 
 /* ---------- Maps and theme ---------- */
 function baseLayer(night) {
+    // Without a CARTO key: the standard OpenStreetMap map, made dark at night.
+    if (!CARTO_KEY) return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+        className: night ? 'osm-night' : 'osm-day'
+    });
     return L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${night ? 'dark_all' : 'voyager'}/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_KEY)}`, {
         maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attribution">CARTO</a>',
@@ -3143,6 +3156,19 @@ function route() {
     if (view !== 'history') closePlayback();
     if (view === 'history') loadHistory(true);
     if (view === 'station') loadStation();
+    if (view === 'about') checkUpdate();
+}
+// Tell the owner about a newer version, asked once per visit.
+let updateAsked = false;
+async function checkUpdate() {
+    if (updateAsked) return;
+    updateAsked = true;
+    try {
+        const u = await getJson('/api/update');
+        if (!u.newer) return;
+        $('update-note').innerHTML = `<b>My Sky ${esc(u.newest)} is available.</b> You have ${esc(u.installed)}. To update, run <code>${esc(u.command)}</code> on the Pi.`;
+        $('update-note').hidden = false;
+    } catch (error) { console.debug('Update check failed:', error); }
 }
 addEventListener('hashchange', route);
 

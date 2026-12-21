@@ -207,7 +207,7 @@ def map_key(key):
     """Compare a map tile with the one CARTO sends for no key at all."""
     tile = "https://basemaps.cartocdn.com/rastertiles/voyager/3/4/3.png"
     if not key:
-        print("  No key: the map will say that a key is needed. Run setup again when you have one.")
+        print("  No key: the map uses OpenStreetMap. You can add a CARTO key later.")
         return ""
     try:
         without = requests.get(tile, headers=AGENT, timeout=15)
@@ -389,7 +389,9 @@ def main():
     guess = (not moved and old.get("time_zone")) or system_zone() or zone_at(lat, lon)
     answers["time_zone"] = ask("Time zone", guess, zone)
 
-    answers["map_key"] = ask_key("CARTO key for the map", old.get("map_key", ""), map_key)
+    print("\nThe map works without a key, using OpenStreetMap. A free CARTO key gives a\n"
+          "  cleaner map with a proper dark version. See the install guide, step 4.")
+    answers["map_key"] = ask_key("CARTO key (Enter to skip)", old.get("map_key", ""), map_key)
     answers["weather_key"] = ask_key("OpenWeather key (Enter to skip)", old.get("weather_key", ""), weather_key)
 
     print("\nLooking for your receiver…")

@@ -4,7 +4,7 @@ You do not need any experience with Linux. Take the steps in order, and copy eac
 command exactly.
 
 **Already feeding with readsb, PiAware (dump1090-fa), ultrafeeder or adsb.im?** Go
-straight to [step 4](#step-4-get-your-free-map-key). My Sky finds your receiver by itself.
+straight to [step 4](#step-4-optional-keys). My Sky finds your receiver by itself.
 
 ## What you need
 
@@ -49,7 +49,7 @@ A decoder is the program that turns the radio signals into aircraft. My Sky need
 but it does not matter which.
 
 > **Do you already have PiAware, ultrafeeder, adsb.im or readsb?** Then skip this step
-> and go to [step 4](#step-4-get-your-free-map-key). **Do not install readsb**: it
+> and go to [step 4](#step-4-optional-keys). **Do not install readsb**: it
 > replaces the decoder you have, and your feeding may stop working.
 
 If you have none yet, install [readsb](https://github.com/wiedehopf/readsb). It is
@@ -76,7 +76,12 @@ ls -l /run/readsb/aircraft.json
 **Not good:** you see "No such file or directory". Check that the stick is plugged in
 firmly, restart the Pi and try again.
 
-## Step 4: Get your free map key
+## Step 4: Optional keys
+
+The map works without any key, using [OpenStreetMap](https://www.openstreetmap.org).
+You can skip this step and add keys later.
+
+**Would you like a cleaner map with a proper dark version?** Get a free CARTO key:
 
 1. Open [carto.com/basemaps/apikey](https://www.carto.com/basemaps/apikey/).
 2. Fill in the form. The key comes by email.
@@ -117,7 +122,7 @@ press Enter. If there is something in [brackets], you can press Enter to accept 
 | `Station name` | Any name, for example `London Sky` |
 | `Latitude, longitude of the antenna` | The two numbers from step 5, with the comma |
 | `Time zone` | Press Enter if it is right. If not, type yours, for example `Europe/London` |
-| `CARTO key for the map` | The key from step 4 |
+| `CARTO key (Enter to skip)` | The CARTO key from step 4, or press Enter to use OpenStreetMap |
 | `OpenWeather key` | Your weather key, or press Enter to skip it |
 | `Receiver data` | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
 | `Days of history to keep` | Press Enter for 7, or a smaller number for a very busy sky or a small card |
@@ -158,7 +163,6 @@ Your history is kept.
 | What you see | What to do |
 |---|---|
 | Your location is not set | Run `sudo my-sky-setup` and enter your location |
-| The map key is missing | Run `sudo my-sky-setup` and enter your CARTO key |
 | "Temporary failure in name resolution" | The Pi has no internet. Check its Wi-Fi or cable |
 | There is no data from the receiver | Check the receiver, then restart the Pi with `sudo reboot` |
 | Your receiver is in Docker on another computer | Run `sudo my-sky-setup` and enter its address, for example `http://192.168.1.50:8080/data/` |

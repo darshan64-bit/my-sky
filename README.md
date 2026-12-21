@@ -19,7 +19,8 @@ With your own antenna and a Raspberry Pi.</b></p>
 You need a Raspberry Pi with a working receiver, using
 [readsb](https://github.com/wiedehopf/readsb), dump1090-fa (PiAware),
 [ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder) or
-[adsb.im](https://adsb.im), and a free [CARTO map key](https://www.carto.com/basemaps/apikey/).
+[adsb.im](https://adsb.im). No keys are needed: a free
+[CARTO map key](https://www.carto.com/basemaps/apikey/) is optional, for a cleaner map.
 Then copy this one command:
 
 ```bash

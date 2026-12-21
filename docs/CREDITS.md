@@ -12,7 +12,8 @@ They are covered by the [licence](../LICENSE).
 
 | What | From | How My Sky gets it | Terms in short |
 |---|---|---|---|
-| Map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
+| Map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official OpenStreetMap tile server, only the part you look at | ODbL, credit on the map. [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/): no bulk downloads |
+| Map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
 | Satellite pictures in 3D | [EOxCloudless](https://cloudless.eox.at) 2016 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit whenever shown |
 | Hills in 3D | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Public files on Amazon's open data registry | Credit the data sources |
 | Aircraft details | [adsb.lol](https://www.adsb.lol) | Their official public API | Open data |
@@ -49,6 +50,8 @@ published files.
   After that, My Sky waits until the next day.
 - **When a service says it is busy,** My Sky stops asking it for at least a minute, or
   as long as the service asks.
+- **Checking for updates:** when you open the About page, My Sky asks GitHub for the
+  newest version number, at most once a day. Nothing else is sent.
 - **It says who it is.** Each request names My Sky and links to this page, so a service
   can [contact us](https://github.com/darshan64-bit/my-sky/issues) if something is wrong.
   Nothing about you or your Pi is sent with it.

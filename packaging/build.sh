@@ -16,6 +16,9 @@ find ./*.py ./*.sql ./*.json ./*.html static -type f | while read -r name; do
     install -D -m 644 "$name" "$program/$name"
 done
 
+echo "$version" > "$program/VERSION"
+chmod 644 "$program/VERSION"
+
 install -D -m 755 packaging/my-sky-setup "$root/usr/bin/my-sky-setup"
 install -D -m 755 packaging/my-sky-update "$root/usr/bin/my-sky-update"
 for name in my-sky-web my-sky-collector; do

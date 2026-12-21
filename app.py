@@ -929,11 +929,44 @@ def for_script(value):
 def problems():
     """What the owner still has to fix. The page shows these at the top."""
     found = []
-    if not settings.MAP_KEY:
-        found.append(f"{settings.NO_MAP_KEY} Run: {settings.RUN_SETUP}")
     if not receiver.fresh():
         found.append(settings.NO_READSB)
     return found
+
+
+update_check = {"until": 0, "newest": ""}
+
+
+def newest_version():
+    """The newest version on GitHub, asked at most once a day and only when About is opened."""
+    now = time.time()
+    if now >= update_check["until"]:
+        newest = ""
+        try:
+            reply = requests.head(settings.LATEST_RELEASE, headers=settings.AGENT,
+                                  timeout=10, allow_redirects=False)
+            tag = reply.headers.get("Location", "").rpartition("/tag/v")[2]
+            newest = tag if re.fullmatch(r"\d+(\.\d+)+", tag) else ""
+        except requests.RequestException:
+            pass
+        update_check.update(until=now + (86400 if newest else 6 * 3600), newest=newest)
+    return update_check["newest"]
+
+
+def version_tuple(text):
+    try:
+        return tuple(int(part) for part in text.split("."))
+    except ValueError:
+        return ()
+
+
+@app.route("/api/update")
+def update():
+    """Whether a newer version of My Sky is out."""
+    have = settings.VERSION
+    newest = newest_version() if version_tuple(have) else ""
+    newer = bool(newest) and version_tuple(newest) > version_tuple(have)
+    return jsonify(installed=have, newest=newest, newer=newer, command=settings.RUN_UPDATE)
 
 
 def page_decoder():
@@ -964,6 +997,8 @@ def page():
         "DAYS": str(settings.KEEP_DAYS),
         "DAYS_WORD": "day" if settings.KEEP_DAYS == 1 else "days",
         "DECODER": html.escape(page_decoder()),
+        "VERSION": html.escape(settings.VERSION or "unknown"),
+        "MAP_CREDIT": ' &copy; <a href="https://carto.com/attribution" target="_blank" rel="noopener">CARTO</a>' if settings.MAP_KEY else "",
     }.items():
         text = text.replace(f"@@{name}@@", value)
     return text

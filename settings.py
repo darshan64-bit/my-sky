@@ -20,9 +20,10 @@ DB_FILE = DATA / "flights.db"
 AGENT = {"User-Agent": "My-Sky-ADS-B/1.0"}     # how this program names itself to other services
 
 NO_LOCATION = "Your location is not set."
-NO_MAP_KEY = "The map key is missing, so the map has no proper background."
 NO_READSB = "There is no data from the receiver. Please check that it is connected and that readsb, dump1090-fa or ultrafeeder is running."
 RUN_SETUP = "sudo my-sky-setup" if PACKAGED else "python3 setup.py"
+RUN_UPDATE = "sudo my-sky-update" if PACKAGED else "git pull, then python3 setup.py"
+LATEST_RELEASE = "https://github.com/darshan64-bit/my-sky/releases/latest"
 
 
 def read_json(path, default):
@@ -81,3 +82,21 @@ PORT = _saved.get("port") if isinstance(_saved.get("port"), int) else 5000
 SOURCE = str(_saved.get("source") or "/run/readsb")
 # Days of history to keep, 1 to 7.
 KEEP_DAYS = _saved.get("days") if _saved.get("days") in range(1, 8) else 7
+
+
+def _version():
+    """The installed version: from the package, or from the git tag of this folder."""
+    try:
+        return (FOLDER / "VERSION").read_text().strip()
+    except OSError:
+        pass
+    try:
+        import subprocess
+        tag = subprocess.run(["git", "-C", str(FOLDER), "describe", "--tags", "--abbrev=0"],
+                             capture_output=True, text=True, timeout=5).stdout.strip()
+        return tag.lstrip("v")
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+VERSION = _version()
