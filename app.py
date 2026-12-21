@@ -397,7 +397,7 @@ def fetch_aircraft(icao, landed=False):
 
         try:
             aircraft = read(response) if response.status_code == 200 else None
-        except (KeyError, TypeError, ValueError) as exc:
+        except (AttributeError, KeyError, TypeError, ValueError) as exc:
             print(f"aircraft {icao}: unexpected reply from {source}: {exc}", flush=True)
             continue
 
@@ -579,7 +579,7 @@ def fetch_route(callsign, lat=None, lon=None, track=None):
                 route = read(response)
             if route:
                 route = {**route, "callsign": cs, "_source": source}
-        except (IndexError, KeyError, TypeError, ValueError) as exc:
+        except (AttributeError, IndexError, KeyError, TypeError, ValueError) as exc:
             print(f"route {cs}: unexpected reply from {source}: {exc}", flush=True)
             continue
 
