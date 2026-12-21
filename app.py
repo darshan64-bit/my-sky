@@ -62,6 +62,8 @@ DB_FILE = settings.DB_FILE
 ADSBDB_AIRLINE = "https://api.adsbdb.com/v0/airline"
 ADSBLOL_HEX = "https://api.adsb.lol/v2/hex"
 ADSBFI_HEX = "https://opendata.adsb.fi/api/v2/hex"
+# The same, for many aircraft in one request: /icao/hex1,hex2,...
+ADSBFI_ICAO = "https://opendata.adsb.fi/api/v2/icao"
 ADSBDB_AIRCRAFT = "https://api.adsbdb.com/v0/aircraft"
 VRS_ROUTES = "https://vrs-standing-data.adsb.lol/routes"
 # Where flights really went in the last 7 days, rebuilt every night (ODbL).
@@ -93,16 +95,44 @@ FAILED_PAUSE = 60
 REQUEST_TIMEOUT = 4
 paused_until = {}
 
-# At most this many requests a day to each service, from this Pi. adsb.lol
-# allows 500 for each address, so 20 are left as a buffer.
+# At most this many requests a day to each service, from this Pi, with 20
+# left as a buffer below 500. Map shapes may use all but CARD_RESERVE of them,
+# so an opened card can still be answered late in a busy day.
 DAILY_LIMIT = 480
+CARD_RESERVE = 100
 REQUESTS_FILE = settings.DATA / "requests-today.json"
 requests_lock = threading.Lock()
 
+# Never more than one request a second to the same service (adsb.fi asks for
+# this). Waiting happens here, so a burst of aircraft becomes a slow queue.
+PACE_SECONDS = 1.1                  # a little over, for network delays
+pace_locks = {}
+last_request = {}
 
-def within_daily_limit(source):
+
+def service_of(source):
+    """The service behind a source: "adsb.lol routes" counts as adsb.lol."""
+    return source.split()[0]
+
+
+def wait_for_turn(service):
+    """Hold the caller until a second has passed since the last request."""
+    with requests_lock:
+        lock = pace_locks.setdefault(service, threading.Lock())
+    lock.acquire()
+    try:
+        wait = last_request.get(service, 0) + PACE_SECONDS - time.monotonic()
+        if wait > 0:
+            time.sleep(wait)
+        last_request[service] = time.monotonic()
+    finally:
+        lock.release()
+
+
+def within_daily_limit(source, background=False):
     """Count one request to a service. False once today's limit is reached."""
-    service = source.split()[0]          # "adsb.lol routes" counts as adsb.lol
+    service = service_of(source)
+    limit = DAILY_LIMIT - CARD_RESERVE if background else DAILY_LIMIT
     today = time.strftime("%Y-%m-%d")
     with requests_lock:
         try:
@@ -111,7 +141,7 @@ def within_daily_limit(source):
             counts = {}
         if counts.get("day") != today:
             counts = {"day": today}
-        if counts.get(service, 0) >= DAILY_LIMIT:
+        if counts.get(service, 0) >= limit:
             return False
         counts[service] = counts.get(service, 0) + 1
         if counts[service] == DAILY_LIMIT:
@@ -157,14 +187,17 @@ def airline_for_prefix(conn, callsign):
     ).fetchone()
 
 
-def ask(source, url):
+def ask(source, url, background=False):
     """Request a URL. Returns the response, or None if the source is unavailable.
 
     A response is either 200 or 404. After a refusal or failure the source is
     paused, so the caller moves on to its backup without waiting again.
     """
-    if time.time() < paused_until.get(source, 0) or not within_daily_limit(source):
+    if time.time() < paused_until.get(source, 0) or not within_daily_limit(source, background):
         return None
+    wait_for_turn(service_of(source))
+    if time.time() < paused_until.get(source, 0):
+        return None                      # it refused while this one waited
 
     pause = FAILED_PAUSE
     try:
@@ -176,8 +209,8 @@ def ask(source, url):
         wait = response.headers.get("Retry-After", "")
         if wait.isdigit():
             pause = min(max(int(wait), 1), 24 * 60 * 60)
-        elif response.status_code != 429:
-            pause = REFUSED_PAUSE
+        elif response.status_code != 429 and response.status_code < 500:
+            pause = REFUSED_PAUSE           # refused; a server error is only waited out
     except requests.RequestException as exc:
         reason = type(exc).__name__
 
@@ -207,10 +240,90 @@ def adsbdb_aircraft(response):
 
 # Tried in this order until one knows the aircraft.
 AIRCRAFT_SOURCES = (
-    ("adsb.lol", ADSBLOL_HEX, live_feed_aircraft),
     ("adsb.fi", ADSBFI_HEX, live_feed_aircraft),
+    ("adsb.lol", ADSBLOL_HEX, live_feed_aircraft),
     ("adsbdb.com", ADSBDB_AIRCRAFT, adsbdb_aircraft),
 )
+
+# Map shapes: aircraft on the live map whose type readsb does not know. They
+# are looked up in the background, many in one adsb.fi request.
+BATCH_SIZE = 50
+BATCH_WAIT = 30                     # seconds an aircraft may wait for a full group
+SHAPE_RETRY_TTL = 5 * 60            # a lookup that could not be made
+PENDING_MAX = 2000
+pending_shapes = {}                 # icao -> when it was queued, oldest first
+pending_lock = threading.Lock()
+
+
+def want_shape(icao):
+    """Queue an aircraft for a background type lookup."""
+    with pending_lock:
+        if icao not in pending_shapes and len(pending_shapes) < PENDING_MAX:
+            pending_shapes[icao] = time.monotonic()
+
+
+def look_up_shapes():
+    """Look up one group of queued aircraft. Returns how many were taken."""
+    with pending_lock:
+        if not pending_shapes:
+            return 0
+        oldest = next(iter(pending_shapes.values()))
+        if len(pending_shapes) < BATCH_SIZE and time.monotonic() - oldest < BATCH_WAIT:
+            return 0                     # wait for more, so one request covers many
+        group = list(pending_shapes)[:BATCH_SIZE]
+        for icao in group:
+            pending_shapes.pop(icao, None)
+    group = [icao for icao in group if not fresh_in_cache(icao)]
+    if not group:
+        return 0
+
+    found, answered = {}, False
+    response = ask("adsb.fi", f"{ADSBFI_ICAO}/{','.join(group)}", background=True)
+    if response is not None:
+        try:
+            if response.status_code == 200:
+                for ac in response.json().get("ac") or []:
+                    found[str(ac.get("hex", "")).lower()] = ac
+            answered = True
+        except (AttributeError, TypeError, ValueError) as exc:
+            print(f"adsb.fi: unexpected reply for a group: {exc}", flush=True)
+
+    for icao in group:
+        if found.get(icao):
+            remember_aircraft(icao, {**found[icao], "_source": "adsb.fi"}, AIRCRAFT_CACHE_TTL)
+            continue
+        # Not known to adsb.fi, or it did not answer: ask adsb.lol, one by one.
+        response = ask("adsb.lol", f"{ADSBLOL_HEX}/{icao}", background=True)
+        aircraft = None
+        if response is not None:
+            try:
+                aircraft = live_feed_aircraft(response) if response.status_code == 200 else None
+            except (AttributeError, TypeError, ValueError):
+                aircraft = None
+        if aircraft:
+            remember_aircraft(icao, {**aircraft, "_source": "adsb.lol"}, AIRCRAFT_CACHE_TTL)
+        elif answered and response is not None:
+            remember_aircraft(icao, None, AIRCRAFT_UNKNOWN_TTL)
+        else:
+            remember_aircraft(icao, None, SHAPE_RETRY_TTL)
+    return len(group)
+
+
+def shape_worker():
+    """Work through the queue, one group at a time, for as long as it runs."""
+    while True:
+        try:
+            if not look_up_shapes():
+                time.sleep(1)
+        except Exception as exc:          # keep going whatever happens
+            print(f"shape lookups: {exc}", flush=True)
+            time.sleep(5)
+
+
+def fresh_in_cache(icao):
+    """True while the cache still has an answer, even "unknown"."""
+    cached = aircraft_cache.get(icao)
+    return bool(cached) and time.time() < cached["until"]
 
 
 def remember_aircraft(icao, aircraft, ttl):
@@ -756,11 +869,18 @@ def get_live_aircraft():
         icao = (a.get("hex") or "").strip().lower()
         callsign = (a.get("flight") or "").strip().upper()
 
-        # LIVE is intentionally receiver-first. External enrichment is
-        # performed when the user hovers the ICAO/callsign, so the live
-        # grid stays responsive and the callsign always reflects the
-        # current readsb record.
         item["callsign"] = callsign or None
+
+        # The type picks the shape on the map. Ask for it in the background
+        # when readsb does not know it, and add it here once it is found.
+        if not a.get("t") and len(icao) == 6:
+            cached = aircraft_cache.get(icao)
+            if cached and time.time() < cached["until"]:
+                known = cached["data"] or {}
+                if known.get("t"):
+                    item["t"] = known["t"]
+            else:
+                want_shape(icao)
 
         result.append(item)
 
@@ -1781,6 +1901,7 @@ def start():
         trends.start()
         page()
         threading.Thread(target=places.keep_trying, args=(page.cache_clear,), daemon=True).start()
+        threading.Thread(target=shape_worker, daemon=True).start()
 
     host = "0.0.0.0" if settings.HOME_NETWORK else "127.0.0.1"
     print(f"Open http://localhost:{settings.PORT}", flush=True)

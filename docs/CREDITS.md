@@ -36,16 +36,21 @@ published files.
 
 - **Only while the website is open.** The collector, which runs all day, never asks
   them. It only reads your own receiver.
-- **Aircraft details:** once for each new aircraft on the map, to show its type and
-  shape. The answer is kept for 6 hours.
-- **Routes:** only when you open an aircraft's card. The answer is kept for 6 hours.
-- **At most 480 requests a day to each service, from each Pi.** adsb.lol allows 500 for
-  each address, so 20 are kept as a buffer. After that, My Sky waits until the next day.
+- **Aircraft on the map:** to show the right shape, My Sky collects new aircraft for up
+  to 30 seconds and asks adsb.fi about all of them in one request, up to 50 at a time. Only aircraft that adsb.fi does not know
+  are asked from adsb.lol, one by one. Each answer is kept for 6 hours.
+- **When you open an aircraft's card:** its details and route are looked up, and kept
+  for 6 hours. adsbdb, the smallest service, is asked only here, and only when the
+  others do not know the aircraft.
+- **Never more than one request a second to each service.** A busy sky only makes the
+  queue longer, never faster.
+- **At most 480 requests a day to each service, from each Pi**, a buffer of 20 below
+  500. The map uses at most 380 of them, so 100 are always kept for the cards you open.
+  After that, My Sky waits until the next day.
 - **When a service says it is busy,** My Sky stops asking it for at least a minute, or
   as long as the service asks.
 - **It says who it is.** Each request names My Sky and links to this page, so a service
   can [contact us](https://github.com/darshan64-bit/my-sky/issues) if something is wrong.
   Nothing about you or your Pi is sent with it.
-- adsbdb, the smallest service, is asked last.
 
 Town names and the time zone are asked only once, during setup.

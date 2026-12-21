@@ -34,8 +34,8 @@ explains every question.
 
 **From others:** the map, the satellite pictures, the hills, the aircraft details, the
 routes, the town names and the weather. My Sky uses their official APIs and published
-files, never scraping, and asks only for what it needs: at most 480 requests a day to
-each service. See the [credits](docs/CREDITS.md) for who they are, their terms, and how
+files, never scraping, and asks only for what it needs: never more than one request a
+second, and at most 480 a day, to each service. See the [credits](docs/CREDITS.md) for who they are, their terms, and how
 often My Sky asks them.
 
 ## Have a look
