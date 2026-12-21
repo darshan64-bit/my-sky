@@ -4,7 +4,7 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
-## 0.9.23 (not released yet)
+## 0.9.23 (21 December 2026)
 
 - Sturdier when an aircraft or route service sends an unusual reply. Found by new fuzz
   tests, which feed these parts thousands of strange inputs on every change.
