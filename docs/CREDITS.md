@@ -1,21 +1,51 @@
 # Credits
 
-This project depends on the work of many others. Please keep their credits visible.
+My Sky depends on the work of many others. Please keep their credits visible.
 
-| What | Source | Terms in short |
-|---|---|---|
-| Map | [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and [CARTO](https://carto.com/attribution) | Credit on the map. Free key for non-commercial use |
-| Satellite pictures | [Sentinel-2 cloudless](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017) | The 2016 pictures: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
-| Hills | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) on AWS | Credit |
-| Weather | [Weather data provided by OpenWeather](https://openweathermap.org/) | Credit with the free plan |
-| Aircraft | [adsb.lol](https://www.adsb.lol) | Open data |
-| Aircraft | [adsb.fi](https://adsb.fi) | Personal, non-commercial use only. Credit with a link |
-| Aircraft | [adsbdb.com](https://www.adsbdb.com), with data from PlaneBase | Credit |
-| Routes | [adsb.lol standing data](https://github.com/adsblol/vrs-standing-data) | CC0, free to use |
-| Routes the list above does not know | [overhead-routes](https://github.com/GumDropSoftware/overhead-routes), from adsb.lol flight history | ODbL, credit |
-| Time zone | [Open-Meteo](https://open-meteo.com), asked once by setup | Non-commercial use |
-| Map program and fonts | [Leaflet](https://leafletjs.com) from unpkg, B612 from [Google Fonts](https://fonts.google.com/specimen/B612) | Open licences |
-| Town names | [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | ODbL, credit |
+## Made for My Sky
+
+The code, the aircraft shapes on the map, the icon, the airline badges (letters and
+colours only, not logos) and the screenshots in the README were made for this project.
+They are covered by the [licence](../LICENSE).
+
+## From others
+
+| What | From | How My Sky gets it | Terms in short |
+|---|---|---|---|
+| Map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
+| Satellite pictures in 3D | [EOxCloudless](https://cloudless.eox.at) 2016 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit whenever shown |
+| Hills in 3D | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Public files on Amazon's open data registry | Credit the data sources |
+| Aircraft details | [adsb.lol](https://www.adsb.lol) | Their official public API | Open data |
+| Aircraft details | [adsb.fi](https://adsb.fi) | Their official open data API | Personal, non-commercial use only. Credit with a link |
+| Aircraft details | [adsbdb.com](https://www.adsbdb.com), with data from PlaneBase | Their official public API | Credit |
+| Routes | [adsb.lol standing data](https://github.com/adsblol/vrs-standing-data) | Files they publish on their own server | CC0, free to use |
+| Routes the list above does not know | [overhead-routes](https://github.com/GumDropSoftware/overhead-routes), from adsb.lol flight history | Files they publish on GitHub | ODbL, credit |
+| Town names | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official Overpass API, once during setup | ODbL, credit |
+| Time zone | [Open-Meteo](https://open-meteo.com) | Their official API, once during setup | Non-commercial use |
+| Weather (optional) | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
+| Map program | [Leaflet](https://leafletjs.com) | Loaded from unpkg | BSD 2-Clause |
+| Font | [B612](https://fonts.google.com/specimen/B612) | Loaded from Google Fonts | SIL Open Font License |
 
 Airline names belong to the airlines. This project is not connected with any of them.
-Several of these services are free only for non-commercial use.
+
+## How often My Sky asks
+
+These services are free, and most are run by volunteers. My Sky is a very light program
+and asks as little as it can. Nothing is scraped: it uses only official APIs and
+published files.
+
+- **Only while the website is open.** The collector, which runs all day, never asks
+  them. It only reads your own receiver.
+- **Aircraft details:** once for each new aircraft on the map, to show its type and
+  shape. The answer is kept for 6 hours.
+- **Routes:** only when you open an aircraft's card. The answer is kept for 6 hours.
+- **At most 480 requests a day to each service, from each Pi.** adsb.lol allows 500 for
+  each address, so 20 are kept as a buffer. After that, My Sky waits until the next day.
+- **When a service says it is busy,** My Sky stops asking it for at least a minute, or
+  as long as the service asks.
+- **It says who it is.** Each request names My Sky and links to this page, so a service
+  can [contact us](https://github.com/darshan64-bit/my-sky/issues) if something is wrong.
+  Nothing about you or your Pi is sent with it.
+- adsbdb, the smallest service, is asked last.
+
+Town names and the time zone are asked only once, during setup.

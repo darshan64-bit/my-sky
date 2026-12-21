@@ -69,7 +69,8 @@ OVERHEAD = "https://raw.githubusercontent.com/GumDropSoftware/overhead-routes/ma
 
 http = requests.Session()
 http.headers.update({
-    "User-Agent": "My-Sky-ADS-B/1.0"
+    # Says who is asking, with a link the services can use to reach us.
+    "User-Agent": "My-Sky (+https://github.com/darshan64-bit/my-sky/blob/main/docs/CREDITS.md)"
 })
 
 # In-process cache. It prevents repeated API calls every 5 seconds.
@@ -78,8 +79,8 @@ route_cache = {}
 executor = ThreadPoolExecutor(max_workers=4)
 
 # Cache lifetimes in seconds, and size limits in entries.
-AIRCRAFT_CACHE_TTL = 24 * 60 * 60
-AIRCRAFT_CACHE_MAX = 300
+AIRCRAFT_CACHE_TTL = 6 * 60 * 60
+AIRCRAFT_CACHE_MAX = 500
 ROUTE_CACHE_TTL = 6 * 60 * 60
 ROUTE_UNKNOWN_TTL = 60 * 60
 ROUTE_CACHE_MAX = 500
@@ -91,6 +92,35 @@ REFUSED_PAUSE = 10 * 60
 FAILED_PAUSE = 60
 REQUEST_TIMEOUT = 4
 paused_until = {}
+
+# At most this many requests a day to each service, from this Pi. adsb.lol
+# allows 500 for each address, so 20 are left as a buffer.
+DAILY_LIMIT = 480
+REQUESTS_FILE = settings.DATA / "requests-today.json"
+requests_lock = threading.Lock()
+
+
+def within_daily_limit(source):
+    """Count one request to a service. False once today's limit is reached."""
+    service = source.split()[0]          # "adsb.lol routes" counts as adsb.lol
+    today = time.strftime("%Y-%m-%d")
+    with requests_lock:
+        try:
+            counts = json.loads(REQUESTS_FILE.read_text())
+        except (OSError, ValueError):
+            counts = {}
+        if counts.get("day") != today:
+            counts = {"day": today}
+        if counts.get(service, 0) >= DAILY_LIMIT:
+            return False
+        counts[service] = counts.get(service, 0) + 1
+        if counts[service] == DAILY_LIMIT:
+            print(f"{service}: {DAILY_LIMIT} requests today, the daily limit. Asking again tomorrow.", flush=True)
+        try:
+            REQUESTS_FILE.write_text(json.dumps(counts))
+        except OSError:
+            pass
+        return True
 COVERAGE_CACHE_TTL = 10 * 60
 COVERAGE_FIRST_TTL = 45       # while a new station has no shape yet
 COVERAGE_FIRST_POINTS = 5000  # with more positions than this, looking often costs too much
@@ -133,7 +163,7 @@ def ask(source, url):
     A response is either 200 or 404. After a refusal or failure the source is
     paused, so the caller moves on to its backup without waiting again.
     """
-    if time.time() < paused_until.get(source, 0):
+    if time.time() < paused_until.get(source, 0) or not within_daily_limit(source):
         return None
 
     pause = FAILED_PAUSE

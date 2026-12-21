@@ -27,6 +27,17 @@ wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/
 **New to this? Follow the [step by step guide](docs/INSTALL.md).** It starts from zero and
 explains every question.
 
+## What is ours, and what comes from others
+
+**Made for My Sky:** the code, the aircraft shapes, the icon, the coloured airline badges
+(letters and colours only, not logos) and the screenshots on this page.
+
+**From others:** the map, the satellite pictures, the hills, the aircraft details, the
+routes, the town names and the weather. My Sky uses their official APIs and published
+files, never scraping, and asks only for what it needs: at most 480 requests a day to
+each service. See the [credits](docs/CREDITS.md) for who they are, their terms, and how
+often My Sky asks them.
+
 ## Have a look
 
 ![Live map with one flight open](docs/live-map.webp)
@@ -37,12 +48,13 @@ explains every question.
 
 ![A flight on its way into the mountains](docs/3d-dolomites.webp)
 
-<sub>The pictures show a demo in Innsbruck. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+<sub>Screenshots of My Sky, from a demo in Innsbruck. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors © [CARTO](https://carto.com/attribution). Satellite:
-[Sentinel-2 cloudless](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified
+[EOxCloudless](https://cloudless.eox.at) 2016 by EOX IT Services GmbH (contains modified
 Copernicus Sentinel data 2016 & 2017),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hills:
-[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).</sub>
+[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the USGS,
+Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).</sub>
 
 ## More
 

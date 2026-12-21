@@ -94,6 +94,9 @@ exact numbers with others, because they show where you live.
 
 ## Step 6: Install My Sky
 
+My Sky uses maps and data from other services. See
+[what is ours and what comes from others](../README.md#what-is-ours-and-what-comes-from-others).
+
 Copy this one command:
 
 ```bash
