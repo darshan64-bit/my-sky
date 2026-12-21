@@ -37,8 +37,7 @@ explains every question.
 
 ![A flight on its way into the mountains](docs/3d-dolomites.webp)
 
-<sub>The map and 3D pictures show a demo in Innsbruck with live data from
-[adsb.fi](https://adsb.fi). Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
+<sub>The pictures show a demo in Innsbruck. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors © [CARTO](https://carto.com/attribution). Satellite:
 [Sentinel-2 cloudless](https://cloudless.eox.at) by EOX IT Services GmbH (contains modified
 Copernicus Sentinel data 2016 & 2017),
