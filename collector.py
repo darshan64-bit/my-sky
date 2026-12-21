@@ -5,7 +5,6 @@ per-aircraft summaries and flight sessions in SQLite (WAL). It is the only
 program that writes to the database, and it keeps a strict rolling 7 days.
 """
 
-import json
 import math
 import signal
 import sqlite3
@@ -466,10 +465,6 @@ def collect(conn):
                     distance,
                     squawk,
                 ),
-            )
-
-            now_text = datetime.fromtimestamp(timestamp).strftime(
-                "%Y-%m-%d %H:%M:%S"
             )
 
             # 2. The summary row for this aircraft.
