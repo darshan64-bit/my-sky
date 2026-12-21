@@ -9,6 +9,7 @@ The Debian package starts this file with: sudo my-sky-setup
 """
 
 import getpass
+import json
 import os
 import re
 import socket
@@ -87,6 +88,63 @@ def zone(text):
     if settings.time_zone(text).key != text:
         raise ValueError("I do not know that time zone. Examples: Europe/London, America/New_York, Asia/Tokyo.")
     return text
+
+
+# Where receivers usually keep their files, in the order they are tried.
+RECEIVERS = (
+    ("readsb", "/run/readsb"),
+    ("dump1090-fa (PiAware)", "/run/dump1090-fa"),
+    ("ultrafeeder or adsb.im", "http://127.0.0.1:8080/data/"),
+)
+
+
+def tidy_source(text):
+    """A folder or a web address of the receiver's files, without aircraft.json."""
+    text = text.strip()
+    if text.endswith("aircraft.json"):
+        text = text[:-len("aircraft.json")]
+    if text.startswith(("http://", "https://")):
+        return text if text.endswith("/") else text + "/"
+    return text.rstrip("/") or "/"
+
+
+def has_data(source):
+    """True when fresh aircraft data can be read there."""
+    try:
+        if source.startswith(("http://", "https://")):
+            data = requests.get(source + "aircraft.json", headers=AGENT, timeout=3).json()
+        else:
+            data = json.loads((Path(source) / "aircraft.json").read_text())
+        return time.time() - float(data.get("now") or 0) < 120
+    except (OSError, ValueError, AttributeError, TypeError, requests.RequestException):
+        return False
+
+
+def find_receiver(old):
+    """The saved place if it still works, else the first place with data."""
+    if old and has_data(old):
+        return old
+    for name, source in RECEIVERS:
+        if has_data(source):
+            print(f"  Found {name} at {source}")
+            return source
+    print("  No receiver found yet. If yours is somewhere else, enter its folder or address.")
+    return old or "/run/readsb"
+
+
+def receiver_source(text):
+    source = tidy_source(text)
+    if not source.startswith(("/", "http://", "https://")):
+        raise ValueError("Please enter a folder like /run/readsb or an address like http://127.0.0.1:8080/data/")
+    if not has_data(source):
+        print("  No aircraft data there right now. It is saved anyway: the website shows a message until data arrives.")
+    return source
+
+
+def days(text):
+    if text not in [str(n) for n in range(1, 8)]:
+        raise ValueError("Please enter a number from 1 to 7.")
+    return int(text)
 
 
 def yes_no(text):
@@ -283,6 +341,11 @@ def main():
 
     answers["map_key"] = ask_key("CARTO key for the map", old.get("map_key", ""), map_key)
     answers["weather_key"] = ask_key("OpenWeather key (Enter to skip)", old.get("weather_key", ""), weather_key)
+
+    print("\nLooking for your receiver…")
+    answers["source"] = ask("Receiver data: a folder or a web address",
+                            find_receiver(old.get("source", "")), receiver_source)
+    answers["days"] = ask("Days of history to keep, 1 to 7", str(settings.KEEP_DAYS), days)
 
     home_network = ask("Open from other devices at home? y or n",
                        "y" if settings.HOME_NETWORK else "n", yes_no)

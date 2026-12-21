@@ -926,10 +926,10 @@ tbody tr:last-child td { border-bottom: 0; }
         <dl class="stats">
             <div><dt>Live aircraft</dt><dd><span id="live-count">–</span> <small id="lost-count"></small></dd></div>
             <div><dt>Flights today</dt><dd id="tracked-today">–</dd></div>
-            <div><dt><span class="lg">Flights, 7 days</span><span class="sm">Flights 7d</span></dt><dd id="tracked-7-days">–</dd></div>
-            <div><dt><span class="lg">Max range, 7 days</span><span class="sm">Max range 7d</span></dt><dd id="max-range">–</dd></div>
-            <div><dt><span class="lg">Highest, 7 days</span><span class="sm">Highest 7d</span></dt><dd id="highest-altitude">–</dd></div>
-            <div><dt><span class="lg">Fastest, 7 days</span><span class="sm">Fastest 7d</span></dt><dd id="fastest-flight">–</dd></div>
+            <div><dt><span class="lg">Flights, @@DAYS_TEXT@@</span><span class="sm">Flights @@DAYS@@d</span></dt><dd id="tracked-7-days">–</dd></div>
+            <div><dt><span class="lg">Max range, @@DAYS_TEXT@@</span><span class="sm">Max range @@DAYS@@d</span></dt><dd id="max-range">–</dd></div>
+            <div><dt><span class="lg">Highest, @@DAYS_TEXT@@</span><span class="sm">Highest @@DAYS@@d</span></dt><dd id="highest-altitude">–</dd></div>
+            <div><dt><span class="lg">Fastest, @@DAYS_TEXT@@</span><span class="sm">Fastest @@DAYS@@d</span></dt><dd id="fastest-flight">–</dd></div>
         </dl>
         <div class="airspace">
             <div class="traffic">
@@ -943,7 +943,7 @@ tbody tr:last-child td { border-bottom: 0; }
                 <div id="map"></div>
                 <div class="layers">
                     <button class="switch" id="weather-toggle" type="button" aria-pressed="false" title="Clouds and rain">Weather</button>
-                    <button class="switch" id="range-toggle" type="button" aria-pressed="true" title="Area covered by this receiver in the last 7 days">7-day range</button>
+                    <button class="switch" id="range-toggle" type="button" aria-pressed="true" title="Area covered by this receiver in the last @@DAYS_TEXT@@">@@DAYS@@-day range</button>
                 </div>
                 <button class="full-toggle" id="full-toggle" type="button" aria-pressed="false" aria-label="Full-screen map" title="Full-screen map">
                     <svg class="grow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
@@ -1030,7 +1030,7 @@ tbody tr:last-child td { border-bottom: 0; }
                 <li><b>Aircraft</b><span class="sub">Broadcasts position</span></li>
                 <li><b>RTL-SDR</b><span class="sub">Receives 1090 MHz</span></li>
                 <li><b>readsb</b><span class="sub">Decodes messages</span></li>
-                <li><b>SQLite</b><span class="sub">Keeps 7 days</span></li>
+                <li><b>SQLite</b><span class="sub">Keeps @@DAYS_TEXT@@</span></li>
                 <li><b>Dashboard</b><span class="sub">What you see here</span></li>
             </ol>
             <h2>On-demand flight details</h2>
@@ -1050,7 +1050,7 @@ tbody tr:last-child td { border-bottom: 0; }
                 <dl>
                     <div><dt>Receiver</dt><dd>RTL-SDR, 1090 MHz</dd></div>
                     <div><dt>Decoder</dt><dd>readsb</dd></div>
-                    <div><dt>Database</dt><dd>SQLite, 7-day retention</dd></div>
+                    <div><dt>Database</dt><dd>SQLite, @@DAYS@@-day retention</dd></div>
                     <div><dt>Web</dt><dd>Flask and Leaflet</dd></div>
                 </dl>
             </div>
@@ -1083,6 +1083,8 @@ const OPENWEATHER_API_KEY = @@WEATHER_KEY@@;
 // English texts, with numbers and dates the way the visitor's browser writes them.
 const LOCALE = /^en\b/.test(navigator.language || '') ? navigator.language : 'en-GB';
 // ICAO code -> [name, IATA code]
+// Days of history the owner chose to keep, 1 to 7.
+const KEEP_DAYS = @@DAYS@@, DAYS_TEXT = KEEP_DAYS === 1 ? '1 day' : `${KEEP_DAYS} days`;
 const AIRLINES = @@AIRLINES@@;
 // ICAO type -> [silhouette, size in px]
 const AIRCRAFT_ICONS = @@ICONS@@;
@@ -1319,10 +1321,10 @@ async function refreshCoverage() {
         }
         // A new station needs aircraft from several directions before there is a shape.
         const collecting = !data.available;
-        $('range-toggle').textContent = collecting ? 'Still collecting' : '7-day range';
+        $('range-toggle').textContent = collecting ? 'Still collecting' : `${KEEP_DAYS}-day range`;
         $('range-toggle').title = collecting
             ? 'The range appears once aircraft were heard in at least 12 of 72 directions'
-            : 'Area covered by this receiver in the last 7 days';
+            : `Area covered by this receiver in the last ${DAYS_TEXT}`;
         if (collecting) coverageTimer = setTimeout(() => { if (!document.hidden) refreshCoverage(); }, 60 * 1000);
     } catch (error) { console.debug('Coverage refresh failed:', error); }
     finally { coverageBusy = false; }
@@ -2535,7 +2537,7 @@ function paintAirlines() {
     $('airlines-list').innerHTML =
         (words.length ? '' : `<button type="button" data-airline="" aria-pressed="${!chosen}"><em>All airlines</em></button>`) +
         (codes.map(row).join('') ||
-            (words.length ? `<p class="empty">No match among the airlines received ${airlinesDay ? 'on this day' : 'in the last 7 days'}.</p>` :
+            (words.length ? `<p class="empty">No match among the airlines received ${airlinesDay ? 'on this day' : `in the last ${DAYS_TEXT}`}.</p>` :
                 `<p class="empty">${airlinesAt ? 'No airlines received.' : 'Loading…'}</p>`));
 }
 // Choose an airline, close the list and reload History.
@@ -2650,7 +2652,7 @@ async function loadHistory(reset) {
         else historyBody.innerHTML = rows || plainRow(airline || date ? 'No flights match these filters.' : 'No flights recorded yet.');
         history_.offset += items.length;
         const shown = history_.offset.toLocaleString(LOCALE), total = Number(result.total || 0).toLocaleString(LOCALE);
-        setText('history-count', `Showing ${shown} of ${total} flights` + (date ? ` on ${new Date(date + 'T00:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}` : ', last 7 days'));
+        setText('history-count', `Showing ${shown} of ${total} flights` + (date ? ` on ${new Date(date + 'T00:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}` : `, last ${DAYS_TEXT}`));
         setText('history-shown', `Showing ${shown} of ${total}`);
         $('history-more').hidden = !result.has_more;
     } catch (error) {
@@ -2915,7 +2917,7 @@ async function loadStation() {
                 ${figure('Messages per second', num(d.messages_per_sec || 0, '', 1), '', sub('Last 60 seconds'))}
                 ${figure('Aircraft', num(d.aircraft), '', sub(num(d.aircraft_with_position) + ' with position'))}
                 ${figure('Positions per minute', num(d.positions_per_min || 0), '', sub('Decoded position reports'))}
-                ${figure('Max range, 7 days', num(nm * 1.852, '', 1), 'km', sub(num(nm, ' NM', 1)))}
+                ${figure(`Max range, ${DAYS_TEXT}`, num(nm * 1.852, '', 1), 'km', sub(num(nm, ' NM', 1)))}
             </dl>
             <h2>Raspberry Pi</h2>
             <dl class="figures">
@@ -2925,7 +2927,7 @@ async function loadStation() {
                 ${specs('Radio', [['Signal', db(d.signal, ' dBFS')], ['Noise', db(d.noise, ' dBFS')], ['Gain', db(d.gain_db)]])}
                 ${specs('Receiver integrity', [['Samples missed, last minute', num((d.samples_dropped || 0) + (d.samples_lost || 0))], ['Missed since receiver start', missed], ['Receiver running for', span(d.uptime_seconds)]])}
                 ${specs('Hardware', [['Computer', d.computer], ['Frequency', d.frequency], ['Pi running for', span(d.pi_uptime_seconds)], ['Pi speed', heat], ['Pi power', power]])}
-                ${specs('Software', [['Decoder', 'readsb by wiedehopf'], ['Version', d.readsb_version]])}
+                ${specs('Software', [['Decoder', d.decoder || 'readsb by wiedehopf'], ['Version', d.readsb_version]])}
             </div>
             <p class="note">Read at ${new Date().toLocaleTimeString(LOCALE)}. Telemetry is read when this page opens or you press Refresh.</p>`;
         const online = d.online ?? d.uptime_seconds != null;
@@ -3066,7 +3068,7 @@ function paintReach() {
     const step = 360 / reach.length;
     const sides = NAMES.map((name, i) => [name, Math.max(...reach.filter((_, n) => Math.round(n * step / 45) % 8 === i))]);
     const weakest = sides.reduce((a, b) => b[1] < a[1] ? b : a), strongest = sides.reduce((a, b) => b[1] > a[1] ? b : a);
-    const chart = chartFrame('Farthest aircraft in each direction, 7 days', `Best: ${strongest[0].toLowerCase()}, <b>${num(strongest[1], ' km')}</b>. Shortest: ${weakest[0].toLowerCase()}, <b>${num(weakest[1], ' km')}</b>`);
+    const chart = chartFrame(`Farthest aircraft in each direction, ${DAYS_TEXT}`, `Best: ${strongest[0].toLowerCase()}, <b>${num(strongest[1], ' km')}</b>. Shortest: ${weakest[0].toLowerCase()}, <b>${num(weakest[1], ' km')}</b>`);
     const { width } = chart, size = Math.min(width, 400), cx = width / 2, cy = size / 2, radius = size / 2 - 24;
     const rings = axisSteps(0, best).filter(v => v > 0), scale = radius / rings[rings.length - 1];
     const at = (angle, r) => `${(cx + r * Math.sin(angle * Math.PI / 180)).toFixed(1)} ${(cy - r * Math.cos(angle * Math.PI / 180)).toFixed(1)}`;

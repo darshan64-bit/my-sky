@@ -17,10 +17,10 @@ from pathlib import Path
 
 from flask import Blueprint, jsonify
 
+import receiver
 import settings
 
 DATA_FILE = settings.DATA / "readings.json"
-STATS_FILE = settings.READSB / "stats.json"
 TEMPERATURE_FILE = Path("/sys/class/thermal/thermal_zone0/temp")
 
 READING_INTERVAL = 5 * 60
@@ -59,12 +59,12 @@ def take_reading(now):
     """One reading. Reception is None while the receiver software is not running."""
     noise = messages = temperature = None
     try:
-        stats = json.loads(STATS_FILE.read_text())
+        stats = receiver.read("stats.json")
         if now - stats.get("now", 0) < STATS_STALE_AFTER:
             recent = stats.get("last5min", {})
             noise = recent.get("local", {}).get("noise")
             messages = round(recent.get("messages", 0) / 5)
-    except (OSError, ValueError):
+    except (AttributeError, TypeError, ValueError):
         pass
     try:
         temperature = round(int(TEMPERATURE_FILE.read_text()) / 1000, 1)

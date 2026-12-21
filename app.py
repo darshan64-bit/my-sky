@@ -24,6 +24,7 @@ import requests
 from flask import Flask, Response, jsonify, request
 
 import places
+import receiver
 import settings
 import trends
 
@@ -56,7 +57,6 @@ def compress(response):
     return response
 
 
-AIRCRAFT_FILE = settings.READSB / "aircraft.json"
 DB_FILE = settings.DB_FILE
 
 ADSBDB_AIRLINE = "https://api.adsbdb.com/v0/airline"
@@ -79,6 +79,9 @@ http.headers.update({
 aircraft_cache = {}
 route_cache = {}
 executor = ThreadPoolExecutor(max_workers=4)
+
+# The history window, for SQLite: "-7 days" when 7 days are kept.
+DAYS_BACK = f"-{settings.KEEP_DAYS} days"
 
 # Cache lifetimes in seconds, and size limits in entries.
 AIRCRAFT_CACHE_TTL = 6 * 60 * 60
@@ -883,13 +886,8 @@ def session_info(conn, session_id):
 
 
 def read_local_aircraft():
-    """Aircraft readsb currently hears, or an empty list."""
-    try:
-        with AIRCRAFT_FILE.open("r") as f:
-            return json.load(f).get("aircraft", [])
-    except Exception as exc:
-        print(f"Local aircraft read error: {exc}", flush=True)
-        return []
+    """Aircraft the receiver currently hears, or an empty list."""
+    return receiver.aircraft()[0]
 
 
 def get_live_aircraft():
@@ -933,11 +931,7 @@ def problems():
     found = []
     if not settings.MAP_KEY:
         found.append(f"{settings.NO_MAP_KEY} Run: {settings.RUN_SETUP}")
-    try:
-        fresh = time.time() - AIRCRAFT_FILE.stat().st_mtime < 60
-    except OSError:
-        fresh = False
-    if not fresh:
+    if not receiver.fresh():
         found.append(settings.NO_READSB)
     return found
 
@@ -958,6 +952,8 @@ def page():
         "AIRLINES": for_script(settings.read_json(settings.FOLDER / "airlines.json", {})),
         "ICONS": for_script(settings.read_json(settings.FOLDER / "aircraft-icons.json", {})),
         "NAMES": for_script(settings.read_json(settings.FOLDER / "aircraft-names.json", {})),
+        "DAYS_TEXT": "1 day" if settings.KEEP_DAYS == 1 else f"{settings.KEEP_DAYS} days",
+        "DAYS": str(settings.KEEP_DAYS),
     }.items():
         text = text.replace(f"@@{name}@@", value)
     return text
@@ -1336,7 +1332,7 @@ def airlines_received(start=None, end=None):
               AND last_seen >= ? AND last_seen < ?
             GROUP BY code
             """,
-            (now - 7 * 86400 if start is None else start, now + 60 if end is None else end)
+            (now - settings.KEEP_DAYS * 86400 if start is None else start, now + 60 if end is None else end)
         ).fetchall()
     finally:
         conn.close()
@@ -1549,7 +1545,7 @@ def coverage(force_refresh=False):
               AND latitude IS NOT NULL
               AND longitude IS NOT NULL
             """,
-            (now - (7 * 24 * 60 * 60),)
+            (now - settings.KEEP_DAYS * 24 * 60 * 60,)
         )
         for row in rows:
             points += 1
@@ -1709,8 +1705,9 @@ def stats():
             """
             SELECT COUNT(*)
             FROM flight_sessions
-            WHERE last_seen >= strftime('%s','now','-7 days')
-            """
+            WHERE last_seen >= strftime('%s','now',?)
+            """,
+            (DAYS_BACK,)
         ).fetchone()[0]
 
         # Records come from flights still inside the 7-day window.
@@ -1721,8 +1718,9 @@ def stats():
                                      THEN max_altitude_ft END),0),
                    COALESCE(MAX(max_speed_kt),0)
             FROM flight_sessions
-            WHERE last_seen >= strftime('%s','now','-7 days')
-            """
+            WHERE last_seen >= strftime('%s','now',?)
+            """,
+            (DAYS_BACK,)
         ).fetchone()
 
         return jsonify({
@@ -1735,6 +1733,14 @@ def stats():
 
     finally:
         conn.close()
+
+
+def decoder_name(version):
+    """The program that decodes the signals, from its version text."""
+    text = str(version or "").lower()
+    if "dump1090" in text or any(word in receiver.SOURCE for word in ("dump1090", "skyaware")):
+        return "dump1090-fa by FlightAware"
+    return "readsb by wiedehopf"
 
 
 @app.route("/api/station-status")
@@ -1846,9 +1852,9 @@ def station_status():
         except Exception:
             return None
 
-    status = read_json(settings.READSB / "status.json")
-    stats = read_json(settings.READSB / "stats.json")
-    receiver = read_json(settings.READSB / "receiver.json")
+    status = receiver.read("status.json")
+    stats = receiver.read("stats.json")
+    about = receiver.read("receiver.json")
 
     last1 = stats.get("last1min", {})
     local = last1.get("local", {})
@@ -1874,8 +1880,9 @@ def station_status():
             """
             SELECT COALESCE(MAX(max_distance_nm), 0)
             FROM flight_sessions
-            WHERE last_seen >= strftime('%s','now','-7 days')
-            """
+            WHERE last_seen >= strftime('%s','now',?)
+            """,
+            (DAYS_BACK,)
         ).fetchone()[0] or 0
         conn.close()
     except Exception:
@@ -1885,7 +1892,8 @@ def station_status():
         "computer": read_computer(),
         "frequency": "1090 MHz",
         "uptime_seconds": status.get("uptime"),
-        "readsb_version": (receiver.get("version") or "N/A").split()[0],
+        "decoder": decoder_name(about.get("version")),
+        "readsb_version": (about.get("version") or "N/A").split()[0],
 
         "messages_per_sec": messages_per_sec,
         "messages_last_min": messages,

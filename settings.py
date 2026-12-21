@@ -16,13 +16,12 @@ DATA = Path("/var/lib/my-sky") if PACKAGED else FOLDER / "data"
 SETTINGS_FILE = DATA / "settings.json"
 PLACES_FILE = DATA / "places.json"
 DB_FILE = DATA / "flights.db"
-READSB = Path("/run/readsb")
 
 AGENT = {"User-Agent": "My-Sky-ADS-B/1.0"}     # how this program names itself to other services
 
 NO_LOCATION = "Your location is not set."
 NO_MAP_KEY = "The map key is missing, so the map has no proper background."
-NO_READSB = "There is no data from readsb. Please check that the receiver is connected."
+NO_READSB = "There is no data from the receiver. Please check that it is connected and that readsb, dump1090-fa or ultrafeeder is running."
 RUN_SETUP = "sudo my-sky-setup" if PACKAGED else "python3 setup.py"
 
 
@@ -78,3 +77,7 @@ WEATHER_KEY = str(_saved.get("weather_key") or "")
 HOME_NETWORK = _saved.get("home_network") is True
 TIME_ZONE = time_zone(_saved.get("time_zone"))
 PORT = _saved.get("port") if isinstance(_saved.get("port"), int) else 5000
+# Where the receiver's files are: a folder, or a web address ending in /data/.
+SOURCE = str(_saved.get("source") or "/run/readsb")
+# Days of history to keep, 1 to 7.
+KEEP_DAYS = _saved.get("days") if _saved.get("days") in range(1, 8) else 7

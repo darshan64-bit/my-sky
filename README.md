@@ -10,15 +10,17 @@ With your own antenna and a Raspberry Pi.</b></p>
 
 - **Live map.** Aircraft move every second. Click one to see where it is going.
 - **3D view.** Fly along above the real hills and valleys.
-- **7 days of history.** Find any flight and watch it again.
+- **Up to 7 days of history.** Find any flight and watch it again. You choose 1 to 7 days.
 - **Made for small computers.** It runs on a Raspberry Pi with 512 MB of memory.
 - **Private.** Everything stays on your Pi. Nothing is sent to me.
 
 ## Install
 
-You need a Raspberry Pi with a working [readsb](https://github.com/wiedehopf/readsb) and
-a free [CARTO map key](https://www.carto.com/basemaps/apikey/). Then copy this one
-command:
+You need a Raspberry Pi with a working receiver, using
+[readsb](https://github.com/wiedehopf/readsb), dump1090-fa (PiAware),
+[ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder) or
+[adsb.im](https://adsb.im), and a free [CARTO map key](https://www.carto.com/basemaps/apikey/).
+Then copy this one command:
 
 ```bash
 wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup

@@ -3,7 +3,8 @@
 You do not need any experience with Linux. Take the steps in order, and copy each
 command exactly.
 
-**Already using readsb?** Go straight to [step 4](#step-4-get-your-free-map-key).
+**Already feeding with readsb, PiAware (dump1090-fa), ultrafeeder or adsb.im?** Go
+straight to [step 4](#step-4-get-your-free-map-key). My Sky finds your receiver by itself.
 
 ## What you need
 
@@ -114,6 +115,8 @@ press Enter. If there is something in [brackets], you can press Enter to accept 
 | `Time zone` | Press Enter if it is right. If not, type yours, for example `Europe/London` |
 | `CARTO key for the map` | The key from step 4 |
 | `OpenWeather key` | Your weather key, or press Enter to skip it |
+| `Receiver data` | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
+| `Days of history to keep` | Press Enter for 7, or a smaller number for a very busy sky or a small card |
 | `Open from other devices at home?` | `y` to see it on your phone and computer too |
 
 Then it looks for the towns near you, which can take a few minutes. If it says that
@@ -133,7 +136,7 @@ same network as your Pi. Aircraft appear within a minute, if any are flying near
 
 **That is all!** The website starts by itself whenever the Pi starts.
 
-The "7-day range" needs some time. Until enough aircraft were heard, its button says
+The range button needs some time. Until enough aircraft were heard, its button says
 "Still collecting".
 
 ## Changing an answer later
@@ -151,7 +154,8 @@ Your history is kept.
 | Your location is not set | Run `sudo my-sky-setup` and enter your location |
 | The map key is missing | Run `sudo my-sky-setup` and enter your CARTO key |
 | "Temporary failure in name resolution" | The Pi has no internet. Check its Wi-Fi or cable |
-| There is no data from readsb | Check the receiver, then restart the Pi with `sudo reboot` |
+| There is no data from the receiver | Check the receiver, then restart the Pi with `sudo reboot` |
+| Your receiver is in Docker on another computer | Run `sudo my-sky-setup` and enter its address, for example `http://192.168.1.50:8080/data/` |
 | The page looks broken | Run `sudo my-sky-update --again` to install the files again |
 | The map opens in the wrong place | Latitude and longitude may be swapped. Run `sudo my-sky-setup` again |
 | The range button says "Still collecting" | Nothing is wrong. The range appears once aircraft were heard in enough directions |

@@ -13,9 +13,9 @@ import sys
 import time
 from datetime import datetime
 
+import receiver
 import settings
 
-AIRCRAFT_FILE = settings.READSB / "aircraft.json"
 DB_FILE = settings.DB_FILE
 RECEIVER_LAT = settings.LATITUDE
 RECEIVER_LON = settings.LONGITUDE
@@ -29,7 +29,7 @@ CLEANUP_INTERVAL = 900
 # Position times closer together than this are the same position. readsb rounds
 # the age it reports, so they are never exactly equal.
 SAME_POSITION_SECONDS = 0.5
-RETENTION_SECONDS = 7 * 24 * 60 * 60
+RETENTION_SECONDS = settings.KEEP_DAYS * 24 * 60 * 60
 
 # A flight session is a continuous period in which the receiver
 # keeps seeing the same ICAO. A gap longer than this starts a new
@@ -63,13 +63,8 @@ def distance_nm(lat1, lon1, lat2, lon2):
 
 
 def get_aircraft():
-    """Return the aircraft readsb currently hears and the time of that list."""
-    try:
-        with AIRCRAFT_FILE.open("r") as f:
-            data = json.load(f)
-        return data.get("aircraft", []), float(data.get("now") or 0)
-    except Exception:
-        return [], 0.0
+    """Return the aircraft the receiver currently hears and the time of that list."""
+    return receiver.aircraft()
 
 
 def position_time(aircraft, snapshot_time):
@@ -355,7 +350,7 @@ def main():
         raise SystemExit(3)      # 3: stopped on purpose, do not start again
 
     print("ADS-B collector started")
-    print(f"Reading: {AIRCRAFT_FILE}")
+    print(f"Reading: {receiver.location('aircraft.json')}")
     print(f"Database: {DB_FILE}")
 
     conn = sqlite3.connect(DB_FILE, timeout=10)
