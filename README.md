@@ -87,9 +87,12 @@ and use them fairly.
 
 ## About
 
-I built My Sky to see which aircraft are flying over my own home. I used AI to build it and
-to improve its features. This is not AI slop. I decided what it should do, it grew out of
-the website I run for my own station, and the problems I found there were fixed here too.
+I'm a developer with a hobby ADS-B station at home, and I built My Sky to see which aircraft
+fly over it. It runs on my own receiver every day: new features and fixes are tried there
+first, then released here.
+
+I built the first skeleton and came up with the ideas, and developed it further with the
+help of AI.
 
 ## Licence
 
