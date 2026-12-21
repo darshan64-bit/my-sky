@@ -105,9 +105,10 @@ requests_lock = threading.Lock()
 
 # Never more than one request a second to the same service (adsb.fi asks for
 # this). Waiting happens here, so a burst of aircraft becomes a slow queue.
-PACE_SECONDS = 1.1                  # a little over, for network delays
+PACE_SECONDS = 1.2                  # a little over, for network delays
 pace_locks = {}
 last_request = {}
+cards_waiting = {}                  # service -> requests for opened cards in the queue
 
 
 def service_of(source):
@@ -195,7 +196,20 @@ def ask(source, url, background=False):
     """
     if time.time() < paused_until.get(source, 0) or not within_daily_limit(source, background):
         return None
-    wait_for_turn(service_of(source))
+    service = service_of(source)
+    if background:
+        # An opened card goes first: background lookups wait until it is done.
+        while cards_waiting.get(service, 0):
+            time.sleep(0.1)
+        wait_for_turn(service)
+    else:
+        with requests_lock:
+            cards_waiting[service] = cards_waiting.get(service, 0) + 1
+        try:
+            wait_for_turn(service)
+        finally:
+            with requests_lock:
+                cards_waiting[service] -= 1
     if time.time() < paused_until.get(source, 0):
         return None                      # it refused while this one waited
 
@@ -252,6 +266,7 @@ BATCH_WAIT = 30                     # seconds an aircraft may wait for a full gr
 SHAPE_RETRY_TTL = 5 * 60            # a lookup that could not be made
 PENDING_MAX = 2000
 pending_shapes = {}                 # icao -> when it was queued, oldest first
+second_chance = {}                  # icao -> whether adsb.fi answered, for adsb.lol
 pending_lock = threading.Lock()
 
 
@@ -263,7 +278,11 @@ def want_shape(icao):
 
 
 def look_up_shapes():
-    """Look up one group of queued aircraft. Returns how many were taken."""
+    """Ask adsb.fi about one group of queued aircraft. Returns how many were taken.
+
+    Aircraft it does not know go to a second, slower queue for adsb.lol, so
+    that every group is sent first and most shapes appear within seconds.
+    """
     with pending_lock:
         if not pending_shapes:
             return 0
@@ -291,29 +310,44 @@ def look_up_shapes():
     for icao in group:
         if found.get(icao):
             remember_aircraft(icao, {**found[icao], "_source": "adsb.fi"}, AIRCRAFT_CACHE_TTL)
-            continue
-        # Not known to adsb.fi, or it did not answer: ask adsb.lol, one by one.
-        response = ask("adsb.lol", f"{ADSBLOL_HEX}/{icao}", background=True)
-        aircraft = None
-        if response is not None:
-            try:
-                aircraft = live_feed_aircraft(response) if response.status_code == 200 else None
-            except (AttributeError, TypeError, ValueError):
-                aircraft = None
-        if aircraft:
-            remember_aircraft(icao, {**aircraft, "_source": "adsb.lol"}, AIRCRAFT_CACHE_TTL)
-        elif answered and response is not None:
-            remember_aircraft(icao, None, AIRCRAFT_UNKNOWN_TTL)
         else:
+            # Not asked again from the map while it waits for adsb.lol.
             remember_aircraft(icao, None, SHAPE_RETRY_TTL)
+            with pending_lock:
+                if len(second_chance) < PENDING_MAX:
+                    second_chance[icao] = answered
     return len(group)
 
 
+def look_up_one_more():
+    """Ask adsb.lol about one aircraft that adsb.fi did not know."""
+    with pending_lock:
+        if not second_chance:
+            return 0
+        icao = next(iter(second_chance))
+        fi_answered = second_chance.pop(icao)
+    cached = aircraft_cache.get(icao)
+    if cached and cached["data"] and time.time() < cached["until"]:
+        return 1                         # found meanwhile, for example by a card
+    response = ask("adsb.lol", f"{ADSBLOL_HEX}/{icao}", background=True)
+    aircraft = None
+    if response is not None:
+        try:
+            aircraft = live_feed_aircraft(response) if response.status_code == 200 else None
+        except (AttributeError, TypeError, ValueError):
+            aircraft = None
+    if aircraft:
+        remember_aircraft(icao, {**aircraft, "_source": "adsb.lol"}, AIRCRAFT_CACHE_TTL)
+    elif fi_answered and response is not None:
+        remember_aircraft(icao, None, AIRCRAFT_UNKNOWN_TTL)
+    return 1
+
+
 def shape_worker():
-    """Work through the queue, one group at a time, for as long as it runs."""
+    """Groups for adsb.fi first, then single aircraft for adsb.lol."""
     while True:
         try:
-            if not look_up_shapes():
+            if not look_up_shapes() and not look_up_one_more():
                 time.sleep(1)
         except Exception as exc:          # keep going whatever happens
             print(f"shape lookups: {exc}", flush=True)
