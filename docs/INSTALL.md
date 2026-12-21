@@ -43,13 +43,17 @@ switch it on in Raspberry Pi Imager when you prepare the card.
 **Do you have an RTL-SDR Blog V4?** It needs an extra driver first. Please follow
 [their instructions](https://www.rtl-sdr.com/V4/).
 
-## Step 3: Install readsb
+## Step 3: Install a decoder
 
-[readsb](https://github.com/wiedehopf/readsb) is the program that reads the receiver.
-It is made by someone else, and My Sky needs it. If you already use another decoder,
-such as dump1090, please read
-[their page](https://github.com/wiedehopf/adsb-scripts/wiki/Automatic-installation-for-readsb)
-first, because readsb replaces it.
+A decoder is the program that turns the radio signals into aircraft. My Sky needs one,
+but it does not matter which.
+
+> **Do you already have PiAware, ultrafeeder, adsb.im or readsb?** Then skip this step
+> and go to [step 4](#step-4-get-your-free-map-key). **Do not install readsb**: it
+> replaces the decoder you have, and your feeding may stop working.
+
+If you have none yet, install [readsb](https://github.com/wiedehopf/readsb). It is
+made by someone else and is free:
 
 ```bash
 sudo bash -c "$(wget -O - https://github.com/wiedehopf/adsb-scripts/raw/master/readsb-install.sh)"
