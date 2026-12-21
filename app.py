@@ -160,7 +160,7 @@ COVERAGE_FIRST_TTL = 45       # while a new station has no shape yet
 COVERAGE_FIRST_POINTS = 5000  # with more positions than this, looking often costs too much
 coverage_cache = {"time": 0.0, "data": None}
 coverage_warmup_started = False
-AIRLINES_CACHE_TTL = 10 * 60
+AIRLINES_CACHE_TTL = 60
 AIRLINES_CACHE_MAX = 10
 airlines_cache = {}  # (start, end) of a day, or (None, None) for 7 days -> counts
 airline_names = {}  # code -> name and country, only for airlines received
@@ -936,6 +936,14 @@ def problems():
     return found
 
 
+def page_decoder():
+    """Short decoder name for the About page, guessed from the folder when it is quiet."""
+    about = receiver.read("receiver.json")
+    if about:
+        return decoder_name(about).split(" by ")[0]
+    return "dump1090-fa" if "dump1090" in settings.SOURCE else "readsb"
+
+
 @functools.lru_cache(maxsize=1)
 def page():
     """The page with the owner's settings filled in."""
@@ -954,6 +962,8 @@ def page():
         "NAMES": for_script(settings.read_json(settings.FOLDER / "aircraft-names.json", {})),
         "DAYS_TEXT": "1 day" if settings.KEEP_DAYS == 1 else f"{settings.KEEP_DAYS} days",
         "DAYS": str(settings.KEEP_DAYS),
+        "DAYS_WORD": "day" if settings.KEEP_DAYS == 1 else "days",
+        "DECODER": html.escape(page_decoder()),
     }.items():
         text = text.replace(f"@@{name}@@", value)
     return text
@@ -1312,9 +1322,9 @@ def live_track(icao):
 
 
 def airlines_received(start=None, end=None):
-    """Flights per airline code, for one day or the last 7 days.
+    """Flights per airline code, for one day or the whole history.
 
-    Counted again after 10 minutes at the earliest. Uses the same rule as the
+    Counted again after a minute at the earliest, so new flights show up quickly. Uses the same rule as the
     History table: a flight belongs to the day it was last seen.
     """
     now = time.time()

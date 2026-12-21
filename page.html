@@ -993,7 +993,7 @@ tbody tr:last-child td { border-bottom: 0; }
 
     <section class="view page" id="view-station" hidden>
         <div class="page-head">
-            <div><h1>Receiver health</h1><p class="sub">Telemetry from the local RTL-SDR and readsb receiver.</p></div>
+            <div><h1>Receiver health</h1><p class="sub">Telemetry from the local radio and @@DECODER@@.</p></div>
             <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px">
                 <span class="health" id="health" role="status">Checking</span>
                 <button class="btn primary" id="trends-open" type="button">Trends</button>
@@ -1018,18 +1018,18 @@ tbody tr:last-child td { border-bottom: 0; }
         <p class="lead">Live 1090 MHz aircraft tracking from a Raspberry Pi, with local history and on-demand flight details.</p>
         <dl class="figures">
             <div><dt>ADS-B</dt><dd class="big">1090 <small>MHz</small></dd></div>
-            <div><dt>Rolling history</dt><dd class="big">7 <small>days</small></dd></div>
+            <div><dt>Rolling history</dt><dd class="big">@@DAYS@@ <small>@@DAYS_WORD@@</small></dd></div>
             <div><dt>Live refresh</dt><dd class="big">1 <small>sec</small></dd></div>
             <div><dt>Receiver</dt><dd class="big">24/7</dd></div>
         </dl>
         <div class="prose">
             <h2>How it works</h2>
             <p>Aircraft broadcast their position over ADS-B. The receiver picks it up, the decoder turns it into data, and this dashboard draws the map.</p>
-            <p>The live map updates every second while you are using it, and pauses when the page is hidden. Separately, positions are saved every 5 seconds to keep a week of history.</p>
+            <p>The live map updates every second while you are using it, and pauses when the page is hidden. Separately, positions are saved every 5 seconds to keep @@DAYS_TEXT@@ of history. Older flights are deleted.</p>
             <ol class="chain" style="list-style:none;padding:0">
                 <li><b>Aircraft</b><span class="sub">Broadcasts position</span></li>
-                <li><b>RTL-SDR</b><span class="sub">Receives 1090 MHz</span></li>
-                <li><b>readsb</b><span class="sub">Decodes messages</span></li>
+                <li><b>Radio (SDR)</b><span class="sub">Receives 1090 MHz</span></li>
+                <li><b>@@DECODER@@</b><span class="sub">Decodes messages</span></li>
                 <li><b>SQLite</b><span class="sub">Keeps @@DAYS_TEXT@@</span></li>
                 <li><b>Dashboard</b><span class="sub">What you see here</span></li>
             </ol>
@@ -1048,8 +1048,8 @@ tbody tr:last-child td { border-bottom: 0; }
             <div>
                 <h2>Station</h2>
                 <dl>
-                    <div><dt>Receiver</dt><dd>RTL-SDR, 1090 MHz</dd></div>
-                    <div><dt>Decoder</dt><dd>readsb</dd></div>
+                    <div><dt>Receiver</dt><dd>Radio (SDR), 1090 MHz</dd></div>
+                    <div><dt>Decoder</dt><dd>@@DECODER@@</dd></div>
                     <div><dt>Database</dt><dd>SQLite, @@DAYS@@-day retention</dd></div>
                     <div><dt>Web</dt><dd>Flask and Leaflet</dd></div>
                 </dl>
@@ -1290,7 +1290,7 @@ L.marker([receiverLat, receiverLon], {
     icon: L.divIcon({ className: 'station-pin', iconSize: [28, 28] }), title: 'Receiver station', zIndexOffset: -1000
 }).addTo(map).bindPopup(`<div class="card-note"><b>${esc(STATION_NAME)}</b><br>Receiver station</div>`);
 
-/* ---------- 7-day coverage ---------- */
+/* ---------- Coverage over the whole history ---------- */
 const TEN_MINUTES = 10 * 60 * 1000;
 let coverageEnabled = true, coverageLayer = null, coverageBusy = false, coverageTimer = null;
 
@@ -1303,7 +1303,7 @@ function fillCoverage() {
     if (coverageLayer) coverageLayer.setStyle({ fillOpacity: map.getZoom() >= 9 ? 0 : .09 });
 }
 map.on('zoomend', fillCoverage);
-// Load the 7-day coverage area.
+// Load the coverage area of the whole history.
 async function refreshCoverage() {
     if (!coverageEnabled || coverageBusy) return;
     coverageBusy = true;
@@ -2520,7 +2520,7 @@ const PLAY_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5
 const PAUSE_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
 const history_ = { offset: 0, request: 0 };
 const historyBody = $('history-body');
-let airlinesAt = 0, airlinesDay = '', airlineFlights = {};   // airline code -> flights on the chosen day, or in 7 days
+let airlinesAt = 0, airlinesDay = '', airlineFlights = {};   // airline code -> flights on the chosen day, or in the whole history
 const airlineLabel = code => AIRLINES[code]?.[0] || code;
 // Lower case without accents, so "algerie" finds "Algérie".
 const plainText = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -2571,10 +2571,10 @@ function dayRange(date) {
     const start = Math.floor(new Date(date + 'T00:00:00').getTime() / 1000);
     return { date_start: start, date_end: start + 86400 };
 }
-// Airlines received on the chosen day or in the last 7 days, refreshed at most every 10 minutes.
+// Airlines received on the chosen day or in the whole history, refreshed at most once a minute.
 async function loadAirlines() {
     const day = $('history-date').value;
-    if (day === airlinesDay && Date.now() - airlinesAt < TEN_MINUTES) return;
+    if (day === airlinesDay && Date.now() - airlinesAt < 60000) return;
     if (day !== airlinesDay) airlineFlights = {};
     airlinesDay = day; airlinesAt = Date.now();
     try {
@@ -3060,7 +3060,7 @@ function paintFlightTrend() {
         a.yesterday.map((v, h) => `<tr><td>${hourName(h)}</td><td class="n">${h > a.hour ? '–' : num(a.today[h])}</td><td class="n">${num(v)}</td></tr>`).join('')}</tbody></table></details>`);
 }
 
-// Farthest aircraft in each direction over 7 days, seen from above.
+// Farthest aircraft in each direction over the whole history, seen from above.
 function paintReach() {
     const reach = trends.data.reach;
     const best = Math.max(...reach, 0), NAMES = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];

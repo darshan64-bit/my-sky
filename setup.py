@@ -12,6 +12,7 @@ import getpass
 import json
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -108,25 +109,31 @@ def tidy_source(text):
     return text.rstrip("/") or "/"
 
 
-def has_data(source):
-    """True when fresh aircraft data can be read there."""
+def read_aircraft(source):
+    """The receiver's aircraft.json there, or None when it cannot be read or is old."""
     try:
         if source.startswith(("http://", "https://")):
             data = requests.get(source + "aircraft.json", headers=AGENT, timeout=3).json()
         else:
             data = json.loads((Path(source) / "aircraft.json").read_text())
-        return time.time() - float(data.get("now") or 0) < 120
+        return data if time.time() - float(data.get("now") or 0) < 120 else None
     except (OSError, ValueError, AttributeError, TypeError, requests.RequestException):
-        return False
+        return None
+
+
+def has_data(source):
+    """True when fresh aircraft data can be read there."""
+    return read_aircraft(source) is not None
 
 
 def find_receiver(old):
     """The saved place if it still works, else the first place with data."""
     if old and has_data(old):
+        print(f"  Your receiver still works at {old}. Press Enter to keep it.")
         return old
     for name, source in RECEIVERS:
         if has_data(source):
-            print(f"  Found {name} at {source}")
+            print(f"  Found {name} at {source}. Press Enter to use it.")
             return source
     print("  No receiver found yet. If yours is somewhere else, enter its folder or address.")
     return old or "/run/readsb"
@@ -139,6 +146,30 @@ def receiver_source(text):
     if not has_data(source):
         print("  No aircraft data there right now. It is saved anyway: the website shows a message until data arrives.")
     return source
+
+
+# Measured on a real station: each aircraft in view all day adds about 2.5 MB a day.
+MB_PER_AIRCRAFT_DAY = 2.5
+
+
+def days_advice(source):
+    """Explain the choice of days with the traffic right now and the free space."""
+    print("\nHow many days of flights to keep?\n"
+          "  More days give a longer history and range shape, but use more card space\n"
+          "  and make the history pages slower on a busy station.\n"
+          "  Quiet sky (under 20 aircraft at once): 7 days is fine.\n"
+          "  Busy sky (100 or more at once): 2 or 3 days keeps the Pi quick.")
+    data = read_aircraft(source)
+    if data:
+        seen = sum(1 for a in data.get("aircraft", []) if "lat" in a)
+        week = max(seen, 1) * MB_PER_AIRCRAFT_DAY * 7
+        print(f"  Right now your receiver sees {seen} aircraft with a position. If it is this busy")
+        print(f"  all day, 7 days need about {week:,.0f} MB. Traffic changes during the day.")
+    try:
+        free = shutil.disk_usage(settings.DATA if settings.DATA.exists() else settings.FOLDER).free
+        print(f"  Your card has {free / 1e9:.1f} GB free.")
+    except OSError:
+        pass
 
 
 def days(text):
@@ -364,6 +395,7 @@ def main():
     print("\nLooking for your receiver…")
     answers["source"] = ask("Receiver data: a folder or a web address",
                             find_receiver(old.get("source", "")), receiver_source)
+    days_advice(answers["source"])
     answers["days"] = ask("Days of history to keep, 1 to 7", str(settings.KEEP_DAYS), days)
 
     headless = no_screen()
