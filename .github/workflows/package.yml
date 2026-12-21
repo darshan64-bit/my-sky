@@ -1,4 +1,4 @@
-name: Package
+name: Verified build
 
 # A version tag (v0.9.0) builds the package, tests it and publishes it.
 # Started by hand, it only builds and tests.

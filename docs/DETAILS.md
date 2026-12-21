@@ -62,6 +62,10 @@ gh attestation verify /tmp/my-sky.deb --repo darshan64-bit/my-sky
 You can also see every certificate on the
 [attestations page](https://github.com/darshan64-bit/my-sky/attestations).
 
+The **Verified build** badge in the README comes from GitHub itself. It says *passing*
+when the newest build, its tests and these checks all worked. Every run is public on the
+[Actions page](https://github.com/darshan64-bit/my-sky/actions/workflows/package.yml).
+
 ## What it installs
 
 | What | Where |
