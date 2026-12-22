@@ -4,9 +4,13 @@ My Sky depends on the work of many others. Please keep their credits visible.
 
 ## Made for My Sky
 
-The code, the aircraft shapes on the map, the icon, the airline badges (letters and
-colours only, not logos) and the screenshots in the README were made for this project.
-They are covered by the [MIT licence](../LICENSE).
+The code, the aircraft shapes on the map, the icon and the airline badges (letters and
+colours only, not logos) were made for this project. They are covered by the
+[MIT licence](../LICENSE).
+
+The screenshots are not covered by it as a whole. The maps, satellite pictures and hills in
+them belong to the sources below and keep their own terms. If you use a screenshot somewhere
+else, please keep those credits with it.
 
 ## From others
 
@@ -14,10 +18,10 @@ They are covered by the [MIT licence](../LICENSE).
 |---|---|---|---|
 | Map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official OpenStreetMap tile server, only the part you look at | ODbL, credit on the map. [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/): no bulk downloads |
 | Map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
-| Satellite pictures in 3D ("Sat 2016") | [EOxCloudless](https://cloudless.eox.at) 2016 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 & 2017), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit whenever shown |
-| Satellite pictures in 3D ("Sat 2025") | [EOxCloudless](https://cloudless.eox.at) 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2025), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial use only. Credit whenever shown, also on screenshots |
+| Satellite pictures in 3D ("Sat 2016") | [EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2016 & 2017), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit whenever shown |
+| Satellite pictures in 3D ("Sat 2025") | [EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2025), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial use only. Credit whenever shown, also on screenshots |
 | Hills in 3D | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Public files on Amazon's open data registry | Credit the data sources |
-| Aircraft details | [adsb.lol](https://www.adsb.lol) | Their official public API | Open data |
+| Aircraft details | [adsb.lol](https://www.adsb.lol) | Their official public API | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit |
 | Aircraft details | [adsb.fi](https://adsb.fi) | Their official open data API | Personal, non-commercial use only. Credit with a link |
 | Aircraft details | [adsbdb.com](https://www.adsbdb.com), with data from PlaneBase | Their official public API | Credit |
 | Routes | [adsb.lol standing data](https://github.com/adsblol/vrs-standing-data) | Files they publish on their own server | CC0, free to use |
