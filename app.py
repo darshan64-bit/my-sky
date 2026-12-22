@@ -925,6 +925,49 @@ def read_local_aircraft():
     return receiver.aircraft()[0]
 
 
+# The receiver drops a callsign that it has not heard for a while. The flight still has it:
+# icao -> (callsign, when it was last known). A flight is over after settings.FLIGHT_OVER.
+ASK_AGAIN = 10
+known_callsigns = {}
+nameless = {}                # icao -> when the database was last asked
+
+
+def known_callsign(icao, callsign):
+    """The callsign, or the one that this flight had before."""
+    now = time.time()
+    if callsign:
+        known_callsigns[icao] = (callsign, now)
+        nameless.pop(icao, None)
+        return callsign
+    earlier, when = known_callsigns.get(icao, (None, 0))
+    if now - when < settings.FLIGHT_OVER:
+        known_callsigns[icao] = (earlier, now)       # still in range, so still this flight
+        return earlier
+    if now - nameless.get(icao, 0) < ASK_AGAIN:
+        return None
+    # Nobody had the page open when it was heard, or the website was restarted.
+    nameless[icao] = now
+    for old in [key for key, asked in list(nameless.items()) if now - asked > settings.FLIGHT_OVER]:
+        nameless.pop(old, None)
+    for old in [key for key, (_, last) in list(known_callsigns.items()) if now - last > settings.FLIGHT_OVER]:
+        known_callsigns.pop(old, None)
+    try:
+        conn = db()
+        try:
+            row = conn.execute(
+                "SELECT callsign FROM flight_sessions WHERE icao=? AND last_seen>? ORDER BY last_seen DESC LIMIT 1",
+                (icao, now - settings.FLIGHT_OVER)).fetchone()
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        print(f"Callsign lookup failed: {exc}", flush=True)
+        return None
+    stored = (row["callsign"] or "").strip().upper() if row else ""
+    if stored:
+        known_callsigns[icao] = (stored, now)
+    return stored or None
+
+
 def get_live_aircraft():
     """Receiver data for the live map, with a tidy callsign."""
     local = read_local_aircraft()
@@ -936,7 +979,7 @@ def get_live_aircraft():
         icao = (a.get("hex") or "").strip().lower()
         callsign = (a.get("flight") or "").strip().upper()
 
-        item["callsign"] = callsign or None
+        item["callsign"] = known_callsign(icao, callsign)
 
         # The type picks the shape on the map. Ask for it in the background
         # when readsb does not know it, and add it here once it is found.

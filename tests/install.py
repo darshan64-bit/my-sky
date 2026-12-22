@@ -69,13 +69,16 @@ def answer(command, answers):
     return status, text, answers
 
 
+quiet = threading.Event()      # the second aircraft no longer sends its callsign
+
+
 def fake_receiver():
     """Two made-up aircraft that move, written the way readsb does it."""
     READSB.mkdir(exist_ok=True)
     step = 0
     while True:
         step += 1
-        aircraft = [{"hex": f"40000{n}", "flight": f"TST{n}", "lat": 51.6 + step * 0.001, "lon": -0.2 + n * 0.1,
+        aircraft = [{"hex": f"40000{n}", "flight": "" if n == 2 and quiet.is_set() else f"TST{n}", "lat": 51.6 + step * 0.001, "lon": -0.2 + n * 0.1,
                      "alt_baro": 30000, "gs": 440.0, "track": 0.0, "rssi": -20.0, "seen": 0.1, "seen_pos": 0.1}
                     for n in (1, 2)]
         temporary = READSB / "aircraft.json.new"
@@ -155,6 +158,14 @@ def main():
     time.sleep(45)
     before = stored()
     check(before > 0, f"positions are stored ({before})")
+
+    quiet.set()
+    time.sleep(3)
+    check("TST2" in get("/api/live")[1], "a callsign stays when the receiver drops it")
+    run("systemctl", "restart", "my-sky-web")
+    wait_for_site()
+    check("TST2" in get("/api/live")[1], "also after the website was restarted")
+    quiet.clear()
 
     print("\n== settings page", flush=True)
     code = json.loads((DATA / "settings.json").read_text())["code"]
