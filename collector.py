@@ -26,6 +26,7 @@ RECEIVER_LON = settings.LONGITUDE
 SAVE_INTERVAL = 30
 SAMPLE_INTERVAL = 5
 CLEANUP_INTERVAL = 900
+CLEANUP_NO_HISTORY = 60        # without a history, flights that are over go quickly
 
 # Position times closer together than this are the same position. readsb rounds
 # the age it reports, so they are never exactly equal.
@@ -40,13 +41,14 @@ JUMP_MARGIN_NM = 15
 CLEANUP_STEP = 2000            # the first step
 CLEANUP_LARGEST = 20000
 CLEANUP_SECONDS = 1.0
+CLEANUP_FLIGHTS = 200          # flights in one step
 CLEANUP_REST = 10              # times as long as the step took
 
 # A flight session is a continuous period in which the receiver
 # keeps seeing the same ICAO. A gap longer than this starts a new
 # flight session. Callsigns are not used as the identity because
 # callsigns can be reused on the same day or on another day.
-SESSION_GAP_SECONDS = 15 * 60
+SESSION_GAP_SECONDS = settings.FLIGHT_OVER
 
 
 def distance_nm(lat1, lon1, lat2, lon2):
@@ -71,6 +73,14 @@ def distance_nm(lat1, lon1, lat2, lon2):
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
     return (radius_km * c) / 1.852
+
+
+def bearing(lat1, lon1, lat2, lon2):
+    """Direction from one place to another, in degrees from north."""
+    lat1, lat2, across = math.radians(lat1), math.radians(lat2), math.radians(lon2 - lon1)
+    return math.degrees(math.atan2(
+        math.sin(across) * math.cos(lat2),
+        math.cos(lat1) * math.sin(lat2) - math.sin(lat1) * math.cos(lat2) * math.cos(across))) % 360
 
 
 def get_aircraft():
@@ -438,22 +448,128 @@ class OldPositions:
         return False
 
 
+def delete_flights(conn, cutoff, now):
+    """Delete flights with their last signal before the cutoff. True when none is left.
+
+    Only how many there were stays. Their positions are deleted here as well when
+    OldPositions had to leave them, because an aircraft in range was heard before them.
+    """
+    flights = conn.execute(
+        "SELECT id, icao, first_seen, last_seen FROM flight_sessions WHERE last_seen < ? ORDER BY last_seen LIMIT ?",
+        (cutoff, CLEANUP_FLIGHTS)).fetchall()
+    records.keep_counts(conn, [flight[2:] for flight in flights], now)
+    conn.executemany("DELETE FROM positions WHERE icao = ? AND timestamp <= ?", [(f[1], f[3]) for f in flights])
+    conn.executemany("DELETE FROM flight_sessions WHERE id = ?", [(f[0],) for f in flights])
+    conn.commit()
+    return len(flights) < CLEANUP_FLIGHTS
+
+
+def delete_details(conn, cutoff):
+    """Delete what belongs to no flight any more: summaries, types and routes."""
+    conn.execute(
+        """
+        DELETE FROM aircraft
+        WHERE last_seen < ?
+        """,
+        (cutoff,),
+    )
+
+    # An aircraft that keeps returning keeps its row, so its summary is
+    # rebuilt from the flights still inside the window. Only rows
+    # reaching back past the window are touched.
+    conn.execute(
+        """
+        UPDATE aircraft
+        SET (
+            first_seen,
+            max_distance_nm,
+            max_altitude_ft,
+            max_speed_kt,
+            total_positions
+        ) = (
+            SELECT
+                MIN(s.first_seen),
+                MAX(s.max_distance_nm),
+                MAX(s.max_altitude_ft),
+                MAX(s.max_speed_kt),
+                SUM(s.total_positions)
+            FROM flight_sessions AS s
+            WHERE s.icao = aircraft.icao
+        )
+        WHERE first_seen < ?
+          AND EXISTS (
+            SELECT 1
+            FROM flight_sessions AS s
+            WHERE s.icao = aircraft.icao
+          )
+        """,
+        (cutoff,),
+    )
+
+    # Keep all enrichment tied to the same window.
+    conn.execute(
+        """
+        DELETE FROM flight_session_metadata
+        WHERE session_id NOT IN (SELECT id FROM flight_sessions)
+        """
+    )
+    conn.execute(
+        """
+        DELETE FROM aircraft_metadata
+        WHERE icao NOT IN (SELECT DISTINCT icao FROM flight_sessions)
+        """
+    )
+    conn.execute(
+        """
+        DELETE FROM flight_metadata
+        WHERE callsign NOT IN (
+            SELECT DISTINCT callsign
+            FROM flight_sessions
+            WHERE callsign IS NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        """
+        DELETE FROM airport_metadata
+        WHERE icao NOT IN (
+            SELECT origin_icao
+            FROM flight_session_metadata
+            WHERE origin_icao IS NOT NULL
+            UNION
+            SELECT destination_icao
+            FROM flight_session_metadata
+            WHERE destination_icao IS NOT NULL
+        )
+        """
+    )
+    conn.commit()
+
+
+def oldest_position(conn, cutoff, now):
+    """Positions before this time can go: those of flights in progress stay, for up to the days kept."""
+    first = conn.execute("SELECT MIN(first_seen) FROM flight_sessions WHERE last_seen >= ?", (cutoff,)).fetchone()[0]
+    days = settings.HISTORY_DAYS if settings.HISTORY else 1
+    return max(now - days * 86400, min(cutoff, first or cutoff))
+
+
 def collect(conn, best):
     """Read the aircraft every few seconds and store them."""
     last_save = time.time()
     last_cleanup = 0
     old_positions = OldPositions(conn)
     best.reset_if_asked()
+    reach = records.Reach(conn)
 
     # Last stored position of each aircraft in range: icao -> (time, lat, lon)
     last_positions = {}
     doubtful = {}
 
     while True:
-        days = settings.KEEP_DAYS
+        kept = settings.HISTORY, settings.HISTORY_DAYS
         if settings.refresh():               # changed on the Settings page
             best.reset_if_asked()
-            if settings.KEEP_DAYS != days:
+            if (settings.HISTORY, settings.HISTORY_DAYS) != kept:
                 last_cleanup = 0
 
         aircraft, snapshot_time = get_aircraft()
@@ -514,6 +630,9 @@ def collect(conn, best):
                 )
             except Exception:
                 distance = None
+
+            if distance is not None:
+                reach.add(timestamp, bearing(RECEIVER_LAT, RECEIVER_LON, lat, lon), distance * 1.852)
 
             # 1. The raw position.
             conn.execute(
@@ -612,109 +731,20 @@ def collect(conn, best):
             conn.commit()
             last_save = current_time
 
-        # Remove everything older than the days to keep. The positions go first, in
-        # steps: while some are left, the next round continues.
-        cutoff = current_time - settings.KEEP_DAYS * 24 * 60 * 60
+        # Remove everything older than the days to keep, or without a history every flight
+        # that is over. The positions go first, in steps: while some are left, the next
+        # round continues.
+        cutoff = settings.oldest_flight(current_time)
         if (
-            current_time - last_cleanup >= CLEANUP_INTERVAL
-            and old_positions.delete(cutoff)
+            current_time - last_cleanup >= (CLEANUP_INTERVAL if settings.HISTORY else CLEANUP_NO_HISTORY)
+            and old_positions.delete(oldest_position(conn, cutoff, current_time))
         ):
             best.count_days(current_time)        # before yesterday's first flights go
-
-            conn.execute(
-                """
-                DELETE FROM aircraft
-                WHERE last_seen < ?
-                """,
-                (cutoff,),
-            )
-
-            conn.execute(
-                """
-                DELETE FROM flight_sessions
-                WHERE last_seen < ?
-                """,
-                (cutoff,),
-            )
-
-            # An aircraft that keeps returning keeps its row, so its summary is
-            # rebuilt from the flights still inside the window. Only rows
-            # reaching back past the window are touched.
-            conn.execute(
-                """
-                UPDATE aircraft
-                SET (
-                    first_seen,
-                    max_distance_nm,
-                    max_altitude_ft,
-                    max_speed_kt,
-                    total_positions
-                ) = (
-                    SELECT
-                        MIN(s.first_seen),
-                        MAX(s.max_distance_nm),
-                        MAX(s.max_altitude_ft),
-                        MAX(s.max_speed_kt),
-                        SUM(s.total_positions)
-                    FROM flight_sessions AS s
-                    WHERE s.icao = aircraft.icao
-                )
-                WHERE first_seen < ?
-                  AND EXISTS (
-                    SELECT 1
-                    FROM flight_sessions AS s
-                    WHERE s.icao = aircraft.icao
-                  )
-                """,
-                (cutoff,),
-            )
-
-            # Keep all enrichment tied to the same window.
-            conn.execute(
-                """
-                DELETE FROM flight_session_metadata
-                WHERE session_id NOT IN (SELECT id FROM flight_sessions)
-                """
-            )
-            conn.execute(
-                """
-                DELETE FROM aircraft_metadata
-                WHERE icao NOT IN (SELECT DISTINCT icao FROM flight_sessions)
-                """
-            )
-            conn.execute(
-                """
-                DELETE FROM flight_metadata
-                WHERE callsign NOT IN (
-                    SELECT DISTINCT callsign
-                    FROM flight_sessions
-                    WHERE callsign IS NOT NULL
-                )
-                """
-            )
-            conn.execute(
-                """
-                DELETE FROM airport_metadata
-                WHERE icao NOT IN (
-                    SELECT origin_icao
-                    FROM flight_session_metadata
-                    WHERE origin_icao IS NOT NULL
-                    UNION
-                    SELECT destination_icao
-                    FROM flight_session_metadata
-                    WHERE destination_icao IS NOT NULL
-                )
-                """
-            )
-
-            conn.commit()
-
-            last_cleanup = current_time
-
-            print(
-                f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} "
-                f"cleanup completed, {settings.KEEP_DAYS} days kept"
-            )
+            if delete_flights(conn, cutoff, current_time):
+                delete_details(conn, cutoff)
+                last_cleanup = current_time
+                if settings.HISTORY:
+                    print(f"{datetime.now():%Y-%m-%d %H:%M:%S} cleanup completed, {settings.HISTORY_DAYS} days kept")
 
         time.sleep(SAMPLE_INTERVAL)
 

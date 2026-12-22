@@ -27,6 +27,7 @@ from flask import Flask, Response, jsonify, request
 import keys
 import places
 import receiver
+import records
 import settings
 import trends
 
@@ -168,7 +169,7 @@ def within_daily_limit(source, background=False):
 COVERAGE_CACHE_TTL = 10 * 60
 COVERAGE_FIRST_TTL = 45       # while a new station has no shape yet
 COVERAGE_FIRST_POINTS = 5000  # with more positions than this, looking often costs too much
-coverage_cache = {"time": 0.0, "data": None}
+coverage_cache = {"time": 0.0, "data": None, "for": None}     # for: the history settings it was made with
 coverage_warmup_started = False
 AIRLINES_CACHE_TTL = 60
 AIRLINES_CACHE_MAX = 10
@@ -1052,6 +1053,7 @@ def page_decoder():
 def page():
     """The page with the owner's settings filled in."""
     text = (settings.FOLDER / "page.html").read_text(encoding="utf-8")
+    days_text = "1 day" if settings.KEEP_DAYS == 1 else f"{settings.KEEP_DAYS} days"
     for name, value in {
         "NAME": html.escape(settings.STATION_NAME),
         "NAME_SCRIPT": for_script(settings.STATION_NAME),
@@ -1064,17 +1066,18 @@ def page():
         "AIRLINES": for_script(settings.read_json(settings.FOLDER / "airlines.json", {})),
         "ICONS": for_script(settings.read_json(settings.FOLDER / "aircraft-icons.json", {})),
         "NAMES": for_script(settings.read_json(settings.FOLDER / "aircraft-names.json", {})),
-        "DAYS_TEXT": "1 day" if settings.KEEP_DAYS == 1 else f"{settings.KEEP_DAYS} days",
+        "DAYS_TEXT": days_text,
         "DAYS": str(settings.KEEP_DAYS),
         "HISTORY": for_script(settings.HISTORY),
+        "KEEPS": days_text if settings.HISTORY else "no past flights",
         "LOOKUPS": for_script(settings.AIRCRAFT_LOOKUPS),
         "ROUTES": for_script(settings.ROUTE_LOOKUPS),
         "HISTORY_BIG": f"{settings.KEEP_DAYS} <small>{'day' if settings.KEEP_DAYS == 1 else 'days'}</small>" if settings.HISTORY else "Off",
         "HISTORY_TEXT": (
-            f"Separately, positions are saved every 5 seconds to keep {'1 day' if settings.KEEP_DAYS == 1 else f'{settings.KEEP_DAYS} days'} of history. Older flights are deleted."
+            f"Separately, positions are saved every 5 seconds to keep {days_text} of history. Older flights are deleted."
             if settings.HISTORY else
-            "The history is switched off. Positions are saved every 5 seconds and deleted after a day, "
-            "for today's numbers, the range and the path of an aircraft."),
+            "The history is switched off. Only the path of an aircraft in range is saved, and deleted "
+            "about 15 minutes after its last signal."),
         "CODE_COMMAND": html.escape(f"{settings.RUN_SETUP} code"),
         "SETUP_COMMAND": html.escape(settings.RUN_SETUP),
         "DECODER": html.escape(page_decoder()),
@@ -1273,7 +1276,7 @@ HISTORY_OFF = "The history is switched off."
 
 def oldest_shown():
     """The start of the days that are kept."""
-    return time.time() - settings.KEEP_DAYS * 86400
+    return settings.oldest_flight(time.time())
 
 
 @app.route("/api/history")
@@ -1476,7 +1479,7 @@ def airlines_received(start=None, end=None):
               AND last_seen >= ? AND last_seen < ?
             GROUP BY code
             """,
-            (now - settings.KEEP_DAYS * 86400 if start is None else start, now + 60 if end is None else end)
+            (max(oldest_shown(), start or 0), now + 60 if end is None else end)
         ).fetchall()
     finally:
         conn.close()
@@ -1662,9 +1665,9 @@ def coverage(force_refresh=False):
     an aircraft was heard. Directions without data are filled from neighbours.
     """
     now, days = time.time(), settings.KEEP_DAYS
-    cached = coverage_cache.get("data")
-    if cached and cached["days"] != days:
-        cached = None                    # made before the owner chose other days
+    wanted = settings.HISTORY, days, settings.HISTORY_SINCE
+    # Not one that was made before the owner changed the history.
+    cached = coverage_cache["data"] if coverage_cache["for"] == wanted else None
     starting = cached and not cached["available"] and cached["points"] < COVERAGE_FIRST_POINTS
 
     if (
@@ -1681,7 +1684,7 @@ def coverage(force_refresh=False):
     # (direction, distance step) pairs in which an aircraft was heard
     cells = set()
     max_range_km = 0.0
-    sector_count = 72
+    sector_count = records.DIRECTIONS
     sector_width = 360.0 / sector_count
     farthest = [0.0] * sector_count  # per direction, for the Trends popup
     radial_bin_km = 10.0
@@ -1691,7 +1694,14 @@ def coverage(force_refresh=False):
     points = 0
     conn = db()
     try:
-        rows = conn.execute(
+        if not settings.HISTORY:
+            # No past positions, only the farthest distance in each direction.
+            for sector, km in conn.execute("SELECT direction, MAX(km) FROM reach GROUP BY direction"):
+                points += 1
+                cells.add((sector, int(km // radial_bin_km)))
+                farthest[sector] = km
+            max_range_km = max(farthest)
+        rows = () if not settings.HISTORY else conn.execute(
             """
             SELECT latitude, longitude
             FROM positions
@@ -1699,7 +1709,7 @@ def coverage(force_refresh=False):
               AND latitude IS NOT NULL
               AND longitude IS NOT NULL
             """,
-            (now - days * 86400,)
+            (oldest_shown(),)
         )
         for row in rows:
             points += 1
@@ -1747,7 +1757,7 @@ def coverage(force_refresh=False):
             "max_range_km": 0.0,
             "polygon": []
         }
-        coverage_cache.update({"time": now, "data": result})
+        coverage_cache.update({"time": now, "data": result, "for": wanted})
         return jsonify(result)
 
     # The farthest step heard in each direction.
@@ -1766,7 +1776,7 @@ def coverage(force_refresh=False):
             "max_range_km": round(max_range_km, 1),
             "polygon": []
         }
-        coverage_cache.update({"time": now, "data": result})
+        coverage_cache.update({"time": now, "data": result, "for": wanted})
         return jsonify(result)
 
     # Fill only short gaps. We do not bridge large directional holes with a
@@ -1829,7 +1839,7 @@ def coverage(force_refresh=False):
         "polygon": polygon
     }
 
-    coverage_cache.update({"time": now, "data": result})
+    coverage_cache.update({"time": now, "data": result, "for": wanted})
     return jsonify(result)
 
 
@@ -1847,7 +1857,8 @@ def stats():
 
     try:
         count = "SELECT COUNT(*) FROM flight_sessions WHERE last_seen >= ?"
-        today = conn.execute(count, (trends.midnight_before(time.time()),)).fetchone()[0]
+        midnight = trends.midnight_before(time.time())
+        today = conn.execute(count, (midnight,)).fetchone()[0] + sum(records.deleted_flights(conn, midnight))
         kept = conn.execute(count, (oldest_shown(),)).fetchone()[0] if settings.HISTORY else None
         try:
             best = {row["name"]: dict(row) for row in conn.execute("SELECT * FROM records")}
@@ -1961,7 +1972,7 @@ def forget_old_settings():
     airlines_cache.clear()
     with trends.lock:
         trends.cache["data"] = None
-    if (coverage_cache["data"] or {}).get("days") != settings.KEEP_DAYS:
+    if coverage_cache["for"] != (settings.HISTORY, settings.KEEP_DAYS, settings.HISTORY_SINCE):
         executor.submit(_coverage_warmup)
     look_for_places()
 

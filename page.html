@@ -428,6 +428,8 @@ body.map-full { overflow: hidden; padding: 0; }
     border-top: 1px solid var(--line);
 }
 .card .two { grid-template-columns: 1fr 1fr; justify-content: stretch; }
+.card .lock { font-size: 11px; font-weight: 400; }
+.card .locked { margin: 0; padding: 0 14px 10px; font-size: 11px; color: var(--ink-2); }
 .card dt { color: var(--ink-2); font-size: 11px; }
 .card dd { font-weight: 700; overflow-wrap: anywhere; }
 .placard {
@@ -564,7 +566,7 @@ tbody tr:last-child td { border-bottom: 0; }
     width: 1536px; height: 1536px; overflow: hidden; transform-origin: 0 0;
     -webkit-mask: radial-gradient(circle, #000 45%, transparent 70%); mask: radial-gradient(circle, #000 45%, transparent 70%);
 }
-.three-ground img { position: absolute; width: 128px; height: 128px; max-width: none; filter: brightness(1.6); }
+.three-ground img { position: absolute; max-width: none; filter: brightness(1.6); }
 [data-theme="night"] .three-ground img { filter: brightness(1.2); }
 #three-canvas, #three-land { inset: 0; width: 100%; height: 100%; }
 #three-land, .hilly .three-ground { visibility: hidden; }
@@ -728,7 +730,7 @@ tbody tr:last-child td { border-bottom: 0; }
     border-top: 1px solid var(--line);
 }
 .foot nav { display: flex; gap: 4px 16px; flex-wrap: wrap; }
-.update-link { border: 0; padding: 0; background: none; font: inherit; color: var(--blue, inherit); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.update-link, .text-button { border: 0; padding: 0; background: none; font: inherit; color: var(--blue, inherit); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
 .whats-new { width: min(520px, 100vw - 24px); }
 .whats-new-body { padding: 0 18px 18px; max-height: min(65vh, 560px); overflow-y: auto; font-size: 14px; line-height: 1.5; }
 .whats-new-body h3 { margin: 16px 0 4px; font-size: 15px; }
@@ -1080,7 +1082,7 @@ tbody tr:last-child td { border-bottom: 0; }
                 <li><b>Aircraft</b><span class="sub">Broadcasts position</span></li>
                 <li><b>Radio (SDR)</b><span class="sub">Receives 1090 MHz</span></li>
                 <li><b>@@DECODER@@</b><span class="sub">Decodes messages</span></li>
-                <li><b>SQLite</b><span class="sub">Keeps @@DAYS_TEXT@@</span></li>
+                <li><b>SQLite</b><span class="sub">Keeps @@KEEPS@@</span></li>
                 <li><b>Dashboard</b><span class="sub">What you see here</span></li>
             </ol>
             <h2>On-demand flight details</h2>
@@ -1100,7 +1102,7 @@ tbody tr:last-child td { border-bottom: 0; }
                 <dl>
                     <div><dt>Receiver</dt><dd>Radio (SDR), 1090 MHz</dd></div>
                     <div><dt>Decoder</dt><dd>@@DECODER@@</dd></div>
-                    <div><dt>Database</dt><dd>SQLite, @@DAYS@@-day retention</dd></div>
+                    <div><dt>Database</dt><dd>SQLite, keeps @@KEEPS@@</dd></div>
                     <div><dt>Web</dt><dd>Flask and Leaflet</dd></div>
                     <div><dt>My Sky</dt><dd>Version @@VERSION@@</dd></div>
                 </dl>
@@ -1119,10 +1121,10 @@ tbody tr:last-child td { border-bottom: 0; }
         <form class="set-form" id="set-form" hidden>
             <fieldset><legend>Station</legend>
                 <label class="set-row"><span><b>Name</b><small>At the top of the page</small></span><input name="name" maxlength="30" required></label>
-                <label class="set-row"><span><b>Time zone</b><small>For the clock, "today" and the night colours. <button type="button" class="update-link" id="set-zone" hidden></button></small></span><input name="time_zone" maxlength="40" spellcheck="false" autocapitalize="off" required></label>
+                <label class="set-row"><span><b>Time zone</b><small>For the clock, "today" and the night colours. <button type="button" class="text-button" id="set-zone" hidden></button><span id="set-zone-hint" hidden>Press Save to keep it.</span></small></span><input name="time_zone" maxlength="40" spellcheck="false" autocapitalize="off" required></label>
             </fieldset>
             <fieldset><legend>History</legend>
-                <label class="set-row"><span><b>Keep a history</b><small>Off: no History page and no replay. The last 24 hours stay on the Pi for today's numbers, the range and the path of an aircraft.</small></span><input type="checkbox" class="toggle" name="history"></label>
+                <label class="set-row"><span><b>Keep a history</b><small>Off: past flights are not saved, only your records. The path of an aircraft goes about 15 minutes after its last signal.</small></span><input type="checkbox" class="toggle" name="history"></label>
                 <label class="set-row"><span><b>Days to keep</b><small>Older flights are deleted for good. Records stay.</small></span><select name="days"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7 days</option></select></label>
                 <div class="set-row"><span><b>Records</b><small>Farthest, highest, fastest and the busiest day. Start again after moving the antenna.</small></span><button type="button" class="btn" id="set-reset">Reset</button></div>
             </fieldset>
@@ -1137,9 +1139,9 @@ tbody tr:last-child td { border-bottom: 0; }
                 <div class="set-row"><span><b>OpenWeather key</b><small id="set-weather-state"></small></span><span class="set-line"><input name="weather_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New OpenWeather key"><button type="button" class="btn" data-remove="weather_key">Remove</button></span></div>
                 <p class="sub">Anyone who can open this website can read these keys, so please use free ones.</p>
             </fieldset>
-            <div class="set-save"><button class="btn primary" type="submit" id="set-save">Save</button><button class="btn" type="button" id="set-forget">Lock on this device</button></div>
+            <div class="set-save"><button class="btn primary" type="submit" id="set-save">Save</button><button class="btn" type="button" id="set-forget">Forget code</button></div>
             <fieldset><legend>Only on the Pi</legend>
-                <p class="sub">These can lock you out, so they are changed in a terminal on the Pi.</p>
+                <p class="sub">A mistake here could close the website for you too, so these are changed in a terminal on the Pi.</p>
                 <ul class="set-commands"><li><code>@@SETUP_COMMAND@@ location</code> Place of the antenna</li><li><code>@@SETUP_COMMAND@@ network</code> Phones and computers at home, or this Pi only</li><li><code>@@SETUP_COMMAND@@ receiver</code> Where the aircraft data comes from</li><li><code>@@SETUP_COMMAND@@ code new</code> A new settings code</li></ul>
             </fieldset>
         </form>
@@ -1586,6 +1588,7 @@ function syncTrip(root) {
         if (!el.style.animationDelay) el.style.animationDelay = `-${Date.now() % 2000}ms`;
     });
 }
+const LOCK = '<span class="lock" role="img" aria-label="Switched off">🔒</span>';
 // Aircraft card, shared by the map, the phone sheet and History.
 function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     const flight = flightOf(a), hex = a.hex || a.icao || '-';
@@ -1598,22 +1601,30 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     };
     const route = a.origin || a.destination
         ? `<div class="route"><div>${place(a.origin || {})}</div>${live ? tripHtml(a, !lostFor) : '<span class="arrow" aria-label="to">→</span>'}<div>${place(a.destination || {})}</div></div>`
-        : `<div class="route none">${busy ? 'Looking up route…' : live && !flight ? 'Waiting for callsign…' : ROUTES ? 'Route not available' : 'Route lookups are off'}</div>`;
+        : `<div class="route none">${busy ? 'Looking up route…' : live && !flight ? 'Waiting for callsign…' : ROUTES ? 'Route not available' : `${LOCK} Route`}</div>`;
+    // What the owner switched off gets a lock, so that it does not look missing.
+    const lookedUp = value => value ? esc(value) : LOOKUPS ? 'N/A' : LOCK;
+    const locked = (!ROUTES && !a.origin && !a.destination) || (!LOOKUPS && !(typeOf(a) && (a.registration || a.r)));
     const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     const stats = live ? `<dl>${item('Altitude', feet(a.alt_baro))}${item('Speed', num(a.gs, ' kt'))}${item('Track', num(a.track, '°'))}${
         item('Distance', num(distanceKm(a.lat, a.lon), ' km', 1))}${item('Squawk', esc(a.squawk || 'N/A'))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
     const position = live ? item('Latitude', Number(a.lat).toFixed(4)) + item('Longitude', Number(a.lon).toFixed(4)) : '';
     return `<div class="card"><header>${logo}<div><b>${esc(flight || hex)}</b>${esc(airline)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${live && !lostFor ? toGoHtml(a) : ''}${stats}<dl class="two">${
-        item('Aircraft', esc(model || typeOf(a) || 'N/A'))}${item('Registration', esc(a.registration || a.r || 'N/A'))}${
-        item('Manufacturer', esc(maker || a.manufacturer || 'N/A'))}${item('ICAO', esc(hex))}${position}</dl></div>`;
+        item('Aircraft', lookedUp(model || typeOf(a)))}${item('Registration', lookedUp(a.registration || a.r))}${
+        item('Manufacturer', lookedUp(maker || a.manufacturer))}${item('ICAO', esc(hex))}${position}</dl>${locked ? `<p class="locked">${LOCK} Switched off. <a href="#settings">Turn on in Settings</a></p>` : ''}</div>`;
 }
 
 /* ---------- Live traffic ---------- */
 const planes = new Map();    // hex -> { a, marker, li, iconKey }
 const list = $('aircraft-list');
-const card = L.popup({ offset: [0, -14], maxWidth: 292, minWidth: 292, autoPanPadding: [14, 14] });
+const card = L.popup({ offset: [0, -14], maxWidth: 292, minWidth: 292, autoPanPaddingTopLeft: [14, 66], autoPanPaddingBottomRight: [14, 14] });     // 66: below the map buttons
 let picked = null, cardContent = '';
 
+// Whether the close button of the card can be seen and clicked.
+function canClose() {
+    const button = card.getElement()?.querySelector('.leaflet-popup-close-button'), box = button?.getBoundingClientRect();
+    return Boolean(box) && button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+}
 // Draw the card of the picked aircraft.
 function paintCard(pan) {
     const plane = picked && planes.get(picked);
@@ -1629,11 +1640,17 @@ function paintCard(pan) {
         return;
     }
     // Pan only when the card opens or grows, so the map stays put while you look around.
+    const inReach = map.hasLayer(card) && canClose();
     card.options.autoPan = pan;
     card.setLatLng([plane.a.lat, plane.a.lon]);
     if (html !== cardContent) { cardContent = html; card.setContent(html); }
     if (!map.hasLayer(card)) card.openOn(map);
     syncTrip(card.getElement());
+    // Also when the aircraft, or the line about a lost signal, has just pushed the close button off the map.
+    if (inReach && !pan && !map.dragging.moving() && !canClose()) {
+        card.options.autoPan = true;
+        card.setLatLng(card.getLatLng());
+    }
     card.options.autoPan = false;
 }
 /* Path of the clicked aircraft: loaded once, then extended from the live feed. */
@@ -1753,20 +1770,21 @@ function loadCard(hex) {
     loadFull(a).then(repaint);
 }
 // Close the open aircraft.
-function unpick() {
+function unpick({ closed = false } = {}) {
     if (!picked) return;
     markPicked(picked, false);
     clearTrail();
     clearOnward();
     picked = null; cardContent = '';
     $('sheet').hidden = true;
-    if (map.hasLayer(card)) map.closePopup(card);
+    // Never close it twice: Leaflet would then remove the next card, 0.2 seconds after it opened.
+    if (!closed && map.hasLayer(card)) map.closePopup(card);
 }
-$('sheet-close').addEventListener('click', unpick);
+$('sheet-close').addEventListener('click', () => unpick());
 map.on('click', () => { if (phone.matches && Date.now() - pickedAt > 400) unpick(); });     // not the tap that just opened it
-phone.addEventListener('change', unpick);
+phone.addEventListener('change', () => unpick());
 map.attributionControl.setPrefix(false);
-map.on('popupclose', event => { if (event.popup === card) unpick(); });
+map.on('popupclose', event => { if (event.popup === card) unpick({ closed: true }); });
 
 // Create the marker and list row for a new aircraft.
 function addPlane(hex) {
@@ -1919,54 +1937,74 @@ function buildScene(fresh) {
         three.yaw = (innerHeight > innerWidth ? -48 : -22) - Math.atan2(last[1] - first[1], last[0] - first[0]) * 180 / Math.PI;
         three.pitch = 58; three.zoom = 1; three.shift = [0, 0]; three.side = three.yaw;
     }
-    // Satellite pictures, one zoom level deeper than the scene so that they stay sharp.
+    // Satellite pictures: first a few that cover the whole ground roughly, then the sharp
+    // ones, one zoom level deeper than the scene.
     const ground = $('three-ground'), half = TILE / 2, left = cx * world, upper = cy * world;
     ground.replaceChildren();
     $('three').classList.remove('hilly');
-    for (let tx = Math.floor((left - GROUND_RADIUS) / half); tx * half < left + GROUND_RADIUS; tx++) {
-        for (let ty = Math.floor((upper - GROUND_RADIUS) / half); ty * half < upper + GROUND_RADIUS; ty++) {
-            const x = tx * half - left, y = ty * half - upper;
-            const near = Math.hypot(Math.max(x, 0, -x - half), Math.max(y, 0, -y - half));
-            if (near > GROUND_RADIUS * .97 || ty < 0 || ty >= 2 ** (z + 1)) continue;
-            const tile = new Image(half, half);
-            tile.alt = '';
-            tile.crossOrigin = 'anonymous';
-            tile.style.left = x + GROUND_RADIUS + 'px';
-            tile.style.top = y + GROUND_RADIUS + 'px';
-            tile.dataset.from = groundTile(z + 1, tx, ty);
-            tile.middle = Math.hypot(x + half / 2, y + half / 2);
-            ground.append(tile);
+    const cover = (level, side, radius, rough) => {
+        for (let tx = Math.floor((left - radius) / side); tx * side < left + radius; tx++) {
+            for (let ty = Math.floor((upper - radius) / side); ty * side < upper + radius; ty++) {
+                const x = tx * side - left, y = ty * side - upper;
+                const near = Math.hypot(Math.max(x, 0, -x - side), Math.max(y, 0, -y - side));
+                if (near > radius * .97 || ty < 0 || ty >= 2 ** level) continue;
+                const tile = new Image();
+                tile.alt = '';
+                tile.crossOrigin = 'anonymous';
+                tile.style.left = x + GROUND_RADIUS + 'px';
+                tile.style.top = y + GROUND_RADIUS + 'px';
+                tile.style.width = tile.style.height = side + 'px';
+                Object.assign(tile, { side, rough, from: groundTile(level, tx, ty), middle: Math.hypot(x + side / 2, y + side / 2) });
+                ground.append(tile);
+            }
         }
-    }
+    };
+    cover(z - 1, TILE * 2, GROUND_RADIUS, true);
+    cover(z + 1, half, GROUND_RADIUS * .88, false);      // the rim fades out: the rough ones are enough there
     const { scene } = three;
-    scene.corner = [0, 1].map(axis => Math.min(...[...ground.children].map(tile => pictureSpot(tile)[axis])));
+    scene.corner = [left, upper].map(edge => Math.floor((edge - GROUND_RADIUS) / half) * half - edge + GROUND_RADIUS);
     scene.middle = loadGround(scene, [...ground.children]);
     addHills(scene).catch(error => { scene.land = null; console.warn('Hills are not available:', error); });
 }
 
 // Place of a satellite picture, from the top left corner of the ground.
 const pictureSpot = tile => [parseFloat(tile.style.left), parseFloat(tile.style.top)];
-// Load the satellite pictures from the middle outwards. The server refuses many at once, so
-// six at a time, with two more tries. The returned promise ends when the middle has loaded.
-function loadGround(scene, tiles) {
-    const queue = tiles.sort((a, b) => a.middle - b.middle), enough = Math.min(36, queue.length);
-    let done = 0;
-    return new Promise(middleLoaded => {
-        const worker = async () => {
-            while (queue.length && three.scene === scene) {
-                const tile = queue.shift();
-                for (let attempt = 0; attempt < 3 && three.scene === scene; attempt++) {
-                    if (attempt) await new Promise(wait => setTimeout(wait, 1500 * attempt));
-                    tile.src = tile.dataset.from + (attempt ? '?again=' + attempt : '');
-                    try { await tile.decode(); tile.ready = true; break; } catch (_) { /* try again */ }
-                }
-                if (tile.ready) addPicture(scene, tile);
-                if (++done === enough) middleLoaded();
+/* Satellite pictures wait in one line, twelve at a time. Their server needs a second or more for
+   each, and refuses too many at once. A picture is tried three times, and never holds up the others. */
+const PICTURES_AT_ONCE = 12, PICTURE_PATIENCE = 20000, pictureLine = [];
+let picturesBusy = 0;
+function nextPictures() {
+    while (picturesBusy < PICTURES_AT_ONCE && pictureLine.length) {
+        picturesBusy++;
+        pictureLine.shift()().finally(() => { picturesBusy--; nextPictures(); });
+    }
+}
+// Load one picture into an image. Resolves to whether it worked. The first in line may be asked for.
+function loadPicture(tile, url, wanted, first = false) {
+    return new Promise(done => {
+        const job = async () => {
+            for (let attempt = 0; attempt < 3 && wanted(); attempt++) {
+                if (attempt) await new Promise(wait => setTimeout(wait, 1500 * attempt));
+                tile.src = url + (attempt ? '?again=' + attempt : '');
+                try {
+                    await Promise.race([tile.decode(), new Promise((_, late) => setTimeout(late, PICTURE_PATIENCE))]);
+                    return done(true);
+                } catch (_) { /* try again */ }
             }
-            middleLoaded();
+            done(false);
         };
-        for (let i = 0; i < 6; i++) worker();
+        if (first) pictureLine.unshift(job); else pictureLine.push(job);
+        nextPictures();
     });
+}
+// Load the ground: the rough pictures, then the sharp ones from the middle outwards.
+// The returned promise ends when the rough ones are there.
+function loadGround(scene, tiles) {
+    const jobs = tiles.sort((a, b) => b.rough - a.rough || a.middle - b.middle).map(async tile => {
+        tile.ready = await loadPicture(tile, tile.from, () => three.scene === scene);
+        if (tile.ready) addPicture(scene, tile);
+    });
+    return Promise.all(jobs.slice(0, tiles.filter(tile => tile.rough).length));
 }
 
 // A path point in scene pixels: east, south and up from the centre of the ground.
@@ -2133,7 +2171,18 @@ function addPicture(scene, tile, refresh = true) {
     if (three.scene !== scene || !scene.land || !landGl) return;      // addHills takes the early ones
     const { gl } = landGl, [x, y] = pictureSpot(tile).map((v, axis) => Math.round((v - scene.corner[axis]) * 2));
     gl.bindTexture(gl.TEXTURE_2D, landGl.texture);
-    gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGB, gl.UNSIGNED_BYTE, tile);
+    if (tile.rough) {
+        // Enlarged and cut to the texture, with the sharp ones that came earlier back on top.
+        const size = tile.side * 2, cutX = Math.max(0, x), cutY = Math.max(0, y);
+        const wide = Math.min(LAND_TEXTURE, x + size) - cutX, high = Math.min(LAND_TEXTURE, y + size) - cutY;
+        if (wide > 0 && high > 0) {
+            const sheet = document.createElement('canvas');
+            sheet.width = wide; sheet.height = high;
+            sheet.getContext('2d').drawImage(tile, x - cutX, y - cutY, size, size);
+            gl.texSubImage2D(gl.TEXTURE_2D, 0, cutX, cutY, gl.RGB, gl.UNSIGNED_BYTE, sheet);
+            if (refresh) [...$('three-ground').children].filter(other => other.ready && !other.rough).forEach(other => addPicture(scene, other, false));
+        }
+    } else gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGB, gl.UNSIGNED_BYTE, tile);
     if (!refresh || scene.refresh) return;
     scene.refresh = setTimeout(() => {
         scene.refresh = 0;
@@ -2206,23 +2255,17 @@ async function buildNear(scene, tip) {
     const year = three.year, piece = TILE * 2 ** (scene.level - NEAR_LEVEL);             // one picture, in scene pixels
     const first = [0, 1].map(axis => Math.floor((tip[axis] + (axis ? scene.cy : scene.cx)) / piece) - NEAR_TILES / 2);
     const left = first[0] * piece - scene.cx, top = first[1] * piece - scene.cy, span = NEAR_TILES * piece;
-    // Pictures, six at a time like the ground, and the heights, one level up from the pictures.
+    // The pictures, and the heights one level up from them.
     const pictures = document.createElement('canvas');
     pictures.width = pictures.height = TILE * NEAR_TILES;
     const paint = pictures.getContext('2d');
-    const queue = [];
-    for (let i = 0; i < NEAR_TILES; i++) for (let j = 0; j < NEAR_TILES; j++) queue.push([i, j]);
-    const worker = async () => {
-        while (queue.length && three.scene === scene) {
-            const [i, j] = queue.shift(), tile = new Image();
-            tile.crossOrigin = 'anonymous';
-            for (let attempt = 0; attempt < 3 && three.scene === scene; attempt++) {
-                if (attempt) await new Promise(wait => setTimeout(wait, 1500 * attempt));
-                tile.src = groundTile(NEAR_LEVEL, first[0] + i, first[1] + j) + (attempt ? '?again=' + attempt : '');
-                try { await tile.decode(); paint.drawImage(tile, i * TILE, j * TILE); break; } catch (_) { /* try again */ }
-            }
-        }
-    };
+    const pieces = [];
+    for (let i = 0; i < NEAR_TILES; i++) for (let j = 0; j < NEAR_TILES; j++) {
+        const tile = new Image();
+        tile.crossOrigin = 'anonymous';
+        pieces.push(loadPicture(tile, groundTile(NEAR_LEVEL, first[0] + i, first[1] + j), () => three.scene === scene && three.year === year, true)
+            .then(ready => { if (ready) paint.drawImage(tile, i * TILE, j * TILE); }));
+    }
     const level = NEAR_LEVEL - 2, wide = piece * 4, cell = span / NEAR_GRID;
     const heights = document.createElement('canvas');
     heights.width = heights.height = NEAR_GRID;
@@ -2237,7 +2280,7 @@ async function buildNear(scene, tip) {
             jobs.push(tile.decode().then(() => pen.drawImage(tile, Math.round((tx * wide - scene.cx - left) / cell), Math.round((ty * wide - scene.cy - top) / cell))));
         }
     }
-    await Promise.all([...Array.from({ length: 6 }, worker), ...jobs]);
+    await Promise.all([...pieces, ...jobs]);
     if (three.scene !== scene || !landGl) return;
 
     const coded = pen.getImageData(0, 0, NEAR_GRID, NEAR_GRID).data, land = new Float32Array(NEAR_GRID ** 2);
@@ -3456,12 +3499,11 @@ function timeChart(title, hint, column, unit, marked) {
 
 function paintFlightTrend() {
     const a = trends.data.flights, change = a.total_today - a.yesterday_by_now;
-    if (!a.whole_yesterday) a.yesterday = a.yesterday.map(() => 0);      // partly deleted, so not shown
     const keys = (now, before) => `<div class="keys"><span style="--k:var(--blue)">${now}</span><span style="--k:var(--ink-2)">${before}</span></div>`;
     const inner = width => width - CHART.left - CHART.right;
 
     // Two bars for each hour: yesterday, then today.
-    const hours = chartFrame('New flights each hour', `<b>${num(a.total_today)}</b> flights so far today${a.whole_yesterday ? `, ${num(Math.abs(change))} ${change < 0 ? 'fewer' : 'more'} than by this time yesterday` : ''}`);
+    const hours = chartFrame('New flights each hour', `<b>${num(a.total_today)}</b> flights so far today, ${num(Math.abs(change))} ${change < 0 ? 'fewer' : 'more'} than by this time yesterday`);
     const w = hours.width, height = 190, slot = inner(w) / 24, floor = height - CHART.bottom;
     const steps = axisSteps(0, Math.max(...a.today, ...a.yesterday, 4)), top = steps[steps.length - 1];
     const y = v => CHART.top + (top - v) / top * (floor - CHART.top);
@@ -3472,13 +3514,12 @@ function paintFlightTrend() {
         return bar(a.yesterday[h], left + .5, 'bar past') + bar(v, left + slot / 2, h === a.hour ? 'bar part' : 'bar');
     }).join('') + labels(w, slot);
     setHeight(hours.svg, w, height);
-    hours.box.insertAdjacentHTML('beforeend', a.whole_yesterday ? keys('Today, the running hour is paler', 'Yesterday') : '');
+    hours.box.insertAdjacentHTML('beforeend', keys('Today, the running hour is paler', 'Yesterday'));
     onTouchChart(hours, f => {
         const h = Math.min(23, Math.floor(f * 24));
-        hours.say(`From ${hourName(h)}: ${h > a.hour ? '' : `<b>${num(a.today[h])}</b> today${h === a.hour ? ' so far' : ''}, `}${a.whole_yesterday ? `${num(a.yesterday[h])} yesterday` : ''}`);
+        hours.say(`From ${hourName(h)}: ${h > a.hour ? '' : `<b>${num(a.today[h])}</b> today${h === a.hour ? ' so far' : ''}, `}${num(a.yesterday[h])} yesterday`);
     });
 
-    if (!a.whole_yesterday) return;
     // Running totals: where today is heading.
     const sums = list => list.reduce((all, v) => [...all, all[all.length - 1] + v], [0]);
     const now = sums(a.today).slice(0, a.hour + 2), before = sums(a.yesterday);
@@ -3668,8 +3709,8 @@ async function saveSettings(change) {
     }
 }
 $('set-lock').addEventListener('submit', event => { event.preventDefault(); openSettings($('set-code').value.trim()); });
-$('set-zone').addEventListener('click', event => { event.preventDefault(); setForm.elements.time_zone.value = deviceZone; $('set-zone').hidden = true; });
-$('set-forget').addEventListener('click', () => { lockSettings(); setNote('Locked. This device needs the code again.'); });
+$('set-zone').addEventListener('click', event => { event.preventDefault(); setForm.elements.time_zone.value = deviceZone; $('set-zone').hidden = true; $('set-zone-hint').hidden = false; });
+$('set-forget').addEventListener('click', () => { lockSettings(); setNote('Done. Next time this device asks for the code.'); });
 setForm.elements.history.addEventListener('change', () => { setForm.elements.days.disabled = !setForm.elements.history.checked; });
 setForm.addEventListener('submit', event => {
     event.preventDefault();
@@ -3682,8 +3723,8 @@ setForm.addEventListener('submit', event => {
     });
     ['map_key', 'weather_key'].forEach(name => { if (f[name].value.trim()) change[name] = f[name].value.trim(); });
     if (!Object.keys(change).length) return setNote('Nothing was changed.');
-    const before = saved.history ? saved.days : 1, after = f.history.checked ? Number(f.days.value) : 1;
-    if (after < before && !confirm(`This deletes all flights older than ${after === 1 ? '24 hours' : after + ' days'} for good. They cannot be brought back. Records stay.\n\nContinue?`)) return;
+    const before = saved.history ? saved.days : 0, after = f.history.checked ? Number(f.days.value) : 0;
+    if (after < before && !confirm(`This deletes all ${after ? `flights older than ${after === 1 ? '24 hours' : after + ' days'}` : 'saved flights'} for good. They cannot be brought back. Records stay.\n\nContinue?`)) return;
     saveSettings(change);
 });
 document.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => {

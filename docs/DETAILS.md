@@ -119,5 +119,7 @@ A few more things to know:
 - The website shows your location rounded to about 1 km.
 - The Settings page needs your settings code. On your home network it is sent without
   encryption, like the rest of the page, so please do not use the code for anything else.
-- With the history switched off, the last 24 hours of positions still stay on the Pi. They
-  feed today's numbers, the range and the path of an aircraft.
+- With the history switched off, past flights are not saved. The path of an aircraft is kept
+  while it is in range and deleted about 15 minutes after its last signal. What stays: your
+  records with the flight number and time, how many flights there were in each hour, and the
+  farthest distance in each direction, both for today and yesterday.

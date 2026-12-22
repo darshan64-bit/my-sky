@@ -48,7 +48,7 @@ TIPS = """
 Good to know
 
   - The maps and flight data come from other services, with their own terms.
-    Some allow only non-commercial use. The README names them all.
+    Some allow only non-commercial use. docs/CREDITS.md on GitHub names them all.
 
   - Positions, routes and times are approximate. Not for navigation or safety.
 """
@@ -441,8 +441,8 @@ def ask_rest(old, source):
         return {**now, "days": keep, "map_key": old.get("map_key", ""), "weather_key": old.get("weather_key", "")}
 
     answers = {"days": keep}
-    print("\n\nHistory\n\n  Find past flights and watch them again. Without it, only the last 24 hours stay on\n"
-          "  the Pi, for today's numbers, the range and the path of an aircraft.\n")
+    print("\n\nHistory\n\n  Find past flights and watch them again. Without it, past flights are not saved,\n"
+          "  only your records.\n")
     answers["history"] = ask("Keep a history? y or n", "y" if now["history"] else "n", yes_no)
     if answers["history"]:
         days_advice(source)

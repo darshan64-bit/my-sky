@@ -4,6 +4,19 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.27 (22 December 2026)
+
+- With the history switched off, past flights are really not saved any more. Before, the last
+  24 hours stayed on the Pi and showed up when you switched it on again. Now the path of an
+  aircraft goes about 15 minutes after its last signal, and only the numbers and your records stay.
+- Fixed: on a computer, the card of an aircraft could close by itself right after opening.
+- Fixed: the close button of a card could disappear behind the top of the map.
+- The satellite ground in 3D shows a rough picture first and then gets sharp, instead of
+  staying empty for a long time.
+- What you switched off has a small lock in the card, with a link to the Settings page.
+- The time zone button on the Settings page no longer opens an empty window, and "Lock on this
+  device" is now called "Forget code".
+
 ## 0.9.26 (22 December 2026)
 
 - Fixed: in 0.9.24 and 0.9.25 the website stayed on "Connecting". Every version is now opened

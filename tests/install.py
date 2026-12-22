@@ -164,6 +164,9 @@ def main():
     check(settings_page(code, {"time_zone": "Asia/Kolkata"})[1]["time_zone"] == "Asia/Kolkata", "the time zone can be changed")
     check(settings_page(code, {"history": False})[0] == 200, "the history can be switched off")
     check("const HISTORY = false" in get("/")[1], "the page follows at once")
+    check(json.loads(get("/api/stats")[1])["tracked_today"] == 2, "without a history today's flights still count")
+    check(json.loads(get("/api/coverage")[1])["points"] > 0, "and the range is known")
+    check(sum(json.loads(get("/api/trends")[1])["flights"]["today"]) == 2, "and the flights of each hour")
     check(settings_page(code, {"history": True, "days": 3})[1]["days"] == 3, "and on again, with 3 days")
     status, shown, _ = answer(["my-sky-setup", "code", "new"], ())
     fresh = json.loads((DATA / "settings.json").read_text())["code"]

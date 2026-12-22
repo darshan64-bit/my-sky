@@ -1,6 +1,9 @@
 """The station's records: farthest, highest, fastest and the busiest day.
 
-They stay when old flights are deleted, in one small table that never grows. A
+They stay when old flights are deleted, in one small table that never grows. Two more
+small tables hold what the page needs of today and yesterday when flights are deleted
+early: how many there were in each hour, and how far away any aircraft was heard in each
+direction. Neither says which aircraft it was. A
 single wrong signal must not become a record forever, so a value counts only
 when it is possible, the flight has enough positions, and three readings in a
 row agree. For height and speed the smallest of the three is taken: the aircraft
@@ -10,6 +13,7 @@ then, so distances agree when an aircraft can fly from one to the next in the ti
 Only collector.py writes here. The website reads.
 """
 
+import sqlite3
 import time
 from collections import deque
 from datetime import datetime, timedelta
@@ -33,8 +37,22 @@ CREATE TABLE IF NOT EXISTS records (
     happened REAL,
     icao TEXT,
     callsign TEXT
-)
+);
+-- Flights that are already deleted, by the hour in which they began.
+CREATE TABLE IF NOT EXISTS flight_counts (
+    day REAL,
+    hour INTEGER,
+    flights INTEGER,
+    PRIMARY KEY (day, hour)
+);
+CREATE TABLE IF NOT EXISTS reach (
+    day REAL,
+    direction INTEGER,
+    km REAL,
+    PRIMARY KEY (day, direction)
+);
 """
+DIRECTIONS = 72                     # of 5 degrees each
 
 
 def confirmed(kind, readings):
@@ -77,13 +95,65 @@ def midnight(moment, days=0):
     return datetime(day.year, day.month, day.day, tzinfo=settings.TIME_ZONE).timestamp()
 
 
+def hours_of(first_seen, last_seen, days):
+    """The (day, hour) in which a flight counts: once on each day that it was heard."""
+    for start in days:
+        if last_seen >= start and first_seen < midnight(start + 3600, 1):
+            yield start, min(int((max(first_seen, start) - start) // 3600), 23)
+
+
+def keep_counts(conn, flights, now):
+    """Remember how many flights there were, before these (first, last signal) are deleted."""
+    days = [midnight(now, -1), midnight(now)]
+    conn.executemany(
+        """
+        INSERT INTO flight_counts VALUES (?, ?, 1)
+        ON CONFLICT (day, hour) DO UPDATE SET flights = flights + 1
+        """, [place for first, last in flights for place in hours_of(first, last, days)])
+    conn.execute("DELETE FROM flight_counts WHERE day < ?", (days[0],))
+
+
+def deleted_flights(conn, day):
+    """Flights of that day that are already deleted, for each hour."""
+    hours = [0] * 24
+    try:
+        for hour, flights in conn.execute("SELECT hour, flights FROM flight_counts WHERE day = ?", (day,)):
+            hours[hour] = flights
+    except sqlite3.OperationalError:
+        pass                         # the collector has not made the table yet
+    return hours
+
+
+class Reach:
+    """The farthest distance in each direction, today and yesterday."""
+
+    def __init__(self, conn):
+        self.conn = conn
+        self.start(time.time())
+
+    def start(self, now):
+        self.day, self.ends = midnight(now), midnight(now, 1)
+        self.conn.execute("DELETE FROM reach WHERE day < ?", (midnight(now, -1),))
+        self.farthest = dict(self.conn.execute("SELECT direction, km FROM reach WHERE day = ?", (self.day,)))
+
+    def add(self, moment, degrees, km):
+        if not self.day <= moment < self.ends:
+            self.start(moment)
+        direction, km = int(degrees / 360 * DIRECTIONS + .5) % DIRECTIONS, round(km)
+        if km > self.farthest.get(direction, 0):
+            self.farthest[direction] = km
+            self.conn.execute("INSERT OR REPLACE INTO reach VALUES (?, ?, ?)", (self.day, direction, km))
+
+
 class Records:
     """The table, with a copy in memory so that it is written only for a new record."""
 
     def __init__(self, conn):
         self.conn = conn
         self.flights = {}
-        conn.execute(TABLE)
+        conn.executescript(TABLE)
+        conn.execute("UPDATE records SET icao = NULL WHERE icao IS NOT NULL")     # no longer kept
+        conn.commit()
         self.load()
         if "since" not in self.best:
             self.first_time()
@@ -91,10 +161,10 @@ class Records:
     def load(self):
         self.best = {name: value for name, value in self.conn.execute("SELECT name, value FROM records")}
 
-    def put(self, name, value, happened, icao=None, callsign=None):
+    def put(self, name, value, happened, callsign=None):
         self.best[name] = value
-        self.conn.execute("INSERT OR REPLACE INTO records VALUES (?, ?, ?, ?, ?)",
-                          (name, value, happened, icao, callsign))
+        self.conn.execute("INSERT OR REPLACE INTO records (name, value, happened, callsign) VALUES (?, ?, ?, ?)",
+                          (name, value, happened, callsign))
 
     def first_time(self):
         """Start with the best of the flights that are still stored."""
@@ -125,7 +195,7 @@ class Records:
                 last.append((moment, value))
                 sure = confirmed(kind, last)
                 if sure is not None and sure > self.best.get(kind, 0):
-                    self.put(kind, sure, moment, icao, callsign)
+                    self.put(kind, sure, moment, callsign)
 
     def reset_if_asked(self):
         """Start again when the owner pressed Reset after these records began."""
@@ -147,7 +217,7 @@ class Records:
         flight = self.flights.setdefault(icao, Flight())
         for kind, (value, when) in flight.add(moment, values).items():
             if value > self.best.get(kind, 0):
-                self.put(kind, value, when, icao, callsign)
+                self.put(kind, value, when, callsign)
 
     def count_days(self, now):
         """Count the flights of each day that has ended. Only full days can be the busiest."""
@@ -161,7 +231,7 @@ class Records:
             end = midnight(start + 3600, 1)
             flights = self.conn.execute(
                 "SELECT COUNT(*) FROM flight_sessions WHERE last_seen >= ? AND first_seen < ?",
-                (start, end)).fetchone()[0]
+                (start, end)).fetchone()[0] + sum(deleted_flights(self.conn, start))
             if flights > self.best.get("day", 0):
                 self.put("day", flights, start)
             start = end

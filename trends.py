@@ -18,6 +18,7 @@ from pathlib import Path
 from flask import Blueprint, jsonify
 
 import receiver
+import records
 import settings
 
 DATA_FILE = settings.DATA / "readings.json"
@@ -29,7 +30,6 @@ KEEP_READINGS = 7 * 24 * 12
 SHOWN_SECONDS = 24 * 60 * 60
 CACHE_SECONDS = 60
 STATS_STALE_AFTER = 3 * 60
-DAY = 24 * 60 * 60
 HEAT_FLAGS = 0xE  # speed capped, throttled, or soft temperature limit
 
 api = Blueprint("trends", __name__)
@@ -132,7 +132,7 @@ def start():
 # ---------- Flights per hour ----------
 
 def day_flights(conn, start, end):
-    """New flights in each hour of a day, and when each began.
+    """New flights in each hour of a day.
 
     Counts like "Flights today" at the top of the page: an aircraft that comes
     back later is a new flight, and one already in range at midnight counts too.
@@ -145,11 +145,10 @@ def day_flights(conn, start, end):
         """,
         (start, end)
     ).fetchall()
-    began = [max(first_seen, start) for first_seen, in flights]
-    hours = [0] * 24
-    for moment in began:
-        hours[min(int((moment - start) // 3600), 23)] += 1
-    return hours, began
+    hours = records.deleted_flights(conn, start)
+    for first_seen, in flights:
+        hours[min(int((max(first_seen, start) - start) // 3600), 23)] += 1
+    return hours
 
 
 def midnight_before(now, days=0):
@@ -163,19 +162,19 @@ def hourly(now):
     midnight = midnight_before(now)
     conn = open_database()
     try:
-        today, began_today = day_flights(conn, midnight, now + 1)
-        yesterday, began_yesterday = day_flights(conn, midnight_before(now, 1), midnight)
+        today = day_flights(conn, midnight, now + 1)
+        yesterday = day_flights(conn, midnight_before(now, 1), midnight)
     finally:
         conn.close()
+    hour, minutes = divmod(int(now - midnight) // 60, 60)
+    hour = min(hour, 23)
     return {
-        # With one day kept, part of yesterday is already deleted: nothing to compare with.
-        "whole_yesterday": settings.KEEP_DAYS > 1,
-        "hour": int((now - midnight) // 3600),
+        "hour": hour,
         "today": today,
         "yesterday": yesterday,
-        "total_today": len(began_today),
-        "total_yesterday": len(began_yesterday),
-        "yesterday_by_now": sum(t <= now - DAY for t in began_yesterday),
+        "total_today": sum(today),
+        "total_yesterday": sum(yesterday),
+        "yesterday_by_now": round(sum(yesterday[:hour]) + yesterday[hour] * minutes / 60),
     }
 
 

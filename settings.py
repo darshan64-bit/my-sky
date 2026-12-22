@@ -9,6 +9,7 @@ import math
 import os
 import secrets
 import threading
+import time
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -94,7 +95,7 @@ def load():
     """Read the settings file. Both programs call this again when it changes."""
     global STATION_NAME, HAS_LOCATION, LATITUDE, LONGITUDE, PUBLIC_LATITUDE, PUBLIC_LONGITUDE
     global MAP_KEY, WEATHER_KEY, HOME_NETWORK, TIME_ZONE, PORT, SOURCE, CODE, RECORDS_RESET
-    global HISTORY, HISTORY_DAYS, KEEP_DAYS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, _stamp
+    global HISTORY, HISTORY_DAYS, HISTORY_SINCE, KEEP_DAYS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, _stamp
 
     _stamp = _file_stamp()
     saved = read_json(SETTINGS_FILE, {})
@@ -122,8 +123,10 @@ def load():
         saved.get(name) is not False for name in SWITCHES)
     # Days of history to keep, 1 to 7. The choice is remembered while the history is off.
     HISTORY_DAYS = saved.get("days") if saved.get("days") in range(1, 8) else 7
-    # Without a history, one day still feeds today's numbers, the range and the path of an aircraft.
-    KEEP_DAYS = HISTORY_DAYS if HISTORY else 1
+    # When it was last switched on again. Nothing from before that is shown.
+    HISTORY_SINCE = saved.get("history_since") if isinstance(saved.get("history_since"), (int, float)) else 0
+    # Days that the range covers. Without a history these are today and yesterday, see records.py.
+    KEEP_DAYS = HISTORY_DAYS if HISTORY else 2
     # The records start again when this time is newer than theirs.
     RECORDS_RESET = saved.get("records_reset") if isinstance(saved.get("records_reset"), (int, float)) else 0
 
@@ -150,6 +153,18 @@ def refresh():
         return True
 
 
+# Without a history a flight is deleted this long after its last signal, in seconds.
+# When the aircraft comes back later than that, it is a new flight anyway.
+FLIGHT_OVER = 15 * 60
+
+
+def oldest_flight(now):
+    """Flights with their last signal before this time are deleted, and not shown."""
+    if not HISTORY:
+        return now - FLIGHT_OVER
+    return max(now - HISTORY_DAYS * 86400, HISTORY_SINCE - 60)
+
+
 _change_lock = threading.Lock()
 
 
@@ -161,6 +176,8 @@ def change(**answers):
             if SETTINGS_FILE.exists():
                 raise OSError("The settings file cannot be read, so nothing was changed.")
             old = {}
+        if old.get("history") is False and answers.get("history") is True:
+            answers["history_since"] = time.time()
         save(SETTINGS_FILE, {**old, **answers})
 
 

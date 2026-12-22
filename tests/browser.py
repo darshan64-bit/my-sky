@@ -17,11 +17,82 @@ CODE = sys.argv[2] if len(sys.argv) > 2 else ""
 PICTURES = Path("pictures")
 SIZES = {"computer": {"width": 1366, "height": 768}, "phone": {"width": 393, "height": 852}}
 
+DEVICE_ZONE = "Pacific/Auckland"        # not the zone of the test station
+
 
 def note(errors, text):
     """Print an error at once, so that it is seen even when the test stops later."""
     print("FAIL", text, flush=True)
     errors.append(text)
+
+
+def use_device_zone(page, size, errors):
+    """The time zone button fills in the zone of this device, and opens nothing."""
+    page.click("#set-zone", timeout=5000)
+    zone = page.input_value("#set-form input[name=time_zone]")
+    if zone != DEVICE_ZONE:
+        note(errors, f"{size}: the time zone button filled in {zone!r}")
+    if page.locator("dialog[open]").count():
+        note(errors, f"{size}: the time zone button opened a popup")
+        page.keyboard.press("Escape")
+
+
+def plane(name, number, lat, lon):
+    return {"hex": f"40010{number}", "flight": name, "lat": lat, "lon": lon, "alt_baro": 30000, "gs": 440.0,
+            "track": 0.0, "rssi": -20.0, "seen": 0.1, "seen_pos": 0.1}
+
+
+# Whether a click on the close button of the card would reach it.
+CAN_CLOSE = """() => {
+    const button = document.querySelector('.leaflet-popup-close-button'), box = button?.getBoundingClientRect();
+    return Boolean(box) && button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
+}"""
+
+
+def cards(browser, errors):
+    """The card of an aircraft on a computer, with made-up aircraft in the browser."""
+    page = browser.new_page(viewport=SIZES["computer"])
+    planes = {"AAA1": plane("AAA1", 1, 51.45, -0.6), "BBB2": plane("BBB2", 2, 51.35, 0.5), "CCC3": plane("CCC3", 3, 52.1, 0.0)}
+    page.on("pageerror", lambda error: note(errors, f"cards: {error.stack or error}"))
+    page.route("**/api/live*", lambda route: route.fulfill(json=list(planes.values())))
+    page.goto(SITE)
+    page.wait_for_timeout(5000)
+    for name in ("AAA1", "BBB2", "AAA1", "BBB2"):
+        page.locator(f".plane[aria-label='Aircraft {name}'] .shape").click(timeout=5000, force=True)
+        page.wait_for_timeout(1500)
+        card = page.locator(".leaflet-popup")
+        if card.count() != 1 or name not in card.inner_text():
+            note(errors, f"cards: the card of {name} did not stay open")
+    page.screenshot(path=PICTURES / "card.png")
+    page.keyboard.press("Escape")
+
+    page.locator(".row", has_text="CCC3").click(timeout=5000)
+    page.wait_for_timeout(2500)
+    if not page.evaluate(CAN_CLOSE):
+        note(errors, "cards: the close button cannot be reached after opening")
+    for _ in range(12):                       # flies on towards the top of the map
+        planes["CCC3"] = plane("CCC3", 3, planes["CCC3"]["lat"] + 0.04, 0.0)
+        page.wait_for_timeout(1000)
+    page.wait_for_timeout(1500)
+    if not page.evaluate(CAN_CLOSE):
+        note(errors, "cards: the close button left the map with the aircraft")
+    del planes["CCC3"]
+    page.wait_for_selector(".leaflet-popup .lost-bar", timeout=60000)
+    page.wait_for_timeout(1500)
+    if not page.evaluate(CAN_CLOSE):
+        note(errors, "cards: the close button is hidden after the signal was lost")
+    page.screenshot(path=PICTURES / "card-lost.png")
+    page.keyboard.press("Escape")
+
+    # The satellite server is not ours, so these pictures are only for looking at.
+    page.locator(".row", has_text="AAA1").click(timeout=5000)
+    page.click("[data-go3d]", timeout=5000)
+    for seconds in (3, 5, 12):
+        page.wait_for_timeout(seconds * 1000)
+        ready = page.evaluate("[...document.querySelectorAll('#three-ground img')].filter(i => i.complete && i.naturalWidth).length")
+        print("3D after", seconds, "more seconds:", ready, "of", page.locator("#three-ground img").count(), "pictures", flush=True)
+        page.screenshot(path=PICTURES / f"3d-{seconds}.png")
+    page.close()
 
 
 def switch_off(page, errors):
@@ -42,6 +113,8 @@ def switch_off(page, errors):
     page.wait_for_timeout(4000)
     page.locator(".row").first.click(timeout=5000)
     page.wait_for_timeout(2000)
+    if "Turn on in Settings" not in page.locator(".leaflet-popup").inner_text():
+        note(errors, "the card does not say that the lookups are switched off")
     page.screenshot(path=PICTURES / "computer-all-off.png")
 
 
@@ -50,8 +123,9 @@ def main():
     errors = []
     with sync_playwright() as play:
         browser = play.chromium.launch(channel="chrome")
+        cards(browser, errors)
         for size, viewport in SIZES.items():
-            page = browser.new_page(viewport=viewport)
+            page = browser.new_page(viewport=viewport, timezone_id=DEVICE_ZONE)
             page.on("pageerror", lambda error, size=size: note(errors, f"{size}: {error.stack or error}"))
             page.on("console", lambda line, size=size: line.type == "error" and print(size, "console:", line.text, line.location, flush=True))
             page.goto(SITE)
@@ -73,6 +147,7 @@ def main():
                     page.fill("#set-code", CODE)
                     page.press("#set-code", "Enter")
                     page.wait_for_selector("#set-form", state="visible", timeout=5000)
+                    use_device_zone(page, size, errors)
                 page.screenshot(path=PICTURES / f"{size}-{view}.png", full_page=True)
             page.goto(SITE + "/#live")
             page.locator('.record[data-record="distance"]').click(timeout=5000)
