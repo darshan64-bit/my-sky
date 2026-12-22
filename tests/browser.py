@@ -18,6 +18,12 @@ PICTURES = Path("pictures")
 SIZES = {"computer": {"width": 1366, "height": 768}, "phone": {"width": 393, "height": 852}}
 
 
+def note(errors, text):
+    """Print an error at once, so that it is seen even when the test stops later."""
+    print("FAIL", text, flush=True)
+    errors.append(text)
+
+
 def main():
     PICTURES.mkdir(exist_ok=True)
     errors = []
@@ -25,13 +31,15 @@ def main():
         browser = play.chromium.launch(channel="chrome")
         for size, viewport in SIZES.items():
             page = browser.new_page(viewport=viewport)
-            page.on("pageerror", lambda error, size=size: errors.append(f"{size}: {error.stack or error}"))
+            page.on("pageerror", lambda error, size=size: note(errors, f"{size}: {error.stack or error}"))
+            page.on("console", lambda line, size=size: line.type == "error" and print(size, "console:", line.text, line.location, flush=True))
             page.goto(SITE)
             page.wait_for_timeout(8000)
             feed = page.inner_text("#feed")
             print(size, "says:", feed, flush=True)
             if feed != "Live airspace monitoring":
-                errors.append(f"{size}: the page did not start, it says {feed!r}")
+                note(errors, f"{size}: the page did not start, it says {feed!r}")
+                break
             page.screenshot(path=PICTURES / f"{size}-live.png")
             for view in ("history", "station", "about", "settings"):
                 tab = page.locator(f".tabs a[data-view={view}]")
@@ -47,8 +55,6 @@ def main():
                 page.screenshot(path=PICTURES / f"{size}-{view}.png", full_page=True)
             page.close()
         browser.close()
-    for error in errors:
-        print("FAIL", error, flush=True)
     raise SystemExit(1 if errors else 0)
 
 
