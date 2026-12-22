@@ -7,6 +7,7 @@ right one and saves it as "source".
 """
 
 import json
+import math
 import threading
 import time
 import urllib.request
@@ -18,6 +19,7 @@ SOURCE = settings.SOURCE
 IS_WEB = SOURCE.startswith(("http://", "https://"))
 WEB_TIMEOUT = 3
 REUSE_SECONDS = 0.8          # several pages open at once share one request
+FARTHEST_KM = 1000           # no antenna on the ground hears an aircraft from farther away
 STALE_AFTER = 60             # older than this means the receiver stopped
 
 _cache = {}                  # name -> (time read, data)
@@ -54,11 +56,37 @@ def read(name):
     return data
 
 
+def possible(lat, lon):
+    """False for a position that this station cannot have heard.
+
+    An aircraft that loses its GPS may send 0, 0: a place in the sea near Africa.
+    """
+    try:
+        lat, lon = float(lat), float(lon)
+    except (TypeError, ValueError):
+        return False
+    if not (abs(lat) <= 90 and abs(lon) <= 180) or (abs(lat) < 0.01 and abs(lon) < 0.01):
+        return False
+    if not settings.HAS_LOCATION:
+        return True
+    a, b = math.radians(settings.LATITUDE), math.radians(lat)
+    h = (math.sin((b - a) / 2) ** 2
+         + math.cos(a) * math.cos(b) * math.sin(math.radians(lon - settings.LONGITUDE) / 2) ** 2)
+    return 12742 * math.asin(min(1, math.sqrt(h))) <= FARTHEST_KM
+
+
+def without_wrong_position(a):
+    """The aircraft as it is, or without its position when that is impossible."""
+    if not isinstance(a, dict) or "lat" not in a or possible(a["lat"], a.get("lon")):
+        return a
+    return {name: value for name, value in a.items() if name not in ("lat", "lon", "seen_pos")}
+
+
 def aircraft():
     """The aircraft list and the time it was written, or ([], 0)."""
     data = read("aircraft.json")
     try:
-        return list(data.get("aircraft") or []), float(data.get("now") or 0)
+        return [without_wrong_position(a) for a in data.get("aircraft") or []], float(data.get("now") or 0)
     except (TypeError, ValueError):
         return [], 0.0
 

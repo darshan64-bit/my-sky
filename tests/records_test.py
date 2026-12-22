@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import receiver     # noqa: E402
 import records      # noqa: E402
 import settings     # noqa: E402
 
@@ -65,4 +66,9 @@ same(best.best["day"], 5, "only full days can be the busiest")
 best.count_days(start + 3 * DAY + 120)
 best.count_days(start + 4 * DAY + 60)
 same(best.best["day"], 5, "a quieter day changes nothing")
+settings.HAS_LOCATION, settings.LATITUDE, settings.LONGITUDE = True, 51.5, -0.1
+same([receiver.possible(*place) for place in ((51.9, 0.4), (0.0, 0.0), (13.0, 77.0), (None, 1), (95, 0))],
+     [True, False, False, False, False], "impossible positions are not used")
+same(receiver.without_wrong_position({"hex": "a", "lat": 0, "lon": 0, "alt_baro": 38000}),
+     {"hex": "a", "alt_baro": 38000}, "the rest of the aircraft stays")
 print("All checks passed.")

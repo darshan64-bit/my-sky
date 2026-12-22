@@ -4,6 +4,11 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.25 (not released yet)
+
+- An aircraft that loses its GPS can send a position thousands of kilometres away. Such
+  positions are now ignored, so they no longer spoil the range or the farthest flights.
+
 ## 0.9.24 (22 December 2026)
 
 - New Settings page: change the name, the history, the online lookups and your keys in the
