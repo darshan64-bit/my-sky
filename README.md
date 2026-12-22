@@ -3,14 +3,16 @@
 <p align="center"><b>See the aircraft above your home, live and in 3D.<br>
 With your own antenna and a Raspberry Pi.</b></p>
 
+<p align="center">
+<a href="docs/DETAILS.md#checking-the-download"><img src="https://github.com/darshan64-bit/my-sky/actions/workflows/package.yml/badge.svg?event=push" alt="Verified build"></a>
+<a href="https://scorecard.dev/viewer/?uri=github.com/darshan64-bit/my-sky"><img src="https://api.scorecard.dev/projects/github.com/darshan64-bit/my-sky/badge" alt="OpenSSF Scorecard"></a>
+<a href="https://www.bestpractices.dev/projects/18492"><img src="https://www.bestpractices.dev/projects/18492/badge" alt="OpenSSF Best Practices"></a>
+</p>
+
 <p align="center">Free and open source, under the MIT licence.<br>
 <a href="#install">Install</a> · <a href="#use-it">Use it</a> · <a href="#update">Update</a> · <a href="#remove">Remove</a> · <a href="#help">Help</a></p>
 
 ![A flight over the Alps in 3D](docs/3d-alps.webp)
-
-[![Verified build](https://github.com/darshan64-bit/my-sky/actions/workflows/package.yml/badge.svg?event=push)](docs/DETAILS.md#checking-the-download)
-[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/darshan64-bit/my-sky/badge)](https://scorecard.dev/viewer/?uri=github.com/darshan64-bit/my-sky)
-[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18492/badge)](https://www.bestpractices.dev/projects/18492)
 
 ## What you get
 
