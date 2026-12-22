@@ -4,6 +4,13 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## Next version
+
+- Coming back to the website after a while is calm now. It keeps showing the aircraft from before,
+  slightly faded, and asks your Pi again at once. A warning comes only when your Pi does not answer
+  for half a minute while you are looking.
+- The Station page no longer turns red for a very short gap in the radio signal.
+
 ## 0.9.28 (22 December 2026)
 
 - An aircraft keeps its callsign for the whole flight. The receiver drops a callsign that it has

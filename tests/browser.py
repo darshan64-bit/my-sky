@@ -95,6 +95,51 @@ def cards(browser, errors):
     page.close()
 
 
+HIDE = """hidden => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+    document.dispatchEvent(new Event('visibilitychange'));
+}"""
+
+
+def coming_back(browser, errors):
+    """A page that was in the background shows the old aircraft calmly, and asks again at once."""
+    page = browser.new_page(viewport=SIZES["phone"])
+    page.on("pageerror", lambda error: note(errors, f"coming back: {error.stack or error}"))
+    answers = {"on": True}
+
+    def live(route):
+        if answers["on"]:                     # otherwise the request hangs, like one that is frozen
+            route.fulfill(json=[plane("AAA1", 1, 51.45, -0.6), plane("BBB2", 2, 51.35, 0.5)])
+
+    def expect(feed, when, wait=0):
+        page.wait_for_timeout(wait)
+        found, shown = page.inner_text("#feed"), page.locator("#aircraft-list .row").count()
+        print("coming back,", when + ":", found, shown, "aircraft", flush=True)
+        if found != feed or shown != 2:
+            note(errors, f"coming back, {when}: it says {found!r} with {shown} aircraft, not {feed!r} with 2")
+
+    page.route("**/api/live*", live)
+    page.goto(SITE)
+    expect("Live airspace monitoring", "at first", 4000)
+    answers["on"] = False
+    page.wait_for_timeout(2000)               # a request hangs now
+    page.evaluate(HIDE, True)
+    page.wait_for_timeout(22000)
+    page.evaluate(HIDE, False)
+    expect("Updating…", "no answer yet", 1000)
+    page.screenshot(path=PICTURES / "phone-coming-back.png")
+    page.evaluate(HIDE, True)
+    answers["on"] = True
+    page.evaluate(HIDE, False)
+    expect("Live airspace monitoring", "the Pi answers", 2000)
+    page.evaluate(HIDE, True)
+    answers["on"] = False
+    page.reload()                             # the phone had dropped the page
+    expect("Updating…", "loaded again", 3000)
+    expect("No answer from the Pi yet", "after a long wait", 34000)
+    page.close()
+
+
 def switch_off(page, errors):
     """Switch the history and the lookups off, and save, like an owner does."""
     page.on("dialog", lambda dialog: dialog.accept())
@@ -124,6 +169,7 @@ def main():
     with sync_playwright() as play:
         browser = play.chromium.launch(channel="chrome")
         cards(browser, errors)
+        coming_back(browser, errors)
         for size, viewport in SIZES.items():
             page = browser.new_page(viewport=viewport, timezone_id=DEVICE_ZONE)
             page.on("pageerror", lambda error, size=size: note(errors, f"{size}: {error.stack or error}"))

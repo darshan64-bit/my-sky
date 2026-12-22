@@ -83,8 +83,10 @@ a { color: var(--blue); }
 }
 .feed::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-2); }
 .feed.ok::before { background: var(--good); }
-.feed.down { color: var(--bad); }
-.feed.down::before { background: var(--bad); }
+.feed.down { color: var(--warn); }
+.feed.down::before { background: var(--warn); }
+/* Aircraft from before, until the first new answer. */
+.is-waiting .leaflet-marker-pane, .is-waiting #aircraft-list { opacity: .55; }
 .tabs { display: flex; gap: 4px; align-self: stretch; margin: -8px 0; }
 .tabs a {
     display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--ink-2);
@@ -953,7 +955,7 @@ tbody tr:last-child td { border-bottom: 0; }
         <img src="/static/icon.svg" alt="" width="40" height="40">
         <div>
             <b>@@NAME@@</b>
-            <span class="feed" id="feed" role="status">Connecting</span>
+            <span class="feed" id="feed" role="status">Connecting…</span>
         </div>
     </div>
     <nav class="tabs" aria-label="Main">
@@ -1239,18 +1241,18 @@ function logoHtml(airline, jet = false) {
 }
 
 // Fetch JSON, retrying once.
-async function getJson(url, retry = true) {
-    try { return await fetchJson(url); }
+async function getJson(url, retry = true, signal) {
+    try { return await fetchJson(url, signal); }
     catch (error) {
         // Phones often drop the first request after waking up: try once more.
         if (!retry || !(error instanceof TypeError)) throw error;
         await new Promise(done => setTimeout(done, 1500));
-        return getJson(url, false);
+        return getJson(url, false, signal);
     }
 }
 // One request with a time limit.
-async function fetchJson(url) {
-    const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout?.(45000) });
+async function fetchJson(url, signal = AbortSignal.timeout?.(45000)) {
+    const response = await fetch(url, { cache: 'no-store', signal });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     return response.json();
 }
@@ -2862,7 +2864,9 @@ $('three-stage').addEventListener('wheel', event => {
 }, { passive: false });
 new ResizeObserver(redrawThree).observe($('three-stage'));
 
-let lastFeed = 0, liveBusy = false, lastTry = 0, liveFailed = false, lastUse = Date.now();
+// liveCall: the request that is under way. waitingSince: when somebody began to look at the page.
+const LIVE_PATIENCE = 25000, FRESH = 20000, WARN_AFTER = 30000;
+let lastFeed = 0, liveCall = null, waitingSince = Date.now(), lastTry = 0, liveFailed = false, lastUse = Date.now();
 // Milliseconds between live updates: every second only while the map is in use.
 // A hidden page or locked phone asks for nothing (see updateAircraft).
 // This reads the receiver's data in memory, never the database.
@@ -2872,62 +2876,92 @@ function livePace() {
 }
 // Fetch live aircraft and update the map and list.
 async function updateAircraft() {
-    if (document.hidden || liveBusy) return;
-    liveBusy = true;
+    if (document.hidden || liveCall) return;
+    const call = liveCall = new AbortController(), timer = setTimeout(() => call.abort(), LIVE_PATIENCE);
     lastTry = Date.now();
     try {
-        const visible = (await getJson('/api/live')).filter(a =>
-            a.hex && a.lat != null && a.lon != null && Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lon)));
+        const heard = await getJson('/api/live', true, call.signal);
+        if (liveCall !== call) return;
         lastFeed = Date.now();
         liveFailed = false;
-        const seen = new Set();
-        for (const a of visible) {
-            const hex = keyOf(a);
-            seen.add(hex);
-            const plane = planes.get(hex) || addPlane(hex);
-            // The receiver drops a callsign it has not heard for a while: keep the last one.
-            const callsign = flightOf(a);
-            if (callsign) plane.callsign = callsign;
-            else if (plane.callsign) a.flight = a.callsign = plane.callsign;
-            plane.a = a;
-            plane.at = lastFeed;
-            plane.km = distanceKm(a.lat, a.lon);
-            paintPlane(plane);
-            try { extendTrail(hex, plane); } catch (error) { console.debug('Flight path failed:', error); }
+        showAircraft(heard);
+    } catch (error) {
+        if (liveCall === call) { liveFailed = true; console.error('Unable to update aircraft:', error); }
+    } finally {
+        clearTimeout(timer);
+        if (liveCall === call) { liveCall = null; paintFeed(); }
+    }
+}
+// Put the aircraft on the map and in the list.
+function showAircraft(heard) {
+    const visible = heard.filter(a =>
+        a.hex && a.lat != null && a.lon != null && Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lon)));
+    const seen = new Set();
+    for (const a of visible) {
+        const hex = keyOf(a);
+        seen.add(hex);
+        const plane = planes.get(hex) || addPlane(hex);
+        // The receiver drops a callsign it has not heard for a while: keep the last one.
+        const callsign = flightOf(a);
+        if (callsign) plane.callsign = callsign;
+        else if (plane.callsign) a.flight = a.callsign = plane.callsign;
+        plane.a = a;
+        plane.at = Date.now();
+        plane.km = distanceKm(a.lat, a.lon);
+        paintPlane(plane);
+        try { extendTrail(hex, plane); } catch (error) { console.debug('Flight path failed:', error); }
+    }
+    for (const [hex, plane] of planes) {
+        if (seen.has(hex)) continue;
+        // An aircraft you opened stays at its last position for a few minutes.
+        if (picked === hex && ageOf(plane) < KEEP_PINNED) { paintPlane(plane); continue; }
+        if (picked === hex) unpick();
+        map.removeLayer(plane.marker); plane.li.remove(); planes.delete(hex);
+    }
+    const nearest = [...planes.values()].sort((x, y) => x.km - y.km);
+    const live = nearest.filter(p => ageOf(p) <= FADE_AFTER), lost = nearest.filter(p => !live.includes(p));
+    setText('live-count', String(live.length));
+    setText('lost-count', lost.length ? `${lost.length} just lost` : '');
+    list.querySelector(':scope > .empty')?.remove();
+    if (!planes.size) {
+        list.innerHTML = '<li class="empty">No aircraft in range right now.</li>';
+    } else {
+        // Keep rows still while someone is pointing at or tabbing through them.
+        const frozen = (canHover && list.matches(':hover')) || list.querySelector(':focus-visible');
+        if (frozen) nearest.filter(p => !p.li.isConnected).forEach(p => list.append(p.li));
+        else {
+            const rows = [...(live.length ? live.map(p => p.li) : [noneLive]), ...(lost.length ? [lostNote, ...lost.map(p => p.li)] : [])];
+            [noneLive, lostNote].filter(note => !rows.includes(note)).forEach(note => note.remove());
+            rows.forEach((li, i) => { if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null); });
         }
-        for (const [hex, plane] of planes) {
-            if (seen.has(hex)) continue;
-            // An aircraft you opened stays at its last position for a few minutes.
-            if (picked === hex && ageOf(plane) < KEEP_PINNED) { paintPlane(plane); continue; }
-            if (picked === hex) unpick();
-            map.removeLayer(plane.marker); plane.li.remove(); planes.delete(hex);
-        }
-        const nearest = [...planes.values()].sort((x, y) => x.km - y.km);
-        const live = nearest.filter(p => ageOf(p) <= FADE_AFTER), lost = nearest.filter(p => !live.includes(p));
-        setText('live-count', String(live.length));
-        setText('lost-count', lost.length ? `${lost.length} just lost` : '');
-        list.querySelector(':scope > .empty')?.remove();
-        if (!planes.size) {
-            list.innerHTML = '<li class="empty">No aircraft in range right now.</li>';
-        } else {
-            // Keep rows still while someone is pointing at or tabbing through them.
-            const frozen = (canHover && list.matches(':hover')) || list.querySelector(':focus-visible');
-            if (frozen) nearest.filter(p => !p.li.isConnected).forEach(p => list.append(p.li));
-            else {
-                const rows = [...(live.length ? live.map(p => p.li) : [noneLive]), ...(lost.length ? [lostNote, ...lost.map(p => p.li)] : [])];
-                [noneLive, lostNote].filter(note => !rows.includes(note)).forEach(note => note.remove());
-                rows.forEach((li, i) => { if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null); });
-            }
-        }
-        if (picked) {
-            // A callsign often arrives after the card was opened: look up its route then.
-            const { a } = planes.get(picked);
-            if (flightOf(a) && !detailEntry(a).at) loadCard(picked);
-            paintCard(false);
-        }
-        try { updateThree(); } catch (error) { console.error('3D view failed:', error); }
-    } catch (error) { liveFailed = true; console.error('Unable to update aircraft:', error); }
-    finally { liveBusy = false; paintFeed(); }
+    }
+    if (picked) {
+        // A callsign often arrives after the card was opened: look up its route then.
+        const { a } = planes.get(picked);
+        if (flightOf(a) && !detailEntry(a).at) loadCard(picked);
+        paintCard(false);
+    }
+    try { updateThree(); } catch (error) { console.error('3D view failed:', error); }
+}
+/* Phones drop a page that is in the background, and freeze its requests. The aircraft on the
+   screen are kept in this browser tab for that, so that coming back does not start with nothing. */
+function rememberSky() {
+    if (!lastFeed) return;
+    try { sessionStorage.setItem('lastSky', JSON.stringify({ at: lastFeed, heard: [...planes.values()].map(p => p.a) })); } catch (_) { /* private mode */ }
+}
+function recallSky() {
+    try {
+        const { at, heard } = JSON.parse(sessionStorage.getItem('lastSky')) || {};
+        if (Date.now() - at < TEN_MINUTES) showAircraft(heard);
+    } catch (error) { console.debug('Nothing to show from before:', error); }
+}
+// Somebody looks again: a request from before may be frozen, so ask anew at once.
+function comeBack() {
+    waitingSince = lastUse = Date.now();
+    liveCall?.abort();
+    liveCall = null;
+    updateAircraft();
+    paintFeed();
 }
 // Headings in the list, so that lost aircraft are not mistaken for live ones.
 function listNote(html) {
@@ -2939,12 +2973,15 @@ function listNote(html) {
 const noneLive = listNote('No live aircraft right now.');
 const lostNote = listNote('<b>Signal lost.</b> Last known positions, removed after about a minute.');
 
-// Show whether the live feed is up to date.
+// Show whether the live feed is up to date. It is no problem that the page was in the
+// background, so the warning comes only after half a minute without an answer in front of someone.
 function paintFeed() {
-    const age = Math.round((Date.now() - lastFeed) / 1000), ok = lastFeed && age < 20;
-    if (!lastFeed && performance.now() < 15000) return;
-    $('feed').className = 'feed ' + (ok ? 'ok' : 'down');
-    setText('feed', ok ? 'Live airspace monitoring' : lastFeed ? 'Feed lost, retrying' : 'Cannot reach receiver');
+    if (document.hidden) return;
+    const now = Date.now(), fresh = now - lastFeed < FRESH;
+    const late = !fresh && now - Math.max(lastFeed, waitingSince) > WARN_AFTER;
+    $('feed').className = 'feed ' + (fresh ? 'ok' : late ? 'down' : '');
+    setText('feed', fresh ? 'Live airspace monitoring' : late ? (lastFeed ? 'Reconnecting…' : 'No answer from the Pi yet') : planes.size ? 'Updating…' : 'Connecting…');
+    document.body.classList.toggle('is-waiting', !fresh && planes.size > 0);
 }
 
 // The records stay when old flights are deleted.
@@ -3412,7 +3449,8 @@ async function loadStation() {
             </div>
             <p class="note">Read at ${new Date().toLocaleTimeString(LOCALE)}. Telemetry is read when this page opens or you press Refresh.</p>`;
         const online = d.online ?? d.uptime_seconds != null;
-        const healthy = online && !Number(d.samples_dropped || 0) && !Number(d.samples_lost || 0) && !d.low_voltage;
+        // A short gap now and then is normal: only more than 1 % of a minute counts (2.4 million samples a second).
+        const healthy = online && Number(d.samples_dropped || 0) + Number(d.samples_lost || 0) < 1440000 && !d.low_voltage;
         health.className = 'health ' + (healthy ? 'ok' : 'bad');
         health.textContent = !online ? 'Receiver offline' : healthy ? 'Receiver online' : d.low_voltage ? 'Low power supply' : 'Losing samples';
     } catch (error) {
@@ -3801,7 +3839,7 @@ scaleWithZoom(map);
 enableTrackpad(map);
 route();
 new ResizeObserver(() => map.invalidateSize()).observe($('map-wrap'));
-updateAircraft(); updateStats(); refreshCoverage();
+recallSky(); updateAircraft(); paintFeed(); updateStats(); refreshCoverage();
 setTimeout(checkUpdate, 3000);          // after the map, so it never slows the start
 setInterval(() => { if (Date.now() - lastTry >= livePace() - 50) updateAircraft(); }, 1000);
 ['pointerdown', 'pointermove', 'wheel', 'keydown', 'scroll'].forEach(type =>
@@ -3830,9 +3868,8 @@ function refreshSlow() {
 setInterval(refreshSlow, 60000);
 setInterval(applyTheme, 60000);
 document.addEventListener('visibilitychange', () => {
-    if (document.hidden) return;
-    lastUse = Date.now();
-    updateAircraft();
+    if (document.hidden) { rememberSky(); return; }
+    comeBack();
     updateStats();
     if (coverageTimer && !coverageLayer) refreshCoverage();     // still collecting
     refreshSlow();
