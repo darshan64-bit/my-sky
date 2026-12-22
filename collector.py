@@ -30,6 +30,10 @@ CLEANUP_INTERVAL = 900
 # Position times closer together than this are the same position. readsb rounds
 # the age it reports, so they are never exactly equal.
 SAME_POSITION_SECONDS = 0.5
+# An aircraft can send a wrong position for a moment, for example when it loses GPS.
+# A jump that needs more than this speed is held back until the next one confirms it.
+FASTEST_KT = 1000
+JUMP_MARGIN_NM = 15
 # Old positions are deleted in steps, so that even six days at once never stop the
 # recording. Very small steps would write the same pages of the card again and again:
 # each step is as large as fits in about a second, and then the card rests.
@@ -96,6 +100,31 @@ def is_repeat(current, previous):
         return current[1:] == previous[1:]
 
     return current[0] - previous[0] < SAME_POSITION_SECONDS
+
+
+def is_jump(current, previous):
+    """Tell whether no aircraft can fly from one (time, lat, lon) position to the other."""
+    if previous is None or current[0] is None or previous[0] is None:
+        return False
+    seconds = abs(current[0] - previous[0])
+    return distance_nm(*previous[1:], *current[1:]) > JUMP_MARGIN_NM + seconds * FASTEST_KT / 3600
+
+
+def is_doubtful(icao, position, previous, doubtful):
+    """Tell whether to leave out a position after an impossible jump.
+
+    It is held back in doubtful. When the next one agrees with it, the earlier
+    position was the wrong one, and the aircraft is followed from here.
+    """
+    if not is_jump(position, previous):
+        doubtful.pop(icao, None)
+        return False
+    held = doubtful.get(icao)
+    if held is not None and not is_repeat(position, held) and not is_jump(position, held):
+        del doubtful[icao]
+        return False
+    doubtful[icao] = position
+    return True
 
 
 def create_session_table(conn):
@@ -418,6 +447,7 @@ def collect(conn, best):
 
     # Last stored position of each aircraft in range: icao -> (time, lat, lon)
     last_positions = {}
+    doubtful = {}
 
     while True:
         days = settings.KEEP_DAYS
@@ -436,6 +466,7 @@ def collect(conn, best):
             for icao, position in last_positions.items()
             if icao in in_range
         }
+        doubtful = {icao: held for icao, held in doubtful.items() if icao in in_range}
         best.forget_except(in_range)
 
         for a in aircraft:
@@ -457,6 +488,8 @@ def collect(conn, best):
 
             position = (position_time(a, snapshot_time), lat, lon)
             if is_repeat(position, last_positions.get(icao)):
+                continue
+            if is_doubtful(icao, position, last_positions.get(icao), doubtful):
                 continue
             last_positions[icao] = position
 

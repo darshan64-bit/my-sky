@@ -19,7 +19,7 @@ SOURCE = settings.SOURCE
 IS_WEB = SOURCE.startswith(("http://", "https://"))
 WEB_TIMEOUT = 3
 REUSE_SECONDS = 0.8          # several pages open at once share one request
-FARTHEST_KM = 1000           # no antenna on the ground hears an aircraft from farther away
+FARTHEST_KM = 740            # farther away, an aircraft is below the horizon of the antenna
 STALE_AFTER = 60             # older than this means the receiver stopped
 
 _cache = {}                  # name -> (time read, data)

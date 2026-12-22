@@ -7,6 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import collector    # noqa: E402
 import receiver     # noqa: E402
 import records      # noqa: E402
 import settings     # noqa: E402
@@ -71,4 +72,24 @@ same([receiver.possible(*place) for place in ((51.9, 0.4), (0.0, 0.0), (13.0, 77
      [True, False, False, False, False], "impossible positions are not used")
 same(receiver.without_wrong_position({"hex": "a", "lat": 0, "lon": 0, "alt_baro": 38000}),
      {"hex": "a", "alt_baro": 38000}, "the rest of the aircraft stays")
+
+
+def stored(path):
+    """Which of the (time, lat, lon) positions the collector would keep."""
+    last, doubtful, kept = None, {}, []
+    for position in path:
+        if collector.is_repeat(position, last) or collector.is_doubtful("a", position, last, doubtful):
+            continue
+        last = position
+        kept.append(position)
+    return kept
+
+
+path = [(n * 5.0, 51.5 + n * 0.011, 0.0) for n in range(20)]        # about 480 knots
+same(stored(path), path, "a normal flight is kept whole")
+wrong = path[:8] + [(37.0, 48.0, 5.0)] + path[8:]
+same(stored(wrong), path, "one wrong position in between is left out")
+same(stored(wrong[:9] + [(38.0, 48.0, 5.0)] + wrong[9:])[-1], path[-1], "after two wrong ones the flight goes on")
+same(stored([(0.0, 48.0, 5.0)] + path[1:])[1:], path[2:], "a wrong start costs one position")
+same(stored(path[:5] + [(900.0, 53.4, 0.0)])[-1][0], 900.0, "a real gap is no jump")
 print("All checks passed.")
