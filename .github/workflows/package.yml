@@ -42,7 +42,15 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: {name: package, path: dist}
       - run: sudo apt-get update -q
-      - run: sudo python3 -u tests/install.py dist/*.deb
+      # A real Chrome opens every page. The computer of GitHub already has Chrome itself.
+      - run: python3 -m venv /tmp/browser && /tmp/browser/bin/pip install -q playwright==1.49.1
+      - run: sudo BROWSER_PYTHON=/tmp/browser/bin/python python3 -u tests/install.py dist/*.deb
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pictures
+          path: pictures
+          retention-days: 3
 
   # The Debian versions that Raspberry Pi OS is made from.
   debian:

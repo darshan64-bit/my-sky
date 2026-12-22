@@ -169,6 +169,12 @@ def main():
     check(status == 0 and fresh in shown and fresh != code, "a new code can be made")
     check(settings_page(code)[0] == 403 and settings_page(fresh)[0] == 200, "only the new code works")
 
+    print("\n== in a browser", flush=True)
+    browser = os.environ.get("BROWSER_PYTHON")
+    if browser:
+        script = str(Path(__file__).with_name("browser.py"))
+        check(run(browser, script, SITE, fresh, ok=False).returncode == 0, "the page works in Chrome")
+
     print("\n== update", flush=True)
     run("apt-get", "install", "-y", "--reinstall", package)
     wait_for_site()
