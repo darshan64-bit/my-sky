@@ -3,71 +3,132 @@
 <p align="center"><b>See the aircraft above your home, live and in 3D.<br>
 With your own antenna and a Raspberry Pi.</b></p>
 
-<p align="center">Free and open source, under the MIT licence.
-<a href="#good-to-know">Good to know before you install.</a></p>
+<p align="center">Free and open source, under the MIT licence.<br>
+<a href="#install">Install</a> · <a href="#use-it">Use it</a> · <a href="#update">Update</a> · <a href="#remove">Remove</a> · <a href="#help">Help</a></p>
 
 ![A flight over the Alps in 3D](docs/3d-alps.webp)
-
-- **Live map.** Aircraft move every second. Click one to see where it is going.
-- **3D view.** Fly along above the real hills and valleys, or follow an aircraft close up.
-- **Up to 7 days of history.** Find any flight and watch it again. You choose 1 to 7 days, or no history at all.
-- **Made for small computers.** It runs on a Raspberry Pi with 512 MB of memory.
-- **Private.** No account and no tracking. Your history and exact location stay on your Pi,
-  and I collect nothing. Don't take my word for it: the code is open.
-  You can switch off every aircraft and route lookup. [What My Sky asks other services](docs/DETAILS.md#privacy).
-
-## Install
-
-You need a Raspberry Pi with a working receiver, using
-[readsb](https://github.com/wiedehopf/readsb), dump1090-fa (PiAware),
-[ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder) or
-[adsb.im](https://adsb.im). No keys are needed: a free
-[CARTO map key](https://www.carto.com/basemaps/apikey/) is optional, for a cleaner map.
-Then copy this one command:
 
 [![Verified build](https://github.com/darshan64-bit/my-sky/actions/workflows/package.yml/badge.svg?event=push)](docs/DETAILS.md#checking-the-download)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/darshan64-bit/my-sky/badge)](https://scorecard.dev/viewer/?uri=github.com/darshan64-bit/my-sky)
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18492/badge)](https://www.bestpractices.dev/projects/18492)
 
+## What you get
+
+- **Live map.** Aircraft move every second. Click one to see where it is going.
+- **3D view.** Fly along above the real hills and valleys, or follow an aircraft close up.
+- **History and replay.** Find a flight of the last 7 days and watch it again. Keep fewer
+  days, or no history at all.
+- **Your records.** Farthest, highest, fastest and the busiest day. One wrong signal never
+  becomes a record.
+- **Light.** One small package, no Docker needed. It runs on a Raspberry Pi with 512 MB of
+  memory.
+- **Private.** No account and no tracking. Your history and exact location stay on your Pi,
+  and I collect nothing. You can switch off every aircraft and route lookup.
+  Don't take my word for it: the code is open.
+  [What My Sky asks other services](docs/DETAILS.md#privacy).
+
+## Before you install
+
+You need:
+
+1. A Raspberry Pi with Raspberry Pi OS Bookworm or newer. [Which models fit?](docs/DEVICES.md)
+2. A receiver that already works with [readsb](https://github.com/wiedehopf/readsb),
+   dump1090-fa (PiAware), [ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder)
+   or [adsb.im](https://adsb.im). My Sky finds it by itself and changes nothing on it.
+3. The latitude and longitude of your antenna, like `51.5074, -0.1278`. In
+   [Google Maps](https://www.google.com/maps), right-click the place to see and copy them.
+
+**No receiver yet, or new to Linux?** Follow the [step by step guide](docs/INSTALL.md). It
+starts from zero.
+
+## Install
+
+**1. Copy this into a terminal on the Pi and press Enter:**
+
 ```bash
 wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt-get update -q && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
 ```
 
-To update later: `sudo my-sky-update`. See [what's new](docs/CHANGES.md) in each version.
+It downloads the package, checks it (you see `my-sky.deb: OK`), installs it and starts the
+setup.
 
-**What it installs.** One program, `my-sky`, as a normal Debian package:
+**2. Answer five short questions.** Press Enter to accept an answer in [brackets].
+
+| Step | Your answer |
+|---|---|
+| 1. Place of your antenna | Your latitude and longitude, with the comma |
+| 2. Name | Any name you like |
+| 3. Where will you open the website? | `y` for your phone and computers at home, `n` for this Pi only |
+| 4. Receiver | Press Enter |
+| 5. Recommended settings | Press Enter, or `n` to choose |
+
+**3. Open the address that setup shows at the end,** for example `http://192.168.1.20:5000`,
+on a phone or computer in the same home network. Aircraft appear within a minute, if any are
+flying near you.
+
+Setup also shows your **settings code**, like `4827-1936`. You need it to change settings on
+the website.
+
+<details>
+<summary><b>What does it install?</b></summary>
 
 - The program in `/usr/share/my-sky`, and two commands: `my-sky-setup` and `my-sky-update`.
-- Two services, `my-sky-web` and `my-sky-collector`. Both run as their own user, `my-sky`, not as root.
+- Two services, `my-sky-web` and `my-sky-collector`. Both run as their own user, `my-sky`, not
+  as root, and start by themselves with the Pi.
 - Your settings and history in `/var/lib/my-sky`, and nowhere else.
-- The website on port 5000 (or the next free one), for this Pi only or for your home network, as you choose.
-- It only reads your receiver's data. Your decoder, tar1090 and feeders are not changed.
+- `python3-flask` and `python3-requests` from Raspberry Pi OS, if you do not have them yet.
+- The website on port 5000, or the next free one.
 
-To remove it: `sudo apt remove my-sky` keeps your settings and history,
-`sudo apt purge my-sky` removes everything.
+Your decoder, tar1090 and feeders are not changed. To prove that GitHub built the package
+from this code, [check its build certificate](docs/DETAILS.md#checking-the-download).
 
-**Checking the download.** The install command compares the file with its published
-checksum and stops if the download is damaged. To also prove that GitHub built it from
-this code, [check its build certificate](docs/DETAILS.md#checking-the-download).
+</details>
 
-**New to this? Follow the [step by step guide](docs/INSTALL.md).** It starts from zero and
-explains every question.
+## Use it
 
-**Which Raspberry Pi?** See the [list of supported models](docs/DEVICES.md).
+- **Change something:** open **Settings** on the website and enter your settings code. There
+  you find the name, the time zone, the history, the online lookups and your keys.
+- **Forgot the code?** Run `sudo my-sky-setup code` on the Pi.
+- **Moved the antenna?** Run `sudo my-sky-setup location`.
+- **Open it from your phone, or no longer?** Run `sudo my-sky-setup network`.
+- **A cleaner map:** it works without any key. A free
+  [CARTO key](https://www.carto.com/basemaps/apikey/) gives a cleaner map with a proper dark
+  version. Paste it on the Settings page.
 
-## What is ours, and what comes from others
+## Update
 
-**Made for My Sky:** the code, the aircraft shapes, the icon, the coloured airline badges
-(letters and colours only, not logos) and the screenshots on this page.
+The website tells you when there is a newer version. Then run:
 
-**From others:** the map, the satellite pictures, the hills, the aircraft details, the
-routes, the town names and the weather. My Sky uses their official APIs and published
-files, never scraping.
+```bash
+sudo my-sky-update
+```
 
-For aircraft details and routes, My Sky asks at most once a second, and at most 480 times
-a day, to each service. Map, satellite, hill and weather pictures are loaded by your
-browser as you look around, and are not part of that limit. See the
-[credits](docs/CREDITS.md) for who they are, their terms, and how often My Sky asks them.
+Your settings and history stay. See [what's new](docs/CHANGES.md) in each version.
+
+## Remove
+
+**Remove everything,** with your settings, history and records. This cannot be undone:
+
+```bash
+sudo apt purge my-sky
+```
+
+**Or remove only the program,** and keep your settings and history for later:
+
+```bash
+sudo apt remove my-sky
+```
+
+Type `y` when it asks. Your receiver and feeders keep running as before.
+
+## Help
+
+- **The page does not open, or there are no aircraft?** See
+  [if something does not work](docs/INSTALL.md#if-something-does-not-work).
+- **Found a problem, or have an idea?** Please
+  [open an issue](https://github.com/darshan64-bit/my-sky/issues). I actively maintain this
+  project and I would be glad to hear from you.
+- **A security problem?** Please read [SECURITY.md](SECURITY.md) first.
 
 ## Have a look
 
@@ -87,19 +148,19 @@ Copernicus Sentinel data 2016 & 2017),
 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the USGS,
 Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).</sub>
 
-## More
+## What is ours, and what comes from others
 
-| | |
-|---|---|
-| [Installation guide](docs/INSTALL.md) | Every step, help with problems, updating and removing |
-| [Details](docs/DETAILS.md) | Memory, SD card, internet use and privacy |
-| [Installing with git](docs/GIT.md) | Optional, for people who want to change the code |
-| [Security](SECURITY.md) | How to report a security problem |
-| [Credits](docs/CREDITS.md) | The maps, pictures and data that make this possible |
+**Made for My Sky:** the code, the aircraft shapes, the icon, the coloured airline badges
+(letters and colours only, not logos) and the screenshots on this page.
 
-Found a problem, or have an idea? Please
-[open an issue](https://github.com/darshan64-bit/my-sky/issues). I actively maintain this
-project and I would be glad to hear from you.
+**From others:** the map, the satellite pictures, the hills, the aircraft details, the
+routes, the town names and the weather. My Sky uses their official APIs and published
+files, never scraping.
+
+For aircraft details and routes, My Sky asks at most once a second, and at most 480 times
+a day, to each service. Map, satellite, hill and weather pictures are loaded by your
+browser as you look around, and are not part of that limit. See the
+[credits](docs/CREDITS.md) for who they are, their terms, and how often My Sky asks them.
 
 ## Good to know
 
@@ -110,6 +171,16 @@ only non-commercial use. Please keep their credits
 and use them fairly.
 
 **Not for navigation or safety.** Positions, routes and times are approximate.
+
+## More to read
+
+| | |
+|---|---|
+| [Step by step guide](docs/INSTALL.md) | From an empty desk to a working website, with help for problems |
+| [Supported models](docs/DEVICES.md) | Which Raspberry Pi fits |
+| [Details](docs/DETAILS.md) | Memory, SD card, internet use and privacy |
+| [Installing with git](docs/GIT.md) | Optional, for people who want to change the code |
+| [Credits](docs/CREDITS.md) | The maps, pictures and data that make this possible |
 
 ## About
 

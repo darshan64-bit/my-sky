@@ -114,8 +114,11 @@ Copy this one command:
 wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt-get update -q && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
 ```
 
-It downloads and installs everything, and then asks a few questions. Type the answer and
-press Enter. If there is something in [brackets], you can press Enter to accept it.
+It downloads the package, checks it (you see `my-sky.deb: OK`) and installs it. If one of
+the servers does not answer, it tries the next one after 10 seconds.
+
+Then setup asks five short questions. Type the answer and press Enter. If there is something
+in [brackets], you can press Enter to accept it.
 
 | Step | You type |
 |---|---|
@@ -140,7 +143,8 @@ On the Pi itself: http://localhost:5000
 
 Type the first address into the browser of your phone or computer. It must use the
 same Wi-Fi or network as your Pi. If it says "Phones and computers cannot open it",
-you answered `n`: run `sudo my-sky-setup network` and answer `y`. Aircraft appear within a minute, if any are flying near you.
+you answered `n`: run `sudo my-sky-setup network` and
+answer `y`. Aircraft appear within a minute, if any are flying near you.
 
 **That is all!** The website starts by itself whenever the Pi starts.
 
@@ -171,12 +175,12 @@ time zone, the history, the online lookups and your keys.
 
 | What you see | What to do |
 |---|---|
-| Your location is not set | Run `sudo my-sky-setup` and enter your location |
+| Your location is not set | Setup did not finish. Run `sudo my-sky-setup` |
 | "Temporary failure in name resolution" | The Pi has no internet. Check its Wi-Fi or cable |
 | There is no data from the receiver | Check the receiver, then restart the Pi with `sudo reboot` |
-| Your receiver is in Docker on another computer | Run `sudo my-sky-setup` and enter its address, for example `http://192.168.1.50:8080/data/` |
-| The page looks broken | Run `sudo my-sky-update --again` to install the files again |
-| The map opens in the wrong place | Latitude and longitude may be swapped. Run `sudo my-sky-setup` again |
+| Your receiver is in Docker on another computer | Run `sudo my-sky-setup receiver` and enter its address, for example `http://192.168.1.50:8080/data/` |
+| The page stays on "Connecting", or looks broken | Reload it with Ctrl + F5. If that does not help, run `sudo my-sky-update --again` to install the files again |
+| The map opens in the wrong place | Latitude and longitude may be swapped. Run `sudo my-sky-setup location` |
 | The range button says "Still collecting" | Nothing is wrong. The range appears once aircraft were heard in enough directions |
 | No aircraft and no message | Wait a few minutes, then check the antenna and its cable |
 | The page does not open | Run `sudo journalctl -u my-sky-web -n 20` to see the reason |
@@ -198,8 +202,11 @@ To remove the program but keep your settings and history:
 sudo apt remove my-sky
 ```
 
-To remove everything, including your settings and history:
+To remove everything, including your settings, history and records. This cannot be undone:
 
 ```bash
 sudo apt purge my-sky
 ```
+
+Type `y` when it asks. Your receiver and feeders keep running as before. `python3-flask` and
+`python3-requests` stay on the Pi, because other programs may use them.
