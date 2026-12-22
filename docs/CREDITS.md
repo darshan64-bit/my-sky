@@ -6,7 +6,8 @@ My Sky depends on the work of many others. Please keep their credits visible.
 
 The code, the aircraft shapes on the map, the icon and the airline badges (letters and
 colours only, not logos) were made for this project. They are covered by the
-[MIT licence](../LICENSE).
+[MIT licence](../LICENSE). So are the short lists of airline names and aircraft types, which
+were put together for My Sky. The 3D view is My Sky's own code, without a 3D library.
 
 The screenshots are not covered by it as a whole. The maps, satellite pictures and hills in
 them belong to the sources below and keep their own terms. If you use a screenshot somewhere
@@ -21,6 +22,7 @@ else, please keep those credits with it.
 | Satellite pictures in 3D ("Sat 2025") | [EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2025), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial use only. Credit whenever shown, also on screenshots |
 | Hills in 3D | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Public files on Amazon's open data registry | Credit the data sources |
 | Map program | [Leaflet](https://leafletjs.com) | Version 1.9.4, included with My Sky | BSD 2-Clause |
+| Website program | [Flask](https://flask.palletsprojects.com) and [Requests](https://requests.readthedocs.io) | Installed from Debian, not included | BSD 3-Clause, Apache 2.0 |
 | Font | [B612](https://fonts.google.com/specimen/B612) | Included with My Sky | SIL Open Font License |
 | Aircraft details (optional) | [adsb.lol](https://www.adsb.lol) | Their official public API | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit |
 | Aircraft details (optional) | [adsb.fi](https://adsb.fi) | Their official open data API | Personal, non-commercial use only. Credit with a link |
@@ -71,5 +73,5 @@ you look around, and they are not part of these limits.
   can [contact us](https://github.com/darshan64-bit/my-sky/issues) if something is wrong.
   Nothing about you or your Pi is sent with it.
 
-Town names are asked once, right after setup, unless you switch them off. If no server has
-them ready then, My Sky tries again later until it has them.
+Town names are asked once, right after setup, unless you switch them off. If no server
+answers, My Sky tries again after 5 minutes, then waits twice as long each time, up to a day.

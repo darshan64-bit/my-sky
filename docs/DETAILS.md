@@ -98,17 +98,23 @@ This is what they get:
 
 | What | Who gets it |
 |---|---|
-| The codes and flight numbers of aircraft you receive | adsb.fi, adsb.lol, adsbdb and GitHub (for the route list) |
+| The codes of aircraft you receive | adsb.fi, adsb.lol and adsbdb |
+| Flight numbers, to find the route | adsb.lol, on its own server |
+| The airline's three letters, when adsb.lol has no fitting route | GitHub, where My Sky reads that airline's whole route list |
 | The map area you are looking at | The map, satellite, hill and weather services, from your browser |
-| Your location, rounded to about 10 km | OpenStreetMap servers (for town names), once |
+| Your location, rounded to about 10 km | OpenStreetMap servers (for town names), until one of them answers |
+| That a My Sky is running, once a day while the website is open | GitHub, to see if there is a newer version |
 | Your map and weather keys, if you use them | CARTO and OpenWeather, who gave them to you |
 | Your internet address | All of them, as with every website |
 
 On the Settings page you can switch off the aircraft lookups, the route lookups and the town
-names, or all three at once during setup. Then only the map pictures come from outside, and
-the weather if you use it. The page's fonts and map code come from your Pi. While the website
-is open, My Sky also asks GitHub once a day if there is a newer version. Nothing about you
-or your station is sent with that.
+names, or all three at once during setup. Then only the map, satellite and hill pictures come
+from outside, the weather if you use it, and the daily look for a newer version. Your station
+and location are not part of that look. The page's fonts and map code come from your Pi, and
+the time zone is found on the Pi too, without asking anyone.
+
+Town names are asked for once. If no server answers, My Sky tries again after 5 minutes, then
+waits twice as long each time, up to a day.
 
 The [credits](CREDITS.md) say who they are and how often My Sky asks them.
 
@@ -120,6 +126,7 @@ A few more things to know:
 - The Settings page needs your settings code. On your home network it is sent without
   encryption, like the rest of the page, so please do not use the code for anything else.
 - With the history switched off, past flights are not saved. The path of an aircraft is kept
-  while it is in range and deleted about 15 minutes after its last signal. What stays: your
-  records with the flight number and time, how many flights there were in each hour, and the
-  farthest distance in each direction, both for today and yesterday.
+  while it is in range and deleted about 15 minutes after its last signal. Three things
+  stay in the database in `/var/lib/my-sky`: your records with the flight number and time, until
+  you reset them; how many flights there were in each hour, for today and yesterday; and the
+  farthest distance in each direction, also for today and yesterday.

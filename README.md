@@ -10,6 +10,8 @@
 
 ![A flight over the Alps in 3D](docs/3d-alps.webp)
 
+<sub>Pictures from a demo. [Credits for the maps, satellite pictures and hills](#picture-credits)</sub>
+
 I have a small ADS-B station at home, and I wanted to see what flies over it. So I made this.
 
 You get a live map of the planes your antenna picks up. Click one to see where it is going. You
@@ -145,10 +147,12 @@ Your receiver and feeders keep running either way.
 
 ![A flight on its way into the mountains](docs/3d-dolomites.webp)
 
+### Picture credits
+
 <sub>Screenshots of My Sky, from a demo in Innsbruck. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
 contributors © [CARTO](https://carto.com/attribution). Satellite:
-[EOxCloudless](https://cloudless.eox.at) 2016 by EOX IT Services GmbH (contains modified
-Copernicus Sentinel data 2016 & 2017),
+[EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by
+[EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2016 & 2017),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hills:
 [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the USGS,
 Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).</sub>
