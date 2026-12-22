@@ -444,21 +444,37 @@ def bearing(lat1, lon1, lat2, lon2):
     )) % 360
 
 
+def recent_direction(conn, icao):
+    """Where an aircraft was heading, from its stored path of the last 15 minutes, or None."""
+    newest = None
+    for lat, lon in conn.execute(
+            "SELECT latitude, longitude FROM positions WHERE icao=? AND timestamp>? ORDER BY timestamp DESC LIMIT 200",
+            (icao, time.time() - 15 * 60)):
+        newest = newest or (lat, lon)
+        if distance_km(lat, lon, *newest) > 10:
+            return bearing(lat, lon, *newest)
+    return None
+
+
 def flies_away(start, end, lat, lon, track):
     """True when an aircraft is clearly not heading for the end of this leg.
 
     Close to either airport any direction is normal, so nothing is concluded.
+    Anywhere else aircraft fly within about 40 degrees of the straight line.
     """
     if track is None:
         return False
-    if (distance_km(start["lat"], start["lon"], lat, lon) < 50
-            or distance_km(lat, lon, end["lat"], end["lon"]) < 100):
+    if (distance_km(start["lat"], start["lon"], lat, lon) < 60
+            or distance_km(lat, lon, end["lat"], end["lon"]) < 120):
         return False
-    wanted = bearing(lat, lon, end["lat"], end["lon"])
-    return abs((wanted - track + 180) % 360 - 180) > 110
+    def turn(direction):
+        return abs((direction - track + 180) % 360 - 180)
+
+    return (turn(bearing(lat, lon, end["lat"], end["lon"])) > 60
+            or turn(bearing(start["lat"], start["lon"], lat, lon)) > 110)
 
 
-def current_leg(route, lat, lon, track=None):
+def current_leg(route, lat, lon, track=None, roughly=False):
     """Return the route as the one leg the aircraft is flying.
 
     Some flights have stops (Manila - Hong Kong - Addis Ababa). The leg whose
@@ -488,9 +504,12 @@ def current_leg(route, lat, lon, track=None):
     if not legs:
         return None
     detour, direct, start, end = min(legs, key=lambda leg: leg[0])
-    if detour > direct * 0.3 + 300:
+    # Measured on real flights: a right route is rarely more than 20 km longer by way of the
+    # aircraft, and up to 150 km on the longest flights. Some fly a wide turn: that is
+    # accepted only when no source has a better route.
+    if detour > (direct * 0.1 + 100 if roughly else direct * 0.02 + 60):
         return None
-    return {**route, "_airports": [start, end]}
+    return {**route, "_airports": [start, end], "_detour": detour}
 
 
 def remember_routes(cs, entry):
@@ -606,7 +625,10 @@ def fetch_route(callsign, lat=None, lon=None, track=None):
 
     if len(asked) > len(cached["asked"]):
         remember_routes(cs, {"routes": routes, "asked": asked})
-    return leg
+    if leg:
+        return leg
+    rough = [found for found in (current_leg(route, lat, lon, track, True) for route in routes) if found]
+    return min(rough, key=lambda found: found.get("_detour", 0), default=None)
 
 
 def aircraft_fields(ac):
@@ -1275,6 +1297,8 @@ def aircraft_details():
                 "first_latitude", "first_longitude", "last_latitude", "last_longitude")]
             if None not in path and distance_km(*path) > 30:
                 track = bearing(*path)
+        if track is None and not session:
+            track = recent_direction(conn, icao)       # the receiver no longer has the heading
 
         if not callsign and session:
             callsign = (session["callsign"] or "").strip().upper()

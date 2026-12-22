@@ -8,6 +8,9 @@ your settings and history stay.
 
 - An aircraft keeps its callsign for the whole flight. The receiver drops a callsign that it has
   not heard for a while, so a page that was just opened could show aircraft without one.
+- Fewer wrong routes. A route must now fit where the aircraft is and where it is heading, much more
+  closely than before. When the first source has an old route, the next one is asked, and no route
+  is shown when none fits.
 
 ## 0.9.27 (22 December 2026)
 
