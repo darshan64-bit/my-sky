@@ -22,26 +22,17 @@ else, please keep those credits with it.
 | Hills in 3D | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Public files on Amazon's open data registry | Credit the data sources |
 | Map program | [Leaflet](https://leafletjs.com) | Version 1.9.4, included with My Sky | BSD 2-Clause |
 | Font | [B612](https://fonts.google.com/specimen/B612) | Included with My Sky | SIL Open Font License |
+| Aircraft details (optional) | [adsb.lol](https://www.adsb.lol) | Their official public API | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit |
+| Aircraft details (optional) | [adsb.fi](https://adsb.fi) | Their official open data API | Personal, non-commercial use only. Credit with a link |
+| Aircraft details (optional) | [adsbdb.com](https://www.adsbdb.com), with data from PlaneBase | Their official public API | Credit |
+| Routes (optional) | [adsb.lol standing data](https://github.com/adsblol/vrs-standing-data) | Files they publish on their own server | CC0, free to use |
+| Routes the list above does not know (optional) | [overhead-routes](https://github.com/GumDropSoftware/overhead-routes), from adsb.lol flight history | Files they publish on GitHub | ODbL, credit |
+| Town names (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official Overpass API, once during setup | ODbL, credit |
+| Cleaner map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
+| Weather (optional) | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
 
-### Optional
-
-**On from the start.** You can switch these off during setup or on the Settings page.
-
-| What | From | How My Sky gets it | Terms in short |
-|---|---|---|---|
-| Aircraft details | [adsb.lol](https://www.adsb.lol) | Their official public API | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit |
-| Aircraft details | [adsb.fi](https://adsb.fi) | Their official open data API | Personal, non-commercial use only. Credit with a link |
-| Aircraft details | [adsbdb.com](https://www.adsbdb.com), with data from PlaneBase | Their official public API | Credit |
-| Routes | [adsb.lol standing data](https://github.com/adsblol/vrs-standing-data) | Files they publish on their own server | CC0, free to use |
-| Routes the list above does not know | [overhead-routes](https://github.com/GumDropSoftware/overhead-routes), from adsb.lol flight history | Files they publish on GitHub | ODbL, credit |
-| Town names | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official Overpass API, once during setup | ODbL, credit |
-
-**Off until you add your own free key.**
-
-| What | From | How My Sky gets it | Terms in short |
-|---|---|---|---|
-| Cleaner map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
-| Weather | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
+Aircraft details, routes and town names are on from the start, and you can switch them off.
+The cleaner map and the weather need your own free key.
 
 Airline names belong to the airlines. This project is not connected with any of them.
 
