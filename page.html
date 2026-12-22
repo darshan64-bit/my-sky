@@ -708,8 +708,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .set-commands li { padding: 5px 0; }
 .set-commands code, .set-lock code { font-family: var(--mono); font-weight: 700; margin-right: 8px; }
 @media (max-width: 760px) {
-    .set-row:has(.set-line), .set-row:has([name="name"]) { flex-direction: column; align-items: stretch; gap: 8px; }
-    .set-row .set-line input, .set-row input[name="name"] { flex: 1; width: 100%; }
+    .set-row:has(.set-line), .set-row:has([name="name"]), .set-row:has([name="time_zone"]) { flex-direction: column; align-items: stretch; gap: 8px; }
+    .set-row .set-line input, .set-row input[name="name"], .set-row input[name="time_zone"] { flex: 1; width: 100%; }
 }
 
 .sheet-card { display: none; }
@@ -1118,6 +1118,7 @@ tbody tr:last-child td { border-bottom: 0; }
         <form class="set-form" id="set-form" hidden>
             <fieldset><legend>Station</legend>
                 <label class="set-row"><span><b>Name</b><small>At the top of the page</small></span><input name="name" maxlength="30" required></label>
+                <label class="set-row"><span><b>Time zone</b><small>For the clock, "today" and the night colours. <button type="button" class="update-link" id="set-zone" hidden></button></small></span><input name="time_zone" maxlength="40" spellcheck="false" autocapitalize="off" required></label>
             </fieldset>
             <fieldset><legend>History</legend>
                 <label class="set-row"><span><b>Keep a history</b><small>Off: no History page and no replay. The last 24 hours stay on the Pi for today's numbers, the range and the path of an aircraft.</small></span><input type="checkbox" class="toggle" name="history"></label>
@@ -1128,7 +1129,6 @@ tbody tr:last-child td { border-bottom: 0; }
                 <label class="set-row"><span><b>Aircraft</b><small>Type, shape and registration. Sends aircraft codes to adsb.fi, adsb.lol and adsbdb. Off: many aircraft show a plain shape.</small></span><input type="checkbox" class="toggle" name="aircraft_lookups"></label>
                 <label class="set-row"><span><b>Routes</b><small>From and to. Sends flight numbers to adsb.lol and asks GitHub for the airline's list.</small></span><input type="checkbox" class="toggle" name="route_lookups"></label>
                 <label class="set-row"><span><b>Town names in 3D</b><small>Asked once. Sends your location, rounded to about 10 km, to OpenStreetMap servers.</small></span><input type="checkbox" class="toggle" name="place_names"></label>
-                <label class="set-row"><span><b>Check for updates</b><small>Asks GitHub for the newest version, at most once a day.</small></span><input type="checkbox" class="toggle" name="update_check"></label>
                 <p class="sub">The map, satellite, hill and weather pictures always come from their own services.</p>
             </fieldset>
             <fieldset><legend>Keys</legend>
@@ -1139,7 +1139,7 @@ tbody tr:last-child td { border-bottom: 0; }
             <div class="set-save"><button class="btn primary" type="submit" id="set-save">Save</button><button class="btn" type="button" id="set-forget">Lock on this device</button></div>
             <fieldset><legend>Only on the Pi</legend>
                 <p class="sub">These can lock you out, so they are changed in a terminal on the Pi.</p>
-                <ul class="set-commands"><li><code>@@SETUP_COMMAND@@ location</code> Place of the antenna</li><li><code>@@SETUP_COMMAND@@ network</code> Phones and computers at home, or this Pi only</li><li><code>@@SETUP_COMMAND@@ receiver</code> Where the aircraft data comes from</li><li><code>@@SETUP_COMMAND@@ timezone</code> Time zone</li><li><code>@@SETUP_COMMAND@@ code new</code> A new settings code</li></ul>
+                <ul class="set-commands"><li><code>@@SETUP_COMMAND@@ location</code> Place of the antenna</li><li><code>@@SETUP_COMMAND@@ network</code> Phones and computers at home, or this Pi only</li><li><code>@@SETUP_COMMAND@@ receiver</code> Where the aircraft data comes from</li><li><code>@@SETUP_COMMAND@@ code new</code> A new settings code</li></ul>
             </fieldset>
         </form>
     </section>
@@ -3471,7 +3471,7 @@ function paintFlightTrend() {
         return bar(a.yesterday[h], left + .5, 'bar past') + bar(v, left + slot / 2, h === a.hour ? 'bar part' : 'bar');
     }).join('') + labels(w, slot);
     setHeight(hours.svg, w, height);
-    hours.box.insertAdjacentHTML('beforeend', a.whole_yesterday ? keys('Today, the running hour is paler', 'Yesterday') : );
+    hours.box.insertAdjacentHTML('beforeend', a.whole_yesterday ? keys('Today, the running hour is paler', 'Yesterday') : '');
     onTouchChart(hours, f => {
         const h = Math.min(23, Math.floor(f * 24));
         hours.say(`From ${hourName(h)}: ${h > a.hour ? '' : `<b>${num(a.today[h])}</b> today${h === a.hour ? ' so far' : ''}, `}${a.whole_yesterday ? `${num(a.yesterday[h])} yesterday` : ''}`);
@@ -3589,6 +3589,11 @@ function route() {
 /* ---------- Settings ---------- */
 const setForm = $('set-form');
 let saved = null;                       // what the Pi has now
+const SWITCHES = ['history', 'aircraft_lookups', 'route_lookups', 'place_names'];
+// This device knows its time zone. Some browsers still use an old name for it.
+const ZONE_NAMES = { 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Rangoon': 'Asia/Yangon', 'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+    'Europe/Kiev': 'Europe/Kyiv', 'America/Buenos_Aires': 'America/Argentina/Buenos_Aires', 'Atlantic/Faeroe': 'Atlantic/Faroe', 'America/Godthab': 'America/Nuuk' };
+const deviceZone = (zone => ZONE_NAMES[zone] || zone)(Intl.DateTimeFormat().resolvedOptions().timeZone || '');
 const codeStore = {
     get: () => { try { return localStorage.getItem('settingsCode') || ''; } catch (_) { return codeStore.now || ''; } },
     set: code => { codeStore.now = code; try { code ? localStorage.setItem('settingsCode', code) : localStorage.removeItem('settingsCode'); } catch (_) { /* private mode */ } },
@@ -3618,7 +3623,10 @@ function fillSettings(data) {
     const f = setForm.elements;
     f.name.value = data.name;
     f.days.value = data.days;
-    ['history', 'aircraft_lookups', 'route_lookups', 'place_names', 'update_check'].forEach(name => { f[name].checked = data[name]; });
+    f.time_zone.value = data.time_zone;
+    $('set-zone').textContent = `Use the one of this device: ${deviceZone}`;
+    $('set-zone').hidden = !deviceZone || deviceZone === data.time_zone;
+    SWITCHES.forEach(name => { f[name].checked = data[name]; });
     f.days.disabled = !data.history;
     $('set-map-state').textContent = data.map_key ? 'Set. A cleaner map with a proper dark version.' : 'Not set. The map uses OpenStreetMap.';
     $('set-weather-state').textContent = data.weather_key ? 'Set. The Weather button works.' : 'Not set. There is no weather on the map.';
@@ -3659,14 +3667,16 @@ async function saveSettings(change) {
     }
 }
 $('set-lock').addEventListener('submit', event => { event.preventDefault(); openSettings($('set-code').value.trim()); });
+$('set-zone').addEventListener('click', event => { event.preventDefault(); setForm.elements.time_zone.value = deviceZone; $('set-zone').hidden = true; });
 $('set-forget').addEventListener('click', () => { lockSettings(); setNote('Locked. This device needs the code again.'); });
 setForm.elements.history.addEventListener('change', () => { setForm.elements.days.disabled = !setForm.elements.history.checked; });
 setForm.addEventListener('submit', event => {
     event.preventDefault();
     const f = setForm.elements, change = {};
     if (f.name.value.trim() !== saved.name) change.name = f.name.value.trim();
+    if (f.time_zone.value.trim() !== saved.time_zone) change.time_zone = f.time_zone.value.trim();
     if (Number(f.days.value) !== saved.days) change.days = Number(f.days.value);
-    ['history', 'aircraft_lookups', 'route_lookups', 'place_names', 'update_check'].forEach(name => {
+    SWITCHES.forEach(name => {
         if (f[name].checked !== saved[name]) change[name] = f[name].checked;
     });
     ['map_key', 'weather_key'].forEach(name => { if (f[name].value.trim()) change[name] = f[name].value.trim(); });

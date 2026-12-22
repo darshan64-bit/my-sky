@@ -111,30 +111,29 @@ My Sky uses maps and data from other services. See
 Copy this one command:
 
 ```bash
-wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt update && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
+wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt-get update -q && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
 ```
 
 It downloads and installs everything, and then asks a few questions. Type the answer and
 press Enter. If there is something in [brackets], you can press Enter to accept it.
 
-| It asks | You type |
+| Step | You type |
 |---|---|
-| `Latitude, longitude of the antenna` | The two numbers from step 5, with the comma |
-| `Time zone` | Only asked when your Pi's own time zone does not fit. Press Enter, or type yours, for example `Europe/London` |
-| `Station name` | Any name, for example `London Sky` |
-| `Open from phones and computers at home?` | **`y` if your Pi has no screen**, or if you want it on your phone. Only `n` if you use the Pi's own screen and keyboard |
-| `Receiver data` | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
-| `Recommended settings` | Press Enter to accept them all, or `n` to choose the history, the online lookups and your keys from step 4 one by one |
+| 1. Place of your antenna | The two numbers from step 5, with the comma |
+| 2. Name | Any name, for example `London Sky` |
+| 3. Where will you open the website? | **`y` if your Pi has no screen**, or if you want it on your phone. Only `n` if you use the Pi's own screen and keyboard |
+| 4. Receiver | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
+| 5. Recommended settings | Press Enter to accept, or `n` to choose the history, the flight info and your keys from step 4 |
 
-Then it looks for the towns near you, which can take a few minutes. If it says that
-OpenStreetMap is busy, that is fine. The website tries again by itself.
+"Flight info" is looked up at free services, [named here](DETAILS.md#privacy).
 
 ## Step 7: Open your website
 
 At the end you see something like this:
 
 ```text
-Done.
+----- Done -----
+
 Open this on your phone or computer at home: http://192.168.1.20:5000
 On the Pi itself: http://localhost:5000
 ```
@@ -154,7 +153,7 @@ page on the website. To see it again, run `sudo my-sky-setup code`.
 ## Changing an answer later
 
 **On the website:** open **Settings** and enter your code. There you can change the name, the
-history, the online lookups and your keys.
+time zone, the history, the online lookups and your keys.
 
 **On the Pi:** these can lock you out, so each has its own command:
 
@@ -163,7 +162,6 @@ history, the online lookups and your keys.
 | `sudo my-sky-setup location` | Place of the antenna |
 | `sudo my-sky-setup network` | Phones and computers at home, or only this Pi |
 | `sudo my-sky-setup receiver` | Where the aircraft data comes from |
-| `sudo my-sky-setup timezone` | Time zone |
 | `sudo my-sky-setup code` | Nothing: shows your settings code |
 | `sudo my-sky-setup code new` | Makes a new settings code |
 

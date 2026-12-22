@@ -39,13 +39,13 @@ README does this check by itself. To do it by hand, first download the package w
 installing it:
 
 ```bash
-wget -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb
+wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb
 ```
 
 Then check it:
 
 ```bash
-wget -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256)
+wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256)
 ```
 
 It should say `my-sky.deb: OK`. `sudo my-sky-update` does this check by itself, and
@@ -104,9 +104,11 @@ This is what they get:
 | Your map and weather keys, if you use them | CARTO and OpenWeather, who gave them to you |
 | Your internet address | All of them, as with every website |
 
-On the Settings page, or during setup, you can switch off the aircraft lookups, the route
-lookups, the town names and the daily check for updates. Then only the map pictures come
-from outside, and the weather if you use it. The page's fonts and map code come from your Pi.
+On the Settings page you can switch off the aircraft lookups, the route lookups and the town
+names, or all three at once during setup. Then only the map pictures come from outside, and
+the weather if you use it. The page's fonts and map code come from your Pi. While the website
+is open, My Sky also asks GitHub once a day if there is a newer version. Nothing about you
+or your station is sent with that.
 
 The [credits](CREDITS.md) say who they are and how often My Sky asks them.
 

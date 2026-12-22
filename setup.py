@@ -47,9 +47,10 @@ except ImportError as error:
 TIPS = """
 Good to know
 
- - The maps and flight data come from other services, with their own terms.
-   Some allow only non-commercial use. The README names them all.
- - Positions, routes and times are approximate. Not for navigation or safety.
+  - The maps and flight data come from other services, with their own terms.
+    Some allow only non-commercial use. The README names them all.
+
+  - Positions, routes and times are approximate. Not for navigation or safety.
 """
 
 WEB, COLLECTOR = "my-sky-web", "my-sky-collector"
@@ -59,6 +60,11 @@ AGENT = settings.AGENT
 
 def stop(message):
     raise SystemExit(f"\n{message}")
+
+
+def step(number, title):
+    """A heading with room around it, so that each question stands alone."""
+    print(f"\n\n----- {number} of 5: {title} -----\n")
 
 
 def ask(question, old="", check=lambda text: text, shown=None):
@@ -81,12 +87,6 @@ def location(text):
     if not settings.valid_location(*numbers):
         raise ValueError("This place does not exist. Latitude comes first, then longitude.")
     return float(numbers[0]), float(numbers[1])
-
-
-def zone(text):
-    if settings.time_zone(text).key != text:
-        raise ValueError("I do not know that time zone. Examples: Europe/London, America/New_York, Asia/Tokyo.")
-    return text
 
 
 # Where receivers usually keep their files, in the order they are tried.
@@ -152,11 +152,11 @@ MB_PER_AIRCRAFT_DAY = 2.5
 
 def days_advice(source):
     """Explain the choice of days with the traffic right now and the free space."""
-    print("\nHow many days of flights to keep?\n"
+    print("\n\nDays of history\n\n"
           "  More days give a longer history and range shape, but use more card space\n"
           "  and make the history pages slower on a busy station.\n"
           "  Quiet sky (under 20 aircraft at once): 7 days is fine.\n"
-          "  Busy sky (100 or more at once): 2 or 3 days keeps the Pi quick.")
+          "  Busy sky (100 or more at once): 2 or 3 days keeps the Pi quick.\n")
     data = read_aircraft(source)
     if data:
         seen = sum(1 for a in data.get("aircraft", []) if "lat" in a)
@@ -169,7 +169,7 @@ def days_advice(source):
                   "  a busy station with 100 aircraft at once needs about 2 GB for 7 days.")
     try:
         free = shutil.disk_usage(settings.DATA if settings.DATA.exists() else settings.FOLDER).free
-        print(f"  Your card has {free / 1e9:.1f} GB free.")
+        print(f"  Your card has {free / 1e9:.1f} GB free.\n")
     except OSError:
         pass
 
@@ -279,15 +279,11 @@ def same_clock(one, other):
 
 
 def find_zone(lat, lon, saved=""):
-    """The time zone, asked only when the saved one, or the Pi's, does not fit the place."""
+    """The saved time zone or the Pi's own if it fits the place, else the nearest. Never asks."""
     own, near = saved or system_zone(), nearest_zones(lat, lon)
-    if own and same_clock(own, near[0]):
-        print(f"  Time zone: {own}. Another one? {settings.RUN_SETUP} timezone")
-        return own
-    if own:
-        print(f"  The time zone was {own}, which does not fit this place.")
-    print(f"  Time zones near you: {', '.join(near)}. Press Enter for the first, or type yours.")
-    return ask("Time zone", near[0], zone)
+    found = own if own and same_clock(own, near[0]) else near[0]
+    print(f"\n  Time zone: {found}. If it is wrong, change it on the Settings page.")
+    return found
 
 
 # ---------- Saving and starting ----------
@@ -393,18 +389,15 @@ def ask_location(old):
 
 
 def ask_receiver(old):
-    print("\nLooking for your receiver…")
+    print("Looking for your receiver…\n")
     return {"source": ask("Receiver data: a folder or a web address",
                           find_receiver(old.get("source", "")), receiver_source)}
 
 
 def ask_network(old):
     headless = no_screen()
-    print("\nWhere will you open the website?\n"
-          "  y = on your phone and computers at home. Choose this if the Pi has no screen.\n"
-          "  n = only on this Pi, with its own screen and keyboard.")
-    if headless:
-        print("  This Pi seems to have no screen of its own, so y is suggested.")
+    print("  y = on your phone and computers at home. Choose this if the Pi has no screen.\n"
+          "  n = only on this Pi, with its own screen and keyboard.\n")
     first_time = "home_network" not in old
     home_network = ask("Open from phones and computers at home? y or n",
                        "y" if old.get("home_network") or (first_time and headless) else "n", yes_no)
@@ -415,8 +408,7 @@ def ask_network(old):
     return {"home_network": home_network, "port": port}
 
 
-def ask_on(question, old, name):
-    return ask(f"{question} y or n", "n" if old.get(name) is False else "y", yes_no)
+LOOKUPS = ("aircraft_lookups", "route_lookups", "place_names")
 
 
 def suggested_days(source):
@@ -430,36 +422,37 @@ def ask_rest(old, source):
     """Everything that the Settings page can change too. One Enter takes it as it is shown."""
     now = {name: old.get(name) is not False for name in settings.SWITCHES}
     keep = old.get("days") if old.get("days") in range(1, 8) else suggested_days(source)
-    state = {True: "on ", False: "off"}
+    on = sum(now[name] for name in LOOKUPS)
+    lookups = "on" if on == len(LOOKUPS) else "some" if on else "off"
     has_keys = [name for name, key in (("map", "map_key"), ("weather", "weather_key")) if old.get(key)]
-    print(f"""
-{'Your settings' if old else 'Recommended settings'}:
-  History           {f"{keep} day{'' if keep == 1 else 's'}" if now['history'] else 'off'}
-  Aircraft lookups  {state[now['aircraft_lookups']]}  sends aircraft codes to adsb.fi, adsb.lol and adsbdb
-  Route lookups     {state[now['route_lookups']]}  sends flight numbers to adsb.lol, asks GitHub for lists
-  Town names in 3D  {state[now['place_names']]}  sends your location, rounded to about 10 km, to
-                         OpenStreetMap servers
-  Update check      {state[now['update_check']]}  asks GitHub once a day, while the website is open
-  Extra keys        {' and '.join(has_keys) or 'none'}
-  The map itself always comes from the internet.
-You can change all of these later on the Settings page.""")
-    if ask("Press Enter to accept, or type n to choose each one", "y", yes_no):
+    print(f"""  History       {f"{keep} day{'' if keep == 1 else 's'}" if now['history'] else 'off'}
+
+  Flight info   {lookups}
+
+  Extra keys    {' and '.join(has_keys) or 'none'}
+
+  Flight info means the type and route of an aircraft, and town names in 3D. For that,
+  aircraft codes, flight numbers and your location, rounded to about 10 km, are sent to
+  free services. The install guide names them.
+
+  You can change all of this later on the Settings page.
+""")
+    if ask("Press Enter to accept, or type n to choose", "y", yes_no):
         return {**now, "days": keep, "map_key": old.get("map_key", ""), "weather_key": old.get("weather_key", "")}
 
     answers = {"days": keep}
-    print("\nHistory: find past flights and watch them again. Without it, only the last 24 hours\n"
-          "  stay on the Pi, for today's numbers, the range and the path of an aircraft.")
-    answers["history"] = ask_on("Keep a history?", old, "history")
+    print("\n\nHistory\n\n  Find past flights and watch them again. Without it, only the last 24 hours stay on\n"
+          "  the Pi, for today's numbers, the range and the path of an aircraft.\n")
+    answers["history"] = ask("Keep a history? y or n", "y" if now["history"] else "n", yes_no)
     if answers["history"]:
         days_advice(source)
         answers["days"] = ask("Days of history to keep, 1 to 7", str(keep), days)
-    print("\nOnline lookups")
-    answers["aircraft_lookups"] = ask_on("Look up aircraft types?", old, "aircraft_lookups")
-    answers["route_lookups"] = ask_on("Look up routes?", old, "route_lookups")
-    answers["place_names"] = ask_on("Get town names for the 3D view?", old, "place_names")
-    answers["update_check"] = ask_on("Check for updates?", old, "update_check")
-    print("\nThe map works without a key, using OpenStreetMap. A free CARTO key gives a\n"
-          "  cleaner map with a proper dark version. See the install guide, step 4.")
+    print("\n\nFlight info\n\n  Without it, aircraft show a plain shape and no route.\n")
+    wanted = ask("Look up aircraft and routes online? y or n", "y" if on else "n", yes_no)
+    # The Settings page has a switch for each. An unchanged answer keeps them as they are.
+    answers.update({name: now[name] for name in LOOKUPS} if wanted == bool(on) else dict.fromkeys(LOOKUPS, wanted))
+    print("\n\nExtra keys\n\n  The map works without a key, using OpenStreetMap. A free CARTO key gives a cleaner\n"
+          "  map with a proper dark version. See the install guide, step 4.\n")
     answers["map_key"], answers["weather_key"] = old.get("map_key", ""), old.get("weather_key", "")
     if ask("Add or change keys? y or n", "n", yes_no):
         answers["map_key"] = ask_key("CARTO key (Enter to skip)", answers["map_key"], map_key)
@@ -468,9 +461,9 @@ You can change all of these later on the Settings page.""")
 
 
 def show_code():
-    print(f"\nYour code for the Settings page: {settings.CODE}\n"
-          f"  To see it again:  {settings.RUN_SETUP} code\n"
-          f"  To make a new one: {settings.RUN_SETUP} code new")
+    print(f"\nYour code for the Settings page: {settings.CODE}\n\n"
+          f"  To see it again:   {settings.RUN_SETUP} code\n"
+          f"  To make a new one: {settings.RUN_SETUP} code new\n")
 
 
 def change_one(what):
@@ -490,7 +483,7 @@ def change_one(what):
     elif what[0] == "receiver":
         settings.change(**ask_receiver(old))
     elif what[0] == "timezone":
-        settings.change(time_zone=ask("Time zone", settings.TIME_ZONE.key, zone))
+        settings.change(time_zone=ask("Time zone", settings.TIME_ZONE.key, settings.tidy_zone))
     print("\nSaved.")
     settings.refresh()
     if not settings.PACKAGED:
@@ -506,12 +499,16 @@ def main():
     old = settings.read_json(settings.SETTINGS_FILE, {})
     if not old:
         print(TIPS)
-    print("\nMy Sky setup. Press Enter to keep the answer in [brackets].\n")
+    print("\nMy Sky setup: five short steps. Press Enter to keep the answer in [brackets].")
+    step(1, "Place of your antenna")
     answers = ask_location(old)
-    print(f"  To change only this later, run: {settings.RUN_SETUP} location\n")
+    step(2, "Name")
     answers["name"] = ask("Station name", old.get("name", "My Sky"), settings.tidy_name)
+    step(3, "Where will you open the website?")
     answers.update(ask_network(old))
+    step(4, "Receiver")
     answers.update(ask_receiver(old))
+    step(5, "Your settings" if old else "Recommended settings")
     answers.update(ask_rest(old, answers["source"]))
     answers["code"] = old.get("code") or settings.new_code()
 
@@ -519,18 +516,8 @@ def main():
     settings.refresh()
     (settings.DATA / "admin-key.txt").unlink(missing_ok=True)     # versions before 0.9.6
 
-    if settings.PLACE_NAMES and not settings.PLACES_FILE.exists():
-        print("\nLooking for towns and airports near you. This can take a few minutes…", flush=True)
-        found = places.nearby(settings.LATITUDE, settings.LONGITUDE)
-        if found is None:
-            print("  OpenStreetMap is busy now. The website tries again by itself.\n"
-                  "  Until then the 3D view works without names.")
-        else:
-            settings.save(settings.PLACES_FILE, found)
-            print(f"  Found {len(found)}: {', '.join(p[0] for p in found[:6])}…" if found else "  None found.")
-
     if not install_it:
-        print("\nSaved." if settings.PACKAGED else "\nSaved. Nothing was installed or started.")
+        print("\n\nSaved. Starting the website…" if settings.PACKAGED else "\nSaved. Nothing was installed or started.")
         return
 
     install()
@@ -547,7 +534,7 @@ def show_result(port, home_network):
         print(f"\n{problem}")
     if home_network:
         ip = lan_ip()
-        print("\nDone." if ip else f"\nDone. Open http://localhost:{port} on this Pi.")
+        print("\n\n----- Done -----\n" if ip else f"\nDone. Open http://localhost:{port} on this Pi.")
         if ip:
             print(f"Open this on your phone or computer at home: http://{ip}:{port}")
             print(f"On the Pi itself: http://localhost:{port}")

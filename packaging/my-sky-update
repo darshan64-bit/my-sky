@@ -21,7 +21,7 @@ LARGEST = 50 * 1024 * 1024
 
 def ask(url):
     request = urllib.request.Request(url, headers={"User-Agent": "My-Sky-ADS-B/1.0"})
-    return urllib.request.urlopen(request, timeout=60)
+    return urllib.request.urlopen(request, timeout=15)
 
 
 def newest_version():

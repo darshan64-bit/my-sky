@@ -25,7 +25,7 @@ READSB = Path("/run/readsb")
 SERVICES = ("my-sky-web", "my-sky-collector")
 SITE = "http://127.0.0.1:5000"
 PIP = Path(f"/usr/local/lib/python3.{sys.version_info.minor}/dist-packages")     # where "sudo pip" puts packages
-ANSWERS = ("51.5, -0.1", "Europe/London", "Test Sky", "n", "", "")
+ANSWERS = ("51.5, -0.1", "Test Sky", "n", "", "")
 
 
 def run(*command, ok=True):
@@ -161,6 +161,7 @@ def main():
     check(code in text, "setup shows the settings code")
     check(settings_page("0000-000")[0] == 403, "a wrong code is refused")
     check(settings_page(code)[1]["name"] == "Test Sky", "the right code shows the settings")
+    check(settings_page(code, {"time_zone": "Asia/Kolkata"})[1]["time_zone"] == "Asia/Kolkata", "the time zone can be changed")
     check(settings_page(code, {"history": False})[0] == 200, "the history can be switched off")
     check("const HISTORY = false" in get("/")[1], "the page follows at once")
     check(settings_page(code, {"history": True, "days": 3})[1]["days"] == 3, "and on again, with 3 days")

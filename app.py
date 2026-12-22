@@ -998,8 +998,6 @@ def read_changes(text):
 
 def newest_release():
     """The newest version and its list of changes, asked at most once a day."""
-    if not settings.UPDATE_CHECK:
-        return {}
     with update_lock:
         now = time.time()
         if now < update_check.get("until", 0):
@@ -1904,7 +1902,7 @@ def shown_settings():
         "aircraft_lookups": settings.AIRCRAFT_LOOKUPS,
         "route_lookups": settings.ROUTE_LOOKUPS,
         "place_names": settings.PLACE_NAMES,
-        "update_check": settings.UPDATE_CHECK,
+        "time_zone": settings.TIME_ZONE.key,
         "map_key": bool(settings.MAP_KEY),
         "weather_key": bool(settings.WEATHER_KEY),
     }
@@ -1913,6 +1911,7 @@ def shown_settings():
 WRONG_ANSWERS = {
     "name": "Please enter a name of 1 to 30 characters.",
     "days": "Please choose 1 to 7 days.",
+    "time_zone": "This time zone does not exist. Examples: Europe/London, America/New_York, Asia/Tokyo.",
     "map_key": "CARTO does not accept this key. Please check it.",
     "weather_key": "This does not look like a key. Please copy it again.",
     **{name: "Please choose on or off." for name in settings.SWITCHES},
@@ -1923,6 +1922,8 @@ def checked_setting(name, value, remarks):
     """One answer that may be saved, or ValueError. Remarks are shown after saving."""
     if name == "name":
         return settings.tidy_name(value)
+    if name == "time_zone":
+        return settings.tidy_zone(value)
     if name == "days":
         if isinstance(value, bool) or value not in range(1, 8):
             raise ValueError(name)

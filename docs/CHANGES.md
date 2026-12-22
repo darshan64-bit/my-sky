@@ -4,6 +4,17 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.26 (22 December 2026)
+
+- Fixed: in 0.9.24 and 0.9.25 the website stayed on "Connecting". Every version is now opened
+  in a real browser before it is published.
+- Setup has five short steps with room between them. It no longer asks for the time zone, and
+  it no longer waits for the town names: the website finds them by itself.
+- Aircraft, routes and town names are one question in setup. The Settings page still has a
+  switch for each.
+- The time zone is on the Settings page, with a button to use the one of your device.
+- The install command no longer hangs when one of GitHub's servers does not answer.
+
 ## 0.9.25 (22 December 2026)
 
 - An aircraft that loses its GPS can send a position thousands of kilometres away. Such

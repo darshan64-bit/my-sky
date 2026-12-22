@@ -76,7 +76,7 @@ def keep_trying(found):
     Ends when the owner switches the names off. The first try is soon, so that
     switching them on shows them within a minute or two.
     """
-    wait = 20
+    wait = 5
     while settings.PLACE_NAMES and not settings.PLACES_FILE.exists():
         time.sleep(wait)
         if not settings.PLACE_NAMES:

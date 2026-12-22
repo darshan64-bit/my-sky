@@ -39,8 +39,8 @@ The limits below are for aircraft details and routes, which the Pi asks for. Map
 satellite, hill and weather pictures are different: your browser loads them directly as
 you look around, and they are not part of these limits.
 
-- **Only what you allow.** Aircraft lookups, route lookups, town names and the check for
-  updates can each be switched off on the Settings page.
+- **Only what you allow.** Aircraft lookups, route lookups and town names can each be
+  switched off on the Settings page.
 - **Only while the website is open.** The collector, which runs all day, never asks
   them. It only reads your own receiver.
 - **Aircraft on the map:** to show the right shape, My Sky collects new aircraft for up
@@ -63,5 +63,5 @@ you look around, and they are not part of these limits.
   can [contact us](https://github.com/darshan64-bit/my-sky/issues) if something is wrong.
   Nothing about you or your Pi is sent with it.
 
-Town names are asked during setup, unless you switch them off. If no server has them ready
-then, My Sky tries again later until it has them.
+Town names are asked once, right after setup, unless you switch them off. If no server has
+them ready then, My Sky tries again later until it has them.
