@@ -36,6 +36,10 @@ These services are free, and most are run by volunteers. My Sky is a very light 
 and asks as little as it can. Nothing is scraped: it uses only official APIs and
 published files.
 
+The limits below are for aircraft details and routes, which the Pi asks for. Map,
+satellite, hill and weather pictures are different: your browser loads them directly as
+you look around, and they are not part of these limits.
+
 - **Only while the website is open.** The collector, which runs all day, never asks
   them. It only reads your own receiver.
 - **Aircraft on the map:** to show the right shape, My Sky collects new aircraft for up
@@ -58,4 +62,5 @@ published files.
   can [contact us](https://github.com/darshan64-bit/my-sky/issues) if something is wrong.
   Nothing about you or your Pi is sent with it.
 
-Town names and the time zone are asked only once, during setup.
+Town names and the time zone are asked during setup. If no server has the town names
+ready then, My Sky tries again later until it has them.

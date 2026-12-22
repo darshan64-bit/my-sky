@@ -12,7 +12,9 @@ With your own antenna and a Raspberry Pi.</b></p>
 - **3D view.** Fly along above the real hills and valleys, or follow an aircraft close up.
 - **Up to 7 days of history.** Find any flight and watch it again. You choose 1 to 7 days.
 - **Made for small computers.** It runs on a Raspberry Pi with 512 MB of memory.
-- **Private.** Everything stays on your Pi. Nothing is sent to me.
+- **Private.** No account and no tracking. Your history and exact location stay on your Pi,
+  and I collect nothing. Don't take my word for it: the code is open.
+  [What My Sky asks other services](docs/DETAILS.md#privacy).
 
 ## Install
 
@@ -60,9 +62,12 @@ explains every question.
 
 **From others:** the map, the satellite pictures, the hills, the aircraft details, the
 routes, the town names and the weather. My Sky uses their official APIs and published
-files, never scraping, and asks only for what it needs: never more than one request a
-second, and at most 480 a day, to each service. See the [credits](docs/CREDITS.md) for who they are, their terms, and how
-often My Sky asks them.
+files, never scraping.
+
+For aircraft details and routes, My Sky asks at most once a second, and at most 480 times
+a day, to each service. Map, satellite, hill and weather pictures are loaded by your
+browser as you look around, and are not part of that limit. See the
+[credits](docs/CREDITS.md) for who they are, their terms, and how often My Sky asks them.
 
 ## Have a look
 

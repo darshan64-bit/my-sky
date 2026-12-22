@@ -90,13 +90,24 @@ cannot change system files or home folders.
 ## Privacy
 
 There is no account, no tracking, no advertising and no statistics. Your
-history, keys and exact location stay on your Pi, in the folder `/var/lib/my-sky`
+history and exact location stay on your Pi, in the folder `/var/lib/my-sky`
 (with git: `~/my-sky/data`). Please do not upload that folder.
 
-A few things to know:
+To show maps, routes and aircraft details, the Pi and your browser ask other services.
+This is what they get:
 
-- To show routes and maps, the Pi and your browser ask the services in the [credits](CREDITS.md).
-  Like every website, they see your internet address.
+| What | Who gets it |
+|---|---|
+| The codes and flight numbers of aircraft you receive | adsb.fi, adsb.lol, adsbdb and GitHub (for the route list) |
+| The map area you are looking at | The map, satellite, hill and weather services, from your browser |
+| Your location, rounded to about 10 km | OpenStreetMap servers (for town names) and, during setup, Open-Meteo (for the time zone) |
+| Your map and weather keys, if you use them | CARTO and OpenWeather, who gave them to you |
+| Your internet address | All of them, as with every website. Also Google Fonts and unpkg, which your browser loads the page's fonts and map code from |
+
+The [credits](CREDITS.md) say who they are and how often My Sky asks them.
+
+A few more things to know:
+
 - Anyone who can open your website can also read your map and weather keys, so
   please use free keys.
 - The website shows your location rounded to about 1 km.
