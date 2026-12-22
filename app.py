@@ -1910,40 +1910,40 @@ def shown_settings():
     }
 
 
-def checked_settings(wanted):
-    """The answers that may be saved, and remarks about them. ValueError explains a wrong one."""
-    if not isinstance(wanted, dict):
-        raise ValueError("Nothing was sent.")
-    answers, remarks = {}, []
-    for name, value in wanted.items():
-        if name == "name":
-            answers[name] = settings.tidy_name(value)
-        elif name in settings.SWITCHES:
-            if not isinstance(value, bool):
-                raise ValueError("Please choose on or off.")
-            answers[name] = value
-        elif name == "days":
-            if isinstance(value, bool) or value not in range(1, 8):
-                raise ValueError("Please choose 1 to 7 days.")
-            answers[name] = int(value)
-        elif name == "map_key":
-            answers[name] = keys.tidy(value)
-            if answers[name]:
-                works = keys.carto_works(answers[name])
-                if works is False:
-                    raise ValueError("CARTO does not accept this key. Please check it.")
-                if works is None:
-                    remarks.append("CARTO could not check the key now. It is saved as it is.")
-        elif name == "weather_key":
-            answers[name] = keys.tidy(value)
-            if answers[name] and not keys.weather_works(answers[name]):
-                remarks.append("OpenWeather does not accept the weather key yet. A new key can take a few "
-                               "hours. It is saved as it is.")
-        elif name == "reset_records" and value is True:
-            answers["records_reset"] = time.time()
-        else:
-            raise ValueError("This cannot be changed here.")
-    return answers, remarks
+WRONG_ANSWERS = {
+    "name": "Please enter a name of 1 to 30 characters.",
+    "days": "Please choose 1 to 7 days.",
+    "map_key": "CARTO does not accept this key. Please check it.",
+    "weather_key": "This does not look like a key. Please copy it again.",
+    **{name: "Please choose on or off." for name in settings.SWITCHES},
+}
+
+
+def checked_setting(name, value, remarks):
+    """One answer that may be saved, or ValueError. Remarks are shown after saving."""
+    if name == "name":
+        return settings.tidy_name(value)
+    if name == "days":
+        if isinstance(value, bool) or value not in range(1, 8):
+            raise ValueError(name)
+        return int(value)
+    if name == "map_key":
+        key = keys.tidy(value)
+        works = keys.carto_works(key) if key else True
+        if works is False:
+            raise ValueError(name)
+        if works is None:
+            remarks.append("CARTO could not check the key now. It is saved as it is.")
+        return key
+    if name == "weather_key":
+        key = keys.tidy(value)
+        if key and not keys.weather_works(key):
+            remarks.append("OpenWeather does not accept the weather key yet. A new key can take a few "
+                           "hours. It is saved as it is.")
+        return key
+    if not isinstance(value, bool):
+        raise ValueError(name)
+    return value
 
 
 def forget_old_settings():
@@ -1977,11 +1977,22 @@ def change_settings():
     problem = code_problem()
     if problem:
         return problem
+    wanted = request.get_json(silent=True)
+    if not isinstance(wanted, dict):
+        return jsonify({"error": "Nothing was sent."}), 400
+    answers, remarks = {}, []
+    for name, value in wanted.items():
+        if name == "reset_records" and value is True:
+            answers["records_reset"] = time.time()
+            continue
+        if name not in WRONG_ANSWERS:
+            return jsonify({"error": "This cannot be changed here."}), 400
+        try:
+            answers[name] = checked_setting(name, value, remarks)
+        except ValueError:
+            return jsonify({"error": WRONG_ANSWERS[name]}), 400
     try:
-        answers, remarks = checked_settings(request.get_json(silent=True))
         settings.change(**answers)
-    except ValueError as error:
-        return jsonify({"error": str(error)}), 400
     except OSError as error:
         print(f"settings: {error}", flush=True)
         return jsonify({"error": "The settings could not be saved. Is the card full?"}), 500
