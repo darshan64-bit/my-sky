@@ -26,6 +26,30 @@ show plane types and routes it asks a few free services, and you can turn that o
 
 ![Live map with one flight open](docs/live-map.webp)
 
+## Extras you can turn on
+
+My Sky works without any of these. Turn them on if you like them, or leave them off if you
+want it simple. You can change your mind at any time on the Settings page.
+
+- Clouds and rain on the map, with a free [OpenWeather](https://openweathermap.org/price) key.
+- A cleaner map with a proper dark version, with a free
+  [CARTO](https://www.carto.com/basemaps/apikey/) key.
+- Plane types and routes, so you see an A320 from Chennai to Delhi and not just a dot with a
+  number. This is on from the start.
+- Town and airport names in the 3D view. Also on from the start.
+- History and replay, from 1 to 7 days, or none at all.
+
+## Easy to miss
+
+- In 3D, press Follow to fly right behind a plane. You can switch between satellite pictures
+  from 2016 and 2025.
+- The range button draws how far your antenna really reaches in every direction.
+- The Station page shows how your receiver and your Pi are doing. Press Trends there to see
+  your flights by the hour, your reception and the temperature of the Pi.
+- In History you can pick one airline or one day, or sort by the farthest flight.
+- Click a record at the top, like Farthest, to see which flight it was.
+- It has a light and a dark look, and it changes by itself in the evening.
+
 ## What you need
 
 - A Raspberry Pi with Raspberry Pi OS Bookworm or newer. [Will mine work?](docs/DEVICES.md)
@@ -84,8 +108,8 @@ If you forgot your settings code, this shows it again:
 sudo my-sky-setup code
 ```
 
-The map works without any key. If you want a cleaner one, get a free
-[CARTO key](https://www.carto.com/basemaps/apikey/) and paste it on the Settings page.
+To add a map or weather key, paste it on the Settings page.
+[This is how you get one](docs/INSTALL.md#step-4-optional-keys).
 
 ## Update
 
