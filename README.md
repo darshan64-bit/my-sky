@@ -45,6 +45,8 @@ want it simple. You can change your mind at any time on the Settings page.
 
 - In 3D, press Follow to fly right behind a plane. You can switch between satellite pictures
   from 2016 and 2025.
+- The 3D view is there to show how high a plane is above the hills around you. The free satellite
+  pictures show mountains, rivers and cities, but no single buildings.
 - The range button draws how far your antenna really reaches in every direction.
 - The Station page shows how your receiver and your Pi are doing. Press Trends there to see
   your flights by the hour, your reception and the temperature of the Pi.
