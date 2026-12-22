@@ -24,6 +24,27 @@ def note(errors, text):
     errors.append(text)
 
 
+def switch_off(page, errors):
+    """Switch the history and the lookups off, and save, like an owner does."""
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.goto(SITE + "/#settings")
+    page.reload()
+    page.wait_for_selector("#set-form", state="visible", timeout=8000)
+    for name in ("history", "aircraft_lookups", "route_lookups", "place_names"):
+        page.locator(f"#set-form input[name={name}]").uncheck()
+    page.click("#set-save")
+    page.wait_for_timeout(5000)
+    print("after saving:", page.inner_text("#set-note"), flush=True)
+    if page.locator(".tabs a[data-view=history]").is_visible():
+        note(errors, "the History tab is still there")
+    page.screenshot(path=PICTURES / "computer-saved.png", full_page=True)
+    page.goto(SITE + "/#live")
+    page.wait_for_timeout(4000)
+    page.locator(".row").first.click(timeout=5000)
+    page.wait_for_timeout(2000)
+    page.screenshot(path=PICTURES / "computer-all-off.png")
+
+
 def main():
     PICTURES.mkdir(exist_ok=True)
     errors = []
@@ -63,6 +84,8 @@ def main():
             page.click("#trends-open")
             page.wait_for_timeout(2500)
             page.screenshot(path=PICTURES / f"{size}-trends.png")
+            if CODE and size == "computer":
+                switch_off(page, errors)
             page.close()
         browser.close()
     raise SystemExit(1 if errors else 0)
