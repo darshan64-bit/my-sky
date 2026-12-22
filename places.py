@@ -71,12 +71,18 @@ def choose(elements, lat, lon):
 
 
 def keep_trying(found):
-    """Look for names until there are some, then call found(). Waits longer each time, up to a day."""
-    wait = 300
-    while not settings.PLACES_FILE.exists():
+    """Look for names until there are some, then call found(). Waits longer each time, up to a day.
+
+    Ends when the owner switches the names off. The first try is soon, so that
+    switching them on shows them within a minute or two.
+    """
+    wait = 20
+    while settings.PLACE_NAMES and not settings.PLACES_FILE.exists():
         time.sleep(wait)
-        wait = min(wait * 2, 86400)
+        if not settings.PLACE_NAMES:
+            return
         names = nearby(settings.LATITUDE, settings.LONGITUDE)
         if names is not None and not settings.PLACES_FILE.exists():
             settings.save(settings.PLACES_FILE, names)
             found()
+        wait = min(max(wait * 2, 300), 86400)

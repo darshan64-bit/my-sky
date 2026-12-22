@@ -7,9 +7,7 @@
 <meta name="description" content="Live aircraft received by a personal ADS-B station.">
 <link rel="icon" type="image/svg+xml" href="/static/icon.svg">
 <meta name="theme-color" content="#0b1620">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=B612:wght@400;700&family=B612+Mono:wght@400;700&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="/static/leaflet-1.9.4/leaflet.css">
 <script>
 // The station's own clock, as hours since midnight: 13.5 is half past one.
 const TIME_ZONE = @@TIME_ZONE@@;
@@ -27,6 +25,10 @@ window.isNightNow = function () {
 document.documentElement.dataset.theme = window.isNightNow() ? 'night' : 'day';
 </script>
 <style>
+@font-face { font-family: "B612"; font-weight: 400; font-display: swap; src: url(/static/fonts/b612-400.woff2) format("woff2"); }
+@font-face { font-family: "B612"; font-weight: 700; font-display: swap; src: url(/static/fonts/b612-700.woff2) format("woff2"); }
+@font-face { font-family: "B612 Mono"; font-weight: 400; font-display: swap; src: url(/static/fonts/b612-mono-400.woff2) format("woff2"); }
+@font-face { font-family: "B612 Mono"; font-weight: 700; font-display: swap; src: url(/static/fonts/b612-mono-700.woff2) format("woff2"); }
 :root {
     --ground: #dfe6e7; --surface: #f6f8f8; --raised: #ffffff; --line: #c6d0d2;
     --ink: #15222a; --ink-2: #4b5c65; --blue: #1b4f93; --blue-wash: #dce7f3;
@@ -130,6 +132,7 @@ main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .stats > div + div { border-left: 1px solid var(--line); padding-left: 16px; }
 .stats dt { font-size: 12px; color: var(--ink-2); }
 .stats dd { font-size: 21px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
+.record { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: underline dotted var(--ink-2) 1px; text-underline-offset: 4px; }
 .stats small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
 .airspace { display: grid; grid-template: minmax(0, 1fr) / 474px minmax(0, 1fr); min-height: 0; }
 .traffic {
@@ -684,6 +687,31 @@ tbody tr:last-child td { border-bottom: 0; }
 .problems { padding: 8px var(--pad); background: var(--warn); color: #fff; font-size: 14px; }
 .problems p { margin: 2px 0; }
 
+/* Settings */
+#view-settings { max-width: 760px; }
+.set-note { margin-bottom: 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--blue-wash); }
+.set-note.bad { background: none; border-color: var(--bad); color: var(--bad); }
+.set-lock { display: grid; gap: 8px; }
+.set-line { display: flex; gap: 8px; }
+.set-form fieldset { margin: 0 0 22px; padding: 4px 18px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.set-form legend { padding: 0 6px; font-weight: 700; }
+.set-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 0; }
+.set-row + .set-row { border-top: 1px solid var(--line); }
+.set-row small { display: block; max-width: 48ch; font-size: 12px; color: var(--ink-2); }
+.set-lock input, .set-form input:not(.toggle), .set-form select { height: 40px; min-width: 0; width: 200px; padding: 0 12px; font-size: 16px; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }
+.set-form select { flex: none; width: 110px; }
+.toggle { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 46px; height: 26px; margin: 0; border-radius: 13px; background: var(--ink-2); cursor: pointer; }
+.toggle::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--raised); transition: left .15s; }
+.toggle:checked { background: var(--good); }
+.toggle:checked::before { left: 23px; }
+.set-save { display: flex; gap: 10px; margin-bottom: 26px; }
+.set-commands li { padding: 5px 0; }
+.set-commands code, .set-lock code { font-family: var(--mono); font-weight: 700; margin-right: 8px; }
+@media (max-width: 760px) {
+    .set-row:has(.set-line), .set-row:has([name="name"]) { flex-direction: column; align-items: stretch; gap: 8px; }
+    .set-row .set-line input, .set-row input[name="name"] { flex: 1; width: 100%; }
+}
+
 .sheet-card { display: none; }
 .sm { display: none; }
 
@@ -720,8 +748,9 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 999px) {
     .stats { grid-template-columns: repeat(3, 1fr); }
     .stats > div, .stats > div + div { padding: 10px 8px 10px 14px; border-left: 0; }
-    .stats > div:not(:nth-child(3n+1)) { border-left: 1px solid var(--line); }
-    .stats > div:nth-child(n+4) { border-top: 1px solid var(--line); }
+    /* Seven cards, of which one is always hidden: number three or four. */
+    .stats > div:nth-child(2), .stats > div:nth-child(3), .stats > div:nth-child(4), .stats > div:nth-child(6), .stats > div:nth-child(7) { border-left: 1px solid var(--line); }
+    .stats > div:nth-child(n+5) { border-top: 1px solid var(--line); }
     .stats dd { font-size: 18px; }
     .airspace { display: flex; flex-direction: column; }
     .map-wrap { order: -1; height: 56vh; height: 56svh; min-height: 380px; }
@@ -929,6 +958,7 @@ tbody tr:last-child td { border-bottom: 0; }
         <a href="#history" data-view="history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.6-6.1L3.5 8.3M3.5 3.5v4.8h4.8M12 7.5V12l3 2"/></svg>History</a>
         <a href="#station" data-view="station"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 11v10M8.5 21h7M8.8 13.2a4.5 4.5 0 1 1 6.4 0M6 16a8.5 8.5 0 1 1 12 0"/></svg>Station</a>
         <a href="#about" data-view="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.5v.01"/></svg>About</a>
+        <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</a>
     </nav>
     <div class="seg" id="theme" role="group" aria-label="Colour theme">
         <button type="button" data-mode="auto" title="Light by day, dark by night at the station">Auto</button>
@@ -943,10 +973,11 @@ tbody tr:last-child td { border-bottom: 0; }
         <dl class="stats">
             <div><dt>Live aircraft</dt><dd><span id="live-count">–</span> <small id="lost-count"></small></dd></div>
             <div><dt>Flights today</dt><dd id="tracked-today">–</dd></div>
-            <div><dt><span class="lg">Flights, @@DAYS_TEXT@@</span><span class="sm">Flights @@DAYS@@d</span></dt><dd id="tracked-7-days">–</dd></div>
-            <div><dt><span class="lg">Max range, @@DAYS_TEXT@@</span><span class="sm">Max range @@DAYS@@d</span></dt><dd id="max-range">–</dd></div>
-            <div><dt><span class="lg">Highest, @@DAYS_TEXT@@</span><span class="sm">Highest @@DAYS@@d</span></dt><dd id="highest-altitude">–</dd></div>
-            <div><dt><span class="lg">Fastest, @@DAYS_TEXT@@</span><span class="sm">Fastest @@DAYS@@d</span></dt><dd id="fastest-flight">–</dd></div>
+            <div id="kept-card"><dt><span class="lg">Flights, @@DAYS_TEXT@@</span><span class="sm">Flights @@DAYS@@d</span></dt><dd id="tracked-days">–</dd></div>
+            <div id="day-card" hidden><dt>Busiest day</dt><dd><button type="button" class="record" data-record="day">–</button></dd></div>
+            <div><dt>Farthest</dt><dd><button type="button" class="record" data-record="distance">–</button></dd></div>
+            <div><dt>Highest</dt><dd><button type="button" class="record" data-record="altitude">–</button></dd></div>
+            <div><dt>Fastest</dt><dd><button type="button" class="record" data-record="speed">–</button></dd></div>
         </dl>
         <div class="airspace">
             <div class="traffic">
@@ -1033,17 +1064,17 @@ tbody tr:last-child td { border-bottom: 0; }
     <section class="view page" id="view-about" hidden>
         <p class="update-note" id="update-note" hidden></p>
         <h1>A small window into the sky.</h1>
-        <p class="lead">Live 1090 MHz aircraft tracking from a Raspberry Pi, with local history and on-demand flight details.</p>
+        <p class="lead">Live 1090 MHz aircraft tracking from a Raspberry Pi, with your own receiver.</p>
         <dl class="figures">
             <div><dt>ADS-B</dt><dd class="big">1090 <small>MHz</small></dd></div>
-            <div><dt>Rolling history</dt><dd class="big">@@DAYS@@ <small>@@DAYS_WORD@@</small></dd></div>
+            <div><dt>Rolling history</dt><dd class="big">@@HISTORY_BIG@@</dd></div>
             <div><dt>Live refresh</dt><dd class="big">1 <small>sec</small></dd></div>
             <div><dt>Receiver</dt><dd class="big">24/7</dd></div>
         </dl>
         <div class="prose">
             <h2>How it works</h2>
             <p>Aircraft broadcast their position over ADS-B. The receiver picks it up, the decoder turns it into data, and this dashboard draws the map.</p>
-            <p>The live map updates every second while you are using it, and pauses when the page is hidden. Separately, positions are saved every 5 seconds to keep @@DAYS_TEXT@@ of history. Older flights are deleted.</p>
+            <p>The live map updates every second while you are using it, and pauses when the page is hidden. @@HISTORY_TEXT@@</p>
             <ol class="chain" style="list-style:none;padding:0">
                 <li><b>Aircraft</b><span class="sub">Broadcasts position</span></li>
                 <li><b>Radio (SDR)</b><span class="sub">Receives 1090 MHz</span></li>
@@ -1075,6 +1106,43 @@ tbody tr:last-child td { border-bottom: 0; }
             </div>
         </div>
     </section>
+
+    <section class="view page" id="view-settings" hidden>
+        <div class="page-head"><div><h1>Settings</h1><p class="sub">For the owner of this station.</p></div></div>
+        <p class="set-note" id="set-note" role="status" hidden></p>
+        <form class="set-lock" id="set-lock">
+            <label for="set-code">Settings code</label>
+            <div class="set-line"><input id="set-code" inputmode="numeric" autocomplete="off" placeholder="0000-0000" maxlength="12"><button class="btn primary" type="submit">Open</button></div>
+            <p class="sub">Setup showed it at the end. To see it again, run this on the Pi: <code>@@CODE_COMMAND@@</code></p>
+        </form>
+        <form class="set-form" id="set-form" hidden>
+            <fieldset><legend>Station</legend>
+                <label class="set-row"><span><b>Name</b><small>At the top of the page</small></span><input name="name" maxlength="30" required></label>
+            </fieldset>
+            <fieldset><legend>History</legend>
+                <label class="set-row"><span><b>Keep a history</b><small>Off: no History page and no replay. The last 24 hours stay on the Pi for today's numbers, the range and the path of an aircraft.</small></span><input type="checkbox" class="toggle" name="history"></label>
+                <label class="set-row"><span><b>Days to keep</b><small>Older flights are deleted for good. Records stay.</small></span><select name="days"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7 days</option></select></label>
+                <div class="set-row"><span><b>Records</b><small>Farthest, highest, fastest and the busiest day. Start again after moving the antenna.</small></span><button type="button" class="btn" id="set-reset">Reset</button></div>
+            </fieldset>
+            <fieldset><legend>Online lookups</legend>
+                <label class="set-row"><span><b>Aircraft</b><small>Type, shape and registration. Sends aircraft codes to adsb.fi, adsb.lol and adsbdb. Off: many aircraft show a plain shape.</small></span><input type="checkbox" class="toggle" name="aircraft_lookups"></label>
+                <label class="set-row"><span><b>Routes</b><small>From and to. Sends flight numbers to adsb.lol and asks GitHub for the airline's list.</small></span><input type="checkbox" class="toggle" name="route_lookups"></label>
+                <label class="set-row"><span><b>Town names in 3D</b><small>Asked once. Sends your location, rounded to about 10 km, to OpenStreetMap servers.</small></span><input type="checkbox" class="toggle" name="place_names"></label>
+                <label class="set-row"><span><b>Check for updates</b><small>Asks GitHub for the newest version, at most once a day.</small></span><input type="checkbox" class="toggle" name="update_check"></label>
+                <p class="sub">The map, satellite, hill and weather pictures always come from their own services.</p>
+            </fieldset>
+            <fieldset><legend>Keys</legend>
+                <div class="set-row"><span><b>CARTO map key</b><small id="set-map-state"></small></span><span class="set-line"><input name="map_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New CARTO key"><button type="button" class="btn" data-remove="map_key">Remove</button></span></div>
+                <div class="set-row"><span><b>OpenWeather key</b><small id="set-weather-state"></small></span><span class="set-line"><input name="weather_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New OpenWeather key"><button type="button" class="btn" data-remove="weather_key">Remove</button></span></div>
+                <p class="sub">Anyone who can open this website can read these keys, so please use free ones.</p>
+            </fieldset>
+            <div class="set-save"><button class="btn primary" type="submit" id="set-save">Save</button><button class="btn" type="button" id="set-forget">Lock on this device</button></div>
+            <fieldset><legend>Only on the Pi</legend>
+                <p class="sub">These can lock you out, so they are changed in a terminal on the Pi.</p>
+                <ul class="set-commands"><li><code>@@SETUP_COMMAND@@ location</code> Place of the antenna</li><li><code>@@SETUP_COMMAND@@ network</code> Phones and computers at home, or this Pi only</li><li><code>@@SETUP_COMMAND@@ receiver</code> Where the aircraft data comes from</li><li><code>@@SETUP_COMMAND@@ timezone</code> Time zone</li><li><code>@@SETUP_COMMAND@@ code new</code> A new settings code</li></ul>
+            </fieldset>
+        </form>
+    </section>
 </main>
 
 <dialog class="three" id="three" aria-labelledby="three-name">
@@ -1087,6 +1155,11 @@ tbody tr:last-child td { border-bottom: 0; }
     <div class="three-foot"><div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div><dl id="three-facts"></dl><p class="sub"><span id="three-help">Drag to turn, two fingers to move and zoom.</span> <span id="three-credit">Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless 2016</a> by EOX, CC BY 4.0.</span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p></div>
 </dialog>
 
+<dialog class="trends whats-new" id="records" aria-labelledby="records-title">
+    <div class="trends-head"><h2 id="records-title">Records</h2><button type="button" id="records-close" aria-label="Close">×</button></div>
+    <div class="whats-new-body" id="records-body"></div>
+</dialog>
+
 <footer class="foot">
     <span>Personal receiver station, live data</span>
     <span>My Sky @@VERSION@@ <button type="button" class="update-link" id="update-link" hidden></button></span>
@@ -1097,7 +1170,7 @@ tbody tr:last-child td { border-bottom: 0; }
     <div class="whats-new-body" id="whats-new-body"></div>
 </dialog>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="/static/leaflet-1.9.4/leaflet.js"></script>
 <script>
 'use strict';
 const STATION_NAME = @@NAME_SCRIPT@@;
@@ -1109,6 +1182,7 @@ const OPENWEATHER_API_KEY = @@WEATHER_KEY@@;
 const LOCALE = /^en\b/.test(navigator.language || '') ? navigator.language : 'en-GB';
 // ICAO code -> [name, IATA code]
 // Days of history the owner chose to keep, 1 to 7.
+const HISTORY = @@HISTORY@@, LOOKUPS = @@LOOKUPS@@, ROUTES = @@ROUTES@@;
 const KEEP_DAYS = @@DAYS@@, DAYS_TEXT = KEEP_DAYS === 1 ? '1 day' : `${KEEP_DAYS} days`;
 const AIRLINES = @@AIRLINES@@;
 // ICAO type -> [silhouette, size in px]
@@ -1461,7 +1535,7 @@ function loadFast(a) {
 // have answered meanwhile), then at most once a minute.
 function loadFull(a) {
     const entry = detailEntry(a);
-    if (!flightOf(a)) return Promise.resolve();         // no callsign yet, nothing to look up
+    if (!flightOf(a) || (!ROUTES && entry.tries)) return Promise.resolve();     // nothing to look up
     const wait = (entry.tries || 0) <= 2 ? 15000 : 60000;
     if (entry.full || entry.fullJob || Date.now() - entry.at < wait) return entry.fullJob || Promise.resolve();
     entry.at = Date.now();
@@ -1523,7 +1597,7 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     };
     const route = a.origin || a.destination
         ? `<div class="route"><div>${place(a.origin || {})}</div>${live ? tripHtml(a, !lostFor) : '<span class="arrow" aria-label="to">→</span>'}<div>${place(a.destination || {})}</div></div>`
-        : `<div class="route none">${busy ? 'Looking up route…' : live && !flight ? 'Waiting for callsign…' : 'Route not available'}</div>`;
+        : `<div class="route none">${busy ? 'Looking up route…' : live && !flight ? 'Waiting for callsign…' : ROUTES ? 'Route not available' : 'Route lookups are off'}</div>`;
     const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     const stats = live ? `<dl>${item('Altitude', feet(a.alt_baro))}${item('Speed', num(a.gs, ' kt'))}${item('Track', num(a.track, '°'))}${
         item('Distance', num(distanceKm(a.lat, a.lon), ' km', 1))}${item('Squawk', esc(a.squawk || 'N/A'))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
@@ -2829,16 +2903,37 @@ function paintFeed() {
     setText('feed', ok ? 'Live airspace monitoring' : lastFeed ? 'Feed lost, retrying' : 'Cannot reach receiver');
 }
 
+// The records stay when old flights are deleted.
+let best = { records: {} };
+const RECORD_NAMES = { distance: 'Farthest', altitude: 'Highest', speed: 'Fastest', day: 'Busiest day' };
+function recordText(name) {
+    const v = best.records[name]?.value;
+    return v == null ? '' : name === 'distance' ? num(v * 1.852, ' km', 1) : name === 'altitude' ? feet(Math.round(v))
+        : name === 'speed' ? num(v, ' kt') : num(v, ' flights');
+}
+function showRecords() {
+    const day = time => new Date(time * 1000).toLocaleDateString(LOCALE, { timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' });
+    $('records-body').innerHTML = Object.keys(RECORD_NAMES).map(name => {
+        const r = best.records[name];
+        return `<h3>${RECORD_NAMES[name]}</h3><p>${r ? `<b>${recordText(name)}</b>, ${r.callsign ? esc(r.callsign) + ', ' : ''}${day(r.time)}` : name === 'day' ? 'After the first full day' : 'None yet'}</p>`;
+    }).join('') + `<p class="how" style="margin-top:16px">${best.since ? `Since ${day(best.since)}. ` : ''}A value counts once the aircraft sent 10 positions and three readings in a row agree, so one wrong signal never becomes a record.</p>`;
+    $('records').showModal();
+}
+document.querySelectorAll('.record').forEach(b => b.addEventListener('click', showRecords));
+$('records-close').addEventListener('click', () => $('records').close());
+$('records').addEventListener('click', event => { if (event.target === $('records')) $('records').close(); });
+$('kept-card').hidden = !HISTORY;
+$('day-card').hidden = HISTORY;
+
 // Refresh the headline numbers.
 async function updateStats() {
     if (document.hidden) return;
     try {
         const s = await getJson('/api/stats');
         setText('tracked-today', num(s.tracked_today));
-        setText('tracked-7-days', num(s.tracked_7_days));
-        setText('max-range', num(Number(s.max_range_nm) * 1.852, ' km', 1));
-        setText('highest-altitude', feet(s.highest_altitude_ft));
-        setText('fastest-flight', num(s.fastest_speed_kt, ' kt', 1));
+        setText('tracked-days', num(s.tracked_days));
+        best = s;
+        document.querySelectorAll('.record').forEach(b => { b.textContent = recordText(b.dataset.record) || '–'; });
     } catch (error) { console.error('Unable to update statistics:', error); }
 }
 
@@ -2911,7 +3006,7 @@ async function loadAirlines() {
         airlineFlights = flights;
         paintAirlines();
         let added = false;
-        for (const code of Object.keys(flights).filter(c => !AIRLINES[c])) {
+        for (const code of !LOOKUPS ? [] : Object.keys(flights).filter(c => !AIRLINES[c])) {
             const found = await getJson('/api/airlines/' + code);
             if (!found.name) continue;
             AIRLINES[code] = [found.name, null];
@@ -3360,11 +3455,12 @@ function timeChart(title, hint, column, unit, marked) {
 
 function paintFlightTrend() {
     const a = trends.data.flights, change = a.total_today - a.yesterday_by_now;
+    if (!a.whole_yesterday) a.yesterday = a.yesterday.map(() => 0);      // partly deleted, so not shown
     const keys = (now, before) => `<div class="keys"><span style="--k:var(--blue)">${now}</span><span style="--k:var(--ink-2)">${before}</span></div>`;
     const inner = width => width - CHART.left - CHART.right;
 
     // Two bars for each hour: yesterday, then today.
-    const hours = chartFrame('New flights each hour', `<b>${num(a.total_today)}</b> flights so far today, ${num(Math.abs(change))} ${change < 0 ? 'fewer' : 'more'} than by this time yesterday`);
+    const hours = chartFrame('New flights each hour', `<b>${num(a.total_today)}</b> flights so far today${a.whole_yesterday ? `, ${num(Math.abs(change))} ${change < 0 ? 'fewer' : 'more'} than by this time yesterday` : ''}`);
     const w = hours.width, height = 190, slot = inner(w) / 24, floor = height - CHART.bottom;
     const steps = axisSteps(0, Math.max(...a.today, ...a.yesterday, 4)), top = steps[steps.length - 1];
     const y = v => CHART.top + (top - v) / top * (floor - CHART.top);
@@ -3375,12 +3471,13 @@ function paintFlightTrend() {
         return bar(a.yesterday[h], left + .5, 'bar past') + bar(v, left + slot / 2, h === a.hour ? 'bar part' : 'bar');
     }).join('') + labels(w, slot);
     setHeight(hours.svg, w, height);
-    hours.box.insertAdjacentHTML('beforeend', keys('Today, the running hour is paler', 'Yesterday'));
+    hours.box.insertAdjacentHTML('beforeend', a.whole_yesterday ? keys('Today, the running hour is paler', 'Yesterday') : );
     onTouchChart(hours, f => {
         const h = Math.min(23, Math.floor(f * 24));
-        hours.say(`From ${hourName(h)}: ${h > a.hour ? '' : `<b>${num(a.today[h])}</b> today${h === a.hour ? ' so far' : ''}, `}${num(a.yesterday[h])} yesterday`);
+        hours.say(`From ${hourName(h)}: ${h > a.hour ? '' : `<b>${num(a.today[h])}</b> today${h === a.hour ? ' so far' : ''}, `}${a.whole_yesterday ? `${num(a.yesterday[h])} yesterday` : ''}`);
     });
 
+    if (!a.whole_yesterday) return;
     // Running totals: where today is heading.
     const sums = list => list.reduce((all, v) => [...all, all[all.length - 1] + v], [0]);
     const now = sums(a.today).slice(0, a.hour + 2), before = sums(a.yesterday);
@@ -3470,7 +3567,8 @@ document.querySelectorAll('.trends-tabs button').forEach(b => b.addEventListener
 setInterval(loadTrends, 5 * 60000);
 
 /* ---------- Navigation and start ---------- */
-const VIEWS = ['live', 'history', 'station', 'about'];
+const VIEWS = ['live', ...(HISTORY ? ['history'] : []), 'station', 'about', 'settings'];
+document.querySelector('[data-view="history"]').hidden = !HISTORY;
 // Show the section named in the address.
 function route() {
     const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'live';
@@ -3485,7 +3583,104 @@ function route() {
     if (view !== 'history') closePlayback();
     if (view === 'history') loadHistory(true);
     if (view === 'station') loadStation();
+    if (view === 'settings') openSettings();
 }
+
+/* ---------- Settings ---------- */
+const setForm = $('set-form');
+let saved = null;                       // what the Pi has now
+const codeStore = {
+    get: () => { try { return localStorage.getItem('settingsCode') || ''; } catch (_) { return codeStore.now || ''; } },
+    set: code => { codeStore.now = code; try { code ? localStorage.setItem('settingsCode', code) : localStorage.removeItem('settingsCode'); } catch (_) { /* private mode */ } },
+};
+function setNote(text, bad = false) {
+    $('set-note').hidden = !text;
+    $('set-note').textContent = text || '';
+    $('set-note').classList.toggle('bad', bad);
+}
+async function askSettings(code, change) {
+    const reply = await fetch('/api/settings', {
+        method: change ? 'POST' : 'GET', cache: 'no-store', body: change && JSON.stringify(change),
+        headers: { 'X-Settings-Code': code, ...(change && { 'Content-Type': 'application/json' }) },
+    });
+    const data = await reply.json().catch(() => ({}));
+    if (!reply.ok) throw Object.assign(new Error(data.error || 'The Pi did not answer. Please try again.'), { status: reply.status });
+    return data;
+}
+function lockSettings() {
+    codeStore.set('');
+    saved = null;
+    setForm.hidden = true;
+    $('set-lock').hidden = false;
+}
+function fillSettings(data) {
+    saved = data;
+    const f = setForm.elements;
+    f.name.value = data.name;
+    f.days.value = data.days;
+    ['history', 'aircraft_lookups', 'route_lookups', 'place_names', 'update_check'].forEach(name => { f[name].checked = data[name]; });
+    f.days.disabled = !data.history;
+    $('set-map-state').textContent = data.map_key ? 'Set. A cleaner map with a proper dark version.' : 'Not set. The map uses OpenStreetMap.';
+    $('set-weather-state').textContent = data.weather_key ? 'Set. The Weather button works.' : 'Not set. There is no weather on the map.';
+    document.querySelectorAll('[data-remove]').forEach(b => { b.hidden = !data[b.dataset.remove]; });
+    f.map_key.value = f.weather_key.value = '';
+    $('set-lock').hidden = true;
+    setForm.hidden = false;
+}
+async function openSettings(code = codeStore.get()) {
+    let note = '';
+    try { note = sessionStorage.getItem('settingsNote') || ''; sessionStorage.removeItem('settingsNote'); } catch (_) { /* private mode */ }
+    setNote(note);
+    if (!code) return lockSettings();
+    try {
+        const data = await askSettings(code);
+        codeStore.set(code);
+        $('set-code').value = '';
+        fillSettings(data);
+    } catch (error) {
+        if (error.status === 403) lockSettings();
+        setNote(error.status ? error.message : 'The Pi did not answer. Please try again.', true);
+    }
+}
+// Save, then load the page again: its map, tabs and texts follow the settings.
+async function saveSettings(change) {
+    const buttons = setForm.querySelectorAll('button');
+    buttons.forEach(b => { b.disabled = true; });
+    setNote(change.map_key || change.weather_key ? 'Checking the key and saving…' : 'Saving…');
+    try {
+        const data = await askSettings(codeStore.get(), change);
+        try { sessionStorage.setItem('settingsNote', ['Saved.', ...data.remarks].join(' ')); } catch (_) { /* private mode */ }
+        location.reload();
+    } catch (error) {
+        buttons.forEach(b => { b.disabled = false; });
+        if (error.status === 403) lockSettings();
+        setNote(error.status ? error.message : 'The Pi did not answer. Please try again.', true);
+        scrollTo(0, 0);
+    }
+}
+$('set-lock').addEventListener('submit', event => { event.preventDefault(); openSettings($('set-code').value.trim()); });
+$('set-forget').addEventListener('click', () => { lockSettings(); setNote('Locked. This device needs the code again.'); });
+setForm.elements.history.addEventListener('change', () => { setForm.elements.days.disabled = !setForm.elements.history.checked; });
+setForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const f = setForm.elements, change = {};
+    if (f.name.value.trim() !== saved.name) change.name = f.name.value.trim();
+    if (Number(f.days.value) !== saved.days) change.days = Number(f.days.value);
+    ['history', 'aircraft_lookups', 'route_lookups', 'place_names', 'update_check'].forEach(name => {
+        if (f[name].checked !== saved[name]) change[name] = f[name].checked;
+    });
+    ['map_key', 'weather_key'].forEach(name => { if (f[name].value.trim()) change[name] = f[name].value.trim(); });
+    if (!Object.keys(change).length) return setNote('Nothing was changed.');
+    const before = saved.history ? saved.days : 1, after = f.history.checked ? Number(f.days.value) : 1;
+    if (after < before && !confirm(`This deletes all flights older than ${after === 1 ? '24 hours' : after + ' days'} for good. They cannot be brought back. Records stay.\n\nContinue?`)) return;
+    saveSettings(change);
+});
+document.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => {
+    if (confirm('Remove this key from the Pi?')) saveSettings({ [b.dataset.remove]: '' });
+}));
+$('set-reset').addEventListener('click', () => {
+    if (confirm('Delete all records and start again? They cannot be brought back.')) saveSettings({ reset_records: true });
+});
 
 /* ---------- Update notice ---------- */
 // Text from the list of changes, with `code` shown as code.

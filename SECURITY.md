@@ -38,12 +38,14 @@ cd ~/my-sky && git pull && python3 setup.py
 
 ## What to know before you use it
 
-My Sky has no login. It is made for your own local network.
+My Sky is made for your own local network. Looking needs no login. Changing something on
+the Settings page needs your settings code.
 
 - **Who can open it.** Only the Pi itself, unless you answered `y` to "Open from
-  other devices at home?" during setup. After that, every device on your network
+  phones and computers at home?" during setup. After that, every device on your network
   can open it without a password.
-- **No encryption.** The website uses plain `http`, like many devices at home.
+- **No encryption.** The website uses plain `http`, like many devices at home. The settings
+  code is sent the same way, so please do not use it for anything else.
 - **Map and weather keys.** Anyone who can open the website can read them. Please
   use free keys with no payment method attached.
 - **Your location.** The website shows it rounded to about 1 km. The exact

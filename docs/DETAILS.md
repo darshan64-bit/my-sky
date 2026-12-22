@@ -100,9 +100,13 @@ This is what they get:
 |---|---|
 | The codes and flight numbers of aircraft you receive | adsb.fi, adsb.lol, adsbdb and GitHub (for the route list) |
 | The map area you are looking at | The map, satellite, hill and weather services, from your browser |
-| Your location, rounded to about 10 km | OpenStreetMap servers (for town names) and, during setup, Open-Meteo (for the time zone) |
+| Your location, rounded to about 10 km | OpenStreetMap servers (for town names), once |
 | Your map and weather keys, if you use them | CARTO and OpenWeather, who gave them to you |
-| Your internet address | All of them, as with every website. Also Google Fonts and unpkg, which your browser loads the page's fonts and map code from |
+| Your internet address | All of them, as with every website |
+
+On the Settings page, or during setup, you can switch off the aircraft lookups, the route
+lookups, the town names and the daily check for updates. Then only the map pictures come
+from outside, and the weather if you use it. The page's fonts and map code come from your Pi.
 
 The [credits](CREDITS.md) say who they are and how often My Sky asks them.
 
@@ -111,3 +115,7 @@ A few more things to know:
 - Anyone who can open your website can also read your map and weather keys, so
   please use free keys.
 - The website shows your location rounded to about 1 km.
+- The Settings page needs your settings code. On your home network it is sent without
+  encryption, like the rest of the page, so please do not use the code for anything else.
+- With the history switched off, the last 24 hours of positions still stay on the Pi. They
+  feed today's numbers, the range and the path of an aircraft.

@@ -1,4 +1,4 @@
-"""The owner's answers from setup.py, and where everything is stored.
+"""The owner's answers from setup.py and the Settings page, and where everything is stored.
 
 With git, everything personal is in the data folder next to this file, which git
 ignores. The Debian package keeps it in /var/lib/my-sky.
@@ -7,6 +7,8 @@ ignores. The Debian package keeps it in /var/lib/my-sky.
 import json
 import math
 import os
+import secrets
+import threading
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -62,27 +64,99 @@ def time_zone(name):
         return ZoneInfo("UTC")
 
 
-_saved = read_json(SETTINGS_FILE, {})
-if not isinstance(_saved, dict):
-    _saved = {}
+# What the owner may switch off. Everything is on until they do.
+SWITCHES = ("history", "aircraft_lookups", "route_lookups", "place_names", "update_check")
 
-HAS_LOCATION = valid_location(_saved.get("latitude"), _saved.get("longitude"))
-LATITUDE = float(_saved["latitude"]) if HAS_LOCATION else None
-LONGITUDE = float(_saved["longitude"]) if HAS_LOCATION else None
-# What the page shows: rounded to about 1 km, so it does not reveal the house.
-PUBLIC_LATITUDE = round(LATITUDE, 2) if HAS_LOCATION else None
-PUBLIC_LONGITUDE = round(LONGITUDE, 2) if HAS_LOCATION else None
 
-STATION_NAME = str(_saved.get("name") or "My Sky")
-MAP_KEY = str(_saved.get("map_key") or "")
-WEATHER_KEY = str(_saved.get("weather_key") or "")
-HOME_NETWORK = _saved.get("home_network") is True
-TIME_ZONE = time_zone(_saved.get("time_zone"))
-PORT = _saved.get("port") if isinstance(_saved.get("port"), int) else 5000
-# Where the receiver's files are: a folder, or a web address ending in /data/.
-SOURCE = str(_saved.get("source") or "/run/readsb")
-# Days of history to keep, 1 to 7.
-KEEP_DAYS = _saved.get("days") if _saved.get("days") in range(1, 8) else 7
+def tidy_name(text):
+    """A station name of 1 to 30 characters, or ValueError."""
+    text = str(text).strip()
+    if not 1 <= len(text) <= 30 or not text.isprintable():
+        raise ValueError("Please enter a name of 1 to 30 characters.")
+    return text
+
+
+def new_code():
+    """A code for the Settings page, like 4827-1936."""
+    digits = f"{secrets.randbelow(10 ** 8):08d}"
+    return f"{digits[:4]}-{digits[4:]}"
+
+
+def load():
+    """Read the settings file. Both programs call this again when it changes."""
+    global STATION_NAME, HAS_LOCATION, LATITUDE, LONGITUDE, PUBLIC_LATITUDE, PUBLIC_LONGITUDE
+    global MAP_KEY, WEATHER_KEY, HOME_NETWORK, TIME_ZONE, PORT, SOURCE, CODE, RECORDS_RESET
+    global HISTORY, HISTORY_DAYS, KEEP_DAYS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, UPDATE_CHECK, _stamp
+
+    _stamp = _file_stamp()
+    saved = read_json(SETTINGS_FILE, {})
+    if not isinstance(saved, dict):
+        saved = {}
+
+    HAS_LOCATION = valid_location(saved.get("latitude"), saved.get("longitude"))
+    LATITUDE = float(saved["latitude"]) if HAS_LOCATION else None
+    LONGITUDE = float(saved["longitude"]) if HAS_LOCATION else None
+    # What the page shows: rounded to about 1 km, so it does not reveal the house.
+    PUBLIC_LATITUDE = round(LATITUDE, 2) if HAS_LOCATION else None
+    PUBLIC_LONGITUDE = round(LONGITUDE, 2) if HAS_LOCATION else None
+
+    STATION_NAME = str(saved.get("name") or "My Sky")
+    MAP_KEY = str(saved.get("map_key") or "")
+    WEATHER_KEY = str(saved.get("weather_key") or "")
+    HOME_NETWORK = saved.get("home_network") is True
+    TIME_ZONE = time_zone(saved.get("time_zone"))
+    PORT = saved.get("port") if isinstance(saved.get("port"), int) else 5000
+    # Where the receiver's files are: a folder, or a web address ending in /data/.
+    SOURCE = str(saved.get("source") or "/run/readsb")
+    CODE = str(saved.get("code") or "")
+
+    HISTORY, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, UPDATE_CHECK = (
+        saved.get(name) is not False for name in SWITCHES)
+    # Days of history to keep, 1 to 7. The choice is remembered while the history is off.
+    HISTORY_DAYS = saved.get("days") if saved.get("days") in range(1, 8) else 7
+    # Without a history, one day still feeds today's numbers, the range and the path of an aircraft.
+    KEEP_DAYS = HISTORY_DAYS if HISTORY else 1
+    # The records start again when this time is newer than theirs.
+    RECORDS_RESET = saved.get("records_reset") if isinstance(saved.get("records_reset"), (int, float)) else 0
+
+
+def _file_stamp():
+    try:
+        found = SETTINGS_FILE.stat()
+        return found.st_mtime_ns, found.st_ino
+    except OSError:
+        return None
+
+
+_refresh_lock = threading.Lock()
+
+
+def refresh():
+    """Read the settings again if the file changed. True when it did."""
+    if _file_stamp() == _stamp:
+        return False
+    with _refresh_lock:
+        if _file_stamp() == _stamp:
+            return False
+        load()
+        return True
+
+
+_change_lock = threading.Lock()
+
+
+def change(**answers):
+    """Save some settings and keep all the others."""
+    with _change_lock:
+        old = read_json(SETTINGS_FILE, None)
+        if not isinstance(old, dict):
+            if SETTINGS_FILE.exists():
+                raise OSError("The settings file cannot be read, so nothing was changed.")
+            old = {}
+        save(SETTINGS_FILE, {**old, **answers})
+
+
+load()
 
 
 def _version():

@@ -119,14 +119,12 @@ press Enter. If there is something in [brackets], you can press Enter to accept 
 
 | It asks | You type |
 |---|---|
-| `Station name` | Any name, for example `London Sky` |
 | `Latitude, longitude of the antenna` | The two numbers from step 5, with the comma |
-| `Time zone` | Press Enter if it is right. If not, type yours, for example `Europe/London` |
-| `CARTO key (Enter to skip)` | The CARTO key from step 4, or press Enter to use OpenStreetMap |
-| `OpenWeather key` | Your weather key, or press Enter to skip it |
-| `Receiver data` | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
-| `Days of history to keep` | Press Enter for 7, or a smaller number for a very busy sky or a small card |
+| `Time zone` | Only asked when your Pi's own time zone does not fit. Press Enter, or type yours, for example `Europe/London` |
+| `Station name` | Any name, for example `London Sky` |
 | `Open from phones and computers at home?` | **`y` if your Pi has no screen**, or if you want it on your phone. Only `n` if you use the Pi's own screen and keyboard |
+| `Receiver data` | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
+| `Recommended settings` | Press Enter to accept them all, or `n` to choose the history, the online lookups and your keys from step 4 one by one |
 
 Then it looks for the towns near you, which can take a few minutes. If it says that
 OpenStreetMap is busy, that is fine. The website tries again by itself.
@@ -143,20 +141,33 @@ On the Pi itself: http://localhost:5000
 
 Type the first address into the browser of your phone or computer. It must use the
 same Wi-Fi or network as your Pi. If it says "Phones and computers cannot open it",
-you answered `n`: run `sudo my-sky-setup` again and answer `y`. Aircraft appear within a minute, if any are flying near you.
+you answered `n`: run `sudo my-sky-setup network` and answer `y`. Aircraft appear within a minute, if any are flying near you.
 
 **That is all!** The website starts by itself whenever the Pi starts.
 
 The range button needs some time. Until enough aircraft were heard, its button says
 "Still collecting".
 
+Setup also shows your **settings code**, like `4827-1936`. You need it for the Settings
+page on the website. To see it again, run `sudo my-sky-setup code`.
+
 ## Changing an answer later
 
-```bash
-sudo my-sky-setup
-```
+**On the website:** open **Settings** and enter your code. There you can change the name, the
+history, the online lookups and your keys.
 
-Your history is kept.
+**On the Pi:** these can lock you out, so each has its own command:
+
+| Command | Changes |
+|---|---|
+| `sudo my-sky-setup location` | Place of the antenna |
+| `sudo my-sky-setup network` | Phones and computers at home, or only this Pi |
+| `sudo my-sky-setup receiver` | Where the aircraft data comes from |
+| `sudo my-sky-setup timezone` | Time zone |
+| `sudo my-sky-setup code` | Nothing: shows your settings code |
+| `sudo my-sky-setup code new` | Makes a new settings code |
+
+`sudo my-sky-setup` alone asks everything again. Your history is kept.
 
 ## If something does not work
 

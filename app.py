@@ -3,11 +3,12 @@
 
 Live aircraft come from readsb, history from the collector's SQLite database.
 This program only reads the database. Lookups from other websites are cached
-in memory, because the Pi has 512 MB of RAM and its storage is an SD card.
+in memory, and made only while the owner allows them, because the Pi has 512 MB of RAM and its storage is an SD card.
 """
 
 import functools
 import gzip
+import hmac
 import html
 import json
 import logging
@@ -23,6 +24,7 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from flask import Flask, Response, jsonify, request
 
+import keys
 import places
 import receiver
 import settings
@@ -35,8 +37,8 @@ app.register_blueprint(trends.api)
 
 @app.after_request
 def cache_aircraft_svgs(response):
-    """Let browsers keep the aircraft icons for a week."""
-    if request.path.startswith("/static/aircraft/") and response.status_code == 200:
+    """Let browsers keep the aircraft icons, the fonts and the map code for a week."""
+    if request.path.startswith(("/static/aircraft/", "/static/fonts/", "/static/leaflet-")) and response.status_code == 200:
         response.cache_control.public = True
         response.cache_control.max_age = 604800
         response.cache_control.no_cache = False
@@ -80,9 +82,6 @@ aircraft_cache = {}
 route_cache = {}
 executor = ThreadPoolExecutor(max_workers=4)
 
-# The history window, for SQLite: "-7 days" when 7 days are kept.
-DAYS_BACK = f"-{settings.KEEP_DAYS} days"
-
 # Cache lifetimes in seconds, and size limits in entries.
 AIRCRAFT_CACHE_TTL = 6 * 60 * 60
 AIRCRAFT_CACHE_MAX = 500
@@ -115,6 +114,14 @@ PACE_SECONDS = 1.2                  # a little over, for network delays
 pace_locks = {}
 last_request = {}
 cards_waiting = {}                  # service -> requests for opened cards in the queue
+
+
+ROUTE_SOURCES = ("adsb.lol routes", "overhead-routes")
+
+
+def allowed(source):
+    """False while the owner has switched this kind of lookup off."""
+    return settings.ROUTE_LOOKUPS if source in ROUTE_SOURCES else settings.AIRCRAFT_LOOKUPS
 
 
 def service_of(source):
@@ -165,7 +172,7 @@ coverage_cache = {"time": 0.0, "data": None}
 coverage_warmup_started = False
 AIRLINES_CACHE_TTL = 60
 AIRLINES_CACHE_MAX = 10
-airlines_cache = {}  # (start, end) of a day, or (None, None) for 7 days -> counts
+airlines_cache = {}  # (start, end) of a day, or (None, None) for all days -> counts
 airline_names = {}  # code -> name and country, only for airlines received
 
 RECEIVER_LAT = settings.LATITUDE
@@ -200,7 +207,7 @@ def ask(source, url, background=False):
     A response is either 200 or 404. After a refusal or failure the source is
     paused, so the caller moves on to its backup without waiting again.
     """
-    if time.time() < paused_until.get(source, 0) or not within_daily_limit(source, background):
+    if not allowed(source) or time.time() < paused_until.get(source, 0) or not within_daily_limit(source, background):
         return None
     service = service_of(source)
     if background:
@@ -216,8 +223,8 @@ def ask(source, url, background=False):
         finally:
             with requests_lock:
                 cards_waiting[service] -= 1
-    if time.time() < paused_until.get(source, 0):
-        return None                      # it refused while this one waited
+    if not allowed(source) or time.time() < paused_until.get(source, 0):
+        return None                      # switched off or refused while this one waited
 
     pause = FAILED_PAUSE
     try:
@@ -278,6 +285,8 @@ pending_lock = threading.Lock()
 
 def want_shape(icao):
     """Queue an aircraft for a background type lookup."""
+    if not settings.AIRCRAFT_LOOKUPS:
+        return
     with pending_lock:
         if icao not in pending_shapes and len(pending_shapes) < PENDING_MAX:
             pending_shapes[icao] = time.monotonic()
@@ -368,6 +377,8 @@ def fresh_in_cache(icao):
 
 def remember_aircraft(icao, aircraft, ttl):
     """Cache an aircraft in memory, keeping only the newest few hundred."""
+    if not settings.AIRCRAFT_LOOKUPS:
+        return
     for old in list(aircraft_cache)[:-AIRCRAFT_CACHE_MAX]:
         aircraft_cache.pop(old, None)
     aircraft_cache[icao] = {"until": time.time() + ttl, "data": aircraft}
@@ -483,6 +494,8 @@ def current_leg(route, lat, lon, track=None):
 
 def remember_routes(cs, entry):
     """Cache routes in memory, never the database. Oldest entries go first."""
+    if not settings.ROUTE_LOOKUPS:
+        return
     if len(route_cache) >= ROUTE_CACHE_MAX:
         for old in list(route_cache)[:ROUTE_CACHE_MAX // 5]:
             route_cache.pop(old, None)
@@ -985,6 +998,8 @@ def read_changes(text):
 
 def newest_release():
     """The newest version and its list of changes, asked at most once a day."""
+    if not settings.UPDATE_CHECK:
+        return {}
     with update_lock:
         now = time.time()
         if now < update_check.get("until", 0):
@@ -1047,13 +1062,23 @@ def page():
         "TIME_ZONE": for_script(settings.TIME_ZONE.key),
         "MAP_KEY": for_script(settings.MAP_KEY),
         "WEATHER_KEY": for_script(settings.WEATHER_KEY),
-        "PLACES": for_script(settings.read_json(settings.PLACES_FILE, [])),
+        "PLACES": for_script(settings.read_json(settings.PLACES_FILE, []) if settings.PLACE_NAMES else []),
         "AIRLINES": for_script(settings.read_json(settings.FOLDER / "airlines.json", {})),
         "ICONS": for_script(settings.read_json(settings.FOLDER / "aircraft-icons.json", {})),
         "NAMES": for_script(settings.read_json(settings.FOLDER / "aircraft-names.json", {})),
         "DAYS_TEXT": "1 day" if settings.KEEP_DAYS == 1 else f"{settings.KEEP_DAYS} days",
         "DAYS": str(settings.KEEP_DAYS),
-        "DAYS_WORD": "day" if settings.KEEP_DAYS == 1 else "days",
+        "HISTORY": for_script(settings.HISTORY),
+        "LOOKUPS": for_script(settings.AIRCRAFT_LOOKUPS),
+        "ROUTES": for_script(settings.ROUTE_LOOKUPS),
+        "HISTORY_BIG": f"{settings.KEEP_DAYS} <small>{'day' if settings.KEEP_DAYS == 1 else 'days'}</small>" if settings.HISTORY else "Off",
+        "HISTORY_TEXT": (
+            f"Separately, positions are saved every 5 seconds to keep {'1 day' if settings.KEEP_DAYS == 1 else f'{settings.KEEP_DAYS} days'} of history. Older flights are deleted."
+            if settings.HISTORY else
+            "The history is switched off. Positions are saved every 5 seconds and deleted after a day, "
+            "for today's numbers, the range and the path of an aircraft."),
+        "CODE_COMMAND": html.escape(f"{settings.RUN_SETUP} code"),
+        "SETUP_COMMAND": html.escape(settings.RUN_SETUP),
         "DECODER": html.escape(page_decoder()),
         "VERSION": html.escape(settings.VERSION or ""),
         "MAP_CREDIT": ' &copy; <a href="https://carto.com/attribution" target="_blank" rel="noopener">CARTO</a>' if settings.MAP_KEY else "",
@@ -1065,6 +1090,8 @@ def page():
 @app.before_request
 def stop_when_not_ready():
     """Without a location there is nothing to show."""
+    if settings.refresh():
+        forget_old_settings()
     if settings.HAS_LOCATION:
         return None
     message = settings.NO_LOCATION
@@ -1243,9 +1270,19 @@ def aircraft_details():
         conn.close()
 
 
+HISTORY_OFF = "The history is switched off."
+
+
+def oldest_shown():
+    """The start of the days that are kept."""
+    return time.time() - settings.KEEP_DAYS * 86400
+
+
 @app.route("/api/history")
 def history():
     """Stored positions, for one flight or filtered by aircraft or callsign."""
+    if not settings.HISTORY:
+        return jsonify({"error": HISTORY_OFF}), 404
     icao = request.args.get("icao")
     callsign = request.args.get("callsign")
     session_id = request.args.get("session_id")
@@ -1271,9 +1308,9 @@ def history():
                 """
                 SELECT icao, first_seen, last_seen
                 FROM flight_sessions
-                WHERE id=?
+                WHERE id=? AND last_seen >= ?
                 """,
-                (sid,)
+                (sid, oldest_shown())
             ).fetchone()
 
             if not session:
@@ -1304,10 +1341,10 @@ def history():
                        altitude_ft, speed_kt, heading_deg,
                        vertical_rate_fpm, rssi, distance_nm, squawk
                 FROM positions
-                WHERE 1=1
+                WHERE timestamp >= ?
             """
 
-            params = []
+            params = [oldest_shown()]
 
             if icao:
                 query += " AND icao=?"
@@ -1331,6 +1368,8 @@ def history():
 @app.route("/api/history/session/<int:session_id>")
 def history_session(session_id):
     """All stored positions of one flight, for the replay."""
+    if not settings.HISTORY:
+        return jsonify({"error": HISTORY_OFF}), 404
     conn = db()
 
     try:
@@ -1338,9 +1377,9 @@ def history_session(session_id):
             """
             SELECT id, icao, callsign, first_seen, last_seen
             FROM flight_sessions
-            WHERE id=?
+            WHERE id=? AND last_seen >= ?
             """,
-            (session_id,)
+            (session_id, oldest_shown())
         ).fetchone()
 
         if not session:
@@ -1454,6 +1493,8 @@ def airlines_received(start=None, end=None):
 @app.route("/api/airlines")
 def airlines():
     """Airlines for the History filter: code and number of flights."""
+    if not settings.HISTORY:
+        return jsonify({"error": HISTORY_OFF}), 404
     start = request.args.get("date_start", type=int)
     end = request.args.get("date_end", type=int)
     if start is None or end is None:
@@ -1464,6 +1505,8 @@ def airlines():
 @app.route("/api/airlines/<code>")
 def airline_name(code):
     """Name of a received airline that the page does not know yet."""
+    if not settings.AIRCRAFT_LOOKUPS:
+        return jsonify({})
     if code not in airlines_received():
         return jsonify({"error": "Not received"}), 404
     if code not in airline_names:
@@ -1481,6 +1524,8 @@ def airline_name(code):
 @app.route("/api/aircraft")
 def aircraft_list():
     """Flights for the History table: filtered, sorted and paged."""
+    if not settings.HISTORY:
+        return jsonify({"error": HISTORY_OFF}), 404
     try:
         limit = max(
             1,
@@ -1534,8 +1579,10 @@ def aircraft_list():
     conn = db()
 
     try:
-        where_parts = []
-        where_params = []
+        # Flights past the chosen days are gone from the page at once, even while
+        # the collector is still deleting them.
+        where_parts = ["last_seen >= ?"]
+        where_params = [oldest_shown()]
 
         if date_start_ts is not None and date_end_ts is not None:
             where_parts.extend([
@@ -1548,7 +1595,7 @@ def aircraft_list():
             where_parts.append("UPPER(SUBSTR(TRIM(callsign), 1, 3)) = ?")
             where_params.append(airline_code)
 
-        where_sql = f" WHERE {' AND '.join(where_parts)}" if where_parts else ""
+        where_sql = f" WHERE {' AND '.join(where_parts)}"
 
         total = conn.execute(
             f"SELECT COUNT(*) FROM flight_sessions{where_sql}",
@@ -1589,7 +1636,7 @@ def aircraft_list():
 
 
 def _coverage_warmup():
-    """Pre-compute the 7-day coverage cache in the background."""
+    """Pre-compute the coverage cache in the background."""
     try:
         with app.app_context():
             coverage(force_refresh=True)
@@ -1598,7 +1645,7 @@ def _coverage_warmup():
 
 
 def _coverage_refresh_loop():
-    """Keep the 7-day coverage cache warm."""
+    """Keep the coverage cache warm."""
     while True:
         time.sleep(COVERAGE_CACHE_TTL - 60)
         try:
@@ -1610,14 +1657,16 @@ def _coverage_refresh_loop():
 
 @app.route("/api/coverage")
 def coverage(force_refresh=False):
-    """Return the area this receiver covered in the last 7 days.
+    """Return the area this receiver covered in the days that are kept.
 
     Positions are grouped into 72 directions (5 degrees each) and 10-km
     distance steps. The edge in each direction is the farthest step in which
     an aircraft was heard. Directions without data are filled from neighbours.
     """
-    now = time.time()
+    now, days = time.time(), settings.KEEP_DAYS
     cached = coverage_cache.get("data")
+    if cached and cached["days"] != days:
+        cached = None                    # made before the owner chose other days
     starting = cached and not cached["available"] and cached["points"] < COVERAGE_FIRST_POINTS
 
     if (
@@ -1652,7 +1701,7 @@ def coverage(force_refresh=False):
               AND latitude IS NOT NULL
               AND longitude IS NOT NULL
             """,
-            (now - settings.KEEP_DAYS * 24 * 60 * 60,)
+            (now - days * 86400,)
         )
         for row in rows:
             points += 1
@@ -1695,7 +1744,7 @@ def coverage(force_refresh=False):
     if not points:
         result = {
             "available": False,
-            "days": 7,
+            "days": days,
             "points": 0,
             "max_range_km": 0.0,
             "polygon": []
@@ -1714,7 +1763,7 @@ def coverage(force_refresh=False):
     if valid_count < 12:
         result = {
             "available": False,
-            "days": 7,
+            "days": days,
             "points": points,
             "max_range_km": round(max_range_km, 1),
             "polygon": []
@@ -1736,7 +1785,7 @@ def coverage(force_refresh=False):
                 break
 
     # Any remaining isolated gaps inherit the nearest reliable direction. In
-    # practice the stored 7-day data covers nearly all bearings, and this keeps
+    # practice the stored data covers nearly all bearings, and this keeps
     # the polygon closed without creating a new outer range.
     for i in range(sector_count):
         if reliable_radii[i] is not None:
@@ -1775,7 +1824,7 @@ def coverage(force_refresh=False):
 
     result = {
         "available": True,
-        "days": 7,
+        "days": days,
         "points": points,
         "max_range_km": round(max_range_km, 1),
         "reach": [round(km) for km in farthest],
@@ -1786,7 +1835,7 @@ def coverage(force_refresh=False):
     return jsonify(result)
 
 
-# Warm the 7-day coverage cache in the background at startup.
+# Warm the coverage cache in the background at startup.
 if not coverage_warmup_started:
     coverage_warmup_started = True
     executor.submit(_coverage_warmup)
@@ -1795,51 +1844,163 @@ if not coverage_warmup_started:
 
 @app.route("/api/stats")
 def stats():
-    """Totals and records for the last 7 days. "Today" is the day at the station."""
+    """Flights in the last days, and the records. "Today" is the day at the station."""
     conn = db()
 
     try:
-        tracked_today = conn.execute(
-            """
-            SELECT COUNT(*)
-            FROM flight_sessions
-            WHERE last_seen >= ?
-            """,
-            (trends.midnight_before(time.time()),)
-        ).fetchone()[0]
-
-        tracked_7_days = conn.execute(
-            """
-            SELECT COUNT(*)
-            FROM flight_sessions
-            WHERE last_seen >= strftime('%s','now',?)
-            """,
-            (DAYS_BACK,)
-        ).fetchone()[0]
-
-        # Records come from flights still inside the 7-day window.
-        max_range_nm, highest_altitude, fastest_speed = conn.execute(
-            """
-            SELECT COALESCE(MAX(max_distance_nm),0),
-                   COALESCE(MAX(CASE WHEN typeof(max_altitude_ft) != 'text'
-                                     THEN max_altitude_ft END),0),
-                   COALESCE(MAX(max_speed_kt),0)
-            FROM flight_sessions
-            WHERE last_seen >= strftime('%s','now',?)
-            """,
-            (DAYS_BACK,)
-        ).fetchone()
-
+        count = "SELECT COUNT(*) FROM flight_sessions WHERE last_seen >= ?"
+        today = conn.execute(count, (trends.midnight_before(time.time()),)).fetchone()[0]
+        kept = conn.execute(count, (oldest_shown(),)).fetchone()[0] if settings.HISTORY else None
+        try:
+            best = {row["name"]: dict(row) for row in conn.execute("SELECT * FROM records")}
+        except sqlite3.OperationalError:
+            best = {}                    # the collector has not made the table yet
         return jsonify({
-            "tracked_today": tracked_today,
-            "tracked_7_days": tracked_7_days,
-            "max_range_nm": max_range_nm,
-            "highest_altitude_ft": highest_altitude,
-            "fastest_speed_kt": fastest_speed
+            "tracked_today": today,
+            "tracked_days": kept,
+            "records": {name: {"value": row["value"], "time": row["happened"], "callsign": row["callsign"]}
+                        for name, row in best.items() if name in ("distance", "altitude", "speed", "day")},
+            "since": best.get("since", {}).get("value"),
         })
 
     finally:
         conn.close()
+
+
+# ---------- Settings ----------
+
+# After this many wrong codes in the window nobody gets in until it is over.
+WRONG_CODES = 10
+WRONG_WINDOW = 5 * 60
+wrong_codes = []
+settings_lock = threading.Lock()
+
+
+def code_problem():
+    """Why this request may not see or change the settings, or None when it may.
+
+    The code comes in a header of its own, which other websites cannot send here.
+    """
+    with settings_lock:
+        now = time.time()
+        wrong_codes[:] = [moment for moment in wrong_codes if now - WRONG_WINDOW < moment <= now]
+        if len(wrong_codes) >= WRONG_CODES:
+            return jsonify({"error": "Too many wrong codes. Please wait 5 minutes."}), 429
+        given = re.sub(r"\D", "", request.headers.get("X-Settings-Code", ""))
+        right = re.sub(r"\D", "", settings.CODE)
+        if right and hmac.compare_digest(given, right):
+            return None
+        if given:
+            wrong_codes.append(now)
+        return jsonify({"error": "This code is not right."}), 403
+
+
+def shown_settings():
+    """The settings for the page. Keys are never sent back, only whether they are set."""
+    return {
+        "name": settings.STATION_NAME,
+        "history": settings.HISTORY,
+        "days": settings.HISTORY_DAYS,
+        "aircraft_lookups": settings.AIRCRAFT_LOOKUPS,
+        "route_lookups": settings.ROUTE_LOOKUPS,
+        "place_names": settings.PLACE_NAMES,
+        "update_check": settings.UPDATE_CHECK,
+        "map_key": bool(settings.MAP_KEY),
+        "weather_key": bool(settings.WEATHER_KEY),
+    }
+
+
+def checked_settings(wanted):
+    """The answers that may be saved, and remarks about them. ValueError explains a wrong one."""
+    if not isinstance(wanted, dict):
+        raise ValueError("Nothing was sent.")
+    answers, remarks = {}, []
+    for name, value in wanted.items():
+        if name == "name":
+            answers[name] = settings.tidy_name(value)
+        elif name in settings.SWITCHES:
+            if not isinstance(value, bool):
+                raise ValueError("Please choose on or off.")
+            answers[name] = value
+        elif name == "days":
+            if isinstance(value, bool) or value not in range(1, 8):
+                raise ValueError("Please choose 1 to 7 days.")
+            answers[name] = int(value)
+        elif name == "map_key":
+            answers[name] = keys.tidy(value)
+            if answers[name]:
+                works = keys.carto_works(answers[name])
+                if works is False:
+                    raise ValueError("CARTO does not accept this key. Please check it.")
+                if works is None:
+                    remarks.append("CARTO could not check the key now. It is saved as it is.")
+        elif name == "weather_key":
+            answers[name] = keys.tidy(value)
+            if answers[name] and not keys.weather_works(answers[name]):
+                remarks.append("OpenWeather does not accept the weather key yet. A new key can take a few "
+                               "hours. It is saved as it is.")
+        elif name == "reset_records" and value is True:
+            answers["records_reset"] = time.time()
+        else:
+            raise ValueError("This cannot be changed here.")
+    return answers, remarks
+
+
+def forget_old_settings():
+    """Drop everything that was made with the settings before."""
+    page.cache_clear()
+    if not settings.AIRCRAFT_LOOKUPS:
+        with pending_lock:
+            pending_shapes.clear()
+            second_chance.clear()
+        airline_names.clear()
+    # Also after switching on: a lookup that was not allowed must not count as "unknown".
+    aircraft_cache.clear()
+    route_cache.clear()
+    airlines_cache.clear()
+    with trends.lock:
+        trends.cache["data"] = None
+    if (coverage_cache["data"] or {}).get("days") != settings.KEEP_DAYS:
+        executor.submit(_coverage_warmup)
+    look_for_places()
+
+
+@app.get("/api/settings")
+def read_settings():
+    """The settings, for somebody with the code."""
+    return code_problem() or jsonify(shown_settings())
+
+
+@app.post("/api/settings")
+def change_settings():
+    """Save the settings that were sent. The collector notices by itself."""
+    problem = code_problem()
+    if problem:
+        return problem
+    try:
+        answers, remarks = checked_settings(request.get_json(silent=True))
+        settings.change(**answers)
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 400
+    except OSError as error:
+        print(f"settings: {error}", flush=True)
+        return jsonify({"error": "The settings could not be saved. Is the card full?"}), 500
+    if settings.refresh():
+        forget_old_settings()
+    return jsonify({**shown_settings(), "remarks": remarks})
+
+
+places_thread = None
+
+
+def look_for_places():
+    """Look for town names in the background, when they are wanted and missing."""
+    global places_thread
+    if (not settings.HAS_LOCATION or not settings.PLACE_NAMES or settings.PLACES_FILE.exists()
+            or (places_thread and places_thread.is_alive())):
+        return
+    places_thread = threading.Thread(target=places.keep_trying, args=(page.cache_clear,), daemon=True)
+    places_thread.start()
 
 
 def decoder_name(about):
@@ -1999,9 +2160,9 @@ def station_status():
             """
             SELECT COALESCE(MAX(max_distance_nm), 0)
             FROM flight_sessions
-            WHERE last_seen >= strftime('%s','now',?)
+            WHERE last_seen >= ?
             """,
-            (DAYS_BACK,)
+            (oldest_shown(),)
         ).fetchone()[0] or 0
         conn.close()
     except Exception:
@@ -2060,8 +2221,14 @@ def start():
         trends.open_database = db
         trends.reach_by_direction = lambda: (coverage_cache["data"] or {}).get("reach", [])
         trends.start()
+        if not settings.CODE:                # an update from a version without a Settings page
+            try:
+                settings.change(code=settings.new_code())
+                settings.refresh()
+            except OSError as error:
+                print(f"settings: no code for the Settings page: {error}", flush=True)
         page()
-        threading.Thread(target=places.keep_trying, args=(page.cache_clear,), daemon=True).start()
+        look_for_places()
         threading.Thread(target=shape_worker, daemon=True).start()
 
     host = "0.0.0.0" if settings.HOME_NETWORK else "127.0.0.1"

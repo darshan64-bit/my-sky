@@ -16,6 +16,7 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -24,7 +25,7 @@ READSB = Path("/run/readsb")
 SERVICES = ("my-sky-web", "my-sky-collector")
 SITE = "http://127.0.0.1:5000"
 PIP = Path(f"/usr/local/lib/python3.{sys.version_info.minor}/dist-packages")     # where "sudo pip" puts packages
-ANSWERS = ("Test Sky", "51.5, -0.1", "Europe/London", "", "", "", "", "n")
+ANSWERS = ("51.5, -0.1", "Europe/London", "Test Sky", "n", "", "")
 
 
 def run(*command, ok=True):
@@ -98,6 +99,19 @@ def get(path):
         return reply.status, reply.read().decode()
 
 
+def settings_page(code, change=None):
+    """Read or change the settings like the Settings page does."""
+    request = urllib.request.Request(SITE + "/api/settings", headers={"X-Settings-Code": code},
+                                     data=json.dumps(change).encode() if change else None)
+    if change:
+        request.add_header("Content-Type", "application/json")
+    try:
+        with urllib.request.urlopen(request, timeout=20) as reply:
+            return reply.status, json.loads(reply.read())
+    except urllib.error.HTTPError as error:
+        return error.code, {}
+
+
 def wait_for_site():
     for _ in range(40):
         try:
@@ -141,6 +155,19 @@ def main():
     time.sleep(45)
     before = stored()
     check(before > 0, f"positions are stored ({before})")
+
+    print("\n== settings page", flush=True)
+    code = json.loads((DATA / "settings.json").read_text())["code"]
+    check(code in text, "setup shows the settings code")
+    check(settings_page("0000-000")[0] == 403, "a wrong code is refused")
+    check(settings_page(code)[1]["name"] == "Test Sky", "the right code shows the settings")
+    check(settings_page(code, {"history": False})[0] == 200, "the history can be switched off")
+    check("const HISTORY = false" in get("/")[1], "the page follows at once")
+    check(settings_page(code, {"history": True, "days": 3})[1]["days"] == 3, "and on again, with 3 days")
+    status, shown, _ = answer(["my-sky-setup", "code", "new"], ())
+    fresh = json.loads((DATA / "settings.json").read_text())["code"]
+    check(status == 0 and fresh in shown and fresh != code, "a new code can be made")
+    check(settings_page(code)[0] == 403 and settings_page(fresh)[0] == 200, "only the new code works")
 
     print("\n== update", flush=True)
     run("apt-get", "install", "-y", "--reinstall", package)

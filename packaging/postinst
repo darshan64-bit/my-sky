@@ -20,5 +20,9 @@ if [ "$1" = configure ]; then
         echo
         echo "My Sky is installed. To set it up, run: sudo my-sky-setup"
         echo
+    elif ! grep -q '"code"' /var/lib/my-sky/settings.json; then
+        echo
+        echo "New: a Settings page on the website. Its code is shown by: sudo my-sky-setup code"
+        echo
     fi
 fi

@@ -10,11 +10,11 @@ With your own antenna and a Raspberry Pi.</b></p>
 
 - **Live map.** Aircraft move every second. Click one to see where it is going.
 - **3D view.** Fly along above the real hills and valleys, or follow an aircraft close up.
-- **Up to 7 days of history.** Find any flight and watch it again. You choose 1 to 7 days.
+- **Up to 7 days of history.** Find any flight and watch it again. You choose 1 to 7 days, or no history at all.
 - **Made for small computers.** It runs on a Raspberry Pi with 512 MB of memory.
 - **Private.** No account and no tracking. Your history and exact location stay on your Pi,
   and I collect nothing. Don't take my word for it: the code is open.
-  [What My Sky asks other services](docs/DETAILS.md#privacy).
+  You can switch off every aircraft and route lookup. [What My Sky asks other services](docs/DETAILS.md#privacy).
 
 ## Install
 

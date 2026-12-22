@@ -168,6 +168,8 @@ def hourly(now):
     finally:
         conn.close()
     return {
+        # With one day kept, part of yesterday is already deleted: nothing to compare with.
+        "whole_yesterday": settings.KEEP_DAYS > 1,
         "hour": int((now - midnight) // 3600),
         "today": today,
         "yesterday": yesterday,

@@ -4,6 +4,22 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.24 (22 December 2026)
+
+- New Settings page: change the name, the history, the online lookups and your keys in the
+  browser. It needs your settings code. Setup shows it, and so does `sudo my-sky-setup code`.
+- The history is now optional. Without it, only the last 24 hours stay on the Pi.
+- Aircraft lookups, route lookups, town names and the check for updates can each be
+  switched off.
+- Farthest, highest, fastest and the busiest day are now records that stay when old flights
+  are deleted. A single wrong signal cannot become a record. Click one to see its flight.
+- Shorter setup: one Enter accepts the recommended settings. New commands change one thing
+  only, like `sudo my-sky-setup location`.
+- The fonts and the map code now come from your Pi, no longer from Google and unpkg. The
+  time zone is found on the Pi too.
+- Old flights are deleted in steps with rests between them, so that choosing fewer days does
+  not stop the recording.
+
 ## 0.9.23 (21 December 2026)
 
 - Sturdier when an aircraft or route service sends an unusual reply. Found by new fuzz

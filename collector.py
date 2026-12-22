@@ -2,7 +2,8 @@
 
 Reads the receiver's aircraft list every few seconds and stores positions,
 per-aircraft summaries and flight sessions in SQLite (WAL). It is the only
-program that writes to the database, and it keeps a strict rolling 7 days.
+program that writes to the database, and it keeps only the days that the owner
+chose. The records in records.py stay.
 """
 
 import math
@@ -13,6 +14,7 @@ import time
 from datetime import datetime
 
 import receiver
+import records
 import settings
 
 DB_FILE = settings.DB_FILE
@@ -28,7 +30,13 @@ CLEANUP_INTERVAL = 900
 # Position times closer together than this are the same position. readsb rounds
 # the age it reports, so they are never exactly equal.
 SAME_POSITION_SECONDS = 0.5
-RETENTION_SECONDS = settings.KEEP_DAYS * 24 * 60 * 60
+# Old positions are deleted in steps, so that even six days at once never stop the
+# recording. Very small steps would write the same pages of the card again and again:
+# each step is as large as fits in about a second, and then the card rests.
+CLEANUP_STEP = 2000            # the first step
+CLEANUP_LARGEST = 20000
+CLEANUP_SECONDS = 1.0
+CLEANUP_REST = 10              # times as long as the step took
 
 # A flight session is a continuous period in which the receiver
 # keeps seeing the same ICAO. A gap longer than this starts a new
@@ -363,20 +371,61 @@ def main():
     # Save what is still in memory when the Pi or the service is stopped.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
-        collect(conn)
+        collect(conn, records.Records(conn))
     finally:
         conn.commit()
         conn.close()
 
 
-def collect(conn):
+class OldPositions:
+    """Deletes old positions, one step at a time."""
+
+    def __init__(self, conn):
+        self.conn = conn
+        self.step = CLEANUP_STEP
+        self.rest_until = 0
+
+    def delete(self, cutoff):
+        """Do one step, unless it is time to rest. True when nothing old is left."""
+        started = time.monotonic()
+        if started < self.rest_until:
+            return False
+        deleted = self.conn.execute(
+            """
+            DELETE FROM positions WHERE id IN (
+                SELECT id FROM positions WHERE timestamp < ? ORDER BY timestamp LIMIT ?
+            )
+            """,
+            (cutoff, self.step),
+        ).rowcount
+        self.conn.commit()
+        if deleted < self.step:
+            return True
+        took = time.monotonic() - started
+        self.rest_until = started + took * (1 + CLEANUP_REST)
+        # Aim at one second, but never change the size by more than two at once.
+        change = min(2, max(0.5, CLEANUP_SECONDS / max(took, 0.01)))
+        self.step = int(min(CLEANUP_LARGEST, max(200, self.step * change)))
+        return False
+
+
+def collect(conn, best):
     """Read the aircraft every few seconds and store them."""
     last_save = time.time()
+    last_cleanup = 0
+    old_positions = OldPositions(conn)
+    best.reset_if_asked()
 
     # Last stored position of each aircraft in range: icao -> (time, lat, lon)
     last_positions = {}
 
     while True:
+        days = settings.KEEP_DAYS
+        if settings.refresh():               # changed on the Settings page
+            best.reset_if_asked()
+            if settings.KEEP_DAYS != days:
+                last_cleanup = 0
+
         aircraft, snapshot_time = get_aircraft()
         timestamp = time.time()
 
@@ -387,6 +436,7 @@ def collect(conn):
             for icao, position in last_positions.items()
             if icao in in_range
         }
+        best.forget_except(in_range)
 
         for a in aircraft:
             lat = a.get("lat")
@@ -521,23 +571,22 @@ def collect(conn):
                 speed,
                 distance,
             )
+            best.add(icao, callsign, timestamp, distance=distance, altitude=altitude, speed=speed)
 
         current_time = time.time()
         if current_time - last_save >= SAVE_INTERVAL:
+            best.count_days(current_time)
             conn.commit()
             last_save = current_time
 
-        # Remove everything older than the retention window.
+        # Remove everything older than the days to keep. The positions go first, in
+        # steps: while some are left, the next round continues.
+        cutoff = current_time - settings.KEEP_DAYS * 24 * 60 * 60
         if (
-            not hasattr(main, "_last_cleanup")
-            or current_time - main._last_cleanup >= CLEANUP_INTERVAL
+            current_time - last_cleanup >= CLEANUP_INTERVAL
+            and old_positions.delete(cutoff)
         ):
-            cutoff = current_time - RETENTION_SECONDS
-
-            conn.execute(
-                "DELETE FROM positions WHERE timestamp < ?",
-                (cutoff,),
-            )
+            best.count_days(current_time)        # before yesterday's first flights go
 
             conn.execute(
                 """
@@ -556,7 +605,7 @@ def collect(conn):
             )
 
             # An aircraft that keeps returning keeps its row, so its summary is
-            # rebuilt from the flights still inside the 7-day window. Only rows
+            # rebuilt from the flights still inside the window. Only rows
             # reaching back past the window are touched.
             conn.execute(
                 """
@@ -587,7 +636,7 @@ def collect(conn):
                 (cutoff,),
             )
 
-            # Keep all enrichment tied to the same rolling 7-day window.
+            # Keep all enrichment tied to the same window.
             conn.execute(
                 """
                 DELETE FROM flight_session_metadata
@@ -627,11 +676,11 @@ def collect(conn):
 
             conn.commit()
 
-            main._last_cleanup = current_time
+            last_cleanup = current_time
 
             print(
                 f"{datetime.now().strftime('%Y-%m-%d %H:%M:%S')} "
-                "7-day cleanup completed"
+                f"cleanup completed, {settings.KEEP_DAYS} days kept"
             )
 
         time.sleep(SAMPLE_INTERVAL)
