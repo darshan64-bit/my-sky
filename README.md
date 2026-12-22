@@ -35,8 +35,8 @@ want it simple. You can change your mind at any time on the Settings page.
 - A cleaner map with a proper dark version, with a free
   [CARTO](https://www.carto.com/basemaps/apikey/) key.
 - Plane types and routes, so you see an A320 from Chennai to Delhi and not just a dot with a
-  number. This is on from the start.
-- Town and airport names in the 3D view. Also on from the start.
+  number. Part of the recommended settings, and you can say no during setup.
+- Town and airport names in the 3D view. The same goes for these.
 - History and replay, from 1 to 7 days, or none at all.
 
 ## Easy to miss

@@ -31,8 +31,9 @@ else, please keep those credits with it.
 | Cleaner map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
 | Weather (optional) | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
 
-Aircraft details, routes and town names are on from the start, and you can switch them off.
-The cleaner map and the weather need your own free key.
+You choose the optional ones during setup, and can change your mind later on the Settings page.
+Aircraft details, routes and town names are part of the recommended settings. The cleaner map
+and the weather need your own free key.
 
 Airline names belong to the airlines. This project is not connected with any of them.
 
