@@ -4,7 +4,7 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
-## Next version
+## 0.9.28 (22 December 2026)
 
 - An aircraft keeps its callsign for the whole flight. The receiver drops a callsign that it has
   not heard for a while, so a page that was just opened could show aircraft without one.
