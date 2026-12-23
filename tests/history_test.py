@@ -5,6 +5,7 @@ import json
 import sqlite3
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -104,10 +105,33 @@ settings.change(name="Other")
 settings.load()
 same(settings.oldest_flight(switched + 3 * DAY), switched + 2 * DAY, "later the chosen days count")
 
+bare = sqlite3.connect(":memory:")
+same((records.farthest_distances(bare), sum(records.deleted_flights(bare, today))), ([], 0), "a new database without these tables is no error")
 reach = records.Reach(conn)
 for degrees, km in ((0, 100), (359, 120), (3, 50), (90, 80.4), (90, 80.2)):
     reach.add(now, degrees, km)
 same(conn.execute("SELECT direction, km FROM reach ORDER BY direction").fetchall(), [(0, 120), (1, 50), (18, 80)],
      "the range is one distance for each direction")
 same([round(collector.bearing(50, 0, *place)) for place in ((51, 0), (50, 1), (49, 0), (50, -1))], [0, 90, 180, 270], "directions")
+
+# Trends: nothing is measured or saved while they are off
+trends.DATA_FILE = settings.SETTINGS_FILE.parent / "readings.json"
+trends.take_reading = lambda now: (round(now), -30, 100, 45, 0)
+threading.Thread(target=trends.collect, daemon=True).start()
+
+
+def switch_trends(on):
+    settings.change(trends=on)
+    settings.load()
+    trends.follow_settings()
+    time.sleep(.5)
+    trends.save_readings()
+    return len(trends.readings), trends.DATA_FILE.exists()
+
+
+time.sleep(.5)
+same(len(trends.readings), 1, "Trends on: the first reading comes at once")
+same(switch_trends(True), (1, True), "and the readings are saved")
+same(switch_trends(False), (0, False), "Trends off: the readings and their file are deleted")
+same(switch_trends(True), (1, True), "on again: it begins at once")
 print("All checks passed.")

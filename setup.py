@@ -427,9 +427,16 @@ def ask_rest(old, source):
     has_keys = [name for name, key in (("map", "map_key"), ("weather", "weather_key")) if old.get(key)]
     print(f"""  History       {f"{keep} day{'' if keep == 1 else 's'}" if now['history'] else 'off'}
 
+  Trends        {'on' if now['trends'] else 'off'}
+
   Flight info   {lookups}
 
   Extra keys    {' and '.join(has_keys) or 'none'}
+
+  History saves where each aircraft flew, for as many days as shown. Trends are charts of
+  your reception and the temperature of the Pi, from one reading every 5 minutes, saved for
+  7 days. All of it stays on this Pi. The About page of the website lists everything that
+  is saved.
 
   Flight info means the type and route of an aircraft, and town names in 3D. For that,
   aircraft codes, flight numbers and your location, rounded to about 10 km, are sent to
@@ -441,12 +448,15 @@ def ask_rest(old, source):
         return {**now, "days": keep, "map_key": old.get("map_key", ""), "weather_key": old.get("weather_key", "")}
 
     answers = {"days": keep}
-    print("\n\nHistory\n\n  Find past flights and watch them again. Without it, past flights are not saved,\n"
-          "  only your records.\n")
+    print("\n\nHistory\n\n  Find past flights and watch them again. Without it, past flights are not saved.\n"
+          "  Your records stay, and for today and yesterday the number of flights and your range.\n")
     answers["history"] = ask("Keep a history? y or n", "y" if now["history"] else "n", yes_no)
     if answers["history"]:
         days_advice(source)
         answers["days"] = ask("Days of history to keep, 1 to 7", str(keep), days)
+    print("\n\nTrends\n\n  Charts of your reception and the temperature of the Pi. They save one reading every\n"
+          "  5 minutes, for 7 days. Without them, nothing is saved for charts.\n")
+    answers["trends"] = ask("Keep trends? y or n", "y" if now["trends"] else "n", yes_no)
     print("\n\nFlight info\n\n  Without it, aircraft show a plain shape and no route.\n")
     wanted = ask("Look up aircraft and routes online? y or n", "y" if on else "n", yes_no)
     # The Settings page has a switch for each. An unchanged answer keeps them as they are.

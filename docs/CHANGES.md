@@ -4,12 +4,28 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
-## Next version
+## 0.9.29 (23 December 2026)
 
+- A new look. The map has more room. The list of aircraft and the details of one aircraft share
+  the same place at the side, so the numbers at the top are never covered. On a phone you pull
+  the list up over the map.
+- New button: Look up. It shows the aircraft in the sky, as you would see them from your antenna,
+  with the direction and how high to look. Drag to look around.
+- Better routes. Many flight numbers are used for more than one flight a day. My Sky now compares
+  the possible routes with where the aircraft really comes from, where it is heading and whether
+  it climbs or descends. While it is not sure, the card says "Not confirmed yet", and it checks
+  again until it is.
+- Trends are optional now. Setup asks for them, and there is a switch on the Settings page. When
+  they are off, nothing is saved for them.
+- The About page lists everything that your Pi saves and for how long. The details on GitHub
+  name every file.
 - Coming back to the website after a while is calm now. It keeps showing the aircraft from before,
   slightly faded, and asks your Pi again at once. A warning comes only when your Pi does not answer
   for half a minute while you are looking.
 - The Station page no longer turns red for a very short gap in the radio signal.
+- Fixed: with the history switched off, the Station page showed the range of the last minutes only.
+  Now it is the range of today and yesterday.
+- Fixed: on a tablet held upright, the Play button in the history was outside the screen.
 
 ## 0.9.28 (22 December 2026)
 

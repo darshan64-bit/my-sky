@@ -14,19 +14,23 @@
 
 I have a small ADS-B station at home, and I wanted to see what flies over it. So I made this.
 
-You get a live map of the planes your antenna picks up. Click one to see where it is going. You
-can also open it in 3D and fly along over the real hills. If you missed a plane, you can find
-it later and watch it again, up to 7 days back. It also remembers your records, like the
-farthest and the fastest plane.
+You get a live map of the planes your antenna picks up. Click one to see where it is going. If
+you want to see it with your own eyes, press Look up: it shows in which direction and how high to
+look. You can also open it in 3D and fly along over the real hills. If you missed a plane, you
+can find it later and watch it again, up to 7 days back. It also remembers your records, like
+the farthest and the fastest plane.
 
 It is small. I use it on a Raspberry Pi 3A+ with 512 MB of memory, and it does not need Docker.
 
 There is no account and no tracking. Your history and your exact location stay on your Pi. I
 don't collect anything, and you don't have to take my word for it: the code is all here. To
 show plane types and routes it asks a few free services, and you can turn that off.
-[Here is what they get](docs/DETAILS.md#privacy).
+[Here is what they get](docs/DETAILS.md#privacy), and
+[here is everything My Sky saves](docs/DETAILS.md#what-it-saves) on your Pi.
 
-![Live map with one flight open](docs/live-map.webp)
+![Live map with the list of planes](docs/live-map.webp)
+
+![Look up, with the way to one plane in the sky](docs/look-up.webp)
 
 ## Extras you can turn on
 
@@ -40,9 +44,13 @@ want it simple. You can change your mind at any time on the Settings page.
   number. Part of the recommended settings, and you can say no during setup.
 - Town and airport names in the 3D view. The same goes for these.
 - History and replay, from 1 to 7 days, or none at all.
+- Trends, which are charts of your reception and the temperature of your Pi. On from the start,
+  and you can say no during setup.
 
 ## Easy to miss
 
+- Look up shows the sky as you would see it from your antenna, with the sun, the moon and the
+  stars where they are now. Drag it to look around.
 - In 3D, press Follow to fly right behind a plane. You can switch between satellite pictures
   from 2016 and 2025.
 - The 3D view is there to show how high a plane is above the hills around you. The free satellite
@@ -145,14 +153,14 @@ Your receiver and feeders keep running either way.
 
 | Find a flight by airline | Check your receiver |
 |---|---|
-| ![Choosing an airline](docs/airlines.png) | ![Receiver health](docs/station.png) |
+| ![Choosing an airline](docs/airlines.webp) | ![Receiver health](docs/station.webp) |
 
 ![A flight on its way into the mountains](docs/3d-dolomites.webp)
 
 ### Picture credits
 
-<sub>Screenshots of My Sky, from a demo in Innsbruck. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright)
-contributors © [CARTO](https://carto.com/attribution). Satellite:
+<sub>Screenshots of My Sky, from a demo in Innsbruck. The flights on the map, in Look up and in the
+history are made up. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Satellite:
 [EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by
 [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2016 & 2017),
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hills:

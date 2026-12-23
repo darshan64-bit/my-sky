@@ -102,6 +102,14 @@ def get(path):
         return reply.status, reply.read().decode()
 
 
+def status_of(path):
+    """Only the status of an address, also when it is an error."""
+    try:
+        return get(path)[0]
+    except urllib.error.HTTPError as error:
+        return error.code
+
+
 def settings_page(code, change=None):
     """Read or change the settings like the Settings page does."""
     request = urllib.request.Request(SITE + "/api/settings", headers={"X-Settings-Code": code},
@@ -176,9 +184,14 @@ def main():
     check(settings_page(code, {"history": False})[0] == 200, "the history can be switched off")
     check("const HISTORY = false" in get("/")[1], "the page follows at once")
     check(json.loads(get("/api/stats")[1])["tracked_today"] == 2, "without a history today's flights still count")
-    check(json.loads(get("/api/coverage")[1])["points"] > 0, "and the range is known")
+    range_km = json.loads(get("/api/coverage")[1])["max_range_km"]
+    check(range_km > 0, "and the range is known")
+    check(abs(json.loads(get("/api/station-status")[1])["max_range_nm"] * 1.852 - range_km) < 1, "also on the Station page")
     check(sum(json.loads(get("/api/trends")[1])["flights"]["today"]) == 2, "and the flights of each hour")
     check(settings_page(code, {"history": True, "days": 3})[1]["days"] == 3, "and on again, with 3 days")
+    check(settings_page(code, {"trends": False})[1]["trends"] is False and status_of("/api/trends") == 404, "Trends can be switched off")
+    check(not (DATA / "readings.json").exists(), "and nothing is saved for them")
+    check(settings_page(code, {"trends": True})[1]["trends"] is True and status_of("/api/trends") == 200, "and on again")
     status, shown, _ = answer(["my-sky-setup", "code", "new"], ())
     fresh = json.loads((DATA / "settings.json").read_text())["code"]
     check(status == 0 and fresh in shown and fresh != code, "a new code can be made")

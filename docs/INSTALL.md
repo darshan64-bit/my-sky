@@ -126,9 +126,11 @@ in [brackets], you can press Enter to accept it.
 | 2. Name | Any name, for example `London Sky` |
 | 3. Where will you open the website? | **`y` if your Pi has no screen**, or if you want it on your phone. Only `n` if you use the Pi's own screen and keyboard |
 | 4. Receiver | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
-| 5. Recommended settings | Press Enter to accept, or `n` to choose the history, the flight info and your keys from step 4 |
+| 5. Recommended settings | Press Enter to accept, or `n` to choose the history, Trends, the flight info and your keys from step 4 |
 
-"Flight info" is looked up at free services, [named here](DETAILS.md#privacy).
+"Flight info" is looked up at free services, [named here](DETAILS.md#privacy). "Trends" are charts
+of your reception and the temperature of the Pi. [Here is everything](DETAILS.md#what-it-saves) that
+My Sky saves on your Pi.
 
 ## Step 7: Open your website
 
@@ -157,7 +159,7 @@ page on the website. To see it again, run `sudo my-sky-setup code`.
 ## Changing an answer later
 
 **On the website:** open **Settings** and enter your code. There you can change the name, the
-time zone, the history, the online lookups and your keys.
+time zone, the history, Trends, the online lookups and your keys.
 
 **On the Pi:** these can lock you out, so each has its own command:
 

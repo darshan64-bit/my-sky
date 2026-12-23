@@ -124,8 +124,16 @@ def deleted_flights(conn, day):
     return hours
 
 
-class Reach:
+def farthest_distances(conn):
     """The farthest distance in each direction, today and yesterday."""
+    try:
+        return conn.execute("SELECT direction, MAX(km) FROM reach GROUP BY direction").fetchall()
+    except sqlite3.OperationalError:
+        return []                    # the collector has not made the table yet
+
+
+class Reach:
+    """Keeps the farthest distance in each direction, for today and yesterday."""
 
     def __init__(self, conn):
         self.conn = conn

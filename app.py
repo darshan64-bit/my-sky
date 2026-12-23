@@ -932,6 +932,28 @@ def page_decoder():
     return "dump1090-fa" if "dump1090" in settings.SOURCE else "readsb"
 
 
+def what_is_saved():
+    """For the About page: everything that is written to the disk, and how long it stays.
+
+    docs/DETAILS.md lists the same with the name of each file. Please keep both complete.
+    """
+    days = "1 day" if settings.HISTORY_DAYS == 1 else f"{settings.HISTORY_DAYS} days"
+    yield "Where aircraft flew", days if settings.HISTORY else "About 15 minutes"
+    yield "Records, with flight number and time", "Until reset"
+    yield "Farthest distance in each direction", "Today and yesterday"
+    if not settings.HISTORY or settings.HISTORY_DAYS == 1:
+        yield "Number of flights in each hour", "Today and yesterday"
+    yield "Trends: reception and Pi temperature", "7 days" if settings.TRENDS else "Off, not saved"
+    if settings.ROUTE_LOOKUPS or settings.PLACE_NAMES or AIRPORTS_FILE.exists() or settings.PLACES_FILE.exists():
+        yield "Names of airports and towns", "Until replaced"
+    yield "How often other services were asked", "Today"
+    yield "Last look for a new version", "1 day"
+    yield "Settings, with location and keys", "Until changed"
+    yield "Errors, in the system log", "As the Pi is set"
+    yield "Aircraft types and routes", "Not saved"
+    yield "Who opens this website", "Not saved"
+
+
 @functools.lru_cache(maxsize=1)
 def page():
     """The page with the owner's settings filled in."""
@@ -952,6 +974,8 @@ def page():
         "DAYS_TEXT": days_text,
         "DAYS": str(settings.KEEP_DAYS),
         "HISTORY": for_script(settings.HISTORY),
+        "TRENDS": for_script(settings.TRENDS),
+        "SAVED": "".join(f"<div><dt>{what}</dt><dd>{how_long}</dd></div>" for what, how_long in what_is_saved()),
         "KEEPS": days_text if settings.HISTORY else "no past flights",
         "LOOKUPS": for_script(settings.AIRCRAFT_LOOKUPS),
         "ROUTES": for_script(settings.ROUTE_LOOKUPS),
@@ -1527,7 +1551,7 @@ def coverage(force_refresh=False):
     try:
         if not settings.HISTORY:
             # No past positions, only the farthest distance in each direction.
-            for sector, km in conn.execute("SELECT direction, MAX(km) FROM reach GROUP BY direction"):
+            for sector, km in records.farthest_distances(conn):
                 points += 1
                 cells.add((sector, int(km // radial_bin_km)))
                 farthest[sector] = km
@@ -1690,7 +1714,11 @@ def stats():
         count = "SELECT COUNT(*) FROM flight_sessions WHERE last_seen >= ?"
         midnight = trends.midnight_before(time.time())
         today = conn.execute(count, (midnight,)).fetchone()[0] + sum(records.deleted_flights(conn, midnight))
-        kept = conn.execute(count, (oldest_shown(),)).fetchone()[0] if settings.HISTORY else None
+        kept = first = None
+        if settings.HISTORY:
+            kept, first = conn.execute(
+                "SELECT COUNT(*), MIN(last_seen) FROM flight_sessions WHERE last_seen >= ?", (oldest_shown(),)
+            ).fetchone()
         try:
             best = {row["name"]: dict(row) for row in conn.execute("SELECT * FROM records")}
         except sqlite3.OperationalError:
@@ -1698,6 +1726,7 @@ def stats():
         return jsonify({
             "tracked_today": today,
             "tracked_days": kept,
+            "history_since": first,
             "records": {name: {"value": row["value"], "time": row["happened"], "callsign": row["callsign"]}
                         for name, row in best.items() if name in ("distance", "altitude", "speed", "day")},
             "since": best.get("since", {}).get("value"),
@@ -1741,6 +1770,7 @@ def shown_settings():
         "name": settings.STATION_NAME,
         "history": settings.HISTORY,
         "days": settings.HISTORY_DAYS,
+        "trends": settings.TRENDS,
         "aircraft_lookups": settings.AIRCRAFT_LOOKUPS,
         "route_lookups": settings.ROUTE_LOOKUPS,
         "place_names": settings.PLACE_NAMES,
@@ -1803,6 +1833,7 @@ def forget_old_settings():
     airlines_cache.clear()
     with trends.lock:
         trends.cache["data"] = None
+    trends.follow_settings()
     if coverage_cache["for"] != (settings.HISTORY, settings.KEEP_DAYS, settings.HISTORY_SINCE):
         executor.submit(_coverage_warmup)
     look_for_places()
@@ -2010,14 +2041,17 @@ def station_status():
 
     try:
         conn = db()
-        max_range_nm = conn.execute(
-            """
-            SELECT COALESCE(MAX(max_distance_nm), 0)
-            FROM flight_sessions
-            WHERE last_seen >= ?
-            """,
-            (oldest_shown(),)
-        ).fetchone()[0] or 0
+        if settings.HISTORY:
+            max_range_nm = conn.execute(
+                """
+                SELECT COALESCE(MAX(max_distance_nm), 0)
+                FROM flight_sessions
+                WHERE last_seen >= ?
+                """,
+                (oldest_shown(),)
+            ).fetchone()[0] or 0
+        else:                       # past flights are deleted, their distances are not
+            max_range_nm = max((km for _, km in records.farthest_distances(conn)), default=0) / 1.852
         conn.close()
     except Exception:
         max_range_nm = 0

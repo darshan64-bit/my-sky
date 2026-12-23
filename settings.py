@@ -66,7 +66,7 @@ def time_zone(name):
 
 
 # What the owner may switch off. Everything is on until they do.
-SWITCHES = ("history", "aircraft_lookups", "route_lookups", "place_names")
+SWITCHES = ("history", "trends", "aircraft_lookups", "route_lookups", "place_names")
 
 
 def tidy_name(text):
@@ -95,7 +95,7 @@ def load():
     """Read the settings file. Both programs call this again when it changes."""
     global STATION_NAME, HAS_LOCATION, LATITUDE, LONGITUDE, PUBLIC_LATITUDE, PUBLIC_LONGITUDE
     global MAP_KEY, WEATHER_KEY, HOME_NETWORK, TIME_ZONE, PORT, SOURCE, CODE, RECORDS_RESET
-    global HISTORY, HISTORY_DAYS, HISTORY_SINCE, KEEP_DAYS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, _stamp
+    global HISTORY, HISTORY_DAYS, HISTORY_SINCE, KEEP_DAYS, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, _stamp
 
     _stamp = _file_stamp()
     saved = read_json(SETTINGS_FILE, {})
@@ -119,7 +119,7 @@ def load():
     SOURCE = str(saved.get("source") or "/run/readsb")
     CODE = str(saved.get("code") or "")
 
-    HISTORY, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES = (
+    HISTORY, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES = (
         saved.get(name) is not False for name in SWITCHES)
     # Days of history to keep, 1 to 7. The choice is remembered while the history is off.
     HISTORY_DAYS = saved.get("days") if saved.get("days") in range(1, 8) else 7

@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 SITE = sys.argv[1]
 CODE = sys.argv[2] if len(sys.argv) > 2 else ""
 PICTURES = Path("pictures")
-SIZES = {"computer": {"width": 1366, "height": 768}, "phone": {"width": 393, "height": 852}}
+SIZES = {"phone": {"width": 393, "height": 852}, "computer": {"width": 1366, "height": 768}}   # the computer last: it switches things off
 
 DEVICE_ZONE = "Pacific/Auckland"        # not the zone of the test station
 
@@ -42,47 +42,55 @@ def plane(name, number, lat, lon):
             "track": 0.0, "rssi": -20.0, "seen": 0.1, "seen_pos": 0.1}
 
 
-# Whether a click on the close button of the card would reach it.
-CAN_CLOSE = """() => {
-    const button = document.querySelector('.leaflet-popup-close-button'), box = button?.getBoundingClientRect();
-    return Boolean(box) && button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2));
-}"""
+def route(start, end, certain):
+    """The answer about a flight. certain: 0 not confirmed, 2 the aircraft flies that way."""
+    def airport(name):
+        return {"iata": name, "city": name.title(), "latitude": 48.1, "longitude": 16.6}
+    return {"origin": airport(start), "destination": airport(end), "route_certain": certain}
+
+
+# How many of the numbers at the top can be seen, and nothing covers them.
+NUMBERS = """() => [...document.querySelectorAll('#live-count, .stats dd')].filter(el => {
+    const box = el.getBoundingClientRect(), top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return box.width && box.left >= 0 && box.right <= innerWidth && Boolean(top?.closest('.top'));
+}).length"""
 
 
 def cards(browser, errors):
-    """The card of an aircraft on a computer, with made-up aircraft in the browser."""
+    """The card of an aircraft, with made-up aircraft and routes in the browser."""
     page = browser.new_page(viewport=SIZES["computer"])
     planes = {"AAA1": plane("AAA1", 1, 51.45, -0.6), "BBB2": plane("BBB2", 2, 51.35, 0.5), "CCC3": plane("CCC3", 3, 52.1, 0.0)}
+    answer = route("VIE", "ZRH", 0)
     page.on("pageerror", lambda error: note(errors, f"cards: {error.stack or error}"))
-    page.route("**/api/live*", lambda route: route.fulfill(json=list(planes.values())))
+    page.route("**/api/live*", lambda request: request.fulfill(json=list(planes.values())))
+    page.route("**/api/aircraft-details*", lambda request: request.fulfill(json=answer))
     page.goto(SITE)
     page.wait_for_timeout(5000)
     for name in ("AAA1", "BBB2", "AAA1", "BBB2"):
         page.locator(f".plane[aria-label='Aircraft {name}'] .shape").click(timeout=5000, force=True)
         page.wait_for_timeout(1500)
-        card = page.locator(".leaflet-popup")
-        if card.count() != 1 or name not in card.inner_text():
+        if not page.is_visible("#sheet") or name not in page.inner_text("#sheet"):
             note(errors, f"cards: the card of {name} did not stay open")
+    if page.evaluate(NUMBERS) != 6:
+        note(errors, f"cards: only {page.evaluate(NUMBERS)} of the 6 numbers can be seen next to a card")
     page.screenshot(path=PICTURES / "card.png")
     page.keyboard.press("Escape")
+    if page.is_visible("#sheet") or not page.is_visible(".row >> nth=0"):
+        note(errors, "cards: Esc does not go back to the list")
 
+    # Only one list knows the route, and later the flight shows that it is another one.
     page.locator(".row", has_text="CCC3").click(timeout=5000)
     page.wait_for_timeout(2500)
-    if not page.evaluate(CAN_CLOSE):
-        note(errors, "cards: the close button cannot be reached after opening")
-    for _ in range(12):                       # flies on towards the top of the map
-        planes["CCC3"] = plane("CCC3", 3, planes["CCC3"]["lat"] + 0.04, 0.0)
-        page.wait_for_timeout(1000)
-    page.wait_for_timeout(1500)
-    if not page.evaluate(CAN_CLOSE):
-        note(errors, "cards: the close button left the map with the aircraft")
+    if "ZRH" not in page.inner_text("#sheet") or "Not confirmed yet" not in page.inner_text("#sheet"):
+        note(errors, "cards: a route that is not confirmed does not say so")
+    answer.update(route("VIE", "LHR", 2))
+    page.wait_for_timeout(18000)
+    if "LHR" not in page.inner_text("#sheet") or "Not confirmed" in page.inner_text("#sheet"):
+        note(errors, "cards: a wrong route is not corrected")
     del planes["CCC3"]
-    page.wait_for_selector(".leaflet-popup .lost-bar", timeout=60000)
-    page.wait_for_timeout(1500)
-    if not page.evaluate(CAN_CLOSE):
-        note(errors, "cards: the close button is hidden after the signal was lost")
+    page.wait_for_selector("#sheet .lost-bar", timeout=60000)
     page.screenshot(path=PICTURES / "card-lost.png")
-    page.keyboard.press("Escape")
+    page.click("#sheet-back")
 
     # The satellite server is not ours, so these pictures are only for looking at.
     page.locator(".row", has_text="AAA1").click(timeout=5000)
@@ -92,6 +100,49 @@ def cards(browser, errors):
         ready = page.evaluate("[...document.querySelectorAll('#three-ground img')].filter(i => i.complete && i.naturalWidth).length")
         print("3D after", seconds, "more seconds:", ready, "of", page.locator("#three-ground img").count(), "pictures", flush=True)
         page.screenshot(path=PICTURES / f"3d-{seconds}.png")
+    page.close()
+
+
+def on_a_phone(browser, errors):
+    """The list that is pulled up and down, the card, and "Look up"."""
+    page = browser.new_page(viewport=SIZES["phone"], has_touch=True)
+    planes = [plane("AAA1", 1, 51.45, -0.6), plane("BBB2", 2, 51.35, 0.5), plane("CCC3", 3, 52.1, 0.0)]
+    page.on("pageerror", lambda error: note(errors, f"on a phone: {error.stack or error}"))
+    page.route("**/api/live*", lambda request: request.fulfill(json=planes))
+    page.goto(SITE)
+    page.wait_for_timeout(4000)
+
+    def pull(start, end, stop):
+        page.mouse.move(190, start)
+        page.mouse.down()
+        page.mouse.move(190, end, steps=8)
+        page.mouse.up()
+        page.wait_for_timeout(700)
+        if page.evaluate("document.body.dataset.stop") != stop:
+            note(errors, f"on a phone: the list is {page.evaluate('document.body.dataset.stop')} after the pull, not {stop}")
+        return page.locator(".traffic").bounding_box()["y"] + 12
+
+    top = pull(page.locator(".traffic").bounding_box()["y"] + 12, 120, "full")
+    pull(top, 800, "peek")
+    page.evaluate("setStop('mid')")
+    page.wait_for_timeout(700)
+    page.locator(".row", has_text="AAA1").tap(timeout=5000)
+    page.wait_for_timeout(1500)
+    if not page.is_visible("#sheet") or page.evaluate(NUMBERS) != 6:
+        note(errors, f"on a phone: card open {page.is_visible('#sheet')}, {page.evaluate(NUMBERS)} of the 6 numbers can be seen")
+    page.screenshot(path=PICTURES / "phone-card.png")
+    page.tap("#sheet-close")
+
+    page.tap("#sky-toggle")
+    page.wait_for_timeout(2000)
+    found = page.evaluate("[...new Set(skyView.hits.map(hit => hit.hex))].length")
+    if found != 3:
+        note(errors, f"on a phone: {found} of the 3 aircraft can be found in the sky")
+    page.screenshot(path=PICTURES / "phone-sky.png")
+    page.tap("#sky-toggle")
+    page.wait_for_timeout(1200)
+    if not page.is_visible("#map"):
+        note(errors, "on a phone: the map does not come back")
     page.close()
 
 
@@ -141,24 +192,29 @@ def coming_back(browser, errors):
 
 
 def switch_off(page, errors):
-    """Switch the history and the lookups off, and save, like an owner does."""
+    """Switch the history, Trends and the lookups off, and save, like an owner does."""
     page.on("dialog", lambda dialog: dialog.accept())
     page.goto(SITE + "/#settings")
     page.reload()
     page.wait_for_selector("#set-form", state="visible", timeout=8000)
-    for name in ("history", "aircraft_lookups", "route_lookups", "place_names"):
+    for name in ("history", "trends", "aircraft_lookups", "route_lookups", "place_names"):
         page.locator(f"#set-form input[name={name}]").uncheck()
     page.click("#set-save")
     page.wait_for_timeout(5000)
     print("after saving:", page.inner_text("#set-note"), flush=True)
     if page.locator(".tabs a[data-view=history]").is_visible():
         note(errors, "the History tab is still there")
+    page.click(".tabs a[data-view=station]")
+    page.wait_for_timeout(1000)
+    if page.is_visible("#trends-open"):
+        note(errors, "the Trends button is still there")
+    page.click(".tabs a[data-view=live]")
     page.screenshot(path=PICTURES / "computer-saved.png", full_page=True)
     page.goto(SITE + "/#live")
     page.wait_for_timeout(4000)
     page.locator(".row").first.click(timeout=5000)
     page.wait_for_timeout(2000)
-    if "Turn on in Settings" not in page.locator(".leaflet-popup").inner_text():
+    if "Turn on in Settings" not in page.inner_text("#sheet"):
         note(errors, "the card does not say that the lookups are switched off")
     page.screenshot(path=PICTURES / "computer-all-off.png")
 
@@ -169,6 +225,7 @@ def main():
     with sync_playwright() as play:
         browser = play.chromium.launch(channel="chrome")
         cards(browser, errors)
+        on_a_phone(browser, errors)
         coming_back(browser, errors)
         for size, viewport in SIZES.items():
             page = browser.new_page(viewport=viewport, timezone_id=DEVICE_ZONE)

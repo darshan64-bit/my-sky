@@ -11,16 +11,19 @@ Without Atheris it tries random inputs, for a quick check on any computer:
 """
 
 import json
+import math
 import os
 import random
 import shutil
 import sys
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-os.environ.setdefault("MY_SKY_FUZZ", "1")
+# The website starts loops in the background that never end. Without them, this test stops as soon as it finds something.
+ThreadPoolExecutor.submit = lambda *_, **__: None
 
 try:
     import atheris
@@ -110,9 +113,10 @@ def test_one_input(data):
             legs = routes.standing_data_legs({"_airports": stops})
         except EXPECTED:
             return
-        for track in (values[6] if len(parts) > 6 else None, None):
-            for altitude in (values[7], None):
-                routes.best_leg([{**leg, "source": "test"} for leg in legs], [(values[4], values[5], track, altitude)])
+        # The website passes on only finite numbers from the browser (query_float in app.py).
+        lat, lon, track, altitude = (value if math.isfinite(value) else 0.0 for value in values[4:8])
+        for point in ((lat, lon, track, altitude), (lat, lon, None, altitude), (lat, lon, track, None), (lat, lon, None, None)):
+            routes.best_leg([{**leg, "source": "test"} for leg in legs], [point])
     elif target == 6:
         app.version_tuple(text)
         app.decoder_name({"version": text, "readsb": len(text) % 2 == 0})
@@ -143,7 +147,6 @@ if __name__ == "__main__":
         atheris.Fuzz()
     else:
         quick()
-    # The app starts a background loop when it is imported; do not wait for it.
     shutil.rmtree(AIRPORTS.parent, ignore_errors=True)
     sys.stdout.flush()
     os._exit(0)

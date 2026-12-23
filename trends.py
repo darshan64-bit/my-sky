@@ -3,6 +3,7 @@
 Every five minutes one reading is kept in memory, for seven days at most. Once
 an hour, and when the web app stops, they are saved in one small file. The
 flight database is only read, and only while somebody has the popup open.
+When the owner switches Trends off, nothing is measured and the file is deleted.
 """
 
 import json
@@ -35,6 +36,7 @@ HEAT_FLAGS = 0xE  # speed capped, throttled, or soft temperature limit
 api = Blueprint("trends", __name__)
 readings = deque(maxlen=KEEP_READINGS)  # (time, noise, messages a minute, temperature, slowed)
 lock = threading.Lock()
+changed = threading.Event()              # the owner switched Trends on or off
 cache = {"time": 0.0, "data": None}
 
 # app.py replaces these two.
@@ -86,6 +88,8 @@ def load_readings():
 
 def save_readings():
     """Replace the file in one step, so that a power cut cannot damage it."""
+    if not settings.TRENDS:
+        return
     try:
         DATA_FILE.parent.mkdir(exist_ok=True)
         temporary = DATA_FILE.with_suffix(".new")
@@ -95,19 +99,37 @@ def save_readings():
         print(f"trends: saving failed: {exc}", flush=True)
 
 
+def follow_settings():
+    """Begin at once when Trends were switched on, and delete everything when they are off."""
+    if not settings.TRENDS:
+        readings.clear()
+        try:
+            DATA_FILE.unlink(missing_ok=True)
+        except OSError as exc:
+            print(f"trends: deleting failed: {exc}", flush=True)
+    changed.set()
+
+
 def collect():
-    """Take readings forever. Runs in its own thread."""
+    """Take readings for as long as the owner wants them. Runs in its own thread."""
     next_save = time.monotonic() + SAVE_INTERVAL
     while True:
         try:
+            changed.clear()
+            if not settings.TRENDS:
+                changed.wait()
+                continue
             now = time.time()
             # After a restart, wait until the next reading is due. The clock can
             # also be wrong for a moment after a power cut.
             wait = readings[-1][0] + READING_INTERVAL - now if readings else 0
             if wait > 0:
-                time.sleep(min(wait, READING_INTERVAL))
+                changed.wait(min(wait, READING_INTERVAL))
                 continue
-            readings.append(take_reading(now))
+            reading = take_reading(now)
+            if not settings.TRENDS:          # switched off in the meantime
+                continue
+            readings.append(reading)
             if time.monotonic() >= next_save:
                 next_save = time.monotonic() + SAVE_INTERVAL
                 save_readings()
@@ -124,7 +146,10 @@ def stop(_signal, _frame):
 
 def start():
     """Load what was saved and start collecting in the background."""
-    load_readings()
+    if settings.TRENDS:
+        load_readings()
+    else:
+        follow_settings()
     signal.signal(signal.SIGTERM, stop)
     threading.Thread(target=collect, daemon=True).start()
 
@@ -181,6 +206,8 @@ def hourly(now):
 @api.get("/api/trends")
 def trends():
     """Everything the popup shows."""
+    if not settings.TRENDS:
+        return jsonify({"error": "Trends are switched off."}), 404
     with lock:
         now = time.time()
         if cache["data"] is None or now - cache["time"] > CACHE_SECONDS:

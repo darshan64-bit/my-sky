@@ -77,7 +77,7 @@ when the newest build, its tests and these checks all worked. Every run is publi
 | Commands | `/usr/bin/my-sky-setup`, `/usr/bin/my-sky-update` |
 | Services | `my-sky-web` (the website) and `my-sky-collector` (the history), in `/usr/lib/systemd/system` |
 | User | `my-sky`, a system user without a login. It is added to the `video` group, only to read the Pi's power warnings |
-| Your data | `/var/lib/my-sky`: settings, the flight history (`flights.db`) and a few small files that save requests |
+| Your data | `/var/lib/my-sky`. [Everything that is saved there](#what-it-saves) |
 | Network | The website on port 5000, or the next free port up to 5049. It listens only on the Pi itself, unless you answer `y` to "Open from phones and computers at home?" |
 | Other programs | Nothing is changed. My Sky only reads the data that your decoder already writes |
 
@@ -87,11 +87,53 @@ cannot change system files or home folders.
 `sudo apt remove my-sky` removes the program but keeps `/var/lib/my-sky`.
 `sudo apt purge my-sky` also removes that folder and the `my-sky` user.
 
+## What it saves
+
+This is everything My Sky writes to the disk of your Pi while it runs. It is all in the folder
+`/var/lib/my-sky` (with git: `~/my-sky/data`). These files stay on your Pi. What is asked at other
+services is under [Privacy](#privacy). The About page of your website shows the same list, as you
+have set it.
+
+| What | File | How long it stays |
+|---|---|---|
+| Every position of each aircraft, every 5 seconds: time, aircraft code, flight number, place, altitude, speed, direction, climb, signal, distance and squawk | `flights.db` | As many days as your history has, 1 to 7. With the history off, about 15 minutes after the last signal |
+| One line for each flight and each aircraft: when and where it was first and last heard, and its farthest, highest and fastest | `flights.db` | The same |
+| Your records: farthest, highest and fastest with flight number and time, and the busiest day | `flights.db` | Until you reset them |
+| The farthest distance in each of 72 directions, without saying which aircraft it was | `flights.db` | Today and yesterday |
+| How many flights there were in each hour, only the number. Saved when flights are deleted before the next day is over: with the history off, or with 1 day | `flights.db` | Today and yesterday |
+| Trends: one reading every 5 minutes, with the noise, the number of messages, the temperature of the Pi and whether it slowed down because of heat | `readings.json` | 7 days. Nothing when Trends are off |
+| Your settings: name, exact location, time zone, keys, settings code and your choices | `settings.json` | Until you change them |
+| A public list of airports, to check routes | `overhead-airports.tsv` | Replaced after a week |
+| Names of the towns and airports around you, for the 3D view | `places.json` | Until you change the location |
+| How many times each service was asked today | `requests-today.json` | Until the next day |
+| The newest version of My Sky and what changed in it | `update-check.json` | Until the next look, a day later |
+
+Errors and a line for each start go to the system log of the Pi. Such a line can contain an
+aircraft code or a flight number, when a service sent an answer that My Sky does not understand.
+How long the log stays depends on your Pi.
+
+**Not saved:** aircraft types and routes are only kept in memory, and are gone after a restart.
+My Sky does not save who opens your website.
+
+**With the history off**, the range on the map and the direction chart in Trends come from the
+farthest distances above, and "Flights today" and the busiest day from the number of flights. It
+saves space, but it does not write much less: the path of an aircraft in range is still saved for
+as long as you can see it.
+
+**In your browser:** the light or dark look, the ground you chose in 3D, the last aircraft on the
+map until you close the tab, and your settings code if you entered it. "Forget code" on the
+Settings page deletes the code.
+
+You can switch off the history and Trends during setup and on the Settings page. What was saved
+for them is then deleted. `flights.db` does not get smaller by that, but its free space is used
+again. It keeps two helper files next to it, `flights.db-wal` and `flights.db-shm`.
+
 ## Privacy
 
 There is no account, no tracking, no advertising and no statistics. Your
 history and exact location stay on your Pi, in the folder `/var/lib/my-sky`
-(with git: `~/my-sky/data`). Please do not upload that folder.
+(with git: `~/my-sky/data`). Please do not upload that folder. [What it saves](#what-it-saves)
+lists every file.
 
 To show maps, routes and aircraft details, the Pi and your browser ask other services.
 This is what they get:
@@ -125,8 +167,3 @@ A few more things to know:
 - The website shows your location rounded to about 1 km.
 - The Settings page needs your settings code. On your home network it is sent without
   encryption, like the rest of the page, so please do not use the code for anything else.
-- With the history switched off, past flights are not saved. The path of an aircraft is kept
-  while it is in range and deleted about 15 minutes after its last signal. Three things
-  stay in the database in `/var/lib/my-sky`: your records with the flight number and time, until
-  you reset them; how many flights there were in each hour, for today and yesterday; and the
-  farthest distance in each direction, also for today and yesterday.
