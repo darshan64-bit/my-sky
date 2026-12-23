@@ -28,6 +28,7 @@ import keys
 import places
 import receiver
 import records
+import routes
 import settings
 import trends
 
@@ -81,7 +82,9 @@ http.headers.update({
 # In-process cache. It prevents repeated API calls every 5 seconds.
 aircraft_cache = {}
 route_cache = {}
+overhead_files = {}         # airline -> (until, text)
 executor = ThreadPoolExecutor(max_workers=4)
+list_executor = ThreadPoolExecutor(max_workers=2)       # its own: a lookup that waits for the lists keeps its place above
 
 # Cache lifetimes in seconds, and size limits in entries.
 AIRCRAFT_CACHE_TTL = 6 * 60 * 60
@@ -89,13 +92,14 @@ AIRCRAFT_CACHE_MAX = 500
 ROUTE_CACHE_TTL = 6 * 60 * 60
 ROUTE_UNKNOWN_TTL = 60 * 60
 ROUTE_CACHE_MAX = 500
+OVERHEAD_FILES_MAX = 12        # about 10 KB each
 AIRCRAFT_UNKNOWN_TTL = 60 * 60
 
 # How long a website is left alone after it refuses, and after a failed
 # connection or "too many requests" without a waiting time.
 REFUSED_PAUSE = 10 * 60
 FAILED_PAUSE = 60
-REQUEST_TIMEOUT = 4
+REQUEST_TIMEOUT = (2.5, 4)      # to connect, for each address of a server; and to answer
 paused_until = {}
 
 # At most this many requests a day to each service, from this Pi, with 20
@@ -424,26 +428,6 @@ def fetch_aircraft(icao, landed=False):
     return None
 
 
-def distance_km(lat1, lon1, lat2, lon2):
-    """Great-circle distance in kilometres."""
-    p1, p2 = math.radians(lat1), math.radians(lat2)
-    h = (
-        math.sin((p2 - p1) / 2) ** 2
-        + math.cos(p1) * math.cos(p2)
-        * math.sin(math.radians(lon2 - lon1) / 2) ** 2
-    )
-    return 12742 * math.asin(min(1, math.sqrt(h)))
-
-
-def bearing(lat1, lon1, lat2, lon2):
-    """Compass direction from one position to another, in degrees."""
-    p1, p2, east = math.radians(lat1), math.radians(lat2), math.radians(lon2 - lon1)
-    return math.degrees(math.atan2(
-        math.sin(east) * math.cos(p2),
-        math.cos(p1) * math.sin(p2) - math.sin(p1) * math.cos(p2) * math.cos(east),
-    )) % 360
-
-
 def recent_direction(conn, icao):
     """Where an aircraft was heading, from its stored path of the last 15 minutes, or None."""
     newest = None
@@ -451,65 +435,9 @@ def recent_direction(conn, icao):
             "SELECT latitude, longitude FROM positions WHERE icao=? AND timestamp>? ORDER BY timestamp DESC LIMIT 200",
             (icao, time.time() - 15 * 60)):
         newest = newest or (lat, lon)
-        if distance_km(lat, lon, *newest) > 10:
-            return bearing(lat, lon, *newest)
+        if routes.distance_km(lat, lon, *newest) > 10:
+            return routes.bearing(lat, lon, *newest)
     return None
-
-
-def flies_away(start, end, lat, lon, track):
-    """True when an aircraft is clearly not heading for the end of this leg.
-
-    Close to either airport any direction is normal, so nothing is concluded.
-    Anywhere else aircraft fly within about 40 degrees of the straight line.
-    """
-    if track is None:
-        return False
-    if (distance_km(start["lat"], start["lon"], lat, lon) < 60
-            or distance_km(lat, lon, end["lat"], end["lon"]) < 120):
-        return False
-    def turn(direction):
-        return abs((direction - track + 180) % 360 - 180)
-
-    return (turn(bearing(lat, lon, end["lat"], end["lon"])) > 60
-            or turn(bearing(start["lat"], start["lon"], lat, lon)) > 110)
-
-
-def current_leg(route, lat, lon, track=None, roughly=False):
-    """Return the route as the one leg the aircraft is flying.
-
-    Some flights have stops (Manila - Hong Kong - Addis Ababa). The leg whose
-    direct line passes closest to the aircraft is used. Returns None when the
-    aircraft is nowhere near any leg or flies the wrong way, which means the
-    route is outdated.
-    """
-    airports = route["_airports"]
-    if lat is None or lon is None:
-        return route
-
-    try:
-        lat, lon = float(lat), float(lon)
-        legs = []
-        for start, end in zip(airports, airports[1:]):
-            if flies_away(start, end, lat, lon, track):
-                continue
-            direct = distance_km(start["lat"], start["lon"], end["lat"], end["lon"])
-            via = (
-                distance_km(start["lat"], start["lon"], lat, lon)
-                + distance_km(lat, lon, end["lat"], end["lon"])
-            )
-            legs.append((via - direct, direct, start, end))
-    except (KeyError, TypeError, ValueError):
-        return route
-
-    if not legs:
-        return None
-    detour, direct, start, end = min(legs, key=lambda leg: leg[0])
-    # Measured on real flights: a right route is rarely more than 20 km longer by way of the
-    # aircraft, and up to 150 km on the longest flights. Some fly a wide turn: that is
-    # accepted only when no source has a better route.
-    if detour > (direct * 0.1 + 100 if roughly else direct * 0.02 + 60):
-        return None
-    return {**route, "_airports": [start, end], "_detour": detour}
 
 
 def remember_routes(cs, entry):
@@ -519,35 +447,8 @@ def remember_routes(cs, entry):
     if len(route_cache) >= ROUTE_CACHE_MAX:
         for old in list(route_cache)[:ROUTE_CACHE_MAX // 5]:
             route_cache.pop(old, None)
-    ttl = ROUTE_CACHE_TTL if entry["routes"] else ROUTE_UNKNOWN_TTL
+    ttl = ROUTE_CACHE_TTL if entry["legs"] else ROUTE_UNKNOWN_TTL
     route_cache[cs] = {**entry, "until": time.time() + ttl}
-
-
-def vrs_route(response):
-    """Route from the standing data files published by adsb.lol."""
-    found = response.json()
-    if len(found["_airports"]) < 2:
-        raise ValueError("incomplete route")
-    return {
-        "airline_code": found.get("airline_code"),
-        "_airports": found["_airports"],
-    }
-
-
-def overhead_route(cs, response):
-    """Route from an airline's file in the Overhead list, or None."""
-    flight = cs[:3] + cs[3:].lstrip("0")
-    rows = [line.split(",") for line in response.text.splitlines()
-            if line.startswith(flight + ",")]
-    if not rows:
-        return None
-    seen = [int(row[3]) for row in rows]
-    if max(seen) == 1 and len(rows) > 1:
-        return None  # a different trip each time, so no regular route
-    ends = rows[seen.index(max(seen))][1:3]
-
-    found = overhead_airports(ends)
-    return {"airline_code": cs[:3], "_airports": [found[end] for end in ends]}
 
 
 def overhead_airports(wanted):
@@ -563,22 +464,60 @@ def overhead_airports(wanted):
             spare = AIRPORTS_FILE.with_suffix(".part")
             spare.write_text(response.text)
             spare.replace(AIRPORTS_FILE)
+    if not AIRPORTS_FILE.exists():
+        return None                         # it could not be loaded yet
     found = {}
-    if AIRPORTS_FILE.exists():
-        with AIRPORTS_FILE.open() as lines:
-            for line in lines:
-                a = line.rstrip("\n").split("\t")
-                if len(a) > 7 and a[1] in wanted:
-                    found[a[1]] = {"iata": a[0] or None, "icao": a[1], "lat": float(a[3]), "lon": float(a[4]),
-                                   "name": a[5], "location": a[6], "countryiso2": a[7]}
+    with AIRPORTS_FILE.open() as lines:
+        for line in lines:
+            a = line.rstrip("\n").split("\t")
+            if len(a) > 7 and a[1] in wanted:
+                found[a[1]] = {"iata": a[0] or None, "icao": a[1], "lat": float(a[3]), "lon": float(a[4]),
+                               "name": a[5], "location": a[6], "countryiso2": a[7]}
     return found
 
 
-def fetch_route(callsign, lat=None, lon=None, track=None):
-    """Origin and destination for a callsign, cached in memory.
+def standing_data(cs):
+    """Legs of a flight from the route files of adsb.lol, which may be reused freely (CC0)."""
+    response = ask("adsb.lol routes", f"{VRS_ROUTES}/{cs[:2]}/{cs}.json")
+    if response is None:
+        return None
+    return [] if response.status_code == 404 else routes.standing_data_legs(response.json())
 
-    The route files of adsb.lol may be reused freely (CC0). The Overhead list is
-    asked when they do not know the flight, like IGO174K.
+
+def overhead(cs):
+    """Legs of a flight from the Overhead list, which has one file for each airline.
+
+    The file is kept in memory, so that the next flight of the same airline needs no request.
+    """
+    airline = cs[:3]
+    if not re.match(r"[A-Z]{3}\d", cs):
+        return []
+    until, text = overhead_files.get(airline, (0, ""))
+    if time.time() >= until:
+        response = ask("overhead-routes", f"{OVERHEAD}/routes/{airline[0]}/{airline}.csv")
+        if response is None:
+            return None
+        text = response.text if response.status_code == 200 else ""
+        for old in list(overhead_files)[:len(overhead_files) + 1 - OVERHEAD_FILES_MAX]:
+            overhead_files.pop(old, None)
+        overhead_files[airline] = (time.time() + ROUTE_CACHE_TTL, text)
+    rows = routes.overhead_rows(cs, text)
+    airports = overhead_airports({end for row in rows for end in row[:2]}) if rows else {}
+    if airports is None:
+        return None
+    return [{"start": airports[start], "end": airports[end], "airline_code": airline, "days": days}
+            for start, end, days in rows if start in airports and end in airports]
+
+
+# The lists of routes. Each function returns legs, or None when the list cannot be asked now.
+ROUTE_LISTS = (("adsb.lol routes", standing_data), ("overhead-routes", overhead))
+
+
+def fetch_route(callsign, points):
+    """The leg that a flight is on, or None. routes.py explains how it is chosen.
+
+    points: where the aircraft was, the newest last, as (latitude, longitude, track, altitude).
+    What the lists say is kept in memory, so asking again while the aircraft flies on costs them nothing.
     """
     cs = (callsign or "").strip().upper()
     if not re.fullmatch(r"[A-Z0-9]{3,8}", cs):
@@ -586,49 +525,23 @@ def fetch_route(callsign, lat=None, lon=None, track=None):
 
     cached = route_cache.get(cs)
     if not cached or time.time() >= cached["until"]:
-        cached = {"routes": [], "asked": []}
-    for route in cached["routes"]:
-        leg = current_leg(route, lat, lon, track)
-        if leg:
-            return leg
-
-    sources = (
-        ("adsb.lol routes", f"{VRS_ROUTES}/{cs[:2]}/{cs}.json", vrs_route),
-    )
-    if re.match(r"[A-Z]{3}\d", cs):
-        sources += (("overhead-routes", f"{OVERHEAD}/routes/{cs[0]}/{cs[:3]}.csv",
-                     functools.partial(overhead_route, cs)),)
-    routes, asked, leg = list(cached["routes"]), list(cached["asked"]), None
-
-    for source, url, read in sources:
-        if source in asked:
-            continue
-        response = ask(source, url)
-        if response is None:
-            continue  # paused or failed: not remembered, so it is asked again
+        cached = {"legs": [], "asked": []}
+    legs, asked = list(cached["legs"]), list(cached["asked"])
+    jobs = [(name, list_executor.submit(legs_of, cs)) for name, legs_of in ROUTE_LISTS if name not in asked]
+    for name, job in jobs:
         try:
-            route = None
-            if response.status_code != 404:
-                route = read(response)
-            if route:
-                route = {**route, "callsign": cs, "_source": source}
+            found = job.result()
         except (AttributeError, IndexError, KeyError, TypeError, ValueError) as exc:
-            print(f"route {cs}: unexpected reply from {source}: {exc}", flush=True)
-            continue
-
-        asked.append(source)
-        if route:
-            routes.append(route)
-            leg = current_leg(route, lat, lon, track)
-            if leg:
-                break
+            print(f"route {cs}: unexpected reply from {name}: {exc}", flush=True)
+            found = []
+        if found is None:
+            continue                    # paused or failed: not remembered, so it is asked again
+        asked.append(name)
+        legs += [{**leg, "source": name} for leg in found]
 
     if len(asked) > len(cached["asked"]):
-        remember_routes(cs, {"routes": routes, "asked": asked})
-    if leg:
-        return leg
-    rough = [found for found in (current_leg(route, lat, lon, track, True) for route in routes) if found]
-    return min(rough, key=lambda found: found.get("_detour", 0), default=None)
+        remember_routes(cs, {"legs": legs, "asked": asked})
+    return routes.best_leg(legs, points)
 
 
 def aircraft_fields(ac):
@@ -716,35 +629,8 @@ def aircraft_fields(ac):
     }
 
 
-def route_fields(route):
-    """Turn a route lookup into origin, destination and airline."""
-    if not route:
-        return {
-            "origin": {},
-            "destination": {},
-            "airline_icao": None,
-        }
-
-    airports = route.get("_airports") or []
-
-    if len(airports) < 2:
-        codes = str(route.get("_airport_codes_iata") or "").strip()
-        parts = [p.strip().upper() for p in codes.split("-") if p.strip()]
-        if len(parts) >= 2:
-            return {
-                "origin": {"iata": parts[0]},
-                "destination": {"iata": parts[-1]},
-                "airline_icao": (route.get("airline_code") or "").upper() or None,
-            }
-        return {
-            "origin": {},
-            "destination": {},
-            "airline_icao": None,
-        }
-
-    first = airports[0]
-    last = airports[-1]
-
+def route_fields(leg):
+    """Turn a leg into origin, destination and airline, the way the page wants them."""
     def airport(a):
         return {
             "icao": a.get("icao"),
@@ -757,91 +643,17 @@ def route_fields(route):
         }
 
     return {
-        "origin": airport(first),
-        "destination": airport(last),
-        "airline_icao": (
-            (route.get("airline_code") or "").upper() or None
-        ),
+        "origin": airport(leg["start"]) if leg else {},
+        "destination": airport(leg["end"]) if leg else {},
+        "airline_icao": (leg.get("airline_code") or "").upper() or None if leg else None,
     }
 
 
-def local_session_metadata(conn, icao, callsign=None, session_id=None):
-    """Return the newest locally stored enrichment snapshot when available."""
-    row = None
+def enrich_one(conn, icao, callsign, points=(), landed=False):
+    """Look up aircraft, route and airline for one flight.
 
-    if session_id:
-        try:
-            row = conn.execute(
-                "SELECT * FROM flight_session_metadata WHERE session_id=? LIMIT 1",
-                (int(session_id),)
-            ).fetchone()
-        except (ValueError, TypeError, sqlite3.Error):
-            row = None
-
-    if row is None:
-        cs = (callsign or "").strip().upper()
-        if cs:
-            row = conn.execute(
-                """
-                SELECT * FROM flight_session_metadata
-                WHERE lower(icao)=? AND upper(COALESCE(callsign,''))=?
-                ORDER BY COALESCE(updated_at,0) DESC
-                LIMIT 1
-                """,
-                (icao.lower(), cs)
-            ).fetchone()
-
-    if row is None:
-        row = conn.execute(
-            """
-            SELECT * FROM flight_session_metadata
-            WHERE lower(icao)=?
-            ORDER BY COALESCE(updated_at,0) DESC
-            LIMIT 1
-            """,
-            (icao.lower(),)
-        ).fetchone()
-
-    if not row:
-        return None
-
-    keys = row.keys()
-
-    def g(name):
-        return row[name] if name in keys else None
-
-    origin = {
-        "icao": g("origin_icao"), "iata": g("origin_iata"),
-        "name": g("origin_name"), "city": g("origin_city"),
-        "country": g("origin_country"), "latitude": g("origin_latitude"),
-        "longitude": g("origin_longitude")
-    }
-    destination = {
-        "icao": g("destination_icao"), "iata": g("destination_iata"),
-        "name": g("destination_name"), "city": g("destination_city"),
-        "country": g("destination_country"), "latitude": g("destination_latitude"),
-        "longitude": g("destination_longitude")
-    }
-
-    if not any(v for v in origin.values()):
-        origin = {}
-    if not any(v for v in destination.values()):
-        destination = {}
-
-    return {
-        "airline": g("airline"),
-        "airline_icao": g("airline_icao"),
-        "airline_iata": g("airline_iata"),
-        "airline_country": g("airline_country"),
-        "logo_url": g("logo_url"),
-        "origin": origin,
-        "destination": destination,
-        "metadata_source": g("route_source") or g("aircraft_source"),
-    }
-
-
-def enrich_one(conn, icao, callsign, lat=None, lon=None, track=None, landed=False):
-    """Look up aircraft, route and airline for one flight. landed: ask the aircraft database first."""
+    points: where it was, for the route (see fetch_route). landed: ask the aircraft database first.
+    """
     cs = (callsign or "").strip().upper()
     icao = (icao or "").strip().lower()
 
@@ -850,22 +662,10 @@ def enrich_one(conn, icao, callsign, lat=None, lon=None, track=None, landed=Fals
 
     futures["aircraft"] = executor.submit(fetch_aircraft, icao, landed)
 
-    route_needed = (
-        bool(cs)
-        and lat is not None
-        and lon is not None
-    )
-
     route = None
 
-    if route_needed:
-        futures["route"] = executor.submit(
-            fetch_route,
-            cs,
-            lat,
-            lon,
-            track
-        )
+    if cs and points:
+        futures["route"] = executor.submit(fetch_route, cs, points)
 
     aircraft = None
 
@@ -912,9 +712,10 @@ def enrich_one(conn, icao, callsign, lat=None, lon=None, track=None, landed=Fals
         "logo_url": airline["logo_url"] if airline else None,
         "origin": rf["origin"],
         "destination": rf["destination"],
+        "route_certain": route["certain"] if route else None,       # see routes.py
         "metadata_source": ", ".join(
             x for x in (
-                route.get("_source") if route else None,
+                route["source"] if route else None,
                 aircraft.get("_source") if aircraft else None
             ) if x
         ) or None,
@@ -934,12 +735,29 @@ def session_info(conn, session_id):
     return conn.execute(
         """
         SELECT id, icao, callsign, first_latitude, first_longitude,
-               last_latitude, last_longitude, last_seen
+               last_latitude, last_longitude, first_seen, last_seen
         FROM flight_sessions
         WHERE id=?
         """,
         (sid,)
     ).fetchone()
+
+
+def path_ends(conn, session):
+    """Where a stored flight was first and last heard, as points for fetch_route."""
+    points = []
+    for name, order in (("first", "ASC"), ("last", "DESC")):
+        lat, lon = session[name + "_latitude"], session[name + "_longitude"]
+        row = conn.execute(
+            f"""SELECT latitude, longitude, heading_deg, altitude_ft FROM positions
+                WHERE icao=? AND timestamp BETWEEN ? AND ? ORDER BY timestamp {order} LIMIT 1""",
+            (session["icao"], session["first_seen"], session["last_seen"])
+        ).fetchone()
+        if row:
+            points.append((row[0], row[1], row[2], routes.feet(row[3])))
+        elif lat is not None and lon is not None:
+            points.append((lat, lon, None, None))
+    return points
 
 
 def read_local_aircraft():
@@ -1208,9 +1026,10 @@ def aircraft_details():
         if value in (None, ""):
             return None
         try:
-            return float(value)
-        except (TypeError, ValueError):
+            number = float(value)
+        except ValueError:
             return None
+        return number if math.isfinite(number) else None
 
     query_lat = query_float("lat")
     query_lon = query_float("lon")
@@ -1224,81 +1043,38 @@ def aircraft_details():
 
     if request.args.get("fast") == "1":
         try:
-            metadata = local_session_metadata(conn, icao, callsign, session_id) or {}
-            aircraft = None
             try:
                 future = executor.submit(fetch_aircraft, icao, request.args.get("past") == "1")
                 aircraft = future.result(timeout=2.5)
             except Exception:
-                # Return local metadata immediately if the external aircraft
-                # lookup is slow. The cache may still be populated by the
-                # background request for the next click/hover.
+                # This answer must be quick. A slow lookup goes on, and the next request finds its result.
                 aircraft = aircraft_cache.get(icao, {}).get("data")
-            af = aircraft_fields(aircraft)
-
-            airline = None
-            airline_icao = metadata.get("airline_icao")
-            if airline_icao:
-                airline = conn.execute(
-                    "SELECT * FROM airline_metadata WHERE icao=?",
-                    (str(airline_icao).upper(),)
-                ).fetchone()
-            if airline is None:
-                airline = airline_for_prefix(conn, callsign)
-                if airline:
-                    airline_icao = airline["icao"]
-
-            result = {
-                **af,
-                "airline": (
-                    metadata.get("airline")
-                    or (airline["name"] if airline else None)
-                ),
-                "airline_icao": airline_icao,
-                "airline_iata": (
-                    metadata.get("airline_iata")
-                    or (airline["iata"] if airline else None)
-                ),
-                "airline_country": (
-                    metadata.get("airline_country")
-                    or (airline["country"] if airline else None)
-                ),
-                "logo_url": (
-                    metadata.get("logo_url")
-                    or (airline["logo_url"] if airline else None)
-                ),
-                "origin": metadata.get("origin") or {},
-                "destination": metadata.get("destination") or {},
-                "metadata_source": "local" if metadata else (aircraft or {}).get("_source"),
+            airline = airline_for_prefix(conn, callsign)
+            return jsonify({
+                **aircraft_fields(aircraft),
+                "airline": airline["name"] if airline else None,
+                "airline_icao": airline["icao"] if airline else None,
+                "airline_iata": airline["iata"] if airline else None,
+                "airline_country": airline["country"] if airline else None,
+                "logo_url": airline["logo_url"] if airline else None,
+                "metadata_source": (aircraft or {}).get("_source"),
                 "hex": icao,
                 "callsign": callsign or None,
-            }
-            return jsonify(result)
+            })
         finally:
             conn.close()
 
     try:
         session = session_info(conn, session_id)
 
-        # HISTORY uses the exact session position. LIVE hover can supply the
-        # receiver's current position directly, so route lookup does not depend
-        # on a database session existing.
-        lat = query_lat
-        if lat is None and session:
-            lat = session["last_latitude"]
-        lon = query_lon
-        if lon is None and session:
-            lon = session["last_longitude"]
-
-        # A past flight's direction: from where it was first seen to where it was last seen.
-        track = query_float("track")
-        if track is None and session:
-            path = [session[name] for name in (
-                "first_latitude", "first_longitude", "last_latitude", "last_longitude")]
-            if None not in path and distance_km(*path) > 30:
-                track = bearing(*path)
-        if track is None and not session:
-            track = recent_direction(conn, icao)       # the receiver no longer has the heading
+        # A live aircraft: where it is now. A flight in History: where it was first and last heard.
+        if query_lat is not None and query_lon is not None:
+            track = query_float("track")
+            if track is None:
+                track = recent_direction(conn, icao)       # the receiver no longer has the heading
+            points = [(query_lat, query_lon, track, query_float("alt"))]
+        else:
+            points = path_ends(conn, session) if session else []
 
         if not callsign and session:
             callsign = (session["callsign"] or "").strip().upper()
@@ -1310,21 +1086,9 @@ def aircraft_details():
             conn,
             icao,
             callsign,
-            lat,
-            lon,
-            track,
+            points,
             landed
         )
-
-        local_meta = local_session_metadata(conn, icao, callsign, session_id)
-        if local_meta:
-            for key in ("airline", "airline_icao", "airline_iata", "airline_country", "logo_url"):
-                if not data.get(key) and local_meta.get(key):
-                    data[key] = local_meta[key]
-            if not data.get("origin") and local_meta.get("origin"):
-                data["origin"] = local_meta["origin"]
-            if not data.get("destination") and local_meta.get("destination"):
-                data["destination"] = local_meta["destination"]
 
         data["hex"] = icao
         data["callsign"] = callsign or None

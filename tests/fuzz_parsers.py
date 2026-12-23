@@ -30,9 +30,11 @@ except ImportError:
 if atheris:
     with atheris.instrument_imports():
         import app
+        import routes
         import setup
 else:
     import app
+    import routes
     import setup
 
 # What the callers of the parsers catch (fetch_route, fetch_aircraft).
@@ -92,18 +94,25 @@ def test_one_input(data):
         for section in sections:
             assert isinstance(section["points"], list) and len(section["points"]) <= 12
     elif target == 1:
-        expect_errors(app.vrs_route, Reply(text))
+        expect_errors(lambda: routes.standing_data_legs(json.loads(text)))
     elif target == 2:
         AIRPORTS.write_text(parts[-1], encoding="utf-8")
-        expect_errors(app.overhead_route, (parts[0] or "IGO")[:8].upper(), Reply(text))
+        expect_errors(lambda: [app.overhead_airports(row[:2]) for row in routes.overhead_rows((parts[0] or "TST")[:8].upper(), text)])
     elif target == 3:
         expect_errors(app.live_feed_aircraft, Reply(text))
     elif target == 4:
         expect_errors(app.adsbdb_aircraft, Reply(text))
     elif target == 5:
-        values = [number(part) for part in parts] + [0.0] * 7
-        route = {"_airports": [{"lat": values[0], "lon": values[1]}, {"lat": values[2], "lon": values[3]}]}
-        app.current_leg(route, values[4], values[5], values[6] if len(parts) > 6 else None)
+        # Whatever a list says about the airports, the choice between the legs never fails.
+        values = [number(part) for part in parts] + [0.0] * 8
+        stops = [{"icao": name, "lat": values[k], "lon": values[k + 1]} for name, k in (("LOWI", 0), ("LOWW", 2))]
+        try:
+            legs = routes.standing_data_legs({"_airports": stops})
+        except EXPECTED:
+            return
+        for track in (values[6] if len(parts) > 6 else None, None):
+            for altitude in (values[7], None):
+                routes.best_leg([{**leg, "source": "test"} for leg in legs], [(values[4], values[5], track, altitude)])
     elif target == 6:
         app.version_tuple(text)
         app.decoder_name({"version": text, "readsb": len(text) % 2 == 0})
