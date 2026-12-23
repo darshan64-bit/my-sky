@@ -56,6 +56,10 @@ NUMBERS = """() => [...document.querySelectorAll('#live-count, .stats dd')].filt
 }).length"""
 
 
+# Where the sections of the menu are. They must not move when you go to another page.
+MENU = "() => [...document.querySelectorAll('.tabs a')].map(a => a.getBoundingClientRect()).map(b => [b.x, b.y, b.width].map(Math.round))"
+
+
 def cards(browser, errors):
     """The card of an aircraft, with made-up aircraft and routes in the browser."""
     page = browser.new_page(viewport=SIZES["computer"])
@@ -239,6 +243,7 @@ def main():
                 note(errors, f"{size}: the page did not start, it says {feed!r}")
                 break
             page.screenshot(path=PICTURES / f"{size}-live.png")
+            menu = page.evaluate(MENU)
             for view in ("history", "station", "about", "settings"):
                 tab = page.locator(f".tabs a[data-view={view}]")
                 if not tab.is_visible():
@@ -246,6 +251,8 @@ def main():
                     continue
                 tab.click(timeout=5000)
                 page.wait_for_timeout(1500)
+                if page.evaluate(MENU) != menu:
+                    note(errors, f"{size}: the menu moved on the page {view}")
                 if view == "settings" and CODE:
                     page.fill("#set-code", CODE)
                     page.press("#set-code", "Enter")

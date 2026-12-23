@@ -148,7 +148,6 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .stats small { font-size: 10px; line-height: 0; font-weight: 400; letter-spacing: 0; color: var(--ink-2); }
 .record { padding: 0; border: 0; background: none; }
 .record:hover { color: var(--accent); }
-body:not(.on-live) .hero, body:not(.on-live) .stats { display: none; }
 .figure { display: inline-block; background: var(--metal); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 #live-count .figure, .beaten .figure { background-image: var(--gold); }
 /* A number that changes turns like a counter: the digits of a wheel stand below each other, and only one of them shows. */
@@ -635,7 +634,7 @@ tbody tr:last-child td { border-bottom: 0; }
     .set-form .set-row input[name="name"], .set-form .set-row input[name="time_zone"] { flex: none; width: 100%; }
 }
 
-/* ---------- Wide screens: bar and list are one panel at the left ---------- */
+/* ---------- Wide screens ---------- */
 /* The Play button at the end of a row stays in view: a long airline name is cut instead. The ICAO code is also in the card of the flight. */
 @media (min-width: 761px) and (max-width: 999px) {
     th, td { padding-left: 8px; padding-right: 8px; }
@@ -646,46 +645,53 @@ tbody tr:last-child td { border-bottom: 0; }
     .history-table :is(th, .flight td):nth-child(2) { display: none; }
 }
 
+/* One bar at the top with the menu and the numbers, the same on every page: nothing in it moves when you go to another page.
+   On the map the list stands below it on the left, and the rest is map. */
 @media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
-    .top { top: 16px; flex-wrap: nowrap; width: min(calc(100% - 2 * var(--pad)), calc(1180px - 2 * var(--pad))); margin-top: 16px; }
+    :root { --side: 16px; --bar: 62px; --under: calc(var(--side) + var(--bar) + 10px); }
+    .map-full { --under: 16px; }
+    body:not(.on-live) { padding-top: calc(var(--side) + var(--bar)); }
+    /* 100vw also counts the scroll bar of the window, which only the long pages have. So the bar is as wide on all of them. */
+    .top { position: fixed; left: var(--side); top: var(--side); flex-wrap: nowrap; gap: 0 clamp(8px, 1.7vw, 30px); width: calc(100vw - 2 * var(--side)); height: var(--bar); margin: 0; padding: 0 13px; }
+    .brand { flex: none; width: 200px; }
     .brand img { width: 38px; height: 38px; }
-    .tabs { flex: 0 1 470px; margin: 0 auto; }
-    .tabs a { flex: 1 1 auto; font-size: 13px; }
+    /* Every section is as wide as the others, also when its name is bold */
+    .tabs { flex: none; width: clamp(324px, 27vw, 500px); border-radius: 20px; }
+    .tabs a { height: 34px; font-size: 13px; }
+    .tabs a, .tabs::before { border-radius: 17px; }
     .tabs svg { display: none; }
-    /* The shadow of the bar must not fall on the list below it */
-    .on-live .top { position: fixed; left: 16px; flex-wrap: wrap; width: var(--panel); margin: 0; padding: 11px 16px 5px; border-bottom: 0; border-radius: 22px 22px 0 0; clip-path: polygon(-60px -60px, calc(100% + 60px) -60px, calc(100% + 60px) calc(100% + 60px), 100% calc(100% + 60px), 100% 100%, 0 100%, 0 calc(100% + 60px), -60px calc(100% + 60px)); }
-    .on-live .tabs { order: 4; flex: 1 0 100%; margin: 10px 0 0; }
-    .on-live .stats { order: 5; margin-top: 5px; }
-    .on-live .stats > div { gap: 2px; padding-top: 11px; }
-    #live-count { font-size: 32px; }
+    .hero { align-self: flex-end; margin: 0 0 9px auto; }
+    #live-count { font-size: 30px; }
+    .stats { flex: none; align-self: flex-end; gap: 0 clamp(9px, 1.7vw, 30px); margin: 0 0 9px; padding: 0; }
+    .stats > div { gap: 2px; padding-top: 11px; }
     .lane { height: 11px; }
     .lane::after { top: 2.5px; }
     .lane.week i { inset: 4px auto 4px 0; }
+    #theme { order: 9; }
     /* The panel ends where its content ends, so that with few aircraft there is more map */
-    .traffic { left: 16px; top: calc(var(--head) - 1px); width: var(--panel); max-height: calc(100dvh - var(--head) - 16px); overflow: hidden; border: 1px solid var(--edge-line); border-top: 0; border-radius: 0 0 22px 22px; box-shadow: var(--float); }
-    .traffic-head { padding: 11px 18px 7px; border-top: 1px solid var(--edge-line); }
+    .traffic { left: var(--side); top: var(--under); width: var(--panel); max-height: calc(100dvh - var(--under) - var(--side)); overflow: hidden; border: 1px solid var(--edge-line); border-radius: 22px; box-shadow: var(--float); }
+    .traffic-head { padding: 14px 18px 7px; }
     .cols, .row { grid-template-columns: 30px 1.05fr 1fr .85fr 1.05fr; }
     #aircraft-list { flex: 0 1 auto; }
     .legend { order: 9; padding: 9px 18px 11px; border-top: 1px solid var(--edge-line); }
     /* An opened flight takes the place of the list, so the map keeps its size */
     .has-picked .traffic { visibility: hidden; }
-    .sheet-card { left: 16px; top: calc(var(--head) - 1px); width: var(--panel); max-height: calc(100dvh - var(--head) - 16px); border-top: 0; border-radius: 0 0 22px 22px; animation: none; }
+    .sheet-card { left: var(--side); top: var(--under); width: var(--panel); max-height: calc(100dvh - var(--under) - var(--side)); animation: none; }
     .sheet-card > *, .on-live:not(.has-picked) .traffic > * { animation: push .26s cubic-bezier(.2,.8,.2,1); }
     .on-live:not(.has-picked) .traffic > * { --from: -24px; }
-    .back { position: sticky; z-index: 5; top: 0; display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 16px; border: 0; border-top: 1px solid var(--edge-line); background: var(--surface); font-size: 13px; font-weight: 700; color: var(--accent); }
+    .back { position: sticky; z-index: 5; top: 0; display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 16px; border: 0; background: var(--surface); font-size: 13px; font-weight: 700; color: var(--accent); }
     .back::before { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); transition: transform .2s; }
     .back:hover::before { transform: translateX(-3px) rotate(45deg); }
     .sheet-close, .grab { display: none; }
     .sheet-card header { padding-right: 16px; border-top: 1px solid var(--edge-line); }
-    .layers { top: 16px; right: 16px; }
-    .on-live .leaflet-top.leaflet-left { left: auto; right: 17px; top: 198px; }
+    .layers { top: var(--under); right: var(--side); }
+    .on-live .leaflet-top.leaflet-left { left: auto; right: calc(var(--side) + 1px); top: calc(var(--under) + 182px); }
     .on-live .leaflet-top .leaflet-control { margin: 0; }
     /* The credits get longer with the clouds: they stay beside the panel, on two lines if they must */
     .on-live:not(.map-full) .leaflet-control-attribution { max-width: calc(100vw - var(--panel) - 40px); }
-    .thin .top { flex-wrap: nowrap; gap: 0 9px; padding: 9px 13px; }
-    .thin .tabs { display: none; }
-    .thin .stats { margin: 0; }
-    .thin .stats > div { gap: 3px; padding-top: 0; }
+    /* A warning stands beside the list */
+    .on-live .problems { left: calc(var(--side) + var(--panel) + 10px); right: auto; top: var(--under); max-width: min(520px, 100vw - var(--panel) - 100px); margin: 0; }
+    body:not(.on-live) .problems { width: calc(100% - 2 * var(--side)); margin: 10px auto 0; border-radius: 16px; }
 }
 @keyframes push { from { opacity: 0; transform: translateX(var(--from, 24px)); } }
 @media (min-width: 640px) and (max-width: 1180px) { :root { --panel: 360px; } }
@@ -696,26 +702,39 @@ tbody tr:last-child td { border-bottom: 0; }
     .switch::before { width: 18px; height: 18px; }
     #sky-toggle { order: 1; }
     .full-toggle { order: 2; }
-    .on-live .leaflet-top.leaflet-left { top: 72px; }
+    .on-live .leaflet-top.leaflet-left { top: calc(var(--under) + 56px); }
+    .on-live .problems { max-width: min(520px, 100vw - var(--panel) - 500px); }
+    .stats dt, .hero dt { font-size: 10.5px; }
+    .stats dd { font-size: 17px; line-height: 17.6px; }
+    .stats small { font-size: 11px; }
 }
-/* A phone held sideways */
-@media (min-width: 640px) and (orientation: landscape) and (max-height: 520px) {
-    :root { --panel: 330px; }
-    .on-live .top { left: 8px; top: 8px; gap: 0 8px; padding: 8px 12px 4px; }
-    .brand { gap: 8px; }
-    .brand img { width: 32px; height: 32px; }
-    .feed { font-size: 10.5px; }
-    .tabs { flex-basis: min(470px, 100vw - 310px); }
-    #live-count { font-size: 26px; }
-    .on-live .tabs { margin-top: 6px; }
-    .on-live .stats { margin-top: 1px; }
-    .on-live .stats > div { gap: 1px; padding-top: 10px; }
-    .stats dt { font-size: 9.5px; }
+/* Without room for the name, the dot of the station sits on its picture */
+@media (min-width: 900px) and (max-width: 1189px), (min-width: 640px) and (max-width: 1189px) and (orientation: landscape) {
+    .brand { position: relative; width: 38px; }
+    .brand > div { position: absolute; inset: 0; }
+    .brand b, .feed { font-size: 0; }
+    .feed::before { position: absolute; right: -1px; bottom: -1px; border: 2px solid var(--surface); box-sizing: content-box; }
+}
+/* A phone held sideways, or a small window: a low bar with the short names of the numbers */
+@media (min-width: 640px) and (orientation: landscape) and (max-height: 520px), (min-width: 640px) and (max-width: 1009px) and (orientation: landscape), (min-width: 900px) and (max-width: 1009px) {
+    :root { --panel: 330px; --side: 8px; --bar: 46px; --under: calc(var(--side) + var(--bar) + 8px); }
+    .top { gap: 0 clamp(5px, 2.4vw - 12px, 16px); padding: 0 8px; border-radius: 18px; }
+    .brand, .brand img { width: 30px; height: 30px; }
+    .tabs { width: clamp(284px, 36vw, 380px); }
+    .tabs a { height: 28px; font-size: 12px; }
+    .hero { margin-bottom: 5px; }
+    #live-count { font-size: 21px; }
+    .stats { gap: 0 clamp(5px, 2.4vw - 12px, 16px); margin-bottom: 5px; }
+    .stats > div { gap: 1px; padding-top: 9px; }
+    .stats dt, .hero dt { font-size: 9.5px; }
     .stats dd { font-size: 13.5px; line-height: 14.38px; }
     .stats small { font-size: 9.5px; }
-    .lane { height: 10px; }
-    .lane::after { top: 2px; }
-    .traffic { left: 8px; max-height: calc(100dvh - var(--head) - 8px); }
+    .top .rest { display: none; }
+    .stats .cap { text-transform: capitalize; }
+    .lane { height: 9px; }
+    .lane::after { top: 1.5px; }
+    .lane.week i { inset: 3px auto 3px 0; }
+    #theme button { width: 32px; height: 32px; }
     .traffic-head { padding: 7px 14px 4px; }
     .cols, .row { grid-template-columns: 26px 1.16fr 1.12fr .82fr 1fr; gap: 7px; }
     .cols { padding-bottom: 3px; }
@@ -723,22 +742,26 @@ tbody tr:last-child td { border-bottom: 0; }
     .row i { font-size: 11.5px; }
     .row .badge { width: 26px; height: 26px; }
     .legend { padding: 5px 12px 6px; font-size: 9.5px; }
-    .sheet-card { left: 8px; max-height: calc(100dvh - var(--head) - 8px); }
     .back { height: 32px; }
-    .layers { top: 8px; right: 8px; }
-    .on-live .leaflet-top.leaflet-left { right: 9px; top: 188px; }
-    .thin .top { gap: 0 9px; padding: 9px 13px; }
-    .thin .stats { margin: 0; }
-    .thin .stats > div { gap: 3px; padding-top: 0; }
-    .thin .stats dd, .thin .hero dd, .thin #live-count { font-size: 13.5px; }
-    .thin .hero dt { font-size: 9.5px; }
+    .layers { flex-direction: row; }
+    .on-live .leaflet-top.leaflet-left, .on-live .problems { top: calc(var(--under) + 54px); }
+}
+/* A very small one: pictures instead of words in the menu, as on a phone held upright */
+@media (min-width: 640px) and (max-width: 779px) and (orientation: landscape) {
+    .tabs { width: clamp(182px, 100vw - 510px, 270px); }
+    .tabs a { font-size: 0; }
+    .tabs svg { display: block; width: 18px; height: 18px; }
+    [data-record="day"] small { display: none; }
 }
 
 /* ---------- Phones: the menu below, and a list that is pulled up ---------- */
 @media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
-    body:not(.on-live) { padding-bottom: calc(80px + var(--safe)); }
-    .on-live .top { position: fixed; left: 10px; right: 10px; width: auto; margin: 0; }
-    .tabs { position: fixed; z-index: 1; left: 50%; bottom: calc(8px + var(--safe)); transform: translateX(-50%); width: min(calc(100% - 20px), 440px); height: 54px; padding: 5px; border: 1px solid var(--edge-line); border-radius: 22px; background: var(--surface); box-shadow: var(--float); }
+    body:not(.on-live) { padding-top: calc(62px + var(--safe-top)); padding-bottom: calc(80px + var(--safe)); }
+    body:not(.on-live) .hero, body:not(.on-live) .stats { display: none; }
+    /* Name, theme and menu stay in place on every page. 100vw also counts the scroll bar of a narrow window. */
+    .top { position: fixed; left: 10px; width: calc(100vw - 20px); margin: 0; }
+    body:not(.thin) .hero { margin: -2px 0; }
+    .tabs { position: fixed; z-index: 1; left: 50vw; bottom: calc(8px + var(--safe)); transform: translateX(-50%); width: min(100vw - 20px, 440px); height: 54px; padding: 5px; border: 1px solid var(--edge-line); border-radius: 22px; background: var(--surface); box-shadow: var(--float); }
     .tabs a { height: auto; flex-direction: column; gap: 2px; padding: 0; border-radius: 17px; font-size: 10.5px; }
     .tabs svg { width: 19px; height: 19px; }
     .tabs a:active svg { transform: scale(.86); }
@@ -843,7 +866,7 @@ tbody tr:last-child td { border-bottom: 0; }
     <dl class="stats">
         <div><dt><span class="rest">Flights </span><span class="cap">today</span></dt><dd id="tracked-today">–</dd></div>
         <div id="kept-card"><dt><span class="rest">Flights </span>@@DAYS@@d</dt><dd id="tracked-days">–</dd></div>
-        <div id="day-card" hidden><dt>Busiest day</dt><dd><button type="button" class="record" data-record="day">–</button></dd></div>
+        <div id="day-card" hidden><dt>Busiest<span class="rest"> day</span></dt><dd><button type="button" class="record" data-record="day">–</button></dd></div>
         <div><dt>Farthest</dt><dd><button type="button" class="record" data-record="distance">–</button></dd></div>
         <div><dt>Highest</dt><dd><button type="button" class="record" data-record="altitude">–</button></dd></div>
         <div><dt>Fastest</dt><dd><button type="button" class="record" data-record="speed">–</button></dd></div>
@@ -1685,10 +1708,9 @@ function slideSheet() {
 }
 const setVar = (name, value) => { const root = document.documentElement.style; if (root.getPropertyValue(name) !== value) root.setProperty(name, value); };
 function placeFloor() {
-    const small = narrow.matches || innerHeight <= 520;
-    document.body.classList.toggle('thin', Boolean(picked) && small && !alone());
+    document.body.classList.toggle('thin', Boolean(picked) && narrow.matches && !alone());
     edge.head = bar.getBoundingClientRect().bottom;             // 0 when the map fills the screen
-    if (!picked || !small) edge.rest = edge.head;
+    if (!picked || !narrow.matches) edge.rest = edge.head;
     if (alone()) edge.rest = 0;
     edge.card = picked ? $('sheet').offsetTop : innerHeight;
     edge.side = panel.offsetLeft + panel.offsetWidth;
@@ -1776,7 +1798,7 @@ list.addEventListener('click', () => { if (picked && !narrow.matches) $('sheet-b
 function openMap() {
     const size = map.getSize();
     if (narrow.matches) return { left: 40, right: size.x - 64, top: edge.head + 34, bottom: (picked ? edge.card : size.y - (alone() ? 0 : Math.min(shown, mid))) - 44 };
-    return { left: (alone() && !picked ? 0 : edge.side) + 50, right: size.x - 90, top: 80, bottom: size.y - 60 };
+    return { left: (alone() && !picked ? 0 : edge.side) + 50, right: size.x - 90, top: Math.max(80, edge.head + 64), bottom: size.y - 60 };
 }
 function bringIntoView(plane) {
     const at = map.latLngToContainerPoint([plane.a.lat, plane.a.lon]), free = openMap();
@@ -1870,7 +1892,7 @@ function skySpot(plane) {
 function skyBox(w, h) {
     if (narrow.matches) return { x: w / 2, low: (picked ? edge.card : h - (alone() ? 50 : Math.min(shown, mid))) - 42, top: edge.head + 24, left: 14, from: 0 };
     const free = openMap();
-    return { x: (free.left + free.right) / 2, low: h - (alone() ? 92 : 58), top: 40, left: free.left - 26, from: free.left - 50 };
+    return { x: (free.left + free.right) / 2, low: h - (alone() ? 92 : 58), top: Math.max(40, edge.head + 26), left: free.left - 26, from: free.left - 50 };
 }
 function drawSky(now) {
     skyView.frame = 0;
@@ -2059,7 +2081,7 @@ function drawSky(now) {
     const own = taken[0];
     lanes.forEach((waiting, right) => {
         if (!waiting.length) return;
-        const foot = box.low - 24, high = narrow.matches ? edge.rest + 32 : 30, inward = right ? -1 : 1;
+        const foot = box.low - 24, high = edge.rest + 32, inward = right ? -1 : 1;
         let top = right ? edge.tools + 22 : high, aside = 0;
         if (right && foot - top < (waiting.length > 1 ? 28 : 0)) { top = high; aside = 52; }        // no room below the buttons: then beside them
         const most = Math.max(1, Math.min(narrow.matches ? 2 : 3, 1 + Math.floor((foot - top) / 28))), lane = waiting.slice(0, most), more = waiting.length - lane.length;

@@ -6,6 +6,10 @@ your settings and history stay.
 
 ## Next version
 
+- On a computer, the menu and the numbers of your station are in one bar at the top now, on every
+  page and always at the same place. Before, the menu jumped from the side to the top when you left
+  the map. The list of aircraft is below the bar.
+- A warning, for example that the radio stick sends no data, no longer covers the list of aircraft.
 - Fixed: on a tablet, a very long airline name in the history could still push the Play button out of
   the screen. Now the name is cut instead.
 
