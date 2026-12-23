@@ -4,6 +4,11 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## Next version
+
+- Fixed: on a tablet, a very long airline name in the history could still push the Play button out of
+  the screen. Now the name is cut instead.
+
 ## 0.9.29 (23 December 2026)
 
 - A new look. The map has more room. The list of aircraft and the details of one aircraft share

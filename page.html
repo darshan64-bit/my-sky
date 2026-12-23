@@ -636,9 +636,11 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 
 /* ---------- Wide screens: bar and list are one panel at the left ---------- */
-/* The Play button at the end of a row stays in view. The ICAO code is also in the card of the flight. */
+/* The Play button at the end of a row stays in view: a long airline name is cut instead. The ICAO code is also in the card of the flight. */
 @media (min-width: 761px) and (max-width: 999px) {
     th, td { padding-left: 8px; padding-right: 8px; }
+    .flight .c-flight { width: 100%; max-width: 0; }
+    .flight .c-flight .link { max-width: 100%; }
 }
 @media (min-width: 761px) and (max-width: 899px) {
     .history-table :is(th, .flight td):nth-child(2) { display: none; }
