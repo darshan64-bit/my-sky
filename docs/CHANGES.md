@@ -16,6 +16,7 @@ your settings and history stay.
 - On a computer, the menu and the numbers of your station are in one bar at the top now, on every
   page and always at the same place. Before, the menu jumped from the side to the top when you left
   the map. The list of aircraft is below the bar.
+- On a Mac, the wheel of a mouse zooms the map and the 3D view now. Before, it moved them.
 - A warning, for example that the radio stick sends no data, no longer covers the list of aircraft.
 - Fixed: on a tablet, a very long airline name in the history could still push the Play button out of
   the screen. Now the name is cut instead.
