@@ -48,9 +48,10 @@ the Settings page needs your settings code.
   code is sent the same way, so please do not use it for anything else.
 - **Map and weather keys.** Anyone who can open the website can read them. Please
   use free keys with no payment method attached.
-- **Your location.** The website shows it rounded to about 1 km. The exact
-  location is in `/var/lib/my-sky` (with git, `~/my-sky/data`), so please do not
-  share that folder.
+- **Your location.** The map shows your station exactly where you entered it, to everyone
+  who can open the website. If you do not want that, run `sudo my-sky-setup location` and
+  enter a place nearby. The folder `/var/lib/my-sky` (with git, `~/my-sky/data`) holds your
+  location, your keys and your settings code, so please do not share it.
 
 Please also keep Raspberry Pi OS up to date. Flask and the other system packages
 get their security fixes from there:

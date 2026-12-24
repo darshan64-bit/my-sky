@@ -182,8 +182,6 @@ airline_names = {}  # code -> name and country, only for airlines received
 
 RECEIVER_LAT = settings.LATITUDE
 RECEIVER_LON = settings.LONGITUDE
-PUBLIC_LAT = settings.PUBLIC_LATITUDE
-PUBLIC_LON = settings.PUBLIC_LONGITUDE
 
 
 def db():
@@ -962,8 +960,8 @@ def page():
     for name, value in {
         "NAME": html.escape(settings.STATION_NAME),
         "NAME_SCRIPT": for_script(settings.STATION_NAME),
-        "LATITUDE": for_script(PUBLIC_LAT),
-        "LONGITUDE": for_script(PUBLIC_LON),
+        "LATITUDE": for_script(RECEIVER_LAT),
+        "LONGITUDE": for_script(RECEIVER_LON),
         "TIME_ZONE": for_script(settings.TIME_ZONE.key),
         "MAP_KEY": for_script(settings.MAP_KEY),
         "WEATHER_KEY": for_script(settings.WEATHER_KEY),
@@ -1665,9 +1663,6 @@ def coverage(force_refresh=False):
 
     # Use the actual outer radius of each sector without smoothing.
     # This ensures every received position can extend the visible footprint.
-    # It is drawn around the rounded public position, not the exact antenna.
-    lat1 = math.radians(PUBLIC_LAT)
-    lon1 = math.radians(PUBLIC_LON)
     polygon = []
     for i, radius_km in enumerate(reliable_radii):
         radius_km = radius_km or 0.0

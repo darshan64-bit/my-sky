@@ -25,7 +25,7 @@ READSB = Path("/run/readsb")
 SERVICES = ("my-sky-web", "my-sky-collector")
 SITE = "http://127.0.0.1:5000"
 PIP = Path(f"/usr/local/lib/python3.{sys.version_info.minor}/dist-packages")     # where "sudo pip" puts packages
-ANSWERS = ("51.5, -0.1", "Test Sky", "n", "", "")
+ANSWERS = ("51.50735, -0.12776", "Test Sky", "n", "", "")
 
 
 def run(*command, ok=True):
@@ -157,7 +157,9 @@ def main():
     status, text, left = answer(["my-sky-setup"], ANSWERS)
     check(status == 0 and not left and "Done. Open http://localhost:5000" in text, "the setup finishes")
     check(all(active(name) for name in SERVICES), "both services run")
-    check("Test Sky" in wait_for_site()[1], "the page shows the station name")
+    page = wait_for_site()[1]
+    check("Test Sky" in page, "the page shows the station name")
+    check("51.50735" in page and "-0.12776" in page, "the station is exactly where it was entered")
     check("TST1" in get("/api/live")[1], "the live map has the aircraft")
     check((DATA.stat().st_mode & 0o777) == 0o700, "only My Sky can read its data")
     owner = subprocess.run(["ps", "-o", "user=", "-C", "python3"], text=True, capture_output=True).stdout

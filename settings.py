@@ -93,7 +93,7 @@ def new_code():
 
 def load():
     """Read the settings file. Both programs call this again when it changes."""
-    global STATION_NAME, HAS_LOCATION, LATITUDE, LONGITUDE, PUBLIC_LATITUDE, PUBLIC_LONGITUDE
+    global STATION_NAME, HAS_LOCATION, LATITUDE, LONGITUDE
     global MAP_KEY, WEATHER_KEY, HOME_NETWORK, TIME_ZONE, PORT, SOURCE, CODE, RECORDS_RESET
     global HISTORY, HISTORY_DAYS, HISTORY_SINCE, KEEP_DAYS, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, _stamp
 
@@ -105,9 +105,6 @@ def load():
     HAS_LOCATION = valid_location(saved.get("latitude"), saved.get("longitude"))
     LATITUDE = float(saved["latitude"]) if HAS_LOCATION else None
     LONGITUDE = float(saved["longitude"]) if HAS_LOCATION else None
-    # What the page shows: rounded to about 1 km, so it does not reveal the house.
-    PUBLIC_LATITUDE = round(LATITUDE, 2) if HAS_LOCATION else None
-    PUBLIC_LONGITUDE = round(LONGITUDE, 2) if HAS_LOCATION else None
 
     STATION_NAME = str(saved.get("name") or "My Sky")
     MAP_KEY = str(saved.get("map_key") or "")

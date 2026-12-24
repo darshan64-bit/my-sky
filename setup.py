@@ -376,6 +376,7 @@ def ask_location(old):
     """Place of the antenna and its time zone. Returns the answers."""
     known = settings.valid_location(old.get("latitude"), old.get("longitude"))
     before = f"{float(old['latitude'])}, {float(old['longitude'])}" if known else ""
+    print("  The map shows your station exactly there, to everyone who can open the website.\n")
     lat, lon = ask("Latitude, longitude of the antenna", before, location)
     answers = {"latitude": lat, "longitude": lon}
     if before == f"{lat}, {lon}" and old.get("time_zone"):

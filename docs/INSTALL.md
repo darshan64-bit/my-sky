@@ -100,8 +100,9 @@ to work.
 3. On a computer, right-click on it. On a phone, press and hold.
 4. You see two numbers, for example `51.5074, -0.1278`. Copy them.
 
-The first number is the latitude, the second is the longitude. Please do not share your
-exact numbers with others, because they show where you live.
+The first number is the latitude, the second is the longitude. The map shows your station
+exactly there, to everyone who can open your website. If you do not want that, use a place
+nearby. Please do not post your numbers on the internet, because they show where you live.
 
 ## Step 6: Install My Sky
 
