@@ -26,7 +26,7 @@ before it wears out.
 - Keep a copy of anything important.
 
 **Internet.** The Pi makes a few small requests for each new flight. Opening a 3D
-view for the first time loads about 3 to 4 MB of pictures. The website stops
+view for the first time loads about 2 to 4 MB of pictures. The website stops
 asking for data when you leave the page.
 
 ## Checking the download

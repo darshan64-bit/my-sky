@@ -6,6 +6,13 @@ your settings and history stay.
 
 ## Next version
 
+- A new 3D view. The ground is sharp from right in front of you to the horizon, and it needs much
+  less graphics memory than before.
+- Moving around in 3D works like on a map: drag to move, pinch or scroll to zoom, twist to turn,
+  two fingers up or down to tilt, double tap to come closer. In Follow, drag to look around the
+  aircraft.
+- The 3D view starts with the satellite pictures from 2025 now. They show more detail close to the
+  ground, and they are for non-commercial use only. The button at the top still switches to 2016.
 - On a computer, the menu and the numbers of your station are in one bar at the top now, on every
   page and always at the same place. Before, the menu jumped from the side to the top when you left
   the map. The list of aircraft is below the bar.

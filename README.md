@@ -51,8 +51,8 @@ want it simple. You can change your mind at any time on the Settings page.
 
 - Look up shows the sky as you would see it from your antenna, with the sun, the moon and the
   stars where they are now. Drag it to look around.
-- In 3D, press Follow to fly right behind a plane. You can switch between satellite pictures
-  from 2016 and 2025.
+- In 3D, drag to move and pinch or scroll to zoom. Press Follow to fly right behind a plane. It
+  starts with satellite pictures from 2025, and one button switches to 2016.
 - The 3D view is there to show how high a plane is above the hills around you. The free satellite
   pictures show mountains, rivers and cities, but no single buildings.
 - The range button draws how far your antenna really reaches in every direction.

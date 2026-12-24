@@ -560,34 +560,45 @@ tbody tr:last-child td { border-bottom: 0; }
 
 /* ---------- 3D view of one aircraft ---------- */
 .three { width: 100vw; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: var(--ink); background: var(--ground); }
-.three-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; background: linear-gradient(var(--blue-wash), var(--ground) 65%); }
+.three-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: linear-gradient(var(--blue-wash), var(--ground) 65%); }
 .three-stage:active { cursor: grabbing; }
-.three-stage > * { position: absolute; pointer-events: none; }
-.three-ground { width: 1536px; height: 1536px; overflow: hidden; transform-origin: 0 0; -webkit-mask: radial-gradient(circle, #000 45%, transparent 70%); mask: radial-gradient(circle, #000 45%, transparent 70%); }
-.three-ground img { position: absolute; max-width: none; filter: brightness(1.6); }
-[data-theme="night"] .three-ground img { filter: brightness(1.2); }
-#three-canvas, #three-land { inset: 0; width: 100%; height: 100%; }
-#three-land, .hilly .three-ground { visibility: hidden; }
-.hilly #three-land { visibility: visible; }
-.three-head, .three-foot { position: absolute; left: 0; right: 0; pointer-events: none; }
-.three-head { top: 0; display: flex; justify-content: space-between; align-items: flex-start; padding: calc(12px + env(safe-area-inset-top)) 12px 0 16px; text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 5px var(--halo); }
+.three-stage > * { position: absolute; inset: 0; pointer-events: none; }
+#three-canvas { width: 100%; height: 100%; }
+.three-names { overflow: hidden; }
+.three-names span { position: absolute; left: 0; top: 0; padding-bottom: 9px; font-size: 12.5px; font-weight: 600; line-height: 1.2; white-space: nowrap; color: #fff; text-shadow: 0 0 2px #000c, 0 0 4px #000c, 0 1px 6px #0009; }
+.three-names span::after { content: ''; position: absolute; left: 50%; bottom: 0; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1.5px #0007; }
+.three-names .home { font-size: 13.5px; font-weight: 700; }
+.three-names .home::after { width: 7px; height: 7px; margin-left: -3.5px; background: var(--accent); box-shadow: 0 0 0 1.5px #fff; }
+.three-head, .three-foot { position: absolute; pointer-events: none; }
+.three-head { inset: 0 0 auto; display: flex; justify-content: space-between; align-items: flex-start; padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); }
+.three-head { text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 5px var(--halo); }
 .three-head b { display: block; font-size: 20px; line-height: 1.2; }
-.three-buttons { display: flex; gap: 8px; flex: none; }
-.three-head button { flex: none; width: 40px; height: 40px; margin-left: 12px; padding: 0; font-size: 22px; line-height: 1; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; pointer-events: auto; }
-.three-head #three-follow, .three-head #three-year { width: auto; padding: 0 12px; font-size: 14px; font-weight: 700; color: var(--ink); text-shadow: none; }
-.three-head #three-follow[aria-pressed="true"] { background: var(--blue-wash); border-color: var(--ink-2); }
+.three-buttons { display: flex; gap: 8px; flex: none; margin-left: 12px; }
+/* Buttons and panel float like those on the map. */
+.three-buttons button, .three-views > button, .three-views .pair, .three-foot { border: 1px solid var(--edge-line); background: var(--surface); box-shadow: var(--float); }
+.three-buttons button, .three-views button { height: 42px; min-width: 42px; padding: 0 15px; border-radius: 21px; font-size: 14px; font-weight: 700; color: var(--ink); text-shadow: none; pointer-events: auto; }
+.three-buttons #three-close, .three-views #three-north { padding: 0; }
+.three-buttons #three-close { font-size: 22px; line-height: 1; }
+.three-buttons button:hover, .three-views > button:hover { background: var(--raised); }
+.three-foot { left: calc(10px + env(safe-area-inset-left)); right: calc(10px + env(safe-area-inset-right)); bottom: calc(10px + env(safe-area-inset-bottom)); padding: 11px 16px; border-radius: 22px; }
+/* Which view, and which way is north: just above the panel, where a thumb reaches them. */
+.three-views { position: absolute; right: 0; bottom: calc(100% + 10px); display: flex; gap: 8px; }
+.three-views .pair { display: flex; gap: 2px; padding: 2px; border-radius: 21px; }
+.three-views .pair button { height: 36px; border: 0; border-radius: 18px; background: none; }
+.three-views .pair button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.three-views svg { display: block; width: 24px; height: 24px; margin: auto; }
 .three-about { margin: 4px 0; font-size: 13px; line-height: 1.45; }
 .three-about > div { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
 .three-about .badge { width: 24px; height: 24px; margin-right: 2px; }
 .three-about .three-way { font-size: 15px; font-weight: 700; }
-.three-foot { bottom: 0; padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); background: var(--surface); border-top: 1px solid var(--line); }
-.three-foot dl { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 4px; }
-.three-foot dt { font-size: 11px; color: var(--ink-2); }
-.three-foot dd { font-weight: 700; }
-.three-foot p { font-size: 11px; }
 .three-replay { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; pointer-events: auto; }
 .three-replay input { flex: 1; min-width: 0; }
-.three-replay .btn { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
+.three-replay .btn { min-height: 40px; display: inline-flex; align-items: center; gap: 6px; }
+.three-foot dl { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 0 4px; }
+.three-foot dt { font-size: 11px; color: var(--ink-2); }
+.three-foot dd { margin: 0; font-weight: 700; }
+.three-foot a { pointer-events: auto; }
+.three-foot p { margin: 0; font-size: 11px; }
 
 /* ---------- Small screens: History, Station, About and Settings ---------- */
 @media (max-width: 760px) {
@@ -1056,12 +1067,18 @@ tbody tr:last-child td { border-bottom: 0; }
 
 <dialog class="three" id="three" aria-labelledby="three-name">
     <div class="three-stage" id="three-stage">
-        <div class="three-ground" id="three-ground"></div>
-        <canvas id="three-land"></canvas>
         <canvas id="three-canvas"></canvas>
+        <div class="three-names" id="three-names" aria-hidden="true"></div>
     </div>
-    <div class="three-head"><div><b class="mono" id="three-name"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-follow" aria-pressed="false" title="Follow the aircraft, close up">Follow</button><button type="button" id="three-close" aria-label="Close 3D view">×</button></div></div>
-    <div class="three-foot"><div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div><dl id="three-facts"></dl><p class="sub"><span id="three-help">Drag to turn, two fingers to move and zoom.</span> <span id="three-credit">Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless 2016</a> by EOX, CC BY 4.0.</span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p></div>
+    <div class="three-head"><div><b class="mono" id="three-name"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-close" aria-label="Close 3D view">×</button></div></div>
+    <div class="three-foot" id="three-foot">
+        <div class="three-views">
+            <button type="button" id="three-north" title="Turn north to the top" aria-label="Turn north to the top"><svg viewBox="0 0 24 24" id="three-needle" aria-hidden="true"><path d="M12 2 16 12H8Z" fill="#e0492f"/><path d="M12 22 8 12H16Z" fill="currentColor" opacity=".55"/></svg></button>
+            <div class="pair" role="group" aria-label="View"><button type="button" id="three-all" aria-pressed="true" title="The whole path">Overview</button><button type="button" id="three-follow" aria-pressed="false" title="Close behind the aircraft">Follow</button></div>
+        </div>
+        <div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div>
+        <dl id="three-facts"></dl><p class="sub"><span id="three-help"></span> <span id="three-credit"></span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p>
+    </div>
 </dialog>
 
 <dialog class="trends whats-new" id="records" aria-labelledby="records-title">
@@ -2582,492 +2599,816 @@ function paintPlane(plane) {
     if (plane.html !== html) { plane.html = html; if (!plane.drawn || inSight.has(plane.li)) paintRow(plane); }
 }
 
-/* ---------- 3D view of one live aircraft ---------- */
-// The ground is a satellite picture, tilted by the browser. The path is drawn on a canvas with the
-// same camera, so no 3D library is needed. Everything comes from the open flight path and the
-// live feed: this asks the Pi for nothing more.
-const GROUND_RADIUS = 768, TILE = 256, EARTH_M = 40075016.7, FOOT_M = .3048;
-// Names written on the satellite picture, the most useful first.
-const PLACES = @@PLACES@@;
-const three = { hex: null, points: [], scene: null, yaw: 0, pitch: 58, zoom: 1, shift: [0, 0], scale: 1, frame: 0, paint: null, lost: false, pb: null };
+/* ---------- 3D view of one aircraft ---------- */
+/* Satellite pictures laid over real hills, drawn by the graphics chip without a 3D library. The ground
+   is made of square tiles, like a map: large ones far away, small ones close by. So every part of the
+   screen gets a picture that is sharp enough, and nothing is loaded that nobody sees. Pictures and
+   heights come straight from free public servers: this asks the Pi for nothing more. */
+const EARTH_M = 40075016.7, FOOT_M = .3048, RAD = Math.PI / 180;
+const three = {
+    hex: null, pb: null, points: [], spots: [], starts: [], shades: [], built: null, base: null, tip: null, held: null, paint: null, lost: false, year: '2025',
+    mode: 'all', side: 0, tilt: 70, motion: null, frame: 0, drawnAt: 0, quality: 1, saving: 1, grown: 1, rush: 1, ahead: null, going: [0, 0], moving: false, soon: false
+};
+const between = (low, v, high) => Math.max(low, Math.min(high, v));
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const ease = t => t * t * (3 - 2 * t);
 
-// Two satellite years: 2016 (more buildings and texture, any use) and 2025 (smoother
-// colours, non-commercial use only). Remembered.
-const LOOKS = { 2016: 'Sat 2016', 2025: 'Sat 2025' };
-three.year = '2016';
-try { three.year = localStorage.getItem('ground3dLook') || '2016'; } catch (_) { /* private mode */ }
-const groundTile = (z, x, y) =>
-    `https://tiles.maps.eox.at/wmts/1.0.0/${three.year === '2025' ? 's2cloudless-2025_3857' : 's2cloudless_3857'}/default/g/${z}/${y}/${x}.jpg`;
+// Names written on the ground, the most useful first.
+const PLACES = @@PLACES@@;
+
+// Two satellite years: 2025 (much more detail, non-commercial use only) and 2016 (any use). The choice is remembered.
+// Both come with their own brightness of red, green and blue, with the sharpening they need (finest level, other levels,
+// enlarged), and with how vivid the colours are.
+const LOOKS = {
+    2025: { shade: [2.6, 2.6, 2.6], crisp: [.1, .1, 1.1], vivid: .92, data: '2025', licence: 'BY-NC-SA' },
+    2016: { shade: [2, 1.95, 1.8], crisp: [.75, .35, 1.5], vivid: 1.12, data: '2016 & 2017', licence: 'BY' }
+};
+try { three.year = LOOKS[localStorage.getItem('ground3dYear')] ? localStorage.getItem('ground3dYear') : '2025'; } catch (_) { /* private mode */ }
 function showYear() {
-    setText('three-year', LOOKS[three.year] || LOOKS[2016]);
-    const year = three.year === '2025' ? '2025' : '2016';
-    $('three-credit').innerHTML = `Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless ${year}</a> by EOX, ` +
-        (year === '2025' ? 'CC BY-NC-SA 4.0, non-commercial use only.' : 'CC BY 4.0.');
+    setText('three-year', 'Sat ' + three.year);
+    const { data, licence } = LOOKS[three.year];
+    $('three-credit').innerHTML = `Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless ${three.year}</a> by EOX (Copernicus Sentinel data ${data}), ` +
+        `<a href="https://creativecommons.org/licenses/${licence.toLowerCase()}/4.0/" target="_blank" rel="noopener">CC ${licence} 4.0</a>${licence === 'BY' ? '' : ', non-commercial use only'}.`;
 }
 showYear();
 $('three-year').addEventListener('click', () => {
-    three.year = three.year === '2025' ? '2016' : '2025';
-    try { localStorage.setItem('ground3dLook', three.year); } catch (_) { /* private mode */ }
+    three.year = three.year === '2016' ? '2025' : '2016';
+    try { localStorage.setItem('ground3dYear', three.year); } catch (_) { /* private mode */ }
     showYear();
-    if (three.near && landGl) { landGl.gl.deleteTexture(three.near.texture); three.near.buffers.forEach(b => landGl.gl.deleteBuffer(b)); landGl.gl.deleteBuffer(three.near.indices); }
-    three.near = null; three.nearAt = 0;
-    if (three.scene) buildScene(false);
+    // Pictures of the other year stay until the new ones are here.
+    land?.tiles.forEach(tile => { tile.tries = tile.again = 0; });
     redrawThree();
 });
 
 // Position on the world map, from 0 to 1 in both directions.
 function mercator(lat, lon) {
-    const sin = Math.sin(lat * Math.PI / 180);
+    const sin = Math.sin(lat * RAD);
     return [(lon + 180) / 360, .5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)];
 }
+// The same in metres east and south of the middle of the scene, the short way round the world.
+function spotOf(lat, lon) {
+    const [x, y] = mercator(lat, lon), { base } = three, east = x - base.x;
+    return [(east - Math.round(east)) * base.size, (y - base.y) * base.size];
+}
 
-// Choose map zoom, centre and height scale for the path, then place the map tiles.
-function buildScene(fresh) {
-    const spots = three.points.map(p => mercator(p[1], p[2]));
-    const xs = spots.map(p => p[0]), ys = spots.map(p => p[1]);
-    const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
-    const around = EARTH_M * Math.cos(three.points[0][1] * Math.PI / 180);
-    const reach = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 25000 / around);
-    const z = Math.max(5, Math.min(13, Math.floor(Math.log2(480 / (TILE * reach)))));
-    const world = TILE * 2 ** z, pixelsPerMetre = world / around;
-    const highest = Math.max(1000, ...three.points.map(p => p[3] * FOOT_M));
-    // Real heights look flat over long distances, so they are stretched. More than 3 turns hills into spikes.
-    const stretch = Math.max(1, Math.min(3, Math.round(.38 * reach * around / highest)));
-    // A longer path can change the map zoom: keep the view where it was moved to.
-    if (three.scene) three.shift = three.shift.map(v => v * world / three.scene.world);
-    three.scene = {
-        cx: cx * world, cy: cy * world, world, size: reach * world, stretch, top: highest * pixelsPerMetre * stretch,
-        lift: FOOT_M * pixelsPerMetre * stretch, metre: pixelsPerMetre * stretch, level: z, land: null, night: window.isNightNow()
-    };
-    if (fresh) {
-        // Start with the flight running from left to right and away from you, more so on a tall screen.
-        const first = spots[0], last = spots[spots.length - 1];
-        three.yaw = (innerHeight > innerWidth ? -48 : -22) - Math.atan2(last[1] - first[1], last[0] - first[0]) * 180 / Math.PI;
-        three.pitch = 58; three.zoom = 1; three.shift = [0, 0]; three.side = three.yaw;
+/* ---------- The camera ---------- */
+// Where it is (metres east, south and up), where it looks, and how that lands on the screen.
+const FLATTEST = 83;         // degrees away from straight down
+const cam = { x: 0, y: 0, z: 1e5, yaw: 0, pitch: 58, tall: 1, wide: 1, high: 1, lens: 1, midX: 0, midY: 0, right: [1, 0, 0], down: [0, 1, 0], ahead: [0, 0, -1], look: new Float32Array(16) };
+function turnCam(yaw, pitch) {
+    cam.yaw = yaw; cam.pitch = between(0, pitch, FLATTEST);
+    const a = cam.yaw * RAD, b = cam.pitch * RAD, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b);
+    cam.right = [ca, -sa, 0]; cam.down = [sa * cb, ca * cb, -sb]; cam.ahead = [-sa * sb, -ca * sb, -cb];
+}
+// The direction from the camera through a point of the screen, one unit deep.
+const through = (x, y) => cam.ahead.map((v, i) => v + (cam.right[i] * (x - cam.midX) + cam.down[i] * (y - cam.midY)) / cam.lens);
+// Where a point of the scene lands on the screen, and how deep it lies. Null behind the camera.
+function onScreen([x, y, up]) {
+    const p = [x - cam.x, y - cam.y, up - cam.z], depth = dot(p, cam.ahead);
+    return depth < 50 ? null : [cam.midX + dot(p, cam.right) * cam.lens / depth, cam.midY + dot(p, cam.down) * cam.lens / depth, depth];
+}
+// Move the camera so that a point of the scene shows up at this place of the screen, this deep.
+function holdAt([x, y, up], [sx, sy], depth) {
+    const [a, b, c] = through(sx, sy);
+    cam.x = x - a * depth; cam.y = y - b * depth; cam.z = up - c * depth;
+}
+// Everything the graphics chip needs to know about the camera, in one matrix.
+function lookMatrix(near, far) {
+    const { right, down, ahead, wide, high, lens, midX, midY, look } = cam;
+    for (let i = 0; i < 3; i++) {
+        look[i * 4] = right[i] * 2 * lens / wide + ahead[i] * (2 * midX / wide - 1);
+        look[i * 4 + 1] = ahead[i] * (1 - 2 * midY / high) - down[i] * 2 * lens / high;
+        look[i * 4 + 2] = ahead[i] * (far + near) / (far - near);
+        look[i * 4 + 3] = ahead[i];
     }
-    // Satellite pictures: first a few that cover the whole ground roughly, then the sharp
-    // ones, one zoom level deeper than the scene.
-    const ground = $('three-ground'), half = TILE / 2, left = cx * world, upper = cy * world;
-    ground.replaceChildren();
-    $('three').classList.remove('hilly');
-    const cover = (level, side, radius, rough) => {
-        for (let tx = Math.floor((left - radius) / side); tx * side < left + radius; tx++) {
-            for (let ty = Math.floor((upper - radius) / side); ty * side < upper + radius; ty++) {
-                const x = tx * side - left, y = ty * side - upper;
-                const near = Math.hypot(Math.max(x, 0, -x - side), Math.max(y, 0, -y - side));
-                if (near > radius * .97 || ty < 0 || ty >= 2 ** level) continue;
-                const tile = new Image();
-                tile.alt = '';
-                tile.crossOrigin = 'anonymous';
-                tile.style.left = x + GROUND_RADIUS + 'px';
-                tile.style.top = y + GROUND_RADIUS + 'px';
-                tile.style.width = tile.style.height = side + 'px';
-                Object.assign(tile, { side, rough, from: groundTile(level, tx, ty), middle: Math.hypot(x + side / 2, y + side / 2) });
-                ground.append(tile);
-            }
-        }
-    };
-    cover(z - 1, TILE * 2, GROUND_RADIUS, true);
-    cover(z + 1, half, GROUND_RADIUS * .88, false);      // the rim fades out: the rough ones are enough there
-    const { scene } = three;
-    scene.corner = [left, upper].map(edge => Math.floor((edge - GROUND_RADIUS) / half) * half - edge + GROUND_RADIUS);
-    scene.middle = loadGround(scene, [...ground.children]);
-    addHills(scene).catch(error => { scene.land = null; console.warn('Hills are not available:', error); });
+    look[14] = -2 * far * near / (far - near);
 }
 
-// Place of a satellite picture, from the top left corner of the ground.
-const pictureSpot = tile => [parseFloat(tile.style.left), parseFloat(tile.style.top)];
-/* Satellite pictures wait in one line, twelve at a time. Their server needs a second or more for
-   each, and refuses too many at once. A picture is tried three times, and never holds up the others. */
-const PICTURES_AT_ONCE = 12, PICTURE_PATIENCE = 20000, pictureLine = [];
-let picturesBusy = 0;
-function nextPictures() {
-    while (picturesBusy < PICTURES_AT_ONCE && pictureLine.length) {
-        picturesBusy++;
-        pictureLine.shift()().finally(() => { picturesBusy--; nextPictures(); });
+/* ---------- Drawing with the graphics chip ---------- */
+const GROUND_VERTEX = `
+attribute vec2 spot; attribute vec3 rise;
+uniform mat4 look; uniform vec4 tile; uniform float tall;
+varying vec2 place; varying vec2 slope; varying float away;
+void main() {
+    vec3 p = vec3(tile.xy + spot * tile.z, rise.x * tall - tile.w);
+    gl_Position = look * vec4(p, 1.);
+    place = spot; slope = rise.yz; away = length(p);
+}`;
+const GROUND_FRAGMENT = `
+uniform sampler2D now; uniform sampler2D before; uniform vec3 part; uniform vec3 partBefore; uniform float fresh;
+uniform float close; uniform float grain; uniform vec3 shade; uniform vec3 shadeBefore; uniform vec3 crisp; uniform float reach; uniform vec3 haze;
+varying vec2 place; varying vec2 slope; varying float away;
+float lit(vec2 at, float level) { return dot(texture2D(now, at, level).rgb, vec3(.3, .59, .11)); }
+// A picture shown larger than it is. Edges are pulled together instead of blurred: every point looks a little farther
+// away from the nearest edge. Colours stay soft, because these files keep them in coarse squares.
+vec3 enlarged(vec2 at, float level) {
+    vec2 e = vec2(1. / 256., 0.), f = vec2(e.x, -e.x);
+    float m = lit(at, level), a = lit(at + e.xx, level), b = lit(at - f, level), c = lit(at + f, level), d = lit(at - e.xx, level);
+    vec2 edge = vec2(length(vec2(lit(at + 2. * e.xy, level) - m, a - c)) - length(vec2(lit(at - 2. * e.xy, level) - m, b - d)),
+        length(vec2(lit(at + 2. * e.yx, level) - m, a - b)) - length(vec2(lit(at - 2. * e.yx, level) - m, c - d)));
+    float steep = length(edge);
+    vec3 sharp = texture2D(now, at - edge / (steep + .00001) * min(.55, steep * 9.) * e.x, -1.).rgb, soft = texture2D(now, at, level + 1.2).rgb;
+    return soft + dot(sharp - soft, vec3(.3, .59, .11)) * crisp.y;
+}
+void main() {
+    vec2 at = part.xy + place * part.z;
+    // Clearer: every point moves away from the average around it.
+    vec3 colour = texture2D(now, at).rgb;
+    colour += (colour - texture2D(now, at, 2.5).rgb) * crisp.x;
+    if (close > .5) {
+        float larger = max(1., grain / away);
+        colour = mix(colour, enlarged(at, 1. + log2(larger)), smoothstep(1., 1.8, larger));
     }
-}
-// Load one picture into an image. Resolves to whether it worked. The first in line may be asked for.
-function loadPicture(tile, url, wanted, first = false) {
-    return new Promise(done => {
-        const job = async () => {
-            for (let attempt = 0; attempt < 3 && wanted(); attempt++) {
-                if (attempt) await new Promise(wait => setTimeout(wait, 1500 * attempt));
-                tile.src = url + (attempt ? '?again=' + attempt : '');
-                try {
-                    await Promise.race([tile.decode(), new Promise((_, late) => setTimeout(late, PICTURE_PATIENCE))]);
-                    return done(true);
-                } catch (_) { /* try again */ }
-            }
-            done(false);
-        };
-        if (first) pictureLine.unshift(job); else pictureLine.push(job);
-        nextPictures();
-    });
-}
-// Load the ground: the rough pictures, then the sharp ones from the middle outwards.
-// The returned promise ends when the rough ones are there.
-function loadGround(scene, tiles) {
-    const jobs = tiles.sort((a, b) => b.rough - a.rough || a.middle - b.middle).map(async tile => {
-        tile.ready = await loadPicture(tile, tile.from, () => three.scene === scene);
-        if (tile.ready) addPicture(scene, tile);
-    });
-    return Promise.all(jobs.slice(0, tiles.filter(tile => tile.rough).length));
-}
-
-// A path point in scene pixels: east, south and up from the centre of the ground.
-function sceneSpot([, lat, lon, feetUp]) {
-    const { world, cx, cy, lift } = three.scene, [x, y] = mercator(lat, lon);
-    return [x * world - cx, y * world - cy, feetUp * lift];
-}
-
-/* Hills for the 3D view: the phone loads free public height tiles and draws the map over them.
-   Until they arrive, or if anything fails, the flat ground above stays in place. */
-const LAND_STEPS = 240, HEIGHT_CELL = 4, HEIGHT_GRID = GROUND_RADIUS * 2 / HEIGHT_CELL, LAND_TEXTURE = 4096;
-let landGl = null;           // { gl, at, spot, normal, count }, made once
-const LAND_VERTEX = `precision highp float;
-attribute vec3 spot; attribute vec3 normal;
-uniform vec3 aim; uniform vec4 turn; uniform vec4 lens; uniform vec2 size; uniform float far;
-varying vec2 place; varying vec3 facing;
-void main() {
-    vec3 p = (spot - aim) * lens.y;
-    float across = p.x * turn.y - p.y * turn.x, along = p.x * turn.x + p.y * turn.y;
-    float away = lens.x - (along * turn.z + p.z * turn.w);
-    float near = lens.x * .05;
-    gl_Position = vec4((2. * lens.z / size.x - 1.) * away + 2. * across * lens.x / size.x,
-        (1. - 2. * lens.w / size.y) * away - 2. * (along * turn.w - p.z * turn.z) * lens.x / size.y,
-        (far + near) / (far - near) * away - 2. * far * near / (far - near), away);
-    place = spot.xy; facing = normal;
+    colour = max(colour, 0.) * shade;
+    if (fresh < 1.) colour = mix(texture2D(before, partBefore.xy + place * partBefore.z).rgb * shadeBefore, colour, fresh);
+    // Light from the upper left, as on a map.
+    vec3 sun = normalize(vec3(-.6, -.6, .75));
+    float light = dot(normalize(vec3(-slope * 1.6, 1.)), sun) - sun.z;
+    colour *= 1. + .9 * light;
+    // Brighter shadows, without burning out sand and roofs.
+    colour = colour / (1. + .55 * colour);
+    float grey = dot(colour, vec3(.3, .59, .11));
+    colour = mix(vec3(grey), colour, crisp.z);
+    float far = away / reach;
+    gl_FragColor = vec4(mix(clamp(colour, 0., 1.), haze, 1. - exp(-far * far)), 1.);
 }`;
-const LAND_FRAGMENT = `precision highp float;
-uniform sampler2D map; uniform float radius; uniform float bright; uniform vec2 corner; uniform float across; uniform vec4 hole;
-varying vec2 place; varying vec3 facing;
+const SKY_VERTEX = `
+attribute vec2 corner; uniform vec3 middle; uniform vec3 across; uniform vec3 upward; varying vec3 toward;
+void main() { toward = middle + across * corner.x + upward * corner.y; gl_Position = vec4(corner, 1., 1.); }`;
+const SKY_FRAGMENT = `
+uniform vec3 haze; uniform vec3 zenith; varying vec3 toward;
 void main() {
-    // The sharp patch around the aircraft is drawn there instead.
-    if (hole.z > hole.x && place.x > hole.x && place.x < hole.z && place.y > hole.y && place.y < hole.w) discard;
-    vec3 sun = normalize(vec3(-.6, -.6, .65));
-    float light = dot(normalize(facing), sun) - sun.z;
-    vec3 colour = texture2D(map, (place + radius - corner) / across).rgb;
-    // Plain earth where no picture has arrived (yet), instead of a black hole.
-    colour = mix(vec3(.24, .25, .18), colour, smoothstep(0., .05, colour.r + colour.g + colour.b));
-    colour *= bright * (1. + 1.1 * light);
-    float fade = 1. - smoothstep(.64, .99, length(place) / radius);
-    gl_FragColor = vec4(clamp(colour, 0., 1.) * fade, fade);
+    float up = max(0., normalize(toward).z);
+    gl_FragColor = vec4(mix(haze, zenith, 1. - exp(-up * 5.)), 1.);
+}`;
+// Lines keep their width in pixels. Each piece is a flat strip from one point to the next.
+const LINE_VERTEX = `
+attribute vec3 from; attribute vec3 to; attribute vec4 tint; attribute vec2 corner;
+uniform mat4 look; uniform vec3 eye; uniform float tall; uniform vec2 half_; uniform float width; uniform float cap; uniform float lift;
+varying vec4 colour; varying vec3 along;
+void main() {
+    vec4 a = look * vec4(from.xy - eye.xy, from.z * tall - eye.z, 1.), b = look * vec4(to.xy - eye.xy, to.z * tall - eye.z, 1.);
+    float near = 60.;
+    colour = tint; along = vec3(0.);
+    if (a.w < near && b.w < near) { gl_Position = vec4(2., 2., 2., 1.); return; }
+    if (a.w < near) a = mix(a, b, (near - a.w) / (b.w - a.w)); else if (b.w < near) b = mix(b, a, (near - b.w) / (a.w - b.w));
+    vec2 p = a.xy / a.w * half_, q = b.xy / b.w * half_, way = q - p;
+    float size = length(way), edge = width * .5 + 1., past = edge * cap;
+    way = size > .001 ? way / size : vec2(1., 0.);
+    vec2 side = vec2(-way.y, way.x) * edge * corner.y;
+    vec4 end = corner.x < .5 ? a : b;
+    vec2 at = corner.x < .5 ? p - way * past + side : q + way * past + side;
+    gl_Position = vec4(at / half_, end.z / end.w - lift / end.w, 1.);
+    along = vec3(corner.x < .5 ? -past : size + past, edge * corner.y, size);
+}`;
+const LINE_FRAGMENT = `
+uniform float width; uniform float dash; uniform vec4 paint; uniform float opaque; uniform float cap;
+varying vec4 colour; varying vec3 along;
+void main() {
+    float off = cap > .5 ? length(vec2(along.x - clamp(along.x, 0., along.z), along.y)) : abs(along.y);
+    float alpha = 1. - smoothstep(width * .5 - .6, width * .5 + .6, off);
+    // Pieces without signal are dashed.
+    if ((dash > 0. || colour.a < .5) && fract(along.x / max(dash, 11.)) > .45) alpha = 0.;
+    vec3 shown = mix(colour.rgb, paint.rgb, paint.a);
+    gl_FragColor = vec4(shown, alpha * opaque);
+}`;
+// The see-through curtain from the path down into the ground.
+const CURTAIN_VERTEX = `
+attribute vec3 from; attribute vec3 to; attribute vec4 tint; attribute vec2 corner;
+uniform mat4 look; uniform vec3 eye; uniform float tall; varying vec4 colour; varying float high;
+void main() {
+    vec3 p = corner.x < .5 ? from : to;
+    high = corner.y > 0. ? 1. : 0.; colour = tint;
+    gl_Position = look * vec4(p.xy - eye.xy, (corner.y > 0. ? p.z * tall : -300.) - eye.z, 1.);
+}`;
+const CURTAIN_FRAGMENT = `
+varying vec4 colour; varying float high; uniform float opaque;
+void main() { gl_FragColor = vec4(colour.rgb, (.10 + .34 * high * high) * (colour.a < .5 ? .3 : 1.) * opaque); }`;
+const PLANE_VERTEX = `
+attribute vec3 spot; attribute vec3 normal; attribute vec3 tint;
+uniform mat4 look; uniform vec3 place; uniform mat3 turn; uniform float size; uniform float grow;
+varying vec3 colour; varying vec3 facing; varying vec3 toward;
+void main() {
+    facing = turn * normal;
+    vec3 p = place + turn * spot * size + normalize(facing) * grow;
+    colour = tint; toward = -p; gl_Position = look * vec4(p, 1.);
+}`;
+const PLANE_FRAGMENT = `
+uniform vec3 sun; uniform float outline; uniform float grey;
+varying vec3 colour; varying vec3 facing; varying vec3 toward;
+void main() {
+    if (outline > 0.) { gl_FragColor = vec4(.03, .05, .06, outline); return; }
+    vec3 n = normalize(facing), eye = normalize(toward);
+    if (dot(n, eye) < 0.) n = -n;
+    float light = .52 + .58 * max(0., dot(n, sun)) + .1 * n.z, shine = pow(max(0., dot(n, normalize(sun + eye))), 40.);
+    vec3 shown = mix(colour, vec3(dot(colour, vec3(.33))) * .6 + .2, grey) * light + shine * .35 * (1. - grey);
+    gl_FragColor = vec4(shown, 1.);
 }`;
 
-// A picture on the graphics chip that stays readable at low angles.
-function makeTexture(gl) {
-    const texture = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    const sharper = gl.getExtension('EXT_texture_filter_anisotropic');
-    if (sharper) gl.texParameterf(gl.TEXTURE_2D, sharper.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    return texture;
+const PICTURE_LEVEL = 14;    // the free satellite pictures are not sharper than this: 10 m a point
+const HEIGHT_LEVEL = 11;     // about 75 m between two heights, as fine as the grid of the finest tiles
+const PATCH = 32;            // steps along the side of one tile
+const PICTURES_AT_ONCE = 20, HEIGHTS_AT_ONCE = 6;      // many at once help on days when the server is slow
+const pictureUrl = (z, x, y) =>
+    `https://tiles.maps.eox.at/wmts/1.0.0/${three.year === '2016' ? 's2cloudless_3857' : 's2cloudless-2025_3857'}/default/g/${z}/${y}/${x}.jpg`;
+const heightUrl = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
+
+let land = null;             // everything on the graphics chip, made when 3D opens and dropped when it closes
+function makeProgram(gl, names, vertex, fragment) {
+    const program = gl.createProgram(), at = { program };
+    [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].forEach(([type, text]) => {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, 'precision highp float;' + text); gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(program, shader); gl.deleteShader(shader);      // goes when the program goes
+    });
+    names.forEach((name, i) => gl.bindAttribLocation(program, i, name));
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(program));
+    for (const [, name] of (vertex + fragment).matchAll(/uniform \w+ (\w+)/g)) at[name] = gl.getUniformLocation(program, name);
+    return at;
 }
 function startLand() {
-    if (landGl) return landGl;
-    const gl = $('three-land').getContext('webgl', { antialias: true });
+    if (land) return land;
+    const canvas = $('three-canvas'), gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL is not available');
-    const program = gl.createProgram();
-    [[gl.VERTEX_SHADER, LAND_VERTEX], [gl.FRAGMENT_SHADER, LAND_FRAGMENT]].forEach(([type, text]) => {
-        const shader = gl.createShader(type);
-        gl.shaderSource(shader, text); gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(shader));
-        gl.attachShader(program, shader);
+    // One pattern of points for every tile: a grid, and a skirt around it that hides cracks between tiles.
+    const row = PATCH + 1, spots = [], corners = [], rim = [];
+    for (let j = 0; j < row; j++) for (let i = 0; i < row; i++) spots.push(i / PATCH, j / PATCH);
+    for (let j = 0; j < PATCH; j++) for (let i = 0; i < PATCH; i++) {
+        const k = j * row + i;
+        corners.push(k, k + 1, k + row, k + 1, k + row + 1, k + row);
+    }
+    for (let k = 0; k < PATCH; k++) rim.push(k);
+    for (let k = 0; k < PATCH; k++) rim.push(k * row + PATCH);
+    for (let k = PATCH; k > 0; k--) rim.push(PATCH * row + k);
+    for (let k = PATCH; k > 0; k--) rim.push(k * row);
+    rim.forEach((k, i) => {
+        const next = (i + 1) % rim.length, low = row * row + i, lowNext = row * row + next;
+        spots.push(spots[k * 2], spots[k * 2 + 1]);
+        corners.push(k, low, rim[next], rim[next], low, lowNext);
     });
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
-    gl.useProgram(program);
-    const corners = [], row = LAND_STEPS + 1;
-    for (let y = 0; y < LAND_STEPS; y++) for (let x = 0; x < LAND_STEPS; x++) {
-        const i = y * row + x;
-        corners.push(i, i + 1, i + row, i + 1, i + row + 1, i + row);
-    }
-    const indices = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(corners), gl.STATIC_DRAW);
-    const places = ['spot', 'normal'].map(name => gl.getAttribLocation(program, name));
-    places.forEach(place => gl.enableVertexAttribArray(place));
-    const buffers = places.map(() => gl.createBuffer());
-    const texture = makeTexture(gl);
-    gl.enable(gl.DEPTH_TEST);
-    const at = Object.fromEntries(['aim', 'turn', 'lens', 'size', 'far', 'radius', 'bright', 'corner', 'across', 'hole'].map(name => [name, gl.getUniformLocation(program, name)]));
-    return landGl = { gl, at, buffers, indices, places, texture, count: corners.length };
-}
-// Start afresh if the phone takes the graphics memory back.
-$('three-land').addEventListener('webglcontextlost', event => {
-    event.preventDefault();
-    landGl = null; three.near = null;
-    if (three.scene) three.scene.land = null;
-    $('three').classList.remove('hilly');
-    redrawThree();
-});
-$('three-land').addEventListener('webglcontextrestored', () => { if (three.scene) addHills(three.scene); });
-
-// Height of the ground in scene pixels. Zero until the hills have loaded.
-function groundAt(x, y) {
-    const near = three.near;
-    if (near?.ready && near.scene === three.scene) {
-        const h = nearHeight(near, x, y);
-        if (h != null) return h;
-    }
-    return coarseGround(x, y);
-}
-function coarseGround(x, y) {
-    const { land, metre } = three.scene;
-    if (!land) return 0;
-    const limit = HEIGHT_GRID - 1.001, across = Math.max(0, Math.min(limit, (x + GROUND_RADIUS) / HEIGHT_CELL));
-    const down = Math.max(0, Math.min(limit, (y + GROUND_RADIUS) / HEIGHT_CELL));
-    const i = Math.floor(across), j = Math.floor(down), u = across - i, v = down - j, at = j * HEIGHT_GRID + i;
-    return metre * ((land[at] * (1 - u) + land[at + 1] * u) * (1 - v) + (land[at + HEIGHT_GRID] * (1 - u) + land[at + HEIGHT_GRID + 1] * u) * v);
-}
-
-// Load the heights for a scene, then replace its flat ground.
-async function addHills(scene) {
-    const tiles = [...$('three-ground').children];
-    const level = scene.level - 2, wide = TILE * HEIGHT_CELL, jobs = [];
-    const heights = document.createElement('canvas');
-    heights.width = heights.height = HEIGHT_GRID;
-    const pen = heights.getContext('2d', { willReadFrequently: true });
-    pen.imageSmoothingEnabled = false;      // the colours are coded heights: never blend them
-    for (let tx = Math.floor((scene.cx - GROUND_RADIUS) / wide); tx * wide < scene.cx + GROUND_RADIUS; tx++) {
-        for (let ty = Math.floor((scene.cy - GROUND_RADIUS) / wide); ty * wide < scene.cy + GROUND_RADIUS; ty++) {
-            const tile = new Image();
-            tile.crossOrigin = 'anonymous';
-            tile.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${level}/${tx}/${ty}.png`;
-            jobs.push(tile.decode().then(() => pen.drawImage(tile,
-                Math.round((tx * wide - scene.cx + GROUND_RADIUS) / HEIGHT_CELL), Math.round((ty * wide - scene.cy + GROUND_RADIUS) / HEIGHT_CELL))));
-        }
-    }
-    await Promise.all([...jobs, scene.middle]);
-    if (three.scene !== scene) return;       // closed or redrawn in the meantime
-
-    const coded = pen.getImageData(0, 0, HEIGHT_GRID, HEIGHT_GRID).data, land = new Float32Array(HEIGHT_GRID ** 2);
-    for (let i = 0; i < land.length; i++) land[i] = Math.max(0, coded[i * 4] * 256 + coded[i * 4 + 1] + coded[i * 4 + 2] / 256 - 32768);
-    // Soften single sharp points: the average of each spot and its neighbours.
-    const rough = land.slice(), row = HEIGHT_GRID;
-    for (let i = row + 1; i < land.length - row - 1; i++) {
-        land[i] = (4 * rough[i] + 2 * (rough[i - 1] + rough[i + 1] + rough[i - row] + rough[i + row]) +
-            rough[i - row - 1] + rough[i - row + 1] + rough[i + row - 1] + rough[i + row + 1]) / 16;
-    }
-
-    const { gl, buffers, texture } = startLand();
-    scene.land = land;
-    const spots = [], normals = [], step = GROUND_RADIUS * 2 / LAND_STEPS, relief = Math.max(1, 3 / scene.stretch);
-    for (let j = 0; j <= LAND_STEPS; j++) for (let i = 0; i <= LAND_STEPS; i++) {
-        const x = i * step - GROUND_RADIUS, y = j * step - GROUND_RADIUS;
-        spots.push(x, y, groundAt(x, y));
-        // Slopes are shaded a little stronger than drawn, so low hills stay visible.
-        normals.push((groundAt(x - step, y) - groundAt(x + step, y)) * relief / (2 * step), (groundAt(x, y - step) - groundAt(x, y + step)) * relief / (2 * step), 1);
-    }
-    [spots, normals].forEach((values, i) => {
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffers[i]);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
-    });
-    gl.bindTexture(gl.TEXTURE_2D, texture);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, LAND_TEXTURE, LAND_TEXTURE, 0, gl.RGB, gl.UNSIGNED_BYTE, null);
-    tiles.filter(tile => tile.ready).forEach(tile => addPicture(scene, tile, false));
-    gl.generateMipmap(gl.TEXTURE_2D);
-    $('three').classList.add('hilly');
-    redrawThree();
-}
-
-// Lay one satellite picture over the hills, straight to the graphics chip and in whole pixels.
-function addPicture(scene, tile, refresh = true) {
-    if (three.scene !== scene || !scene.land || !landGl) return;      // addHills takes the early ones
-    const { gl } = landGl, [x, y] = pictureSpot(tile).map((v, axis) => Math.round((v - scene.corner[axis]) * 2));
-    gl.bindTexture(gl.TEXTURE_2D, landGl.texture);
-    if (tile.rough) {
-        // Enlarged and cut to the texture, with the sharp ones that came earlier back on top.
-        const size = tile.side * 2, cutX = Math.max(0, x), cutY = Math.max(0, y);
-        const wide = Math.min(LAND_TEXTURE, x + size) - cutX, high = Math.min(LAND_TEXTURE, y + size) - cutY;
-        if (wide > 0 && high > 0) {
-            const sheet = document.createElement('canvas');
-            sheet.width = wide; sheet.height = high;
-            sheet.getContext('2d').drawImage(tile, x - cutX, y - cutY, size, size);
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, cutX, cutY, gl.RGB, gl.UNSIGNED_BYTE, sheet);
-            if (refresh) [...$('three-ground').children].filter(other => other.ready && !other.rough).forEach(other => addPicture(scene, other, false));
-        }
-    } else gl.texSubImage2D(gl.TEXTURE_2D, 0, x, y, gl.RGB, gl.UNSIGNED_BYTE, tile);
-    if (!refresh || scene.refresh) return;
-    scene.refresh = setTimeout(() => {
-        scene.refresh = 0;
-        if (three.scene !== scene || !landGl) return;
-        gl.bindTexture(gl.TEXTURE_2D, landGl.texture);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        redrawThree();
-    }, 400);
-}
-
-// Draw the hills with the camera of the current frame.
-function drawLand({ width, height, ratio, aimAt, scale, depth, midX, midY, sinZ, cosZ, sinX, cosX }) {
-    const { gl, at, count } = landGl, canvas = $('three-land');
-    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-        canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
-    }
-    gl.viewport(0, 0, canvas.width, canvas.height);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.uniform3f(at.aim, ...aimAt);
-    gl.uniform4f(at.turn, sinZ, cosZ, sinX, cosX);
-    gl.uniform4f(at.lens, depth, scale, midX, midY);
-    gl.uniform2f(at.size, width, height);
-    gl.uniform1f(at.far, depth + GROUND_RADIUS * scale * 2);
-    gl.uniform1f(at.radius, GROUND_RADIUS);
-    gl.uniform1f(at.bright, three.scene.night ? 1.2 : 1.6);
-    gl.uniform2f(at.corner, ...three.scene.corner);
-    const near = three.near?.ready && three.near.scene === three.scene ? three.near : null;
-    const mesh = (buffers, indices, texture, total) => {
-        buffers.forEach((buffer, i) => { gl.bindBuffer(gl.ARRAY_BUFFER, buffer); gl.vertexAttribPointer(landGl.places[i], 3, gl.FLOAT, false, 0, 0); });
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
-        gl.bindTexture(gl.TEXTURE_2D, texture);
-        gl.drawElements(gl.TRIANGLES, total, gl.UNSIGNED_SHORT, 0);
+    const buffer = (values, kind = gl.ARRAY_BUFFER) => {
+        const made = gl.createBuffer();
+        gl.bindBuffer(kind, made); gl.bufferData(kind, values, gl.STATIC_DRAW);
+        return made;
     };
-    gl.uniform1f(at.across, LAND_TEXTURE / 2);       // two picture points per scene pixel
-    gl.uniform4f(at.hole, ...(near ? [near.left + near.edge, near.top + near.edge, near.left + near.span - near.edge, near.top + near.span - near.edge] : [0, 0, 0, 0]));
-    mesh(landGl.buffers, landGl.indices, landGl.texture, count);
-    if (!near) return;
-    gl.uniform4f(at.hole, 0, 0, 0, 0);
-    gl.uniform2f(at.corner, near.left + GROUND_RADIUS, near.top + GROUND_RADIUS);
-    gl.uniform1f(at.across, near.span);
-    mesh(near.buffers, near.indices, near.texture, near.count);
+    const sheet = document.createElement('canvas');
+    sheet.width = sheet.height = 256;
+    const sharper = gl.getExtension('EXT_texture_filter_anisotropic');
+    land = {
+        gl, rim, count: corners.length, points: spots.length / 2, spots: buffer(new Float32Array(spots)), corners: buffer(new Uint16Array(corners), gl.ELEMENT_ARRAY_BUFFER),
+        flat: buffer(new Float32Array(spots.length / 2 * 3)), screen: buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])),
+        ground: makeProgram(gl, ['spot', 'rise'], GROUND_VERTEX, GROUND_FRAGMENT), sky: makeProgram(gl, ['corner'], SKY_VERTEX, SKY_FRAGMENT),
+        line: makeProgram(gl, ['from', 'to', 'tint', 'corner'], LINE_VERTEX, LINE_FRAGMENT), curtain: makeProgram(gl, ['from', 'to', 'tint', 'corner'], CURTAIN_VERTEX, CURTAIN_FRAGMENT),
+        plane: makeProgram(gl, ['spot', 'normal', 'tint'], PLANE_VERTEX, PLANE_FRAGMENT),
+        sharper, sharpest: sharper ? Math.min(8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0,
+        pen: sheet.getContext('2d', { willReadFrequently: true }), arrays: 0, strips: null,
+        tiles: new Map(), hills: new Map(), arrived: [], wanted: [], list: [], round: 0, hillRound: 0, pictures: 0, heights: 0, coarse: 1
+    };
+    // Plain earth, where no picture has arrived yet.
+    land.earth = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, land.earth);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([48, 54, 38, 255]));
+    [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(kind => gl.texParameteri(gl.TEXTURE_2D, kind, gl.NEAREST));
+    [0, 1, 2, 3].forEach(i => gl.disableVertexAttribArray(i));      // left on when 3D was closed
+    gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.depthRange(.1, 1);      // the front tenth belongs to the aircraft
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    return land;
+}
+// Give all memory back when 3D closes.
+function dropLand() {
+    if (!land) return;
+    const { gl, tiles, hills, earth, spots, corners, flat, screen, strips, ground, sky, line, curtain, plane } = land;
+    [...tiles.values(), ...hills.values()].forEach(tile => tile.stop?.abort());
+    land = null;
+    gl.deleteTexture(earth);
+    [spots, corners, flat, screen, strips, three.body?.buffer].forEach(buffer => buffer && gl.deleteBuffer(buffer));
+    [ground, sky, line, curtain, plane].forEach(({ program }) => gl.deleteProgram(program));
+    tiles.forEach(tile => { [tile.picture, tile.older].forEach(picture => picture && gl.deleteTexture(picture)); if (tile.mesh) gl.deleteBuffer(tile.mesh); });
+    three.lines?.forEach(line => gl.deleteBuffer(line.buffer));
+    three.lines = three.body = three.built = null;
+}
+// Phones take the graphics memory back now and then: start afresh.
+$('three-canvas').addEventListener('webglcontextlost', event => { event.preventDefault(); land = null; three.lines = three.body = three.built = null; });
+$('three-canvas').addEventListener('webglcontextrestored', redrawThree);
+
+/* ---------- Pictures and heights of the ground ---------- */
+const tileKey = (z, x, y) => ((x + 16384) * 65536 + y + 16384) * 16 + z;
+const roundWorld = (z, x) => ((x % 2 ** z) + 2 ** z) % 2 ** z;      // west of the first tile comes the last one
+async function loadBitmap(url, signal) {
+    const answer = await fetch(url, { signal });
+    if (!answer.ok) throw new Error('Picture ' + answer.status);
+    const file = await answer.blob();
+    if (window.createImageBitmap) return createImageBitmap(file);
+    const image = new Image();
+    image.src = URL.createObjectURL(file);
+    try { await image.decode(); } finally { URL.revokeObjectURL(image.src); }
+    return image;
+}
+// Load one tile. After a failure it is asked for again, with longer and longer pauses.
+async function loadTile(tile, kind, url, done) {
+    const own = land, stop = tile.stop = new AbortController();
+    own[kind]++;
+    try {
+        const bitmap = await loadBitmap(url, stop.signal);
+        if (land === own) done(bitmap); else bitmap.close?.();
+        tile.tries = 0;
+    } catch (error) {
+        if (!stop.signal.aborted) {
+            tile.tries = (tile.tries || 0) + 1;
+            const wait = Math.min(60000, 500 * 3 ** tile.tries);
+            tile.again = performance.now() + wait;
+            setTimeout(redrawThree, wait + 20);
+            console.debug('Ground:', url, error);
+        }
+    } finally {
+        tile.stop = null; own[kind]--;
+        redrawThree();
+    }
+}
+const mayAsk = tile => !tile.stop && !(tile.again > performance.now());
+// Start the most useful of the wanted pictures, and forget those that nobody wants any more.
+function askForTiles() {
+    const { wanted, tiles, round } = land, now = performance.now();
+    tiles.forEach(tile => {
+        if (tile.stop && tile.asked === round) tile.askedAt = now;
+        else if (tile.stop && now - tile.askedAt > 1500) tile.stop.abort();
+    });
+    wanted.sort((a, b) => b.score - a.score);
+    for (const { tile } of wanted) {
+        if (land.pictures >= PICTURES_AT_ONCE) break;
+        if (!mayAsk(tile)) continue;
+        const year = three.year;
+        tile.askedAt = now;
+        loadTile(tile, 'pictures', pictureUrl(tile.z, roundWorld(tile.z, tile.x), tile.y), bitmap => { tile.coming = true; land.arrived.push({ tile, bitmap, year }); });
+    }
+    land.waiting = wanted.length;
+    wanted.length = 0;
+}
+// Ask for the picture of a tile if it is missing: first rough ones for everywhere, then the sharp ones, from the middle of attention outwards.
+function want(tile, west, north, size) {
+    if (tile.year === three.year) return;
+    const { tip } = three, ask = (z, x, y, score) => {
+        const one = tileAt(z, x, y);
+        one.used = land.round;
+        if (one.asked === land.round || one.year === three.year || one.coming) return;
+        one.asked = land.round;
+        land.wanted.push({ tile: one, score });
+    };
+    const centre = tip && three.mode !== 'free' && onScreen(raised(tip)) || [cam.midX, cam.midY], here = onScreen([west + size / 2 + cam.x, north + size / 2 + cam.y, 0]) || [1e4, 1e4];
+    const near = 1 / (1 + Math.hypot(here[0] - centre[0], here[1] - centre[1]) / 300), { z, x, y } = tile, up = pictureFor(tile)[4];
+    if (up > 2) { const step = z > 5 && up > 5 ? 4 : 2; if (z >= step) ask(z - step, x >> step, y >> step, 1000 * step + near); }
+    ask(z, x, y, near * Math.min(up, 6));
+}
+function tileAt(z, x, y) {
+    const key = tileKey(z, x, y);
+    let tile = land.tiles.get(key);
+    if (!tile) land.tiles.set(key, tile = { key, z, x, y });
+    return tile;
+}
+// Hand pictures over to the graphics chip, a few per frame so that nothing stutters.
+function takePictures(now) {
+    const { gl, arrived } = land;
+    for (let n = 0; n < 4 && arrived.length; n++) {
+        const { tile, bitmap, year } = arrived.shift(), picture = gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, picture);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+        bitmap.close?.();
+        gl.generateMipmap(gl.TEXTURE_2D);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        if (land.sharpest) gl.texParameterf(gl.TEXTURE_2D, land.sharper.TEXTURE_MAX_ANISOTROPY_EXT, land.sharpest);
+        if (tile.older) gl.deleteTexture(tile.older);
+        Object.assign(tile, { older: tile.picture, olderYear: tile.year, picture, year, born: now, coming: false });
+    }
+}
+// The finest picture there is for a tile: its own, or a part of a larger one. [texture, x, y, share, levels up, year]
+function pictureFor(tile, first = 0) {
+    for (let up = first; up <= tile.z; up++) {
+        const found = up ? land.tiles.get(tileKey(tile.z - up, tile.x >> up, tile.y >> up)) : tile;
+        if (!found?.picture) continue;
+        const share = 1 / 2 ** up;
+        found.used = land.round;
+        return [found.picture, tile.x * share - (tile.x >> up), tile.y * share - (tile.y >> up), share, up, found.year];
+    }
+    return [land.earth, 0, 0, 1, 99, three.year];
 }
 
-/* A sharp patch of ground around the aircraft, for the close view. The free satellite pictures
-   are real down to zoom 14 (about 10 m a pixel); deeper ones are only enlarged. Loaded only when
-   zoomed in, about 0.7 MB, and moved along when the aircraft nears its edge. */
-const NEAR_LEVEL = 14, NEAR_TILES = 8, NEAR_STEPS = 128, NEAR_GRID = 512;
-three.near = null;
-function nearHeight(near, x, y) {
-    const u = (x - near.left) / near.span, v = (y - near.top) / near.span;
-    if (u < 0 || v < 0 || u > 1 || v > 1) return null;
-    const limit = NEAR_GRID - 1.001, across = Math.min(limit, u * NEAR_GRID), down = Math.min(limit, v * NEAR_GRID);
-    const i = Math.floor(across), j = Math.floor(down), a = across - i, b = down - j, at = j * NEAR_GRID + i, land = near.land;
-    const fine = three.scene.metre * ((land[at] * (1 - a) + land[at + 1] * a) * (1 - b) + (land[at + NEAR_GRID] * (1 - a) + land[at + NEAR_GRID + 1] * a) * b);
-    // Blend into the coarse hills towards the edge, so that there is no step.
-    const edge = Math.min(u, v, 1 - u, 1 - v) / .1;
-    return edge >= 1 ? fine : coarseGround(x, y) + (fine - coarseGround(x, y)) * Math.max(0, edge);
-}
-// Keep a sharp patch under the aircraft while zoomed in.
-function keepNear(tip) {
-    const scene = three.scene, near = three.near, close = three.chase || three.zoom >= 2.5;
-    if (!close || !scene?.land || !landGl || NEAR_LEVEL <= scene.level + 1) return;
-    const middle = near && near.scene === scene && Math.abs(tip[0] - (near.left + near.span / 2)) < near.span / 4 &&
-        Math.abs(tip[1] - (near.top + near.span / 2)) < near.span / 4;
-    if (middle || three.nearBusy || Date.now() - (three.nearAt || 0) < 4000) return;
-    three.nearBusy = true; three.nearAt = Date.now();
-    buildNear(scene, tip).catch(error => console.debug('Sharp ground failed:', error)).finally(() => { three.nearBusy = false; });
-}
-async function buildNear(scene, tip) {
-    const year = three.year, piece = TILE * 2 ** (scene.level - NEAR_LEVEL);             // one picture, in scene pixels
-    const first = [0, 1].map(axis => Math.floor((tip[axis] + (axis ? scene.cy : scene.cx)) / piece) - NEAR_TILES / 2);
-    const left = first[0] * piece - scene.cx, top = first[1] * piece - scene.cy, span = NEAR_TILES * piece;
-    // The pictures, and the heights one level up from them.
-    const pictures = document.createElement('canvas');
-    pictures.width = pictures.height = TILE * NEAR_TILES;
-    const paint = pictures.getContext('2d');
-    const pieces = [];
-    for (let i = 0; i < NEAR_TILES; i++) for (let j = 0; j < NEAR_TILES; j++) {
-        const tile = new Image();
-        tile.crossOrigin = 'anonymous';
-        pieces.push(loadPicture(tile, groundTile(NEAR_LEVEL, first[0] + i, first[1] + j), () => three.scene === scene && three.year === year, true)
-            .then(ready => { if (ready) paint.drawImage(tile, i * TILE, j * TILE); }));
+// Heights of one tile, read from the colours of a picture. Kept as sixths of a metre.
+function heightsOf(coded) {
+    const raw = new Float32Array(65536), rise = new Uint16Array(65536);
+    let high = 0;
+    for (let i = 0, k = 0; i < 65536; i++, k += 4) raw[i] = Math.max(0, coded[k] * 256 + coded[k + 1] + coded[k + 2] / 256 - 32768);
+    for (let y = 0, i = 0; y < 256; y++) for (let x = 0; x < 256; x++, i++) {
+        const around = (raw[x ? i - 1 : i] + raw[x < 255 ? i + 1 : i] + raw[y ? i - 256 : i] + raw[y < 255 ? i + 256 : i]) / 4;
+        // A single wrong point would be a spike: take what is around it.
+        const height = ((Math.abs(raw[i] - around) > 200 ? around : raw[i]) + around) / 2;
+        rise[i] = height * 6;
+        if (height > high) high = height;
     }
-    const level = NEAR_LEVEL - 2, wide = piece * 4, cell = span / NEAR_GRID;
-    const heights = document.createElement('canvas');
-    heights.width = heights.height = NEAR_GRID;
-    const pen = heights.getContext('2d', { willReadFrequently: true });
-    pen.imageSmoothingEnabled = false;      // coded heights: never blend them
-    const jobs = [];
-    for (let tx = Math.floor((left + scene.cx) / wide); tx * wide < left + scene.cx + span; tx++) {
-        for (let ty = Math.floor((top + scene.cy) / wide); ty * wide < top + scene.cy + span; ty++) {
-            const tile = new Image();
-            tile.crossOrigin = 'anonymous';
-            tile.src = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${level}/${tx}/${ty}.png`;
-            jobs.push(tile.decode().then(() => pen.drawImage(tile, Math.round((tx * wide - scene.cx - left) / cell), Math.round((ty * wide - scene.cy - top) / cell))));
+    return { rise, high };
+}
+function readHeights(hill, bitmap) {
+    const { pen } = land;
+    pen.drawImage(bitmap, 0, 0);
+    bitmap.close?.();
+    Object.assign(hill, heightsOf(pen.getImageData(0, 0, 256, 256).data));
+    land.hillRound++;
+}
+// The finest heights there are for a tile. Better ones are asked for, rough ones first.
+function hillFor(z, x, y, finest) {
+    const { hills } = land, missing = [];
+    let hill = null;
+    for (let level = finest; level >= 0 && !hill?.rise; level--) {
+        const up = z - level, key = tileKey(level, x >> up, y >> up);
+        hill = hills.get(key);
+        if (!hill && (level === finest || level === finest - 3)) hills.set(key, hill = { z: level, x: x >> up, y: y >> up });
+        if (hill && !hill.rise) missing.push(hill);
+    }
+    for (const tile of missing.reverse()) {
+        if (land.heights >= HEIGHTS_AT_ONCE) break;
+        if (mayAsk(tile)) loadTile(tile, 'heights', heightUrl(tile.z, roundWorld(tile.z, tile.x), tile.y), bitmap => readHeights(tile, bitmap));
+    }
+    if (hill?.rise) { hill.used = land.round; return hill; }
+    return null;
+}
+// Height at a point of a height tile, between the four nearest. In metres.
+function riseIn(hill, u, v) {
+    u = between(0, u, 254.999); v = between(0, v, 254.999);
+    const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, k = j * 256 + i, { rise } = hill;
+    return ((rise[k] * (1 - a) + rise[k + 1] * a) * (1 - b) + (rise[k + 256] * (1 - a) + rise[k + 257] * a) * b) / 6;
+}
+// Height of the ground in metres at a place of the scene. Zero until heights have arrived.
+function groundAt(x, y) {
+    if (!land || !three.base) return 0;
+    const east = x / three.base.size + three.base.x, south = y / three.base.size + three.base.y;
+    for (let level = HEIGHT_LEVEL; level > 1; level--) {
+        const n = 2 ** level, hill = land.hills.get(tileKey(level, Math.floor(east * n), Math.floor(south * n)));
+        if (hill?.rise) return riseIn(hill, (east * n - hill.x) * 256 - .5, (south * n - hill.y) * 256 - .5);
+    }
+    return 0;
+}
+// The grid of one tile laid over the hills: height and slope at every point, and the skirt below its edge.
+function gridOf(hill, left, top, share, cell, drop) {
+    const { rim, points } = land, row = PATCH + 1, values = new Float32Array(points * 3);
+    for (let j = 0, k = 0; j < row; j++) for (let i = 0; i < row; i++, k += 3) {
+        const u = left + i / PATCH * share, v = top + j / PATCH * share;
+        values[k] = riseIn(hill, u, v);
+        values[k + 1] = (riseIn(hill, u + 1, v) - riseIn(hill, u - 1, v)) / (2 * cell);
+        values[k + 2] = (riseIn(hill, u, v + 1) - riseIn(hill, u, v - 1)) / (2 * cell);
+    }
+    rim.forEach((from, i) => {
+        const k = (row * row + i) * 3;
+        values[k] = values[from * 3] - drop; values[k + 1] = values[from * 3 + 1]; values[k + 2] = values[from * 3 + 2];
+    });
+    return values;
+}
+function shapeTile(tile, hill) {
+    const { gl } = land, up = tile.z - hill.z, share = 256 / 2 ** up;
+    const grid = gridOf(hill, (tile.x - hill.x * 2 ** up) * share - .5, (tile.y - hill.y * 2 ** up) * share - .5, share, three.base.size / 2 ** hill.z / 256, three.base.size / 2 ** tile.z / PATCH);
+    tile.hill = hill;
+    tile.mesh ||= gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, tile.mesh);
+    gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW);
+}
+
+// How far one sees: farther from high up, and never less than what the view is about.
+const sight = ({ z, ahead }) => Math.max(1150 * Math.sqrt(Math.max(400, z)), 2.4 * z / Math.max(.35, -ahead[2]));
+/* The tiles that this camera needs. It starts with the whole world and cuts a tile into four as long as its picture
+   would look coarse on the screen. What is out of sight or lost in the haze is left out. */
+function walkGround(use) {
+    const { right, down, ahead, lens, midX, midY, wide, high, reach, tall } = cam, { base } = three, { tiles } = land, fine = three.fine * land.coarse * three.rush;
+    const side = (a, by, b, plus) => a.map((v, i) => v * by + b[i] * plus);
+    const sides = [side(right, lens, ahead, midX), side(right, -lens, ahead, wide - midX), side(down, lens, ahead, midY), side(down, -lens, ahead, high - midY)];
+    const visit = (z, x, y) => {
+        const n = 2 ** z, size = base.size / n, west = (x / n - base.x) * base.size - cam.x, north = (y / n - base.y) * base.size - cam.y;
+        const roof = (tiles.get(tileKey(z, x, y))?.hill?.high ?? 1200) * tall - cam.z, floor = -300 - cam.z;
+        for (const [a, b, c] of sides) if ((a > 0 ? west + size : west) * a + (b > 0 ? north + size : north) * b + (c > 0 ? roof : floor) * c < 0) return;
+        const away = Math.max(1, Math.hypot(Math.max(west, 0, -west - size), Math.max(north, 0, -north - size), Math.max(0, -roof)));
+        if (away > reach * 2) return;
+        // Size of one picture point on the screen. Ground seen at a low angle needs less.
+        const point = size / 256 * lens / away * (.45 + .55 * Math.sqrt(Math.min(1, Math.max(0, -roof) / away)));
+        if (z < PICTURE_LEVEL && point > fine) {
+            const ex = -west > size / 2 ? 1 : 0, ey = -north > size / 2 ? 1 : 0;      // the nearest quarter first
+            for (const [i, j] of [[ex, ey], [1 - ex, ey], [ex, 1 - ey], [1 - ex, 1 - ey]]) visit(z + 1, x * 2 + i, y * 2 + j);
+        } else if (y >= 0 && y < n) use(tileAt(z, x, y), west, north, size, away);
+    };
+    for (const x of [0, -1, 1]) visit(0, x, 0);
+}
+function chooseTiles() {
+    const list = land.list = [], { round } = land, there = three.ahead;
+    walkGround((tile, west, north, size, away) => {
+        list.push(Object.assign(tile, { used: round, west, north, size, away }));
+        if (!there) want(tile, west, north, size);
+    });
+    if (there) {      // on the way to another view: ask for what will be seen there
+        const here = { ...cam };
+        Object.assign(cam, there); cam.reach = sight(cam);
+        walkGround((tile, west, north, size) => { tile.used = round; want(tile, west, north, size); });
+        Object.assign(cam, here); three.ahead = null;
+    }
+    // Never more than the chip can take: very many tiles get a little coarser.
+    if (list.length > 170) land.coarse = Math.min(3, land.coarse * 1.1); else if (list.length < 120 && land.coarse > 1) land.coarse = Math.max(1, land.coarse * .97);
+}
+// Zooming out: the sharper pictures from before are drawn until the wider ones are here.
+function fillGaps() {
+    const { tiles } = land;
+    land.list = land.list.flatMap(tile => {
+        if (tile.picture || tile.z >= PICTURE_LEVEL) return [tile];
+        const kids = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => tiles.get(tileKey(tile.z + 1, tile.x * 2 + i, tile.y * 2 + j)));
+        if (!kids.every(kid => kid?.picture)) return [tile];
+        const size = tile.size / 2;
+        kids.forEach((kid, k) => Object.assign(kid, { used: land.round, west: tile.west + (k & 1) * size, north: tile.north + (k >> 1) * size, size, away: tile.away }));
+        return kids;
+    });
+}
+// Forget what has not been seen for the longest time.
+function tidyTiles() {
+    const { gl, tiles, hills, list, round } = land, keep = Math.max(90, list.length * 1.5);
+    if (tiles.size > keep + 20) {
+        [...tiles.values()].filter(tile => tile.used !== round && !tile.stop && !tile.coming).sort((a, b) => (a.used || 0) - (b.used || 0)).slice(0, tiles.size - keep).forEach(tile => {
+            [tile.picture, tile.older].forEach(picture => picture && gl.deleteTexture(picture));
+            if (tile.mesh) gl.deleteBuffer(tile.mesh);
+            tiles.delete(tile.key);
+        });
+    }
+    if (hills.size > 90) {
+        [...hills].filter(([, hill]) => hill.used !== round && !hill.stop && hill.z > 5).sort(([, a], [, b]) => (a.used || 0) - (b.used || 0)).slice(0, hills.size - 60).forEach(([key]) => hills.delete(key));
+    }
+}
+
+// Use a program, with its values per point in this order in the buffer.
+function useProgram(at, buffer, sizes) {
+    const { gl } = land, stride = sizes.reduce((a, b) => a + b, 0) * 4;
+    let place = 0;
+    gl.useProgram(at.program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    sizes.forEach((size, i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, size, gl.FLOAT, false, stride, place); place += size * 4; });
+    for (let i = sizes.length; i < land.arrays; i++) gl.disableVertexAttribArray(i);
+    land.arrays = sizes.length;
+}
+const SKIES = {              // haze at the horizon, sky above, brightness of the ground
+    day: [[.80, .87, .92], [.27, .52, .80], 1],
+    night: [[.12, .18, .25], [.02, .05, .11], .54]
+};
+function drawLand(now) {
+    const { gl } = land, [haze, zenith, bright] = SKIES[window.isNightNow() ? 'night' : 'day'], { right, down, ahead, lens, wide, high, midX, midY } = cam;
+    gl.viewport(0, 0, $('three-canvas').width, $('three-canvas').height);
+    land.round++;
+    takePictures(now);
+    chooseTiles();
+    askForTiles();
+    fillGaps();
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.BLEND);
+
+    // Tiles first, the near ones before the far ones, then the sky where nothing was drawn.
+    const at = land.ground;
+    useProgram(at, land.spots, [2]);
+    gl.enableVertexAttribArray(1); land.arrays = 2;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.corners);
+    gl.uniformMatrix4fv(at.look, false, cam.look);
+    gl.uniform1f(at.tall, cam.tall); gl.uniform1f(at.reach, cam.reach);
+    gl.uniform3f(at.haze, ...haze);
+    gl.uniform1i(at.now, 0); gl.uniform1i(at.before, 1);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land.earth);      // never empty, or browsers complain
+    let shaped = 0, fading = false;
+    for (const tile of land.list) {
+        if (tile.hillRound !== land.hillRound) {
+            const hill = hillFor(tile.z, tile.x, tile.y, between(0, tile.z - 3, HEIGHT_LEVEL));
+            if (!hill || hill === tile.hill) tile.hillRound = land.hillRound;
+            else if (shaped++ < 10) { shapeTile(tile, hill); tile.hillRound = land.hillRound; } else fading = true;
+        }
+        const [picture, x, y, share, up, year] = pictureFor(tile), look = LOOKS[year], fresh = tile.picture ? between(0, (now - tile.born) / 350, 1) : 1;
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, picture);
+        gl.uniform3f(at.part, x, y, share);
+        gl.uniform1f(at.fresh, fresh);
+        gl.uniform3f(at.shade, ...look.shade.map(v => v * bright));
+        gl.uniform3f(at.crisp, look.crisp[tile.z - up === PICTURE_LEVEL ? 0 : 1], look.crisp[2], look.vivid);
+        // Screen points per picture point, at one metre away.
+        const grain = tile.size / 256 / share * lens * three.ratio;
+        gl.uniform1f(at.grain, grain); gl.uniform1f(at.close, picture !== land.earth && grain > tile.away ? 1 : 0);
+        if (fresh < 1) {
+            const [older, u, v, part, , yearBefore] = tile.older ? [tile.older, 0, 0, 1, 0, tile.olderYear] : pictureFor(tile, 1);
+            fading = true;
+            gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, older);
+            gl.uniform3f(at.partBefore, u, v, part);
+            gl.uniform3f(at.shadeBefore, ...LOOKS[yearBefore].shade.map(v => v * bright));
+        } else if (tile.older) { gl.deleteTexture(tile.older); tile.older = null; }
+        gl.uniform4f(at.tile, tile.west, tile.north, tile.size, cam.z);
+        gl.bindBuffer(gl.ARRAY_BUFFER, tile.mesh || land.flat);
+        gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+        gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_SHORT, 0);
+    }
+    const sky = land.sky, mix = (x, y) => ahead.map((v, i) => v + right[i] * x + down[i] * y);
+    useProgram(sky, land.screen, [2]);
+    gl.uniform3f(sky.middle, ...mix((wide / 2 - midX) / lens, (high / 2 - midY) / lens));
+    gl.uniform3f(sky.across, ...right.map(v => v * wide / 2 / lens));
+    gl.uniform3f(sky.upward, ...down.map(v => -v * high / 2 / lens));
+    gl.uniform3f(sky.haze, ...haze); gl.uniform3f(sky.zenith, ...zenith);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    tidyTiles();
+    return fading || land.arrived.length > 0;
+}
+
+/* ---------- The flight path ---------- */
+const STRIP = 12;            // numbers per corner: from, to, colour, which corner
+const hexColour = text => {
+    const [r, g, b] = /^#/.test(text) ? (text.length < 7 ? text.slice(1).replace(/./g, '$&$&') : text.slice(1)).match(/../g).map(v => parseInt(v, 16)) : (text.match(/[\d.]+/g) || [200, 200, 200]).map(Number);
+    return [r / 255, g / 255, b / 255];
+};
+const heightColour = feetUp => hexColour(cssVar(altitudeColor({ alt_baro: feetUp }).slice(4, -1)));
+function lineFor(name) {
+    if (!three.lines.has(name)) three.lines.set(name, { buffer: land.gl.createBuffer(), values: new Float32Array(64 * 4 * STRIP), room: 0, count: 0 });
+    return three.lines.get(name);
+}
+// Piece number n of a line: from one point to the next, with a colour at both ends.
+function putPiece(line, n, a, b, from, to, gap) {
+    if ((n + 1) * 4 * STRIP > line.values.length) { const more = new Float32Array(line.values.length * 2); more.set(line.values); line.values = more; }
+    for (let k = 0, at = n * 4 * STRIP, v = line.values; k < 4; k++, at += STRIP) {
+        const colour = k < 2 ? from : to;
+        v[at] = a[0]; v[at + 1] = a[1]; v[at + 2] = a[2]; v[at + 3] = b[0]; v[at + 4] = b[1]; v[at + 5] = b[2];
+        v[at + 6] = colour[0]; v[at + 7] = colour[1]; v[at + 8] = colour[2]; v[at + 9] = gap ? .3 : 1; v[at + 10] = k < 2 ? 0 : 1; v[at + 11] = k % 2 ? 1 : -1;
+    }
+}
+// Hand the pieces from number first on over to the graphics chip.
+function sendLine(line, first, count) {
+    const { gl } = land, size = 4 * STRIP;
+    line.count = count = Math.min(count, 16383);
+    gl.bindBuffer(gl.ARRAY_BUFFER, line.buffer);
+    if (line.room !== line.values.length) { gl.bufferData(gl.ARRAY_BUFFER, line.values, gl.DYNAMIC_DRAW); line.room = line.values.length; }
+    else if (first < count) gl.bufferSubData(gl.ARRAY_BUFFER, first * size * 4, line.values.subarray(first * size, count * size));
+    if (land.stripCount >= count) return;
+    land.stripCount = Math.min(16383, Math.max(256, count * 2));
+    const corners = new Uint16Array(land.stripCount * 6);
+    for (let i = 0; i < land.stripCount; i++) for (let k = 0; k < 6; k++) corners[i * 6 + k] = i * 4 + [0, 1, 2, 2, 1, 3][k];
+    land.strips ||= gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.strips);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, corners, gl.STATIC_DRAW);
+}
+const isGap = i => three.points[i + 1][0] - three.points[i][0] > 90 + (three.pb?.skip || 0) * 10;
+// A place between point i and the next one, t from 0 to 1. A curve that keeps the speed at both ends, as an aircraft flies.
+function along(i, t) {
+    const { points, spots } = three, a = spots[i], b = spots[i + 1], time = points[i + 1][0] - points[i][0];
+    if (isGap(i) || time <= 0) return a.map((v, k) => v + (b[k] - v) * t);
+    const c = i > 0 && !isGap(i - 1) ? i - 1 : i, d = i + 2 < points.length && !isGap(i + 1) ? i + 2 : i + 1;
+    const before = time / (points[i + 1][0] - points[c][0]), after = time / (points[d][0] - points[i][0]), u = 1 - t;
+    return a.map((v, k) => {
+        const p = (b[k] - spots[c][k]) * before, q = (spots[d][k] - v) * after;
+        return v * (1 + 2 * t) * u * u + p * t * u * u + b[k] * t * t * (3 - 2 * t) - q * t * t * u;
+    });
+}
+// Positions of the path in the scene, and its lines. Only what is new gets worked out again.
+function buildPath() {
+    const { points, spots, starts, shades } = three, old = three.built, theme = document.documentElement.dataset.theme, hills = land ? land.hillRound : 0;
+    let same = 0;
+    if (old && old.theme === theme && old.hills === hills) while (same < old.points.length && same < points.length && old.points[same][0] === points[same][0] && old.points[same][1] === points[same][1]) same++;
+    spots.length = same;
+    for (let i = same; i < points.length; i++) {
+        const [x, y] = spotOf(points[i][1], points[i][2]);
+        spots.push([x, y, Math.max(points[i][3] * FOOT_M, groundAt(x, y) + 12)]);
+    }
+    if (!land) return;
+    // The curve next to a new point changes as well.
+    const first = Math.max(0, same - 3), path = lineFor('path'), shade = lineFor('shade'), ink = [0, 0, 0];
+    let n = starts[first] || 0, m = shades[first] || 0;
+    const sent = [n, m];
+    for (let i = first; i < points.length - 1; i++) {
+        const gap = isGap(i), a = spots[i], b = spots[i + 1], from = heightColour(points[i][3]), to = heightColour(points[i + 1][3]), long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        const before = i > 0 ? Math.atan2(a[0] - spots[i - 1][0], a[1] - spots[i - 1][1]) : null, way = Math.atan2(b[0] - a[0], b[1] - a[1]), next = spots[i + 2] ? Math.atan2(spots[i + 2][0] - b[0], spots[i + 2][1] - b[1]) : null;
+        const bend = Math.max(...[before, next].map(v => v == null ? 0 : Math.abs(shortest((v - way) / RAD)))), steps = gap ? 1 : between(1, Math.ceil(bend / 5), 8);
+        starts[i] = n; shades[i] = m;
+        for (let k = 0, p = a; k < steps; k++) {
+            const q = k + 1 < steps ? along(i, (k + 1) / steps) : b, mix = t => from.map((v, c) => v + (to[c] - v) * t);
+            putPiece(path, n++, p, q, mix(k / steps), mix((k + 1) / steps), gap);
+            p = q;
+        }
+        // The line on the ground follows the hills.
+        const parts = between(steps, Math.ceil(long / 1500), 12);
+        for (let k = 0, p = null; k <= parts; k++) {
+            const q = along(i, k / parts);
+            q[2] = groundAt(q[0], q[1]) + 5;
+            if (p) putPiece(shade, m++, p, q, ink, ink, false);
+            p = q;
         }
     }
-    await Promise.all([...pieces, ...jobs]);
-    if (three.scene !== scene || !landGl) return;
-
-    const coded = pen.getImageData(0, 0, NEAR_GRID, NEAR_GRID).data, land = new Float32Array(NEAR_GRID ** 2);
-    for (let i = 0; i < land.length; i++) land[i] = Math.max(0, coded[i * 4] * 256 + coded[i * 4 + 1] + coded[i * 4 + 2] / 256 - 32768);
-    const rough = land.slice(), row = NEAR_GRID;
-    for (let i = row + 1; i < land.length - row - 1; i++) {
-        land[i] = (4 * rough[i] + 2 * (rough[i - 1] + rough[i + 1] + rough[i - row] + rough[i + row]) +
-            rough[i - row - 1] + rough[i - row + 1] + rough[i + row - 1] + rough[i + row + 1]) / 16;
+    starts.length = shades.length = Math.max(0, points.length - 1);
+    starts.push(n); shades.push(m);
+    sendLine(path, sent[0], n); sendLine(shade, sent[1], m);
+    three.built = { points, hills, theme, at: performance.now() };
+}
+// The newest piece up to the aircraft, the line straight down from it and the spot below it.
+function buildTip(last, ink) {
+    const { tip, spots, points, pb } = three, line = lineFor('tip'), here = heightColour(tip.feet), floor = groundAt(tip[0], tip[1]);
+    putPiece(line, 0, tip, [tip[0], tip[1], floor], ink, ink, false);
+    let from = spots[last], next = null, flown = three.starts[last] || 0;
+    if (pb && last < points.length - 1) {
+        const steps = three.starts[last + 1] - flown, part = Math.min(steps - 1, Math.floor(three.part * steps));
+        from = along(last, part / steps); next = along(last, (part + 1) / steps); flown += part;
     }
-    const { gl } = landGl, old = three.near;
-    if (year !== three.year) return;          // switched to the other year meanwhile
-    const next = { scene, left, top, span, land, edge: span * .02, ready: false };
-    // The mesh: heights from this patch, blended into the coarse hills at the edge.
-    const spots = [], normals = [], corners = [], step = span / NEAR_STEPS, row2 = NEAR_STEPS + 1, relief = Math.max(1, 3 / scene.stretch);
-    const height = (x, y) => nearHeight(next, x, y) ?? coarseGround(x, y);
-    for (let j = 0; j <= NEAR_STEPS; j++) for (let i = 0; i <= NEAR_STEPS; i++) {
-        const x = left + i * step, y = top + j * step;
-        spots.push(x, y, height(x, y));
-        normals.push((height(x - step, y) - height(x + step, y)) * relief / (2 * step), (height(x, y - step) - height(x, y + step)) * relief / (2 * step), 1);
-    }
-    for (let y = 0; y < NEAR_STEPS; y++) for (let x = 0; x < NEAR_STEPS; x++) {
-        const i = y * row2 + x;
-        corners.push(i, i + 1, i + row2, i + 1, i + row2 + 1, i + row2);
-    }
-    next.buffers = [spots, normals].map(values => {
-        const buffer = gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
-        return buffer;
-    });
-    next.indices = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, next.indices);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(corners), gl.STATIC_DRAW);
-    next.count = corners.length;
-    next.texture = makeTexture(gl);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pictures);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    next.ready = true;
-    three.near = next;
-    if (old?.texture) { gl.deleteTexture(old.texture); old.buffers.forEach(b => gl.deleteBuffer(b)); gl.deleteBuffer(old.indices); }
-    redrawThree();
+    const gap = pb && last < points.length - 1 && isGap(last);
+    putPiece(line, 1, from, tip, here, here, gap);
+    putPiece(line, 2, tip, next || tip, here, here, gap);
+    putPiece(line, 3, [tip[0], tip[1], floor + 5], [tip[0] + 1, tip[1], floor + 5], ink, ink, false);
+    sendLine(line, 0, 4);
+    return flown;
+}
+function drawPath() {
+    const { gl, line, curtain } = land, { lines, pb } = three, halo = window.isNightNow() ? [.02, .05, .08, 1] : [.05, .08, .1, 1];
+    const last = pb ? pb.three.at : three.points.length - 1, flown = buildTip(last, [1, 1, 1]);      // the point before the aircraft
+    gl.enable(gl.BLEND); gl.depthMask(false);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.strips);
+    const strip = (at, name, from, to, values = {}) => {
+        const one = lines.get(name), count = Math.min(to, one.count) - from;
+        if (count <= 0) return;
+        useProgram(at, one.buffer, [3, 3, 4, 2]);
+        gl.uniformMatrix4fv(at.look, false, cam.look);
+        gl.uniform3f(at.eye, cam.x, cam.y, cam.z); gl.uniform1f(at.tall, cam.tall);
+        gl.uniform1f(at.opaque, values.opaque ?? 1);
+        if (at === line) {
+            const { ratio } = three;
+            gl.uniform2f(at.half_, cam.wide * ratio / 2, cam.high * ratio / 2);
+            gl.uniform1f(at.width, values.width * ratio); gl.uniform1f(at.cap, values.cap ?? 0); gl.uniform1f(at.lift, cam.near * (values.lift ?? .004));
+            gl.uniform1f(at.dash, (values.dash || 0) * ratio); gl.uniform4f(at.paint, ...(values.paint || [0, 0, 0, 0]));
+        }
+        gl.drawElements(gl.TRIANGLES, count * 6, gl.UNSIGNED_SHORT, from * 12);
+    };
+    // From the ground up: the line and the spot on the ground, the curtain, then the path itself.
+    strip(line, 'shade', 0, three.shades[last] || 0, { width: 2, opaque: .45, lift: .02 });
+    strip(line, 'tip', 3, 4, { width: 13, cap: 1, opaque: .35, lift: .02, paint: [0, 0, 0, 1] });
+    strip(curtain, 'path', 0, flown);
+    strip(curtain, 'tip', 1, 2);
+    strip(line, 'tip', 0, 1, { width: 1.6, opaque: .85, dash: 8, paint: [1, 1, 1, 1] });
+    const pass = (width, values) => { strip(line, 'path', 0, flown, { width, ...values }); strip(line, 'tip', 1, 2, { width, ...values }); };
+    // Behind a hill the path stays visible, but faint.
+    gl.depthFunc(gl.GREATER); pass(2.5, { opaque: .3 }); gl.depthFunc(gl.LEQUAL);
+    if (pb) { strip(line, 'path', flown + 1, 1e9, { width: 2, opaque: .6 }); strip(line, 'tip', 2, 3, { width: 2, opaque: .6 }); }
+    pass(6, { opaque: .5, paint: halo });
+    pass(3.4, { cap: 1 });
+    gl.depthMask(true); gl.disable(gl.BLEND);
 }
 
-// Simple likenesses of six aircraft families, one unit long, matching the map shapes:
-// faces of [forward, right, up] corners, each with the name of its part. Drawn in code, no outside models.
+/* ---------- The aircraft ---------- */
+// Simple likenesses of six aircraft families, one unit long, matching the map shapes. Drawn in code,
+// no outside models. Every face has a part, corners as [forward, right, up] and a direction per corner.
 const FIN_BANDS = 12;
-const MODELS = (() => {
-    const between = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+const MODELS = {};
+const SHAPES = (() => {
     const start = () => {
-        const faces = [], add = (part, corners) => faces.push({ part, corners });
-        // A tube along the aircraft, from rings of [forward, radius, right, up].
+        const faces = [], add = (part, corners, normals, band = 0) => faces.push({ part, corners, normals, band });
+        const mid = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+        const flat = (part, [a, b, c, d]) => {
+            const p = b.map((v, i) => v - a[i]), q = c.map((v, i) => v - a[i]), n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+            add(part, d ? [a, b, c, d] : [a, b, c], [n, n, n, n]);
+        };
+        // A round body along the aircraft, from rings of [forward, radius, right, up].
         const tube = (rings, sides, partAt) => {
-            const spot = ([f, radius, right, up], k) => {
-                const turn = k / sides * 2 * Math.PI;
-                return [f, right + radius * Math.cos(turn), up + radius * Math.sin(turn)];
+            const spot = ([f, r, right, up], k) => { const t = k / sides * 2 * Math.PI; return [f, right + r * Math.cos(t), up + r * Math.sin(t)]; };
+            const normal = (i, k) => {
+                const a = rings[Math.max(0, i - 1)], b = rings[Math.min(rings.length - 1, i + 1)], t = k / sides * 2 * Math.PI;
+                return [between(-3, (a[1] - b[1]) / Math.max(.001, a[0] - b[0]), 3) * -1, Math.cos(t), Math.sin(t)];
             };
             for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) {
-                add(partAt(i, Math.sin((k + .5) / sides * 2 * Math.PI)), [spot(rings[i - 1], k), spot(rings[i - 1], k + 1), spot(rings[i], k + 1), spot(rings[i], k)]);
+                add(partAt(i, Math.sin((k + .5) / sides * 2 * Math.PI)), [spot(rings[i - 1], k), spot(rings[i - 1], k + 1), spot(rings[i], k + 1), spot(rings[i], k)],
+                    [normal(i - 1, k), normal(i - 1, k + 1), normal(i, k + 1), normal(i, k)]);
             }
         };
-        const body = (r, tailUp = .032) => tube([[.5, r * .11, 0, -r * .15], [.47, r * .5, 0, -r * .07], [.41, r * .85, 0, 0], [.32, r, 0, 0],
-            [-.2, r, 0, 0], [-.36, r * .65, 0, r * .25], [-.5, r * .15, 0, tailUp]], 10,
-            (ring, height) => ring === 2 && height > .5 ? 'glass' : height < -.5 ? 'belly' : 'body');
-        const engine = (f, right, up, r, length = .13) =>
-            tube([[f, r * .74, right, up], [f - .03, r, right, up], [f - length, r * .67, right, up]], 6, () => 'engine');
-        // The fin in thin bands from the top down, so that it can carry several colours.
-        const fin = (topFront, topBack, baseFront, baseBack) => {
-            for (let i = 0; i < FIN_BANDS; i++) {
-                const edge = t => [between(topFront, baseFront, t), between(topBack, baseBack, t)];
-                const [a, b] = edge(i / FIN_BANDS), [d, c] = edge((i + 1) / FIN_BANDS);
-                faces.push({ part: 'fin', band: i, corners: [a, b, c, d] });
+        // The fuselage: blunt nose, straight middle, tail drawn up to a point. Windows along both sides.
+        const body = (r, windows = [.36, -.3], tail = -.2) => {
+            const rings = [[.5, .02], [.496, .17], [.485, .34], [.465, .53], [.435, .74], [.4, .89], [.36, .97], [.31, 1], [tail, 1], [tail - .07, .95], [tail - .14, .8], [tail - .21, .55], [tail - .27, .3], [-.5, .1]]
+                .map(([f, k]) => [f, r * k, 0, f > 0 ? -r * (1 - k) * .3 : r * (1 - k) * .82]);
+            tube(rings, 18, (ring, height) => (ring === 4 || ring === 5) && height > .4 ? 'glass' : height < -.55 ? 'belly' : 'body');
+            const step = .018, t = .3;
+            for (const side of [-1, 1]) for (let f = windows[0]; f > windows[1]; f -= step) {
+                const at = (x, turn) => [x, side * r * 1.012 * Math.cos(turn), r * 1.012 * Math.sin(turn)], n = [0, side * Math.cos(t), Math.sin(t)];
+                add('window', [at(f, t - .09), at(f - step * .5, t - .09), at(f - step * .5, t + .09), at(f, t + .09)], [n, n, n, n]);
             }
         };
-        // A part and its mirror image, in strips from root to tip so that it is drawn in the right order.
-        const both = (part, [a, b, c, d], strips = 4) => {
-            for (const side of [-1, 1]) for (let i = 0; i < strips; i++) {
-                const piece = [between(a, b, i / strips), between(a, b, (i + 1) / strips), between(d, c, (i + 1) / strips), between(d, c, i / strips)];
-                add(part, piece.map(([f, r, u]) => [f, r * side, u]));
+        // A wing or fin with thickness, from sections of [front, back, right, up, thickness].
+        const CHORD = [[0, 0, 1, .15], [.1, .72, .55, .85], [.38, 1, .03, 1], [1, 0, -.12, 1]];
+        const wing = (part, sections, strips = 1) => {
+            const across = i => {
+                const a = sections[Math.max(0, i - 1)], b = sections[Math.min(sections.length - 1, i + 1)], long = Math.hypot(b[2] - a[2], b[3] - a[3]) || 1;
+                return [-(b[3] - a[3]) / long, (b[2] - a[2]) / long];
+            };
+            for (let i = 1; i < sections.length; i++) for (let s = 0; s < strips; s++) {
+                const ends = [s / strips, (s + 1) / strips].map(t => ({ section: mid(sections[i - 1], sections[i], t), out: mid(across(i - 1), across(i), t) }));
+                for (const way of [1, -1]) for (let c = 1; c < CHORD.length; c++) {
+                    const point = ({ section: [front, back, right, up, thick], out }, [along, high]) =>
+                        [front + (back - front) * along, right + out[0] * high * thick / 2 * way, up + out[1] * high * thick / 2 * way];
+                    const normal = ({ out }, [, , f, o]) => [f, out[0] * o * way, out[1] * o * way];
+                    const [a, b] = ends, [p, q] = [CHORD[c - 1], CHORD[c]];
+                    add(part, [point(a, p), point(b, p), point(b, q), point(a, q)], [normal(a, p), normal(b, p), normal(b, q), normal(a, q)], Math.round((1 - (s + .5) / strips) * strips - .5));
+                }
             }
+        };
+        const pair = (part, sections) => [1, -1].forEach(side => wing(part, sections.map(([f, b, r, u, t]) => [f, b, r * side, u, t])));
+        const fin = (...sections) => wing('fin', sections, FIN_BANDS);
+        const engine = (f, right, up, r, long = .13) => {
+            tube([[f - .012, r * .1, right, up], [f - .012, r * .8, right, up]], 12, () => 'dark');
+            tube([[f - .012, r * .8, right, up], [f, r * .86, right, up], [f - .012, r * .98, right, up], [f - .04, r, right, up], [f - long * .55, r * .98, right, up], [f - long, r * .7, right, up]], 12, () => 'engine');
+            tube([[f - long, r * .62, right, up], [f - long * 1.18, r * .12, right, up]], 10, () => 'dark');
         };
         // Rotor or propeller blades around a centre: across the aircraft ('ru'), flat ('fr') or upright along it ('fu').
         const blades = (part, [f, r, u], count, length, width, plane, first = 0) => {
@@ -3077,78 +3418,75 @@ const MODELS = (() => {
                     const x = along * c - across * s, y = along * s + across * c;
                     return plane === 'ru' ? [f, r + x, u + y] : plane === 'fr' ? [f + x, r + y, u] : [f + x, r, u + y];
                 };
-                add(part, [at(.01, -width / 2), at(length, -width / 3), at(length, width / 3), at(.01, width / 2)]);
+                flat(part, [at(.01, -width / 2), at(length, -width / 3), at(length, width / 3), at(.01, width / 2)]);
             }
         };
-        return { faces, add, tube, body, engine, fin, both, blades };
+        return { faces, flat, tube, body, engine, wing, pair, fin, blades };
     };
-    const airliner = engines => {
-        const m = start(), big = engines > 0;
-        if (!big) {
-            m.body(.055);
-            m.both('wing', [[.13, .04, -.025], [-.02, .27, 0], [-.1, .27, 0], [-.1, .04, -.025]]);
-            m.both('wing', [[-.02, .27, 0], [-.135, .47, .025], [-.175, .47, .025], [-.1, .27, 0]]);
-            m.both('wing', [[-.36, .02, .025], [-.46, .18, .035], [-.5, .18, .035], [-.46, .02, .025]]);
-            for (const side of [-1, 1]) m.engine(.1, .16 * side, -.055, .027);
-            m.fin([-.46, 0, .2], [-.52, 0, .2], [-.31, 0, .045], [-.47, 0, .03]);
-            return m.faces;
-        }
-        m.body(.064, .036);
-        m.both('wing', [[.15, .045, -.035], [-.04, .25, -.005], [-.13, .25, -.005], [-.13, .045, -.035]]);
-        m.both('wing', [[-.04, .25, -.005], [-.21, .5, .03], [-.25, .5, .03], [-.13, .25, -.005]]);
-        m.both('wing', [[-.34, .025, .03], [-.46, .2, .045], [-.5, .2, .045], [-.47, .025, .03]]);
+    const narrow = () => {      // A320, 737
+        const m = start();
+        m.body(.053);
+        m.pair('wing', [[.155, -.11, .02, -.03, .035], [.06, -.105, .11, -.018, .026], [-.12, -.172, .45, .02, .009], [-.15, -.185, .468, .05, .005]]);
+        m.pair('wing', [[-.375, -.468, .015, .022, .014], [-.465, -.505, .175, .035, .005]]);
+        for (const side of [-1, 1]) m.engine(.125, .155 * side, -.058, .03);
+        m.fin([-.3, -.47, 0, .035, .02], [-.375, -.478, 0, .085, .015], [-.47, -.522, 0, .2, .007]);
+        return m.faces;
+    };
+    const heavy = engines => () => {      // A330, 777, 787 with two engines, 747 and A380 with four
+        const m = start();
+        m.body(.058, [.38, -.32], -.17);
+        m.pair('wing', [[.185, -.115, .02, -.032, .042], [.07, -.105, .13, -.016, .03], [-.165, -.222, .47, .035, .009], [-.205, -.235, .5, .06, .004]]);
+        m.pair('wing', [[-.35, -.462, .015, .028, .015], [-.465, -.508, .195, .045, .005]]);
         for (const side of [-1, 1]) {
-            if (engines === 2) m.engine(.13, .18 * side, -.07, .037, .16);
-            else { m.engine(.11, .15 * side, -.065, .027); m.engine(.03, .3 * side, -.04, .025); }
+            if (engines === 2) m.engine(.15, .165 * side, -.068, .037, .15);
+            else { m.engine(.14, .15 * side, -.064, .029); m.engine(.035, .295 * side, -.036, .027); }
         }
-        m.fin([-.45, 0, .22], [-.52, 0, .22], [-.29, 0, .05], [-.47, 0, .035]);
+        m.fin([-.27, -.462, 0, .04, .022], [-.36, -.475, 0, .095, .016], [-.465, -.522, 0, .215, .007]);
         return m.faces;
     };
     const jet = () => {      // business jet: engines at the back, T-tail
         const m = start();
-        m.body(.05);
-        m.both('wing', [[.06, .04, -.03], [-.05, .22, -.015], [-.12, .22, -.015], [-.12, .04, -.03]]);
-        m.both('wing', [[-.05, .22, -.015], [-.13, .4, .005], [-.16, .4, .005], [-.12, .22, -.015]]);
+        m.body(.052, [.27, .02], -.14);
+        m.pair('wing', [[.07, -.125, .02, -.034, .03], [-.04, -.13, .18, -.02, .018], [-.155, -.192, .4, .01, .006], [-.175, -.2, .412, .045, .004]]);
         for (const side of [-1, 1]) {
-            m.engine(-.18, .085 * side, .035, .028, .15);
-            m.add('wing', [[-.22, .03 * side, .02], [-.22, .065 * side, .03], [-.28, .065 * side, .03], [-.28, .03 * side, .02]]);
+            m.engine(-.17, .088 * side, .032, .029, .15);
+            m.flat('wing', [[-.21, .04 * side, .025], [-.21, .07 * side, .032], [-.28, .07 * side, .032], [-.28, .04 * side, .025]]);
         }
-        m.fin([-.4, 0, .21], [-.49, 0, .21], [-.28, 0, .045], [-.46, 0, .03]);
-        m.both('wing', [[-.4, .005, .205], [-.46, .16, .21], [-.5, .16, .21], [-.49, .005, .205]]);
+        m.fin([-.27, -.45, 0, .03, .018], [-.4, -.49, 0, .19, .009]);
+        m.pair('wing', [[-.39, -.49, .002, .19, .012], [-.455, -.5, .165, .195, .004]]);
         return m.faces;
     };
     const prop = () => {     // turboprop: high straight wing, six-blade propellers, T-tail
         const m = start();
-        m.body(.05);
-        m.both('wing', [[.08, 0, .055], [.06, .3, .056], [-.03, .3, .056], [-.05, 0, .055]]);
-        m.both('wing', [[.06, .3, .056], [.045, .56, .05], [-.005, .56, .05], [-.03, .3, .056]]);
+        m.body(.052, [.33, -.2], -.16);
+        m.pair('wing', [[.085, -.045, .0, .058, .026], [.075, -.04, .2, .06, .022], [.045, -.012, .55, .056, .008]]);
         for (const side of [-1, 1]) {
-            const y = .17 * side;
-            m.tube([[.2, .012, y, .036], [.17, .026, y, .036], [-.02, .024, y, .04], [-.13, .008, y, .048]], 6, () => 'engine');
-            m.blades('prop', [.205, y, .036], 6, .095, .022, 'ru', .3);
+            const y = .175 * side;
+            m.tube([[.215, .004, y, .034], [.2, .012, y, .034], [.175, .026, y, .034], [.05, .03, y, .036], [-.05, .024, y, .042], [-.14, .006, y, .05]], 12, () => 'engine');
+            m.blades('prop', [.206, y, .034], 6, .1, .02, 'ru', .3);
         }
-        m.fin([-.36, 0, .23], [-.47, 0, .23], [-.25, 0, .05], [-.46, 0, .035]);
-        m.both('wing', [[-.37, .005, .225], [-.43, .15, .23], [-.47, .15, .23], [-.47, .005, .225]]);
+        m.fin([-.24, -.46, 0, .035, .02], [-.35, -.475, 0, .225, .012]);
+        m.pair('wing', [[-.355, -.47, .002, .225, .014], [-.41, -.47, .16, .23, .005]]);
         return m.faces;
     };
     const helicopter = () => {
         const m = start();
-        m.tube([[.32, .012, 0, -.02], [.27, .075, 0, -.005], [.15, .1, 0, .005], [0, .1, 0, .01], [-.1, .07, 0, .03],
-            [-.16, .028, 0, .05], [-.5, .014, 0, .065]], 10,
-            (ring, height) => ring === 1 && height > -.3 ? 'glass' : height < -.6 && ring < 4 ? 'belly' : 'body');
-        m.tube([[.02, .035, 0, .1], [0, .02, 0, .14], [-.02, .015, 0, .14]], 6, () => 'engine');
-        m.blades('rotor', [0, 0, .145], 4, .52, .035, 'fr', .4);
-        m.fin([-.44, 0, .17], [-.5, 0, .17], [-.43, 0, .06], [-.5, 0, .06]);
-        m.blades('rotor', [-.49, .025, .13], 2, .08, .02, 'fu', .7);
+        m.tube([[.325, .008, 0, -.025], [.31, .035, 0, -.022], [.27, .072, 0, -.01], [.2, .096, 0, 0], [.1, .103, 0, .008], [0, .1, 0, .012], [-.08, .078, 0, .026], [-.14, .045, 0, .044], [-.19, .026, 0, .055], [-.5, .013, 0, .068]], 16,
+            (ring, height) => (ring === 2 || ring === 3) && height > -.35 ? 'glass' : height < -.6 && ring < 7 ? 'belly' : 'body');
+        m.tube([[.06, .01, 0, .1], [.04, .034, 0, .112], [-.08, .034, 0, .108], [-.13, .01, 0, .09]], 10, () => 'body');
+        m.tube([[.012, .014, 0, .15], [-.012, .014, 0, .15]], 8, () => 'dark');
+        m.blades('rotor', [0, 0, .152], 4, .52, .032, 'fr', .4);
+        m.fin([-.43, -.5, 0, .06, .012], [-.47, -.52, 0, .175, .006]);
+        m.blades('rotor', [-.5, .025, .13], 2, .085, .02, 'fu', .7);
         for (const side of [-1, 1]) {            // skids
-            const y = .075 * side;
-            m.add('rotor', [[.17, y - .007, -.135], [-.15, y - .007, -.135], [-.15, y + .007, -.135], [.17, y + .007, -.135]]);
-            m.add('rotor', [[.08, y, -.135], [.07, y * .7, -.08], [.06, y * .7, -.08], [.07, y, -.135]]);
-            m.add('rotor', [[-.07, y, -.135], [-.08, y * .7, -.08], [-.09, y * .7, -.08], [-.08, y, -.135]]);
+            const y = .08 * side;
+            m.flat('dark', [[.18, y - .007, -.135], [-.16, y - .007, -.135], [-.16, y + .007, -.135], [.18, y + .007, -.135]]);
+            m.flat('dark', [[.09, y, -.135], [.08, y * .7, -.07], [.066, y * .7, -.07], [.076, y, -.135]]);
+            m.flat('dark', [[-.07, y, -.135], [-.08, y * .7, -.07], [-.094, y * .7, -.07], [-.084, y, -.135]]);
         }
         return m.faces;
     };
-    return { narrow: airliner(0), wide: airliner(2), quad: airliner(4), jet: jet(), prop: prop(), helicopter: helicopter() };
+    return { narrow, wide: heavy(2), quad: heavy(4), jet, prop, helicopter };
 })();
 // Aircraft types whose family the shape file alone may not tell.
 const TYPE_FAMILIES = Object.fromEntries(Object.entries({
@@ -3160,7 +3498,7 @@ const TYPE_FAMILIES = Object.fromEntries(Object.entries({
 function modelOf(shape) {
     const name = (String(shape?.[0] || '').match(/(\w+)\.svg/) || [])[1] || '';
     if (name === 'helicopter' || name === 'jet') return name;
-    return TYPE_FAMILIES[String(shape?.[2] || '').toUpperCase()] || TYPE_FAMILIES[name] || (name in MODELS ? name : 'narrow');
+    return TYPE_FAMILIES[String(shape?.[2] || '').toUpperCase()] || TYPE_FAMILIES[name] || (name in SHAPES ? name : 'narrow');
 }
 
 // Airline colours for the 3D aircraft: body, fin (one colour, or bands from the top down), belly, engines.
@@ -3203,164 +3541,336 @@ const LIVERIES = {
     LNI: ['#ffffff', '#e31e24'], CTV: ['#ffffff', '#5da12e'], TGW: ['#ffffff', '#ffdd00'], PIA: ['#ffffff', '#00653b'],
     BCS: ['#ffcc00', '#ffcc00 #d40511'], DHK: ['#ffcc00', '#ffcc00 #d40511']
 };
-// The colour of every part of the aircraft, as [red, green, blue].
+// The colour of every part of the aircraft, as [red, green, blue] from 0 to 1.
 function paintOf(callsign) {
-    const rgb = hex => hex.match(/\w\w/g).map(v => parseInt(v, 16));
     const [body, fin, belly, engine] = LIVERIES[airlineOf(callsign).code] || ['#ffffff', '#8d989f'];
-    const bands = fin.split(' ').map(rgb), white = rgb(body);
-    return { body: white, belly: belly ? rgb(belly) : white.map(v => v * .88), engine: rgb(engine || '#dfe3e6'), wing: rgb('#c3cacf'), glass: rgb('#27343c'), prop: rgb('#2b3034'), rotor: rgb('#2b3034'),
-        fin: i => bands[Math.floor(i * bands.length / FIN_BANDS)] };
+    const bands = fin.split(' ').map(hexColour), white = hexColour(body), dark = hexColour('#1b2024');
+    return { body: white, belly: belly ? hexColour(belly) : white.map(v => v * .9), engine: hexColour(engine || '#dfe3e6'), wing: hexColour('#c9d0d5'), glass: hexColour('#1f2b33'), window: hexColour('#3a4a55'),
+        dark, prop: dark, rotor: dark, fin: i => bands[Math.floor(i * bands.length / FIN_BANDS)] };
+}
+// Triangles of the aircraft in its colours: place, direction and colour of every corner.
+function buildBody() {
+    const { gl } = land, faces = MODELS[three.model] ||= (SHAPES[three.model] || SHAPES.narrow)(), values = [];
+    for (const { part, band, corners, normals } of faces) {
+        const colour = part === 'fin' ? three.paint.fin(band) : three.paint[part];
+        for (const k of corners.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) values.push(...corners[k], ...normals[k], ...colour);
+    }
+    const body = three.body ||= { buffer: gl.createBuffer() };
+    Object.assign(body, { model: three.model, paint: three.paint, count: values.length / 9 });
+    gl.bindBuffer(gl.ARRAY_BUFFER, body.buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
+}
+// The aircraft at its place, with its real direction, climb and bank. Always the same size on the screen.
+function drawPlane() {
+    const { gl, plane: at } = land, tip = raised(three.tip), seen = onScreen(tip);
+    three.paint ||= paintOf('');
+    if (!seen) return;
+    if (three.body?.model !== three.model || three.body.paint !== three.paint) buildBody();
+    const point = seen[2] / cam.lens, turn = three.turn * RAD, climb = Math.atan(Math.tan(three.climb) * cam.tall), bank = three.bank * RAD;
+    const forward = [Math.sin(turn) * Math.cos(climb), -Math.cos(turn) * Math.cos(climb), Math.sin(climb)];
+    const flat = [Math.cos(turn), Math.sin(turn), 0], top = [-Math.sin(turn) * Math.sin(climb), Math.cos(turn) * Math.sin(climb), Math.cos(climb)];
+    const right = flat.map((v, i) => v * Math.cos(bank) - top[i] * Math.sin(bank)), up = flat.map((v, i) => v * Math.sin(bank) + top[i] * Math.cos(bank));
+    const sun = cam.right.map((v, i) => -.4 * v - .75 * cam.down[i] - .55 * cam.ahead[i]), long = Math.hypot(...sun);
+    useProgram(at, three.body.buffer, [3, 3, 3]);
+    gl.uniformMatrix4fv(at.look, false, cam.look);
+    gl.uniform3f(at.place, tip[0] - cam.x, tip[1] - cam.y, tip[2] - cam.z);
+    gl.uniformMatrix3fv(at.turn, false, new Float32Array([...forward, ...right, ...up]));
+    gl.uniform1f(at.size, three.span * three.grown * point);
+    gl.uniform3f(at.sun, ...sun.map(v => v / long));
+    gl.uniform1f(at.grey, three.lost ? .8 : 0);
+    // First a slightly larger dark one, as an outline, then the aircraft over it.
+    for (const [outline, grow] of [[.6, 1.5], [0, 0]]) {
+        gl.depthRange(outline ? .05 : 0, outline ? .1 : .05);
+        if (outline) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
+        gl.uniform1f(at.outline, outline); gl.uniform1f(at.grow, grow * point);
+        gl.drawArrays(gl.TRIANGLES, 0, three.body.count);
+    }
+    gl.depthRange(.1, 1);
 }
 
-// Draw the aircraft at its place, with its real direction and climb. Level flight stays level.
-function drawModel(pen, project, spot, scale, towardsViewer) {
-    const rad = Math.PI / 180, turn = (three.turn || 0) * rad, climb = three.climb || 0, size = (three.span || 60) / scale;
-    const ahead = [Math.sin(turn), -Math.cos(turn)], right = [Math.cos(turn), Math.sin(turn)];
-    const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-    const place = ([f, r, u]) => {
-        const flat = f * Math.cos(climb) - u * Math.sin(climb);
-        return [spot[0] + (ahead[0] * flat + right[0] * r) * size, spot[1] + (ahead[1] * flat + right[1] * r) * size,
-            spot[2] + (f * Math.sin(climb) + u * Math.cos(climb)) * size];
+/* ---------- Names on the ground ---------- */
+function makeNames() {
+    const make = (text, [x, y], kind) => {
+        const el = document.createElement('span');
+        el.textContent = text; el.className = kind; el.hidden = true;
+        return { el, x, y, wide: text.length * 6.8 + 10, shown: '' };
     };
-    const sun = [-.5, -.5, .707], paint = three.paint || paintOf('');
-    const drawn = (MODELS[three.model] || MODELS.narrow).map(({ part, band, corners: face }) => {
-        const colour = part === 'fin' ? paint.fin(band) : paint[part], corners = face.map(place), [a, b, c] = corners;
-        const p = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], q = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
-        const normal = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
-        const long = Math.hypot(...normal) || 1, sign = dot(normal, towardsViewer) < 0 ? -1 : 1;
-        const light = .82 + .26 * sign * dot(normal, sun) / long;
-        const flat = corners.map(corner => project(...corner));
-        return { flat, far: flat.every(Boolean) ? flat.reduce((sum, v) => sum + v[2], 0) / flat.length : null,
-            fill: `rgb(${colour.map(v => Math.round(Math.min(255, (three.lost ? 70 + v * .4 : v) * light))).join(',')})` };
-    }).filter(face => face.far != null).sort((x, y) => y.far - x.far);
-    const trace = flat => { pen.beginPath(); flat.forEach((v, i) => i ? pen.lineTo(v[0], v[1]) : pen.moveTo(v[0], v[1])); pen.closePath(); };
-    pen.setLineDash([]); pen.lineJoin = 'round'; pen.globalAlpha = .75;
-    pen.strokeStyle = '#0b1013'; pen.lineWidth = 3;
-    drawn.forEach(({ flat }) => { trace(flat); pen.stroke(); });
-    pen.globalAlpha = 1; pen.lineWidth = .6;
-    drawn.forEach(({ flat, fill }) => {
-        pen.fillStyle = pen.strokeStyle = fill;
-        trace(flat); pen.fill(); pen.stroke();
-    });
+    three.names = [make(STATION_NAME, spotOf(receiverLat, receiverLon), 'home'), ...PLACES.map(([name, lat, lon]) => make(name, spotOf(lat, lon), 'town'))];
+    $('three-names').replaceChildren(...three.names.map(name => name.el));
+}
+// Where the title and the buttons are, as [middle, middle, width, height].
+function boxes() {
+    const [title, year, north] = ['three-about', 'three-year', 'three-north'].map(id => $(id).getBoundingClientRect());
+    return [[0, 0, title.right, title.bottom + 20], [year.left, 0, cam.wide, year.bottom], [north.left, north.top, cam.wide, north.bottom]].map(([l, t, r, b]) => [(l + r) / 2, (t + b) / 2, r - l, b - t]);
+}
+function placeNames(moving) {
+    // Names stay clear of the title, the buttons, the aircraft and each other.
+    three.boxes ||= boxes();
+    const seen = onScreen(raised(three.tip)), taken = [...three.boxes];
+    if (seen) taken.push([seen[0], seen[1], three.span * .8, 60]);
+    for (const name of three.names) {
+        if (name.hills !== land.hillRound) { name.up = groundAt(name.x, name.y); name.hills = land.hillRound; }
+        // x and y are the middle of the name and its dot together, 26 pixels high.
+        const at = onScreen(raised([name.x, name.y, name.up])), x = at?.[0], y = at?.[1] - 9;
+        const fits = at && x > name.wide / 2 && x < cam.wide - name.wide / 2 && y > 17 && y < cam.high - cam.foot - 16 && at[2] < cam.reach * 1.25
+            && !taken.some(([u, v, wide, tall]) => Math.abs(u - x) < (wide + name.wide) / 2 && Math.abs(v - y) < (tall + 26) / 2);
+        if (fits) taken.push([x, y, name.wide, 26]);
+        // The dot sits on the place, the name above it. Whole pixels while nothing moves: letters stay crisp.
+        const place = fits ? `translate(${moving ? at[0].toFixed(1) : Math.round(at[0])}px, ${moving ? at[1].toFixed(1) : Math.round(at[1])}px) translate(-50%, calc(-100% + 3px))` : '';
+        if (place !== name.shown) { name.shown = place; name.el.style.transform = place; name.el.hidden = !fits; }
+    }
+    $('three-needle').style.transform = `rotate(${(cam.yaw % 360).toFixed(1)}deg)`;
 }
 
-// The scale at which the whole path, down to the ground, fills the screen from the starting angle.
-function fitScene(spots, width, height) {
-    const { scene } = three, key = width + 'x' + height;
-    if (scene.fitFor === key) return scene.fit;
-    const rad = Math.PI / 180, sinZ = Math.sin(three.side * rad), cosZ = Math.cos(three.side * rad), across = [], down = [];
-    spots.forEach(([x, y, up]) => [0, up].forEach(h => {
-        across.push(x * cosZ - y * sinZ);
-        down.push((x * sinZ + y * cosZ) * Math.cos(58 * rad) - h * Math.sin(58 * rad));
-    }));
-    const span = values => Math.max(Math.max(...values) - Math.min(...values), scene.size * .5);
-    scene.fitFor = key;
-    return scene.fit = Math.min(.74 * width / span(across), .52 * height / span(down));
+/* ---------- Views and movement ---------- */
+// Heights are drawn taller in the wide view, because real ones look flat there, and true to scale close by.
+const raised = ([x, y, up]) => [x, y, up * cam.tall];
+const shortest = turn => ((turn % 360) + 540) % 360 - 180;
+// The part of the screen between the title and the panel below.
+function measure() {
+    const stage = $('three-stage'), canvas = $('three-canvas'), high = stage.clientHeight, wide = stage.clientWidth;
+    const foot = high - $('three-foot').offsetTop, top = Math.min(70, high * .12);
+    three.sized = true; three.boxes = null;
+    if (!wide || !high) return;
+    three.dots = Math.min(2, devicePixelRatio || 1); three.ratio = three.dots * three.quality;
+    // One picture point per screen point or a little more, whatever the screen.
+    three.fine = devicePixelRatio >= 1.5 ? .8 : 1;
+    canvas.width = Math.round(wide * three.ratio); canvas.height = Math.round(high * three.ratio);
+    Object.assign(cam, { wide, high, foot, top, lens: Math.max(high * 1.4, wide * .66), midX: wide / 2, midY: top + (high - foot - top) / 2 });
 }
-// Draw the scene for the current camera.
+// The camera that has the whole path in the free part of the screen, from this side.
+function overview(yaw = three.start) {
+    const keep = { ...cam }, { spots, most } = three, free = [Math.min(cam.wide * .78, cam.wide - three.span * 1.2 - 36), (cam.high - cam.foot - cam.top) * .72];      // with room for the aircraft itself
+    const xs = spots.map(p => p[0]), ys = spots.map(p => p[1]), top = Math.max(...spots.map(p => p[2])) * most;
+    const point = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, top * .35];
+    // A short path still gets some land around it.
+    const all = [...spots.flatMap(([x, y, up]) => [[x, y, up * most], [x, y, 0]]), ...[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([i, j]) => [point[0] + i * 9000, point[1] + j * 9000, 0])];
+    let at = [cam.midX, cam.midY], depth = Math.max(20000, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * cam.lens / Math.min(...free);
+    turnCam(yaw, 58);
+    for (let n = 0; n < 12; n++) {
+        holdAt(point, at, depth);
+        const seen = all.map(onScreen).filter(Boolean), us = seen.map(p => p[0]), vs = seen.map(p => p[1]);
+        const [left, right, high, low] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+        depth *= Math.max((right - left) / free[0], (low - high) / free[1]) ** .9;
+        at = [at[0] - (left + right) / 2 + cam.midX, at[1] - (high + low) / 2 + cam.midY];
+    }
+    holdAt(point, at, depth);
+    three.wideAt = cam.z; three.wideDepth = depth;
+    three.middle = point; three.radius = Math.max(...spots.map(p => Math.hypot(p[0] - point[0], p[1] - point[1])));
+    Object.assign(cam, keep);
+    return { point: [point[0], point[1], top * .35 / most], at, depth, yaw, pitch: 58 };
+}
+// How much taller heights are drawn, gliding to the value for this view.
+function stretch(dt) {
+    const near = between(0, (Math.log2(Math.max(1, cam.z) / three.wideAt) + 3) / 2.4, 1);
+    const goal = three.mode === 'chase' ? 1 : three.mode === 'all' ? three.most : 1 + (three.most - 1) * ease(near);
+    const next = Math.abs(goal - cam.tall) < .004 ? goal : cam.tall + (goal - cam.tall) * (1 - Math.exp(-dt / 220)), moved = next !== cam.tall;
+    // What was touched last stays where it is on the screen.
+    if (moved && three.mode === 'free') cam.z += placeNow(three.held || three.tip)[2] * (next - cam.tall);
+    cam.tall = next;
+    const grow = (three.mode === 'chase' ? 1.6 : 1) - three.grown;
+    three.grown += Math.abs(grow) < .005 ? grow : grow * (1 - Math.exp(-dt / 300));
+    return moved || grow !== 0;
+}
+// Glide to another view. The camera swings around a point of the scene, usually the aircraft, so that this stays in sight.
+function flyTo(goal, ms = 900, pivot = () => goal().point) {
+    const standing = () => {
+        const p = raised(pivot()), o = [cam.x - p[0], cam.y - p[1], cam.z - p[2]], long = Math.max(1, Math.hypot(...o));
+        return { yaw: cam.yaw, pitch: cam.pitch, long: Math.log(long), side: shortest(Math.atan2(o[0], o[1]) / RAD - cam.yaw), rise: Math.acos(between(-1, o[2] / long, 1)) / RAD - cam.pitch };
+    };
+    const set = view => { turnCam(view.yaw, view.pitch); holdAt(raised(view.point), view.at, view.depth); };
+    const from = standing(), keep = { ...cam };
+    set(goal());
+    let to = standing(), spent = 0, turn = shortest(to.yaw - from.yaw), last = to.yaw;
+    const sway = shortest(to.side - from.side);
+    Object.assign(cam, keep);
+    if (calm.matches) ms = 1;
+    three.motion = dt => {
+        spent += dt;
+        set(goal());
+        if (spent >= ms) return false;
+        three.ahead = { ...cam };
+        to = standing();
+        const t = ease(spent / ms), mix = key => from[key] + (to[key] - from[key]) * t, p = raised(pivot());
+        turn += shortest(to.yaw - last); last = to.yaw;
+        turnCam(from.yaw + turn * t, mix('pitch'));
+        const long = Math.exp(mix('long')), a = (cam.yaw + from.side + sway * t) * RAD, b = (cam.pitch + mix('rise')) * RAD;
+        cam.x = p[0] + Math.sin(a) * Math.sin(b) * long; cam.y = p[1] + Math.cos(a) * Math.sin(b) * long; cam.z = p[2] + Math.cos(b) * long;
+        return true;
+    };
+    redrawThree();
+}
+// Behind the aircraft, a little above it, turning with it. The side can be changed by hand.
+const chasePlace = () => [cam.midX, cam.midY + (cam.high - cam.foot - cam.top) * .1];
+function chaseView() {
+    const low = (groundAt(three.tip[0], three.tip[1]) * cam.tall + lowest() - three.tip[2] * cam.tall) / three.depth;
+    return { point: three.tip, at: three.place, depth: three.depth, yaw: three.side - three.heading, pitch: Math.min(three.tilt, Math.acos(between(0, low, 1)) / RAD) };
+}
+function follow(dt) {
+    const rest = chasePlace(), slow = 1 - Math.exp(-dt / 250);
+    three.place = three.place.map((v, i) => v + (rest[i] - v) * slow);
+    three.depth *= (three.depthGoal / three.depth) ** (1 - Math.exp(-dt / 80));
+    const view = chaseView();
+    turnCam(view.yaw, view.pitch); holdAt(raised(view.point), view.at, view.depth);
+    return Math.abs(Math.log(three.depthGoal / three.depth)) > .001 || Math.hypot(rest[0] - three.place[0], rest[1] - three.place[1]) > .3;
+}
+// Metres between the camera and the aircraft in Follow: a little more on phones, where the ground would get blurred.
+const chaseDepth = () => between(9000, 5.2 * cam.lens * three.dots, 13000);
+function setMode(mode) {
+    three.mode = mode;
+    $('three-all').setAttribute('aria-pressed', String(mode === 'all'));
+    $('three-follow').setAttribute('aria-pressed', String(mode === 'chase'));
+    setText('three-help', HELP[mode === 'chase' ? 1 : 0]);
+    redrawThree();
+}
+function showAll(ms) { setMode('all'); const view = overview(); flyTo(() => view, ms, () => three.tip); }
+function showChase() {
+    three.heading = three.turn;
+    const depth = chaseDepth();
+    Object.assign(three, { side: 0, tilt: 70, depth, depthGoal: depth, place: chasePlace() });
+    setMode('chase');
+    flyTo(chaseView, 1500);
+}
+$('three-all').addEventListener('click', () => {
+    three.soon = false;
+    if (three.tip) { three.start = cam.yaw; showAll(); }
+});
+$('three-follow').addEventListener('click', () => {
+    if (!three.tip) three.soon = true;
+    else if (three.mode === 'chase') showAll(1300);
+    else showChase();
+});
+$('three-north').addEventListener('click', () => {
+    if (!three.tip) return;
+    if (three.mode === 'chase') { three.mode = 'free'; setMode('free'); }
+    if (three.mode === 'all') { three.start = 0; showAll(); return; }
+    const point = middle(), at = onScreen(raised(point)) || [cam.midX, cam.midY, 1e4], pitch = cam.pitch;
+    flyTo(() => ({ point, at, depth: at[2], yaw: 0, pitch }), 600);
+});
+// Never inside the ground, and never far away from the flight.
+function stayInside() {
+    cam.z = Math.max(cam.z, groundAt(cam.x, cam.y) * cam.tall + lowest() * .6);
+    if (three.mode !== 'free' || !three.middle) return;
+    const [x, y] = under(cam.midX, cam.midY), dx = x - three.middle[0], dy = y - three.middle[1];
+    const off = Math.hypot(dx, dy), most = three.radius * 1.5 + 150000;
+    if (off > most) { cam.x -= dx * (1 - most / off); cam.y -= dy * (1 - most / off); }
+}
+
+// Where the aircraft is at this moment. Between two messages it flies on with its last speed and track.
+function moveTip(dt) {
+    const old = three.tip && raised(three.tip);
+    let goal, news;
+    if (three.pb) {
+        const now = replayNow(three.pb), { at } = three.pb.three, next = three.points[at + 1];
+        three.part = next ? between(0, (now[0] - three.points[at][0]) / Math.max(.001, next[0] - three.points[at][0]), 1) : 0;
+        three.tip = next ? along(at, three.part) : [...three.spots[at]];
+        three.tip.feet = now[3];
+        three.going = old && three.pb.timer ? [(three.tip[0] - old[0]) / dt, (three.tip[1] - old[1]) / dt] : [0, 0];
+        three.speed = three.pb.timer ? Math.max(100, Math.hypot(...three.going) * 1000) : 0;
+    } else {
+        const last = three.points[three.points.length - 1], a = planes.get(three.hex)?.a, [x, y] = spotOf(last[1], last[2]);
+        const age = between(0, Date.now() / 1000 - last[0], 5), flying = a && !three.lost && a.alt_baro !== 'ground';
+        const metres = flying ? (Number(a.gs) || 0) * .5144 * age : 0, way = (Number(a?.track ?? three.turn) || 0) * RAD;
+        const feetUp = last[3] + (flying ? (Number(a.baro_rate ?? a.geom_rate) || 0) / 60 * age : 0);
+        goal = [x + Math.sin(way) * metres, y - Math.cos(way) * metres, Math.max(feetUp * FOOT_M, groundAt(x, y) + 12)];
+        news = last[0] + (flying ? 'f' : 's');
+        // A new message corrects the guess: slide over instead of jumping.
+        if (three.tip && three.news !== news) three.slip = three.tip.map((v, i) => v - goal[i]);
+        if (!three.tip || Math.hypot(...three.slip) > 8000) three.slip = [0, 0, 0];
+        three.news = news;
+        three.slip = three.slip.map(v => v * Math.exp(-dt / 600));
+        three.tip = goal.map((v, i) => v + three.slip[i]); three.tip.feet = feetUp;
+        three.speed = (flying && age < 5 ? (Number(a.gs) || 0) * .5144 : 0) + Math.hypot(...three.slip);
+    }
+    // Zoomed in on the aircraft: the view travels with it.
+    if (old && three.mode === 'free' && three.held?.rides) raised(three.tip).forEach((v, i) => { cam['xyz'[i]] += v - old[i]; });
+    const lean = shortest(three.turn - (three.heading ?? three.turn));
+    three.heading = (three.heading ?? three.turn) + lean * (1 - Math.exp(-dt / 900));
+    return Math.abs(lean) > .2;
+}
+
+/* ---------- One picture ---------- */
 function drawThree() {
     three.frame = 0;
-    const stage = $('three-stage'), canvas = $('three-canvas'), scene = three.scene;
-    const width = stage.clientWidth, height = stage.clientHeight;
-    if (!scene || !width || !$('three').open) return;
-    const ratio = Math.min(2, devicePixelRatio || 1);
-    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-        canvas.width = Math.round(width * ratio); canvas.height = Math.round(height * ratio);
+    if (!$('three').open || !three.base || !three.points.length || document.hidden) return;
+    try { startLand(); } catch (error) { setText('three-note', '3D needs WebGL, which this browser does not offer.'); console.warn(error); return; }
+    if (land.gl.isContextLost()) return;
+    // After a pause nothing may jump. On a slow device the real time counts, or everything would move in slow motion.
+    const now = performance.now(), dt = between(1, now - three.drawnAt, three.moving && three.saving < 1 ? 400 : 100);
+    three.drawnAt = now;
+    if (!three.sized) measure();
+    three.lines ||= new Map();
+    if (three.built?.points !== three.points || three.built.theme !== document.documentElement.dataset.theme || three.built.hills !== land.hillRound && now - three.built.at > 400) buildPath();
+    if (three.moving) watchPace(Math.min(dt, 100));
+    const turning = moveTip(dt);
+    if (!three.placed) {      // the first picture: the whole path, coming a little closer
+        three.placed = true;
+        const view = overview();
+        cam.tall = three.most;
+        turnCam(view.yaw - 14, view.pitch - 16); holdAt(raised(view.point), view.at, view.depth * 1.35);
+        flyTo(() => view, 1600);
+        if (three.soon) showChase();      // Follow was pressed while the path was still loading
+        three.soon = false;
     }
-    const { points, at } = three.pb ? replayPath(three.pb) : { points: three.points, at: three.points.length - 1 };
-    const spots = points.map(sceneSpot), tip = spots[at];
-    const fit = fitScene(spots, width, height);
-    // Close in: a few km across the screen at most, and a closer view in Follow.
-    three.maxZoom = Math.max(6, width / (2500 * scene.metre / scene.stretch) / fit);
-    if (three.chase) {
-        // Behind the aircraft, turning with it unless the view was turned by hand just now.
-        if (performance.now() - (three.touchedAt || 0) > 4000) {
-            const want = -(three.turn || 0), diff = ((want - three.yaw) % 360 + 540) % 360 - 180;
-            if (Math.abs(diff) > .3) { three.yaw += diff * .12; requestAnimationFrame(redrawThree); }
-        }
-        three.shift = [0, 0];
-    }
-    // Zooming in moves the centre of the view from the whole path to the aircraft.
-    const follow = three.chase ? 1 : Math.max(0, Math.min(1, (three.zoom - 1) / 1.5));
-    const aimAt = [tip[0] * follow + three.shift[0], tip[1] * follow + three.shift[1], scene.top * .35 * (1 - follow) + tip[2] * follow];
-    const scale = fit * three.zoom;
-    three.scale = scale;
-    keepNear(tip);
-    const depth = 1.8 * Math.max(width, height), midX = width / 2, midY = height * .48;
-    const camera = `perspective(${depth}px) rotateX(${three.pitch}deg) rotateZ(${three.yaw}deg) scale3d(${scale},${scale},${scale}) ` +
-        `translate3d(${-aimAt[0]}px,${-aimAt[1]}px,${-aimAt[2]}px)`;
-    const ground = $('three-ground');
-    ground.style.left = midX + 'px';
-    ground.style.top = midY + 'px';
-    ground.style.transform = `${camera} translate(${-GROUND_RADIUS}px,${-GROUND_RADIUS}px)`;
-
-    const rad = Math.PI / 180, sinZ = Math.sin(three.yaw * rad), cosZ = Math.cos(three.yaw * rad);
-    const sinX = Math.sin(three.pitch * rad), cosX = Math.cos(three.pitch * rad);
-    // The same camera as the CSS above. Returns null for points behind the viewer.
-    const project = (x, y, up) => {
-        const east = (x - aimAt[0]) * scale, south = (y - aimAt[1]) * scale, high = (up - aimAt[2]) * scale;
-        const across = east * cosZ - south * sinZ, along = east * sinZ + south * cosZ;
-        const away = depth - (along * sinX + high * cosX);
-        return away < depth * .05 ? null : [midX + across * depth / away, midY + (along * cosX - high * sinX) * depth / away, away];
-    };
-
-    if (scene.land && landGl) drawLand({ width, height, ratio, aimAt, scale, depth, midX, midY, sinZ, cosZ, sinX, cosX });
-    const pen = canvas.getContext('2d');
-    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
-    pen.clearRect(0, 0, width, height);
-    pen.lineJoin = pen.lineCap = 'round';
-    const colours = {}, halo = cssVar('--halo'), ink = cssVar('--ink');
-    const colourAt = up => { const name = altitudeColor({ alt_baro: up }).slice(4, -1); return colours[name] ??= cssVar(name); };
-    const floors = spots.map(p => groundAt(p[0], p[1]));
-    // Reported heights are a little rough: never draw the path inside the ground.
-    const high = spots.map((p, i) => project(p[0], p[1], Math.max(p[2], floors[i]))), low = spots.map((p, i) => project(p[0], p[1], floors[i]));
-    const parts = [];
-    for (let i = 1; i < spots.length; i++) {
-        if (high[i - 1] && high[i] && low[i - 1] && low[i]) {
-            parts.push({ i, colour: colourAt(points[i][3]), gap: points[i][0] - points[i - 1][0] > 90 + (three.pb?.skip || 0) * 10, ahead: i > at });
-        }
-    }
-    const line = (from, to, colour, size, alpha, dash = []) => {
-        pen.globalAlpha = alpha; pen.strokeStyle = colour; pen.lineWidth = size; pen.setLineDash(dash);
-        pen.beginPath(); pen.moveTo(...from); pen.lineTo(...to); pen.stroke();
-    };
-    for (const { i, colour, gap, ahead } of parts) {           // curtain down to the ground, up to the aircraft
-        if (ahead) continue;
-        pen.globalAlpha = gap ? .08 : .24; pen.fillStyle = colour;
-        pen.beginPath(); pen.moveTo(...high[i - 1]); pen.lineTo(...high[i]); pen.lineTo(...low[i]); pen.lineTo(...low[i - 1]); pen.fill();
-    }
-    for (const { i, ahead } of parts) if (!ahead) line(low[i - 1], low[i], ink, 1.5, .35);
-    for (const { i, gap, ahead } of parts) if (!gap && !ahead) line(high[i - 1], high[i], halo, 6, .7);
-    for (const { i, colour, gap, ahead } of parts) line(high[i - 1], high[i], colour, gap || ahead ? 2 : 3, ahead ? .55 : 1, gap ? [4, 7] : []);
-    if (high[at] && low[at]) line(high[at], low[at], ink, 1.5, .7, [3, 4]);
-
-    const write = (text, spot, dy, font) => {
-        pen.globalAlpha = 1; pen.setLineDash([]); pen.font = font; pen.textAlign = 'center';
-        pen.strokeStyle = halo; pen.lineWidth = 4; pen.strokeText(text, spot[0], spot[1] + dy);
-        pen.fillStyle = ink; pen.fillText(text, spot[0], spot[1] + dy);
-    };
-    const [homeX, homeY] = sceneSpot([0, receiverLat, receiverLon, 0]), home = project(homeX, homeY, groundAt(homeX, homeY));
-    if (home && Math.hypot(homeX, homeY) < GROUND_RADIUS * .85) {
-        pen.globalAlpha = 1; pen.setLineDash([]); pen.fillStyle = cssVar('--magenta'); pen.strokeStyle = halo; pen.lineWidth = 2;
-        pen.beginPath(); pen.arc(home[0], home[1], 6, 0, 2 * Math.PI); pen.fill(); pen.stroke();
-        write(STATION_NAME, home, 20, '600 11px sans-serif');
-    }
-    const taken = [home, high[at]].filter(Boolean);       // keep names off the station and the aircraft
-    for (const [name, lat, lon] of PLACES) {
-        const [x, y] = sceneSpot([0, lat, lon, 0]), at = Math.hypot(x, y) < GROUND_RADIUS * .7 && project(x, y, groundAt(x, y));
-        if (!at || taken.some(other => Math.abs(other[0] - at[0]) < 76 && Math.abs(other[1] - at[1]) < 24)) continue;
-        taken.push(at);
-        pen.globalAlpha = 1; pen.fillStyle = ink; pen.beginPath(); pen.arc(at[0], at[1], 2.5, 0, 2 * Math.PI); pen.fill();
-        write(name, at, -7, '600 11px sans-serif');
-    }
-    const north = project(0, -GROUND_RADIUS * .8, 0);
-    if (north) write('N', north, 0, '700 14px sans-serif');
-    const nose = [tip[0], tip[1], Math.max(tip[2], floors[at])];
-    drawModel(pen, project, nose, scale, [sinZ * sinX, cosZ * sinX, cosX]);
-    // A running replay glides from one position to the next.
-    if (three.pb?.timer) redrawThree();
+    let busy = stretch(dt) || turning && three.mode === 'chase';
+    followFingers();
+    if (three.motion) {
+        const run = three.motion;
+        if (!run(dt) && three.motion === run) three.motion = null;
+        busy = true;
+    } else if (three.mode === 'chase' && !grip) busy = follow(dt) || busy;
+    else if (three.mode === 'chase') follow(dt);
+    stayInside();
+    const tipSeen = onScreen(raised(three.tip)), above = cam.z - groundAt(cam.x, cam.y) * cam.tall;
+    cam.reach = sight(cam);
+    cam.near = Math.max(60, Math.min(above, tipSeen ? tipSeen[2] : above) * .3);
+    // A fast replay: a little less detail, and the pictures for what comes into view in a moment.
+    const riding = three.mode === 'chase' || three.mode === 'free' && three.held?.rides, pace = tipSeen ? three.speed * cam.lens / tipSeen[2] : 0;      // pixels a second
+    three.rush = riding ? 1 + Math.min(1.5, pace / 500) : 1;
+    if (riding && three.pb?.timer && !three.motion) three.ahead = { ...cam, x: cam.x + three.going[0] * 1500, y: cam.y + three.going[1] * 1500 };
+    lookMatrix(cam.near, cam.reach * 2.3);
+    if (drawLand(now)) busy = true;
+    drawPath();
+    drawPlane();
+    // The aircraft moves on: the next picture when that can be seen, at most as fast as the screen can.
+    const wait = pace > 0 ? 300 / pace : Infinity;
+    three.moving = busy || wait < 20;
+    resolve(three.moving || !!grip);
+    placeNames(three.moving || !!grip);
+    clearTimeout(three.later);
+    if (!three.motion) showNote();
+    if (three.moving) redrawThree();
+    else if (wait < 1000) three.later = setTimeout(redrawThree, wait);
 }
 function redrawThree() { if (!three.frame) three.frame = requestAnimationFrame(drawThree); }
+// A device that cannot keep up draws fewer points, but only while something moves: at rest the picture is always sharp.
+function watchPace(dt) {
+    three.pace = (three.pace ?? 16) * .96 + dt * .04;
+    if (three.pace > 30 && three.saving > .6) { three.saving *= .8; three.pace = 16; }
+}
+function resolve(moving) {
+    const quality = moving ? three.saving : 1;
+    if (quality === three.quality) return;
+    three.quality = quality; three.sized = false;
+    if (!moving) redrawThree();
+}
+new ResizeObserver(() => { three.sized = false; redrawThree(); }).observe($('three-stage'));
+new ResizeObserver(() => { three.sized = false; redrawThree(); }).observe($('three-foot'));
+new ResizeObserver(() => { three.boxes = null; redrawThree(); }).observe($('three-about'));
+
+// Start the scene around the first known position.
+function startScene() {
+    const [, lat, lon] = three.points[0], [x, y] = mercator(lat, lon), last = three.points[three.points.length - 1];
+    Object.assign(three, { base: { x, y, size: EARTH_M * Math.cos(lat * RAD) }, spots: [], starts: [], shades: [], built: null, held: null });
+    buildPath();
+    const xs = three.spots.map(p => p[0]), ys = three.spots.map(p => p[1]), [ex, ey] = spotOf(last[1], last[2]);
+    const wide = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 25000);
+    three.most = between(1, .38 * wide / Math.max(1000, ...three.points.map(p => p[3] * FOOT_M)), 3);
+    // The flight runs from left to right and away from you, more so on a tall screen.
+    three.start = (innerHeight > innerWidth ? -48 : -22) - Math.atan2(ey, ex) / RAD;
+    Object.assign(three, { tip: null, placed: false, mode: 'all', heading: null, bank: three.bank || 0, climb: three.climb || 0 });
+    makeNames(); setMode('all');
+}
 
 // Take over the newest position and figures. Called after every live update.
 function updateThree() {
@@ -3377,49 +3887,62 @@ function updateThree() {
         three.points = [[Date.now() / 1000 - ageOf(plane), Number(plane.a.lat), Number(plane.a.lon), Number(plane.a.alt_baro) || 0]];
     }
     if (!three.points.length) return;
-    const { scene } = three;
-    const outside = scene && three.points.some(p => { const [x, y] = sceneSpot(p); return Math.hypot(x, y) > scene.size * .85; });
-    if (!scene || outside || scene.night !== window.isNightNow()) buildScene(!scene);
 
     const a = plane?.a, age = plane ? ageOf(plane) : null, lost = !plane || age > FADE_AFTER;
+    three.lost = lost;
     if (a) {
-        const known = { ...detailEntry(a).data, ...a }, shape = shapeOf(known), size = shape[1];
-        three.turn = plane.turn || 0;
-        const rate = Number(a.baro_rate ?? a.geom_rate ?? 0), way = lost ? '' : rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
-        three.span = size * 1.9;
+        const known = { ...detailEntry(a).data, ...a }, shape = shapeOf(known), size = shape[1], name = flightOf(a);
+        three.turn = Number(a.track ?? plane.turn) || plane.turn || 0;
+        const rate = Number(a.baro_rate ?? a.geom_rate ?? 0), way = lost ? '' : rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '', speed = Math.max(60, Number(a.gs) || 0) * .5144;
+        three.span = size * 2.1;
         three.model = modelOf(shape);
-        three.paint = paintOf(flightOf(a));
-        three.lost = lost;
-        // The nose follows the drawn path, which is stretched like all heights.
-        const slope = way ? rate * FOOT_M / 60 / (Math.max(60, Number(a.gs) || 0) * .5144) * three.scene.stretch : 0;
-        three.climb = Math.max(-.45, Math.min(.45, Math.atan(slope)));
-        setText('three-name', flightOf(a) || three.hex);
-        showAbout(known, flightOf(a), three.hex, lookingUp(detailEntry(a)));
+        if (three.paintFor !== name) { three.paint = paintOf(name); three.paintFor = name; }
+        three.climb = way ? between(-.35, Math.atan(rate * FOOT_M / 60 / speed), .35) : 0;
+        // Its real bank if it sends one, else what its turn needs at this speed.
+        three.bank = lost ? 0 : between(-35, Number(a.roll ?? Math.atan((Number(a.track_rate) || 0) * RAD * speed / 9.81) / RAD) || 0, 35);
+        setText('three-name', name || three.hex);
+        showAbout(known, name, three.hex, lookingUp(detailEntry(a)));
         $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', num(a.gs, ' kt')], ['Distance', num(plane.km, ' km', 1)]]
             .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     }
-    setText('three-note', lost ? (plane ? `Signal lost ${agoText(age)} ago` : 'Signal lost')
-        : three.scene.stretch > 1 ? `Heights drawn ${three.scene.stretch}× taller` : 'Heights to scale');
+    if (!three.base) startScene();
+    else if (three.mode === 'all' && three.placed && !three.motion && !grip) {
+        // The path has grown out of the picture: step back.
+        const seen = onScreen(raised(three.tip));
+        if (!seen || seen[0] < 20 || seen[0] > cam.wide - 20 || seen[1] < cam.top || seen[1] > cam.high - cam.foot - 14) { three.start = cam.yaw; showAll(1500); }
+    }
+    showNote(lost ? (plane ? `Signal lost ${agoText(age)} ago` : 'Signal lost') : '');
     redrawThree();
 }
+function showNote(lost = three.lostNote) {
+    const times = Math.round(cam.tall * 2) / 2;
+    three.lostNote = lost;
+    setText('three-note', lost || (times > 1 ? `Heights drawn ${times}× taller` : 'Heights to scale'));
+}
 
-// The replay's path with the aircraft's place in it: the points flown, the aircraft, then the rest.
-function replayPath(pb) {
-    const { points } = pb.three, i = pb.index, next = Math.min(i + 1, points.length - 1);
+// The place of a replay at this moment, gliding from one position to the next.
+function replayNow(pb) {
+    const { points, headings } = pb.three, i = pb.index, next = Math.min(i + 1, points.length - 1);
     const part = pb.timer ? Math.min(1, (performance.now() - pb.stepAt) / pb.stepFor) : 0;
     const now = points[i].map((v, k) => v + (points[next][k] - v) * part);
-    const flown = three.points.filter(p => p[0] <= points[i][0]), rest = three.points.filter(p => p[0] >= points[next][0] && p[0] > now[0]);
+    // The last point of the drawn path that the aircraft has passed.
+    let at = Math.min(pb.three.at ?? 0, three.points.length - 1);
+    while (at > 0 && three.points[at][0] > now[0]) at--;
+    while (at < three.points.length - 1 && three.points[at + 1][0] <= now[0]) at++;
+    pb.three.at = at;
     // Direction: the reported heading, gliding the short way round.
-    const { headings } = pb.three;
-    three.turn = headings[i] + ((headings[next] - headings[i] + 540) % 360 - 180) * part;
-    // Climb: from the heights about 20 seconds before and after.
-    const climb = k => {
-        const { before, after } = replayClimb(points, k), metres = distanceBetween(before, after);
-        return metres > 200 ? Math.atan((after[3] - before[3]) * FOOT_M * three.scene.stretch / metres) : 0;
+    three.turn = headings[i] + shortest(headings[next] - headings[i]) * part;
+    // Climb and bank: from the positions about 20 seconds before and after.
+    const lean = k => {
+        const { before, after } = replayClimb(points, k), metres = distanceBetween(before, after), rise = (after[3] - before[3]) * FOOT_M;
+        return [metres > 200 ? between(-.35, Math.atan(rise / metres), .35) : 0, before[0], after[0]];
     };
-    const from = climb(i);
-    three.climb = Math.max(-.45, Math.min(.45, from + (climb(next) - from) * part));
-    return { points: [...flown, now, ...rest], at: flown.length };
+    const from = lean(i), to = lean(next);
+    three.climb = from[0] + (to[0] - from[0]) * part;
+    const a = Math.max(0, i - 2), b = Math.min(points.length - 1, i + 3), seconds = Math.max(1, points[b][0] - points[a][0]);
+    const speed = distanceBetween(points[a], points[b]) / seconds, rate = shortest(headings[b] - headings[a]) / seconds;
+    three.bank = seconds < 90 ? between(-35, Math.atan(rate * RAD * speed / 9.81) / RAD, 35) * .9 : 0;
+    return now;
 }
 function replayClimb(points, k) {
     let a = k, b = k;
@@ -3450,10 +3973,11 @@ function updateReplay3d(pb) {
 // Open the 3D view of the replay that is open in History.
 function openReplay3d(pb) {
     const { points } = pb.three;
-    // A long flight has thousands of positions: draw about 500 of them.
-    pb.skip = Math.ceil(points.length / 500);
-    Object.assign(three, { hex: null, pb, scene: null, lost: false, span: pb.size * 1.9, model: pb.model, paint: paintOf(pb.callsign),
+    // A long flight has thousands of positions: draw about 700 of them.
+    pb.skip = Math.ceil(points.length / 700);
+    Object.assign(three, { hex: null, pb, base: null, lost: false, span: pb.size * 2.1, model: pb.model, paint: paintOf(pb.callsign), paintFor: null,
         points: points.filter((_, i) => i % pb.skip === 0 || i === points.length - 1) });
+    pb.three.at = 0;
     $('three-replay').hidden = false;
     $('three-slider').max = points.length - 1;
     setText('three-name', pb.callsign || pb.icao);
@@ -3461,8 +3985,8 @@ function openReplay3d(pb) {
     about(true);
     pastFlight(pb.id, pb.icao, pb.callsign).catch(error => console.debug('Flight details failed:', error)).then(() => about(false));
     $('three').showModal();
-    buildScene(true);
-    setText('three-note', three.scene.stretch > 1 ? `Replay, heights drawn ${three.scene.stretch}× taller` : 'Replay, heights to scale');
+    startScene();
+    showNote('');
     updateReplay3d(pb);
 }
 $('three-toggle').addEventListener('click', () => three.pb?.toggle());
@@ -3489,7 +4013,7 @@ function showAbout(data, callsign, hex, busy) {
 
 function openThree() {
     if (!picked) return;
-    Object.assign(three, { hex: picked, pb: null, points: [], scene: null });
+    Object.assign(three, { hex: picked, pb: null, points: [], base: null });
     $('three-replay').hidden = true;
     setText('three-note', 'Loading path…');
     $('three-about').textContent = aboutShown = '';
@@ -3504,71 +4028,286 @@ document.addEventListener('click', event => {
 }, true);
 $('three-close').addEventListener('click', () => $('three').close());
 $('three').addEventListener('close', () => {
-    if (three.near && landGl) { landGl.gl.deleteTexture(three.near.texture); three.near.buffers.forEach(b => landGl.gl.deleteBuffer(b)); landGl.gl.deleteBuffer(three.near.indices); }
-    Object.assign(three, { hex: null, pb: null, points: [], scene: null, near: null, chase: false });
-    $('three-follow').setAttribute('aria-pressed', 'false');
-    $('three-ground').replaceChildren();
+    clearTimeout(three.later);
+    Object.assign(three, { hex: null, pb: null, points: [], spots: [], base: null, tip: null, motion: null, mode: 'all', moving: false, soon: false });
+    fingers.clear(); grip = null;
+    dropLand();
+    $('three-canvas').width = $('three-canvas').height = 1; three.sized = false;
 });
 
-if (canHover) setText('three-help', 'Drag to turn, Shift + drag to move, scroll or pinch to zoom, double-click to reset.');
-// One finger, dragging, or swiping on a touchpad turns the view. Two fingers, Shift or the
-// right button move it. Pinching and the mouse wheel zoom, and a double click starts again.
-const threeFingers = new Map();
-const threeSpread = () => { const [p, q] = [...threeFingers.values()]; return Math.hypot(p[0] - q[0], p[1] - q[1]); };
-const zoomThree = factor => { three.zoom = Math.max(.5, Math.min(three.maxZoom || 6, three.zoom * factor)); redrawThree(); };
-function turnThree(dx, dy) {
-    three.touchedAt = performance.now();
-    three.yaw -= dx * .35;
-    three.pitch = Math.max(0, Math.min(76, three.pitch - dy * .3));
+/* ---------- Hands ---------- */
+/* Like on a map: one finger moves the ground, two fingers zoom right there and turn it, and two fingers
+   up or down tilt it. What was touched stays under the finger. Who zooms in on the aircraft travels with it.
+   In Follow, one finger looks around the aircraft instead. */
+const HELP = canHover
+    ? ['Drag to move, scroll to zoom, right button to turn and tilt, double-click to come closer.', 'Drag to look around the aircraft, scroll to zoom.']
+    : ['Drag to move, pinch to zoom, twist to turn, two fingers up or down to tilt.', 'Drag to look around the aircraft, pinch to zoom.'];
+const fingers = new Map();       // [x, y] of every finger on the screen
+let grip = null, lastTap = null; // what they hold
+// The point of the scene at a place of the screen: as far away as the aircraft or its path there, else on the ground.
+function under(x, y, things = false) {
+    const way = through(x, y), at = depth => [cam.x + way[0] * depth, cam.y + way[1] * depth, (cam.z + way[2] * depth) / cam.tall];
+    if (things) {
+        const tip = onScreen(raised(three.tip));
+        if (tip && Math.hypot(tip[0] - x, tip[1] - y) < Math.max(44, three.span * .6)) return Object.assign(at(tip[2]), { rides: three.tip });
+        let least = 24, depth = 0, a = null;
+        for (const spot of three.spots) {
+            const b = onScreen(raised(spot));
+            if (a && b) {
+                const dx = b[0] - a[0], dy = b[1] - a[1], t = between(0, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1), 1), off = Math.hypot(a[0] + dx * t - x, a[1] + dy * t - y);
+                if (off < least) { least = off; depth = 1 / ((1 - t) / a[2] + t / b[2]); }
+            }
+            a = b;
+        }
+        if (depth) return at(depth);
+    }
+    const most = Math.min(cam.reach, 5 * Math.max(cam.z, 3000));
+    let depth = most;
+    for (let i = 0, up = 0; i < 6; i++) {
+        depth = way[2] < -.03 ? Math.min(most, (cam.z - up * cam.tall) / -way[2]) : most;
+        if (depth === most) break;
+        up = groundAt(cam.x + way[0] * depth, cam.y + way[1] * depth);
+    }
+    return at(depth);
+}
+// Where a held point is by now: one at the aircraft rides along with it.
+const placeNow = point => point.rides ? point.map((v, i) => v + three.tip[i] - point.rides[i]) : point;
+const depthOf = point => { const [x, y, up] = raised(placeNow(point)); return Math.max(100, dot([x - cam.x, y - cam.y, up - cam.z], cam.ahead)); };
+// What the view turns around: the aircraft if it is near the middle, else the ground there.
+function middle() {
+    const seen = onScreen(raised(three.tip));
+    return seen && Math.hypot(seen[0] - cam.midX, seen[1] - cam.midY) < Math.min(cam.wide, cam.high) * .3 ? Object.assign([...three.tip], { rides: three.tip }) : under(cam.midX, cam.midY);
+}
+// Closer than this, the satellite pictures would only get blurred: metres above the ground, and to what is held.
+const lowest = () => 1.6 * cam.lens * three.dots, nearest = () => 2.9 * cam.lens;
+const farthest = () => (three.wideDepth || 1e5) * 2;
+// The distance to a held point that comes closest to the wanted one.
+function mayBe(depth, point, at) {
+    const [x, y, up] = raised(placeNow(point)), here = depthOf(point), down = -through(...at)[2], least = Math.max(nearest(), down > .05 ? (groundAt(x, y) * cam.tall + lowest() - up) / down : 0);
+    return between(Math.min(least, here), depth, Math.max(farthest(), here));
+}
+// Moving by hand leaves the view of the whole path.
+function takeOver() { if (three.mode === 'all') setMode('free'); }
+function holdOn(at) { grip.at = at; grip.point = three.held = under(...at, true); grip.depth = depthOf(grip.point); }
+const centreOf = ([p, q]) => q ? [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2] : p;
+function takeHold(kind) {
+    const list = [...fingers.values()], at = centreOf(list);
+    if (three.motion && three.mode === 'chase') {      // stopped on the way to the aircraft: go on from here
+        const seen = onScreen(raised(three.tip));
+        if (seen) Object.assign(three, { side: cam.yaw + three.heading, tilt: cam.pitch, depth: seen[2], depthGoal: seen[2], place: [seen[0], seen[1]] });
+    }
+    three.motion = null;
+    grip = { kind: list.length > 1 ? 'two' : kind || (three.mode === 'chase' ? 'turn' : 'move'), at, from: at, first: list, since: performance.now(), moved: false, track: [] };
+    if (grip.kind === 'turn' || list.length > 1) grip.pivot = middle();
+    if (grip.kind === 'zoom') holdOn(at);
+}
+// One finger: the ground goes where the finger goes.
+function slideTo([x, y]) {
+    const p = raised(placeNow(grip.point)), way = through(x, y), depth = (cam.z - p[2]) / -way[2];
+    if (way[2] < -.08 && depth > 0 && depth < grip.depth * 2.5) { cam.x = p[0] - way[0] * depth; cam.y = p[1] - way[1] * depth; }
+    else {
+        // Near the horizon a finger's width is many kilometres: move at the pace of what was touched.
+        const step = Math.min(grip.depth, 60000 + cam.z) / cam.lens, dx = (x - grip.at[0]) * step, dy = (y - grip.at[1]) * step * 2.2, a = cam.yaw * RAD;
+        cam.x -= cam.right[0] * dx + Math.sin(a) * dy; cam.y -= cam.right[1] * dx + Math.cos(a) * dy;
+        const next = through(x, y);
+        grip.point = three.held = [cam.x + next[0] * grip.depth, cam.y + next[1] * grip.depth, (cam.z + next[2] * grip.depth) / cam.tall];
+    }
+    grip.at = [x, y];
+}
+// Turn and tilt around the aircraft or the middle of the view, never down to the ground.
+function swing(dx, dy) {
+    if (three.mode === 'chase') { three.side -= dx * .32; three.tilt = between(0, three.tilt - dy * .26, FLATTEST); return; }
+    const p = raised(placeNow(grip.pivot)), seen = onScreen(p), pitch = cam.pitch;
+    if (!seen) return;
+    const turn = tilt => { turnCam(cam.yaw, tilt); holdAt(p, seen, seen[2]); };
+    cam.yaw -= dx * .32;
+    turn(pitch - dy * .26);
+    if (dy < 0 && cam.z < groundAt(cam.x, cam.y) * cam.tall + lowest()) turn(pitch);
+}
+// Two fingers: first a few pixels to see what they mean, then either tilt, or zoom and turn.
+function pinch(list) {
+    const [p, q] = list, at = centreOf(list), spread = Math.max(20, Math.hypot(p[0] - q[0], p[1] - q[1])), angle = Math.atan2(q[1] - p[1], q[0] - p[0]) / RAD;
+    if (grip.kind === 'two') {
+        grip.spread ??= spread; grip.angle ??= angle;
+        const [a, b] = list.map((now, i) => [now[0] - grip.first[i][0], now[1] - grip.first[i][1]]);
+        const alike = Math.abs(q[0] - p[0]) > Math.abs(q[1] - p[1]) && a[1] * b[1] > 0 && Math.min(Math.abs(a[1]), Math.abs(b[1])) > 6 && Math.abs(a[1] + b[1]) > 1.4 * Math.abs(a[0] + b[0]);
+        if (alike && Math.abs(spread - grip.spread) < 14) grip.kind = 'tilt';
+        else if (Math.abs(spread - grip.spread) > 7 || Math.abs(shortest(angle - grip.angle)) > 7 || Math.hypot(at[0] - grip.from[0], at[1] - grip.from[1]) > 12) grip.kind = 'pinch';
+        else return;
+        takeOver();
+        // Everything counts from here on, so that nothing jumps.
+        Object.assign(grip, { moved: true, spread, angle, yaw: cam.yaw, side: three.side });
+        if (grip.kind === 'pinch') holdOn(at);
+        if (three.mode === 'chase') grip.depth = three.depth;
+    } else if (grip.kind === 'tilt') swing(0, (at[1] - grip.at[1]) * 1.15);
+    else {
+        // A twist counts from ten degrees on, so that a plain pinch does not turn the view.
+        let turned = shortest(angle - grip.angle);
+        if (!grip.twisted && Math.abs(turned) > 10) { grip.twisted = true; grip.angle += Math.sign(turned) * 10; turned = shortest(angle - grip.angle); }
+        const yaw = grip.twisted ? turned : 0, depth = grip.depth * grip.spread / spread;
+        if (three.mode === 'chase') { three.side = grip.side + yaw; three.depth = three.depthGoal = between(nearest(), depth, farthest()); }
+        else { turnCam(grip.yaw + yaw, cam.pitch); holdAt(raised(placeNow(grip.point)), at, mayBe(depth, grip.point, at)); }
+        grip.zoom = Math.log(spread);
+    }
+    grip.at = at;
+}
+// Do something with another grip. A finger that is still down keeps its own.
+function withGrip(held, move) { const own = grip; grip = held; move(); grip = own; }
+// The way something still goes in this time while it slows down. Exact, so it is the same way on fast and slow devices.
+const coast = (dt, slow) => slow * (1 - Math.exp(-dt / slow));
+// After letting go, the movement runs out softly.
+function letGo() {
+    const now = performance.now(), track = grip.track.filter(step => now - step[0] < 110), first = track[0], last = track[track.length - 1], time = last ? last[0] - first[0] : 0;
+    if (!grip.moved || time < 12 || now - last[0] > 60 || calm.matches) return;
+    const held = grip, { kind } = held, zooming = kind === 'pinch' || kind === 'zoom', slow = zooming ? 130 : kind === 'move' ? 280 : 170;
+    let speed = [1, 2, 3].map(k => (last[k] - first[k]) / time);
+    if (zooming) speed = [0, 0, between(-.006, speed[2], .006)];
+    three.motion = dt => {
+        const [vx, vy, rate] = speed, t = coast(dt, slow);
+        withGrip(held, () => { if (zooming) comeCloser(held.point, held.at, Math.exp(rate * t)); else if (kind === 'move') slideTo([held.at[0] + vx * t, held.at[1] + vy * t]); else swing(kind === 'tilt' ? 0 : vx * t, vy * t); });
+        speed = speed.map(v => v * Math.exp(-dt / slow));
+        return Math.hypot(speed[0], speed[1]) > .012 || Math.abs(speed[2]) > .00012;
+    };
     redrawThree();
 }
-// Move over the ground, so that it stays under the pointer. Not beyond the satellite picture.
-function moveThree(dx, dy) {
-    const rad = Math.PI / 180, sin = Math.sin(three.yaw * rad), cos = Math.cos(three.yaw * rad);
-    const across = -dx / three.scale, along = -dy / three.scale / Math.max(.35, Math.cos(three.pitch * rad));
-    const x = three.shift[0] + across * cos + along * sin, y = three.shift[1] - across * sin + along * cos;
-    const limit = Math.min(1, GROUND_RADIUS * .7 / (Math.hypot(x, y) || 1));
-    three.shift = [x * limit, y * limit];
+// Closer to a held point by this factor. It stays where it is on the screen.
+function comeCloser(point, at, factor) {
+    if (three.mode === 'chase') three.depthGoal = between(nearest(), three.depthGoal / factor, farthest());
+    else holdAt(raised(placeNow(point)), at, mayBe(depthOf(point) / factor, point, at));
+}
+// Zoom smoothly by a factor at a place of the screen: mouse wheel, double tap and keys.
+let zoomGoal = null;
+function zoomAt(factor, x, y) {
+    takeOver();
+    if (three.mode !== 'chase') {
+        let z = zoomGoal;
+        if (!z || three.motion !== z.run || Math.hypot(x - z.at[0], y - z.at[1]) > 12) {
+            const point = three.held = under(x, y, true), depth = depthOf(point);
+            z = zoomGoal = { point, at: [x, y], depth, goal: depth };
+        }
+        z.goal = mayBe(z.goal / factor, z.point, z.at);
+        three.motion = z.run = dt => {
+            z.depth *= (z.goal / z.depth) ** (1 - Math.exp(-dt / 75));
+            holdAt(raised(placeNow(z.point)), z.at, z.depth);
+            return Math.abs(Math.log(z.goal / z.depth)) > .002;
+        };
+    } else comeCloser(null, null, factor);
     redrawThree();
 }
+const placeOf = event => { const box = three.box ||= $('three-stage').getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top]; };
+// When the finger really touched, also when a slow device gets round to it later.
+const timeOf = event => event.timeStamp || performance.now();
+const isNear = (a, b, most) => Math.hypot(a[0] - b[0], a[1] - b[1]) < most;
 $('three-stage').addEventListener('pointerdown', event => {
+    if (!three.tip || fingers.size > 1) return;
+    three.box = null;
     event.currentTarget.setPointerCapture(event.pointerId);
-    threeFingers.set(event.pointerId, [event.clientX, event.clientY]);
+    const at = placeOf(event), again = !fingers.size && lastTap && timeOf(event) - lastTap.time < 320 && isNear(at, lastTap.at, 40);
+    fingers.set(event.pointerId, at);
+    // The second of two quick taps can stay down and zoom by sliding: good for one hand.
+    takeHold(event.button > 0 || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey ? 'turn' : again && event.pointerType !== 'mouse' ? 'zoom' : '');
+    grip.again = again; grip.since = timeOf(event);
 });
 $('three-stage').addEventListener('pointermove', event => {
-    const old = threeFingers.get(event.pointerId);
-    if (!old) return;
-    const fingers = threeFingers.size, spread = fingers === 2 ? threeSpread() : 0;
-    const dx = event.clientX - old[0], dy = event.clientY - old[1];
-    threeFingers.set(event.pointerId, [event.clientX, event.clientY]);
-    if (fingers === 2) {
-        if (spread) zoomThree(threeSpread() / spread);
-        moveThree(dx / 2, dy / 2);      // each finger counts for half
-    } else if (fingers === 1) (event.shiftKey || event.buttons & 2 ? moveThree : turnThree)(dx, dy);
-});
-['pointerup', 'pointercancel'].forEach(type => $('three-stage').addEventListener(type, event => threeFingers.delete(event.pointerId)));
-$('three-stage').addEventListener('contextmenu', event => event.preventDefault());
-$('three-stage').addEventListener('dblclick', () => { three.shift = [0, 0]; three.zoom = 1; setFollow(false); });
-// Follow: close behind the aircraft, turning with it.
-function setFollow(on) {
-    three.chase = on;
-    $('three-follow').setAttribute('aria-pressed', String(on));
-    if (on) { three.zoom = Math.max(three.zoom, (three.maxZoom || 6) * .55); three.pitch = 70; three.touchedAt = 0; }
-    else if (three.zoom > 6) three.zoom = 6;
+    if (!fingers.has(event.pointerId) || !grip) return;
+    fingers.set(event.pointerId, placeOf(event));
+    // A little shake is not a movement.
+    grip.shake = event.pointerType === 'mouse' ? 3 : 7;
     redrawThree();
+});
+// Once per picture, with the newest place of every finger.
+function followFingers() {
+    if (!grip?.shake) return;
+    const list = [...fingers.values()], [at] = list, [x, y] = grip.at, { kind, moved, shake } = grip;
+    grip.shake = 0;
+    if (list.length > 1) pinch(list);
+    else if (!moved) {
+        if (isNear(at, grip.from, shake)) return;
+        grip.moved = true;
+        takeOver();
+        // Hold on just past the shake: neither a jump nor a lag.
+        if (kind === 'move') { const part = shake / Math.hypot(at[0] - x, at[1] - y); three.motion = null; holdOn([x + (at[0] - x) * part, y + (at[1] - y) * part]); slideTo(at); } else grip.at = at;
+    } else if (kind === 'move') slideTo(at);
+    else if (kind === 'turn') { swing(at[0] - x, at[1] - y); grip.at = at; }
+    else {      // one finger zooms: down is closer
+        comeCloser(grip.point, grip.from, Math.exp((at[1] - y) * .009));
+        grip.at = at; grip.zoom = at[1] * .009;
+    }
+    grip.track.push([performance.now(), ...grip.at, grip.zoom || 0]);
+    if (grip.track.length > 12) grip.track.shift();
 }
-$('three-follow').addEventListener('click', () => setFollow(!three.chase));
+['pointerup', 'pointercancel'].forEach(type => $('three-stage').addEventListener(type, event => {
+    if (!fingers.has(event.pointerId) || !grip) return;
+    followFingers();
+    fingers.delete(event.pointerId);
+    const now = timeOf(event), held = grip, tap = type === 'pointerup' && !held.moved && now - held.since < 280;
+    if (held.kind === 'zoom') held.at = held.from;
+    if (fingers.size) {
+        if (tap && held.kind === 'two') { fingers.clear(); grip = null; zoomAt(1 / 2, ...held.at); return; }      // two fingers tap: farther away
+        letGo();
+        // The finger that is still down takes over only when it clearly moves.
+        const { motion } = three;
+        takeHold();
+        grip.since = 0; three.motion = motion;
+        return;
+    }
+    if (held.moved) letGo();
+    grip = null;
+    lastTap = null;
+    if (tap && held.again) zoomAt(event.shiftKey ? 1 / 2.4 : 2.4, ...held.at);
+    else if (tap && held.kind === 'move' || tap && three.mode === 'chase') lastTap = { time: now, at: held.at };
+    redrawThree();
+}));
+$('three-stage').addEventListener('contextmenu', event => event.preventDefault());
+// Mouse wheel and touchpad. Two fingers sliding on a touchpad move the ground, with Shift they turn it.
 let threeWheel = '', threeWheelAt = 0;
 $('three-stage').addEventListener('wheel', event => {
     event.preventDefault();
-    const now = performance.now();
-    if (now - threeWheelAt > 180) threeWheel = isMouseWheel(event) ? 'wheel' : 'trackpad';
+    if (!three.tip || fingers.size) return;
+    const now = performance.now(), at = placeOf(event);
+    if (now - threeWheelAt > 180) { threeWheel = isMouseWheel(event) ? 'wheel' : 'trackpad'; three.box = null; }
     threeWheelAt = now;
-    if (event.ctrlKey || event.metaKey) zoomThree(Math.exp(Math.max(-30, Math.min(30, -event.deltaY)) * .012));
-    else if (threeWheel === 'wheel') zoomThree(event.deltaY < 0 ? 1.2 : 1 / 1.2);
-    else (event.shiftKey ? moveThree : turnThree)(-event.deltaX, -event.deltaY);
+    if (event.ctrlKey || event.metaKey) zoomAt(Math.exp(between(-30, -event.deltaY, 30) * .012), ...at);
+    else if (threeWheel === 'wheel') zoomAt(event.deltaY < 0 ? 1.3 : 1 / 1.3, ...at);
+    else {
+        takeOver();
+        three.motion = null;
+        withGrip({ pivot: middle() }, () => {
+            holdOn(at);
+            if (event.shiftKey || three.mode === 'chase') swing(-event.deltaX, -event.deltaY); else slideTo([at[0] - event.deltaX, at[1] - event.deltaY]);
+        });
+        redrawThree();
+    }
 }, { passive: false });
-new ResizeObserver(redrawThree).observe($('three-stage'));
+// Safari on a Mac reports pinching and twisting on the touchpad in its own way.
+let gesture = null;
+['gesturestart', 'gesturechange', 'gestureend'].forEach(type => $('three-stage').addEventListener(type, event => {
+    event.preventDefault();
+    if (!three.tip || fingers.size) return;
+    if (type === 'gesturechange' && gesture) zoomAt(event.scale / gesture, ...placeOf(event));
+    gesture = type === 'gestureend' ? null : event.scale;
+}));
+// Keys: arrows move (with Shift they turn), plus and minus zoom, F follows, 0 shows the whole path, N turns north to the top.
+$('three').addEventListener('keydown', event => {
+    if (!three.tip || event.target.matches?.('input') || event.ctrlKey || event.metaKey || event.altKey) return;
+    const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key], button = { f: 'three-follow', 0: 'three-all', n: 'three-north' }[event.key.toLowerCase()];
+    const at = [cam.midX, cam.midY];
+    if (button) $(button).click();
+    else if ('+=-'.includes(event.key)) zoomAt(event.key === '-' ? 1 / 1.5 : 1.5, ...at);
+    else if (arrow) {
+        takeOver();
+        const held = { pivot: middle() }, turning = event.shiftKey || three.mode === 'chase', [x, y] = arrow;
+        withGrip(held, () => holdOn(at));
+        let speed = 1.1;
+        three.motion = dt => {
+            const way = speed * coast(dt, 110);
+            withGrip(held, () => { if (turning) swing(-x * way, -y * way); else slideTo([held.at[0] + x * way, held.at[1] + y * way]); });
+            return (speed *= Math.exp(-dt / 110)) > .02;
+        };
+        redrawThree();
+    } else return;
+    event.preventDefault();
+});
 
 // liveCall: the request that is under way. waitingSince: when somebody began to look at the page.
 const LIVE_PATIENCE = 25000, FRESH = 20000, WARN_AFTER = 30000;
@@ -4082,7 +4821,7 @@ async function playHistory(id, icao) {
     pb.model = modelOf(shape || silhouette(''));
     if (!shape) shapeJob.then(late => {
         pb.size = late[1]; pb.model = modelOf(late);
-        if (three.pb === pb) Object.assign(three, { span: pb.size * 1.9, model: pb.model });
+        if (three.pb === pb) Object.assign(three, { span: pb.size * 2.1, model: pb.model });
     });
     find('[data-three]').onclick = () => openReplay3d(pb);
 

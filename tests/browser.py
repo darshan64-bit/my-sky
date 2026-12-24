@@ -96,14 +96,24 @@ def cards(browser, errors):
     page.screenshot(path=PICTURES / "card-lost.png")
     page.click("#sheet-back")
 
-    # The satellite server is not ours, so these pictures are only for looking at.
+    # The 3D view. The satellite server is not ours, so missing pictures are no error.
     page.locator(".row", has_text="AAA1").click(timeout=5000)
     page.click("[data-go3d]", timeout=5000)
-    for seconds in (3, 5, 12):
-        page.wait_for_timeout(seconds * 1000)
-        ready = page.evaluate("[...document.querySelectorAll('#three-ground img')].filter(i => i.complete && i.naturalWidth).length")
-        print("3D after", seconds, "more seconds:", ready, "of", page.locator("#three-ground img").count(), "pictures", flush=True)
-        page.screenshot(path=PICTURES / f"3d-{seconds}.png")
+    page.wait_for_timeout(15000)
+    if page.evaluate("!land"):
+        print("3D: no WebGL in this browser, it says:", page.inner_text("#three-note"), flush=True)
+    else:
+        print("3D:", page.evaluate("land.list.length"), "pieces of ground,", page.evaluate("land.pictures"), "pictures on their way", flush=True)
+        if not page.evaluate("land.list.length") or page.evaluate("drawThree(), land.gl.getError()"):
+            note(errors, "3D: nothing is drawn")
+    # Drawing without a graphics chip is slow, so it pauses for the picture.
+    page.evaluate("() => { redrawThree = () => {}; clearTimeout(three.later); cancelAnimationFrame(three.frame); three.frame = 0; }")
+    page.screenshot(path=PICTURES / "3d.png")
+    page.click("#three-close")
+    try:
+        page.wait_for_function("() => !$('three').open && !land", timeout=8000)
+    except Exception:
+        note(errors, "3D: it does not close")
     page.close()
 
 
