@@ -4,7 +4,7 @@ name: Fuzz
 on:
   push:
     branches: [main]
-    paths: [app.py, routes.py, setup.py, settings.py, tests/fuzz_parsers.py, .github/workflows/fuzz.yml]
+    paths: [app.py, lists.py, routes.py, setup.py, settings.py, tests/fuzz_parsers.py, .github/workflows/fuzz.yml]
   schedule:
     - cron: "40 5 * * 0"
   workflow_dispatch:
@@ -20,6 +20,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends python3-flask python3-requests python3-venv
+      - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends python3-flask python3-venv
       - run: python3 -m venv --system-site-packages /tmp/fuzz && /tmp/fuzz/bin/pip install -q --require-hashes -r tests/fuzz-requirements.txt
       - run: /tmp/fuzz/bin/python tests/fuzz_parsers.py -max_total_time=180

@@ -6,6 +6,19 @@ your settings and history stay.
 
 ## Next version
 
+- Types, registrations and routes of aircraft come from My Sky's own two lists on GitHub now:
+  [my-sky-aircraft](https://github.com/darshan64-bit/my-sky-aircraft) and
+  [my-sky-routes](https://github.com/darshan64-bit/my-sky-routes). They renew themselves. My Sky no
+  longer asks adsb.fi, adsb.lol and adsbdb.com, so there is no daily limit any more, and the shapes on
+  the map appear within seconds. A few more flights have a route, because the list remembers what was
+  flown in the last 10 weeks, and not only in the last 7 days.
+- Less leaves your Pi. GitHub only sees the first three characters of an aircraft code and the letters
+  of the airline. Before, whole aircraft codes and flight numbers were sent.
+- The files of these lists are never kept, neither on the SD card nor in memory. My Sky only remembers
+  a few lines, about the aircraft on your map and the flights you opened last. Two old files, about
+  700 KB, are deleted from your SD card.
+- The website needs about 5 MB less memory, because it does without the Python library Requests now.
+- The card of an aircraft shows the full name of about 700 types, for example "Piper Super Cub".
 - The map shows your station exactly where you entered it. Before, the place was rounded, so it could
   be more than half a kilometre off. Everyone who can open your website can see it. If you do not want
   that, run `sudo my-sky-setup location` and enter a place nearby.

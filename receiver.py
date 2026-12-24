@@ -10,10 +10,10 @@ import json
 import math
 import threading
 import time
-import urllib.request
 from pathlib import Path
 
 import settings
+import web
 
 SOURCE = settings.SOURCE
 IS_WEB = SOURCE.startswith(("http://", "https://"))
@@ -44,9 +44,7 @@ def read(name):
         if cached and now - cached[0] < REUSE_SECONDS:
             return cached[1]
     try:
-        request = urllib.request.Request(location(name), headers=settings.AGENT)
-        with urllib.request.urlopen(request, timeout=WEB_TIMEOUT) as answer:
-            data = json.loads(answer.read())
+        data = json.loads(web.fetch(location(name), timeout=WEB_TIMEOUT)[1])
         if not isinstance(data, dict):
             data = {}
     except (OSError, ValueError):

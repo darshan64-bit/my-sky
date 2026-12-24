@@ -25,9 +25,10 @@ before it wears out.
 - Use a good power supply, and shut the Pi down properly.
 - Keep a copy of anything important.
 
-**Internet.** The Pi makes a few small requests for each new flight. Opening a 3D
-view for the first time loads about 2 to 4 MB of pictures. The website stops
-asking for data when you leave the page.
+**Internet.** For new aircraft on the map the Pi reads small files from GitHub, a few KB each. When
+you open a flight, it reads the routes of that airline: mostly less than 50 KB, and 350 KB for the
+largest airline. Opening a 3D view for the first time loads about 2 to 4 MB of pictures. The website
+stops asking for data when you leave the page.
 
 ## Technical data
 
@@ -124,17 +125,16 @@ have set it.
 | How many flights there were in each hour, only the number. Saved when flights are deleted before the next day is over: with the history off, or with 1 day | `flights.db` | Today and yesterday |
 | Trends: one reading every 5 minutes, with the noise, the number of messages, the temperature of the Pi and whether it slowed down because of heat | `readings.json` | 7 days. Nothing when Trends are off |
 | Your settings: name, exact location, time zone, keys, settings code and your choices | `settings.json` | Until you change them |
-| A public list of airports, to check routes | `overhead-airports.tsv` | Replaced after a week |
 | Names of the towns and airports around you, for the 3D view | `places.json` | Until you change the location |
-| How many times each service was asked today | `requests-today.json` | Until the next day |
 | The newest version of My Sky and what changed in it | `update-check.json` | Until the next look, a day later |
 
 Errors and a line for each start go to the system log of the Pi. Such a line can contain an
-aircraft code or a flight number, when a service sent an answer that My Sky does not understand.
+aircraft code or a flight number, when something about that flight could not be looked up.
 How long the log stays depends on your Pi.
 
-**Not saved:** aircraft types and routes are only kept in memory, and are gone after a restart.
-My Sky does not save who opens your website.
+**Not saved:** aircraft types and routes. My Sky reads them from its own lists on GitHub and only
+remembers a few lines, about the aircraft on the map and the flights you opened last. They are gone
+after a restart. My Sky does not save who opens your website either.
 
 **With the history off**, the range on the map and the direction chart in Trends come from the
 farthest distances above, and "Flights today" and the busiest day from the number of flights. It
@@ -162,9 +162,8 @@ This is what they get:
 
 | What | Who gets it |
 |---|---|
-| The codes of aircraft you receive | adsb.fi, adsb.lol and adsbdb |
-| Flight numbers, to find the route | adsb.lol, on its own server |
-| The airline's three letters, when adsb.lol has no fitting route | GitHub, where My Sky reads that airline's whole route list |
+| The first three characters of the codes of aircraft on your map, and of past flights that you look at | GitHub, where My Sky reads its [list of aircraft](https://github.com/darshan64-bit/my-sky-aircraft) |
+| The three letters of the airline when you open a flight, or the first letter when only its name is missing | GitHub, where My Sky reads its [list of routes](https://github.com/darshan64-bit/my-sky-routes) |
 | The map area you are looking at | The map, satellite, hill and weather services, from your browser |
 | Your location, rounded to about 10 km | OpenStreetMap servers (for town names), until one of them answers |
 | That a My Sky is running, once a day while the website is open | GitHub, to see if there is a newer version |

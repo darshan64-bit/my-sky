@@ -6,7 +6,7 @@ You can also run My Sky directly from a folder. It is the same program, and this
 the easier way if you want to change the code.
 
 ```bash
-sudo apt install git python3-flask python3-requests
+sudo apt install git python3-flask
 ```
 
 ```bash

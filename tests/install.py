@@ -89,7 +89,7 @@ def fake_receiver():
 
 def broken_pip_packages():
     """What a Pi can look like after "sudo pip install": versions that do not work."""
-    for name in ("flask", "werkzeug", "requests"):
+    for name in ("flask", "werkzeug"):
         folder = PIP / name
         folder.mkdir(parents=True)
         (folder / "__init__.py").write_text("raise ImportError('the wrong copy was used')\n")

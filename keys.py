@@ -1,10 +1,9 @@
 """Checks the optional map and weather keys, for setup.py and the Settings page."""
 
-import requests
+from urllib.parse import urlencode
 
-import settings
+import web
 
-TIMEOUT = 15
 TILE = "https://basemaps.cartocdn.com/rastertiles/voyager/3/4/3.png"
 CLOUDS = "https://tile.openweathermap.org/map/clouds_new/1/1/1.png"
 
@@ -23,18 +22,18 @@ def carto_works(key):
     Compares a map tile with the one that CARTO sends for no key at all.
     """
     try:
-        without = requests.get(TILE, headers=settings.AGENT, timeout=TIMEOUT)
-        with_key = requests.get(TILE, params={"key": key}, headers=settings.AGENT, timeout=TIMEOUT)
-    except requests.RequestException:
+        _, without = web.fetch(TILE)
+        status, with_key = web.fetch(TILE + "?" + urlencode({"key": key}))
+    except OSError:
         return None
-    if with_key.status_code in (401, 403) or (with_key.ok and with_key.content == without.content):
+    if status in (401, 403) or (status == 200 and with_key == without):
         return False
-    return True if with_key.ok else None
+    return True if status == 200 else None
 
 
 def weather_works(key):
     """True or False, or None when OpenWeather could not say. A new key can take a few hours."""
     try:
-        return requests.get(CLOUDS, params={"appid": key}, headers=settings.AGENT, timeout=TIMEOUT).ok
-    except requests.RequestException:
+        return web.fetch(CLOUDS + "?" + urlencode({"appid": key}))[0] == 200
+    except OSError:
         return None

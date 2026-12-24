@@ -1,18 +1,18 @@
 """Which route is an aircraft flying?
 
-The lists of routes are made by volunteers, and every one of them has mistakes and old entries.
-So all of them are asked, every leg that does not fit what the aircraft really does is left out,
-and the best of the others is shown. No route is better than a wrong one.
+Our list knows which routes a flight number was seen on in the last weeks, and what volunteers wrote
+down. Both have mistakes and old entries. So every leg that does not fit what the aircraft really does
+is left out, and the best of the others is shown. No route is better than a wrong one.
 
 The limits below were measured with the recorded paths of 2,700 airline flights.
 """
 
 import math
 
-# Seen on so many of the last seven days, a leg needs no other proof.
+# Seen on so many days, a leg needs no other proof.
 REGULAR = 3
 # How certain a route is.
-OPEN, EXPECTED, CONFIRMED = 0, 1, 2     # one list says so; two lists or many days; the aircraft flies that way
+OPEN, EXPECTED, CONFIRMED = 0, 1, 2     # only written down; also seen, or seen on many days; the aircraft flies that way
 
 
 def distance_km(lat1, lon1, lat2, lon2):
@@ -57,7 +57,7 @@ def leg_fit(start, end, point, roughly=False):
     Returns (penalty, whether it clearly flies that way).
     """
     lat, lon, track, altitude = point
-    here, begin, goal = (lat, lon), (start["lat"], start["lon"]), (end["lat"], end["lon"])
+    here, begin, goal = (lat, lon), (start["latitude"], start["longitude"]), (end["latitude"], end["longitude"])
     flown, left, direct = distance_km(*begin, *here), distance_km(*here, *goal), distance_km(*begin, *goal)
 
     # By way of the aircraft the trip is hardly longer. Long flights stray up to 150 km from the direct
@@ -93,53 +93,76 @@ def leg_fit(start, end, point, roughly=False):
 
 
 def best_leg(legs, points):
-    """The leg that an aircraft is flying, out of all that the lists name for its flight number, or None.
+    """The leg that an aircraft is flying, out of all that the list has for its flight number, or None.
 
-    legs: dicts with "start", "end", "source" and, if the list counts them, the "days" it was seen on.
-    points: where the aircraft was, the newest last. It must fit all of them (see leg_fit).
+    legs: see legs_of. points: where the aircraft was, the newest last. It must fit all of them (see leg_fit).
     """
-    grouped = {}
-    for leg in legs:
-        ends = tuple(airport.get("icao") or airport.get("iata") or airport.get("name") for airport in (leg["start"], leg["end"]))
-        grouped.setdefault(ends, []).append(leg)
     for roughly in (False, True):
         fitting = []
-        for same in grouped.values():
-            fits = [leg_fit(same[0]["start"], same[0]["end"], point, roughly) for point in points]
+        for leg in legs:
+            fits = [leg_fit(leg["start"], leg["end"], point, roughly) for point in points]
             if None in fits:
                 continue
-            sources = list(dict.fromkeys(leg["source"] for leg in same))
-            days = max(leg.get("days") or 0 for leg in same)
-            regular, confirmed = days >= REGULAR, any(clear for _, clear in fits)
-            if days and not regular and len(sources) == 1 and not confirmed:
+            regular, both, confirmed = leg["days"] >= REGULAR, leg["listed"] and leg["days"] > 0, any(clear for _, clear in fits)
+            if not (regular or leg["listed"] or confirmed):
                 continue                    # seen once or twice, and nothing else speaks for it
-            certain = CONFIRMED if confirmed else EXPECTED if regular or len(sources) > 1 else OPEN
-            penalty = fits[-1][0] - 60 * (len(sources) > 1) - 25 * regular
-            fitting.append((penalty, {**same[0], "source": " + ".join(sources), "certain": certain}))
+            certain = CONFIRMED if confirmed else EXPECTED if regular or both else OPEN
+            fitting.append((fits[-1][0] - 60 * both - 25 * regular, {**leg, "certain": certain}))
         if fitting:
             return min(fitting, key=lambda found: found[0])[1]
     return None
 
 
-def placed(airport):
-    """An airport with its coordinates as numbers. Without a possible place it is a ValueError."""
-    lat, lon = float(airport["lat"]), float(airport["lon"])
-    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+PIECE = 32 * 1024
+
+
+def blocks(file):
+    """The content of a file, a few whole lines at a time. Some airlines have more than 1 MB: that is never in memory."""
+    rest = b""
+    while piece := file.read(PIECE):
+        lines, end, rest = (rest + piece).rpartition(b"\n")
+        if end:
+            yield b"\n" + lines + b"\n"
+
+
+def rows(block, keys, between="\t"):
+    """The lines that begin with one of these keys, as lists of their columns."""
+    found = []
+    for key in keys:
+        start = f"\n{key}{between}".encode()
+        at = block.find(start)
+        while at >= 0:
+            end = block.find(b"\n", at + 1)
+            found.append(block[at + 1:end].decode("utf-8", "replace").split(between))
+            at = block.find(start, end)
+    return found
+
+
+def airport(columns):
+    """An airport, the way the page wants it. Without a possible place it is a ValueError."""
+    code, iata, latitude, longitude, _, city, name = columns
+    latitude, longitude = float(latitude), float(longitude)
+    if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
         raise ValueError("impossible place of an airport")
-    return {**airport, "lat": lat, "lon": lon}
+    return {"icao": code, "iata": iata, "name": name, "city": city, "latitude": latitude, "longitude": longitude}
 
 
-def standing_data_legs(found):
-    """The legs in a route file of adsb.lol. A flight with stops has more than one."""
-    stops = [placed(airport) for airport in found["_airports"]]
-    if len(stops) < 2:
-        raise ValueError("incomplete route")
-    return [{"start": start, "end": end, "airline_code": found.get("airline_code")}
-            for start, end in zip(stops, stops[1:])]
+def legs_of(flight, file):
+    """The legs of a flight, from the file of its airline in our list.
 
-
-def overhead_rows(callsign, text):
-    """The lines of a flight in the Overhead file of its airline: (from, to, days seen)."""
-    flight = callsign[:3] + callsign[3:].lstrip("0") + ","
-    rows = [line.split(",") for line in text.splitlines() if line.startswith(flight)]
-    return [(row[1], row[2], int(row[3])) for row in rows]
+    The file has a table of airports and, after an empty line, one of flights. Each begins with its headings.
+    A leg says on how many days it was seen in the air, and whether volunteers have listed it.
+    """
+    number = flight[3:].lstrip("0")
+    if not number[:1].isdigit():
+        number = "0" + number               # only zeros, or zeros before a letter: one of them stays
+    airports, empty_line, found = b"", b"", []
+    for block in blocks(file):
+        if not empty_line:
+            part, empty_line, block = block.partition(b"\n\n")
+            airports += part + b"\n"
+            block = b"\n" + block
+        found += rows(block, [flight[:3] + number])
+    ends = {code for columns in found for code in columns[1:3]}
+    places = {columns[0]: airport(columns) for columns in rows(airports, ends)}
+    return [{"start": places[start], "end": places[end], "days": int(days), "listed": listed == "1"} for _, start, end, days, _, listed in found]

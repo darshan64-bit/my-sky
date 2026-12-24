@@ -37,7 +37,7 @@ Architecture: all
 Maintainer: darshan64-bit <371379300+darshan64-bit@users.noreply.github.com>
 Section: non-free/hamradio
 Priority: optional
-Depends: python3 (>= 3.9), python3-flask, python3-requests, adduser, ca-certificates, tzdata
+Depends: python3 (>= 3.9), python3-flask, adduser, ca-certificates, tzdata
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Homepage: https://github.com/darshan64-bit/my-sky
 Description: Your own aircraft radar website

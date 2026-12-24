@@ -1075,7 +1075,8 @@ tbody tr:last-child td { border-bottom: 0; }
             <p>Positions, routes and times are approximate. Not for navigation or safety use.</p>
             <p class="sub">Map: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>@@MAP_CREDIT@@.
                 3D view: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2016 and 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017, and 2025; the 2025 pictures are <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>, non-commercial use only), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>. Hills: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS, with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">others</a>. Place names: OpenStreetMap contributors.
-                Aircraft: <a href="https://www.adsb.lol" target="_blank" rel="noopener">adsb.lol</a>, <a href="https://adsb.fi" target="_blank" rel="noopener">adsb.fi</a> and <a href="https://www.adsbdb.com" target="_blank" rel="noopener">adsbdb.com</a> with data from PlaneBase. Routes: adsb.lol and <a href="https://github.com/GumDropSoftware/overhead-routes" target="_blank" rel="noopener">overhead-routes</a> (ODbL).
+                Aircraft: <a href="https://github.com/darshan64-bit/my-sky-aircraft" target="_blank" rel="noopener">my-sky-aircraft</a>, made from the <a href="https://github.com/Mictronics/aircraft-database" target="_blank" rel="noopener">Mictronics aircraft database</a> (ODC-By 1.0).
+                Routes: contains information from <a href="https://github.com/darshan64-bit/my-sky-routes" target="_blank" rel="noopener">my-sky-routes</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>, made from flight data of adsb.lol and overhead-routes and the standing data of Virtual Radar Server.
                 <a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>. Airline names belong to their owners.</p>
             <p class="sub">My Sky is free and open source, under the MIT licence.</p>
         </div>
@@ -1118,8 +1119,8 @@ tbody tr:last-child td { border-bottom: 0; }
                 <div class="set-row"><span><b>Records</b><small>Farthest, highest, fastest and the busiest day. Start again after moving the antenna.</small></span><button type="button" class="btn" id="set-reset">Reset</button></div>
             </fieldset>
             <fieldset><legend>Online lookups</legend>
-                <label class="set-row"><span><b>Aircraft</b><small>Type, shape and registration. Sends aircraft codes to adsb.fi, adsb.lol and adsbdb. Off: many aircraft show a plain shape.</small></span><input type="checkbox" class="toggle" name="aircraft_lookups"></label>
-                <label class="set-row"><span><b>Routes</b><small>From and to. Sends flight numbers to adsb.lol and asks GitHub for the airline's list.</small></span><input type="checkbox" class="toggle" name="route_lookups"></label>
+                <label class="set-row"><span><b>Aircraft</b><small>Type, shape and registration, from My Sky's own list on GitHub. GitHub sees the first 3 characters of an aircraft code. Off: many aircraft show a plain shape.</small></span><input type="checkbox" class="toggle" name="aircraft_lookups"></label>
+                <label class="set-row"><span><b>Routes</b><small>From and to, from My Sky's own list on GitHub. GitHub sees the airline, not the flight.</small></span><input type="checkbox" class="toggle" name="route_lookups"></label>
                 <label class="set-row"><span><b>Town names in 3D</b><small>Asked once. Sends your location, rounded to about 10 km, to OpenStreetMap servers.</small></span><input type="checkbox" class="toggle" name="place_names"></label>
                 <p class="sub">The map, satellite, hill and weather pictures always come from their own services.</p>
             </fieldset>
@@ -1627,7 +1628,7 @@ function silhouette(type) {
 // for a helicopter, so it works even when the type is not known.
 const HELICOPTER = ['/static/aircraft/helicopter.svg', 29];
 function shapeOf(a) {
-    const shape = silhouette(a.icao_type || typeOf(a));
+    const shape = silhouette(typeOf(a));
     return a.category === 'A7' && !shape[0].includes('helicopter') ? HELICOPTER : shape;
 }
 // Markup of an aircraft marker.
@@ -1637,62 +1638,41 @@ function planeHtml(url, track, label) {
 }
 
 /* ---------- Aircraft details (type, airline, route) ---------- */
-const details = new Map();   // "hex|callsign" -> { data, at, tries, fastJob, fullJob }
-// Cached details for an aircraft, created on first use.
+const details = new Map();   // "hex|callsign" -> { data: its route, at, tries, job }
+// What was looked up for an opened aircraft, created on first use.
 function detailEntry(a) {
     const key = keyOf(a) + '|' + flightOf(a);
     if (!details.has(key)) details.set(key, { data: {}, at: 0 });
     return details.get(key);
 }
-// Merge new details without overwriting known values with blanks.
-function absorb(entry, data) {
-    for (const [k, v] of Object.entries(data)) {
-        if (v != null && v !== '' && !(typeof v === 'object' && !Object.keys(v).length)) entry.data[k] = v;
-    }
-}
-// Address of the details request.
-function detailUrl(a, fast) {
-    const params = new URLSearchParams({ icao: keyOf(a), callsign: flightOf(a), lat: a.lat, lon: a.lon });
-    if (fast) params.set('fast', '1');
+// Look up the route. Our list has mistakes, and only the flight itself shows which route is right. So an open card asks
+// again: every 15 s until the Pi is certain, then every 2 minutes. The Pi answers that from its memory. Returns null
+// when there is nothing to ask now.
+const CONFIRMED = 2;
+function loadRoute(a) {
+    const entry = detailEntry(a), certain = entry.data.route_certain;
+    if (!ROUTES || !flightOf(a) || entry.job) return null;
+    const wait = certain === CONFIRMED ? 120000 : entry.data.origin || (entry.tries || 0) <= 2 ? 15000 : 60000;
+    if (Date.now() - entry.at < wait) return null;
+    entry.at = Date.now();
+    entry.tries = (entry.tries || 0) + 1;
+    const params = new URLSearchParams({ icao: keyOf(a), lat: a.lat, lon: a.lon });
     // Direction and height show the Pi which route can be right.
     if (Number.isFinite(a.track)) params.set('track', a.track);
     const height = a.alt_baro === 'ground' ? 0 : a.alt_baro;
     if (Number.isFinite(height)) params.set('alt', height);
-    return '/api/aircraft-details?' + params;
-}
-// Fast stage: aircraft type and airline, also used to choose the silhouette.
-function loadFast(a) {
-    const entry = detailEntry(a);
-    entry.fastJob ??= getJson(detailUrl(a, true)).then(d => absorb(entry, d))
-        .catch(error => { console.debug('Aircraft lookup failed:', error); setTimeout(() => { entry.fastJob = null; }, 60000); });
-    return entry.fastJob;
-}
-// Full stage: the route. The lists of routes have mistakes, and only the flight itself shows which one is right.
-// So an open card asks again: every 15 s until the Pi is certain, then every 2 minutes. The Pi answers that from
-// its memory. Returns null when there is nothing to ask now.
-const CONFIRMED = 2;
-function loadFull(a) {
-    const entry = detailEntry(a), { origin, destination, route_certain: certain } = entry.data;
-    if (!flightOf(a) || (!ROUTES && entry.tries) || entry.fullJob) return null;
-    const wait = certain === CONFIRMED ? 120000 : origin || destination || (entry.tries || 0) <= 2 ? 15000 : 60000;
-    if (Date.now() - entry.at < wait) return null;
-    entry.at = Date.now();
-    entry.tries = (entry.tries || 0) + 1;
-    entry.fullJob = getJson(detailUrl(a, false)).then(d => {
-        absorb(entry, d);
+    entry.job = getJson('/api/aircraft-details?' + params).then(({ origin, destination, route_certain }) => {
         // A route that does not fit the flight goes away again. But once the flight has confirmed one, only another
         // confirmed one replaces it: circling before the landing changes nothing.
-        if (certain === CONFIRMED && d.route_certain !== CONFIRMED) return;
-        const known = end => end && Object.keys(end).length ? end : null;
-        entry.data.origin = known(d.origin); entry.data.destination = known(d.destination); entry.data.route_certain = d.route_certain;
-    }).catch(error => console.debug('Route lookup failed:', error)).finally(() => { entry.fullJob = null; });
-    return entry.fullJob;
+        if (certain !== CONFIRMED || route_certain === CONFIRMED) Object.assign(entry.data, { origin, destination, route_certain });
+    }).catch(error => console.debug('Route lookup failed:', error)).finally(() => { entry.job = null; });
+    return entry.job;
 }
 // "Looking up" is shown only for the first request: the later ones only check what is already there.
-const lookingUp = entry => Boolean(entry.fullJob) && entry.tries < 2;
-const typeOf = a => a.aircraft_type || a.aircraft || a.icao_type || a.t || '';
+const lookingUp = entry => Boolean(entry.job) && entry.tries < 2;
+const typeOf = a => a.t || '';
 // Manufacturer, full name and jet size of an aircraft's type, as far as they are known.
-const nameOf = a => AIRCRAFT_NAMES[String(a.icao_type || typeOf(a)).trim().toUpperCase()] || ['', '', 0];
+const nameOf = a => AIRCRAFT_NAMES[typeOf(a)] || ['', '', 0];
 
 // Kilometres between two positions. NaN when either one is unknown.
 function kmBetween(lat1, lon1, lat2, lon2) {
@@ -1728,28 +1708,28 @@ const LOCK = '<span class="lock" role="img" aria-label="Switched off">🔒</span
 // Aircraft card, for the live view and for History.
 function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     const flight = flightOf(a), hex = a.hex || a.icao || '-';
-    const known = airlineOf(flight), airline = AIRLINES[known.code] ? known.name : a.airline || known.name;
+    const airline = airlineOf(flight);
     const [maker, model, jet] = nameOf(a);
-    const logo = logoHtml(known, jet > 0);
+    const logo = logoHtml(airline, jet > 0);
     const place = p => {
         const code = p.iata || p.icao || '', name = p.city || p.name || '';
         return name || code ? `<strong>${esc(code || name)}</strong>${code ? esc(name) : ''}` : '<strong>?</strong>Unknown';
     };
-    // Only one list has this route, and the flight has not shown yet whether it is right.
-    const open = a.route_certain === 0 ? `<div class="to-go" title="Only one public list has this route. The flight itself will show whether it is right.">Not confirmed${live ? ' yet' : ''}</div>` : '';
+    // Not seen in the air lately, and the flight has not shown yet whether it is right.
+    const open = a.route_certain === 0 ? `<div class="to-go" title="This route was not seen in the air lately. The flight itself will show whether it is right.">Not confirmed${live ? ' yet' : ''}</div>` : '';
     const route = a.origin || a.destination
         ? `<div class="route"><div>${place(a.origin || {})}</div>${live ? `<div>${tripHtml(a, !lostFor)}${open || (lostFor ? '' : toGoHtml(a))}</div>` : `<div><span class="arrow" aria-label="to">→</span>${open}</div>`}<div>${place(a.destination || {})}</div></div>`
         : `<div class="route none">${busy ? 'Looking up route…' : live && !flight ? 'Waiting for callsign…' : ROUTES ? 'Route not available' : `${LOCK} Route`}</div>`;
     // What the owner switched off gets a lock, so that it does not look missing.
     const lookedUp = value => value ? esc(value) : LOOKUPS ? 'N/A' : LOCK;
-    const locked = (!ROUTES && !a.origin && !a.destination) || (!LOOKUPS && !(typeOf(a) && (a.registration || a.r)));
+    const locked = (!ROUTES && !a.origin && !a.destination) || (!LOOKUPS && !(a.t && a.r));
     const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     const stats = live ? `<dl class="gauges">${dial('Altitude', feet(a.alt_baro), Number(a.alt_baro) / 45000, altitudeColor(a))}${dial('Speed', num(a.gs, ' kt'), a.gs / 600, 'var(--blue)')}${dial('Track', num(a.track, '°'), a.track / 360, '', true)}</dl><dl>${
         item('Distance', num(distanceKm(a.lat, a.lon), ' km', 1))}${item('Squawk', esc(a.squawk || 'N/A'))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
     const position = live ? item('Latitude', Number(a.lat).toFixed(4)) + item('Longitude', Number(a.lon).toFixed(4)) : '';
-    return `<div class="card"><header>${logo}<div><b>${esc(flight || hex)}</b>${esc(airline)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${stats}<dl class="two">${
-        item('Aircraft', lookedUp(model || typeOf(a)))}${item('Registration', lookedUp(a.registration || a.r))}${
-        item('Manufacturer', lookedUp(maker || a.manufacturer))}${item('ICAO', esc(hex))}${position}</dl>${locked ? `<p class="locked">${LOCK} Switched off. <a href="#settings">Turn on in Settings</a></p>` : ''}</div>`;
+    return `<div class="card"><header>${logo}<div><b>${esc(flight || hex)}</b>${esc(airline.name)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${stats}<dl class="two">${
+        item('Aircraft', lookedUp(model || typeOf(a)))}${item('Registration', lookedUp(a.r))}${
+        item('Manufacturer', lookedUp(maker))}${item('ICAO', esc(hex))}${position}</dl>${locked ? `<p class="locked">${LOCK} Switched off. <a href="#settings">Turn on in Settings</a></p>` : ''}</div>`;
 }
 
 /* ---------- Live traffic ---------- */
@@ -2523,17 +2503,13 @@ function pick(hex) {
     const plane = planes.get(hex);
     if (!plane) return;
     loadTrail(hex);
-    loadCard(hex);
+    loadCard(hex, true);
     paintCard(true);
     $('sheet').scrollTop = at;
     tidyMap();
 }
-// Look up what the open card needs, then redraw it.
-function loadCard(hex) {
-    const { a } = planes.get(hex), repaint = () => { if (picked === hex) paintCard(true); };
-    loadFast(a).then(repaint);
-    loadFull(a)?.then(repaint);
-}
+// Look up the route for the open card, then redraw it.
+const loadCard = (hex, first) => loadRoute(planes.get(hex).a)?.then(() => { if (picked === hex) paintCard(first); });
 // Close the open aircraft.
 function unpick() {
     if (!picked) return;
@@ -2627,13 +2603,11 @@ function inOrder(x, y) {
     return (a === null) - (b === null) || (a < b ? -way : a > b ? way : 0) || x.km - y.km;      // unknown ones last
 }
 function kindOf({ a }) {
-    const known = { ...detailEntry(a).data, ...a };
-    return shapeOf(known)[0].includes('helicopter') ? 'heli' : nameOf(known)[2] > 0 ? 'jet' : /^[A-Z]{3}\d/.test(flightOf(a)) ? 'airline' : 'other';
+    return shapeOf(a)[0].includes('helicopter') ? 'heli' : nameOf(a)[2] > 0 ? 'jet' : /^[A-Z]{3}\d/.test(flightOf(a)) ? 'airline' : 'other';
 }
 // What the text is looked for in.
 function wordsOf({ a }) {
-    const known = { ...detailEntry(a).data, ...a };
-    return [flightOf(a), keyOf(a), airlineOf(flightOf(a)).name, known.airline, typeOf(known), ...nameOf(known).slice(0, 2), known.registration || known.r, a.squawk].join(' ').toUpperCase();
+    return [flightOf(a), keyOf(a), airlineOf(flightOf(a)).name, typeOf(a), ...nameOf(a).slice(0, 2), a.r, a.squawk].join(' ').toUpperCase();
 }
 // An opened aircraft always stays.
 function isOut(plane, hex) {
@@ -2779,8 +2753,7 @@ function paintPlane(plane) {
     // Counted on past 360°, so that a plane that crosses north does not spin all the way around.
     const heading = aim(plane), turn = plane.angle = Math.round(plane.angle == null ? heading : plane.angle + turnBy(heading, plane.angle));
     const a = plane.a, hex = keyOf(a), label = flightOf(a) || hex;
-    const known = { ...detailEntry(a).data, ...a };
-    const [url, size] = shapeOf(known);
+    const [url, size] = shapeOf(a);
     const iconKey = url + size + label;
     const age = ageOf(plane), fading = age > FADE_AFTER;
     const colour = fading ? 'var(--ink-2)' : altitudeColor(a);
@@ -2818,7 +2791,7 @@ function paintPlane(plane) {
     const way = el?.querySelector('.way'), arrow = fading ? '' : rate > 250 ? '▲' : rate < -250 ? '▼' : '';
     if (way && way.textContent !== arrow) way.textContent = arrow;
     plane.li.classList.toggle('is-picked', picked === hex);
-    const html = logoHtml(airlineOf(flightOf(a)), nameOf(known)[2] > 0) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b><i class="mono">${esc(hex)}</i></span>` +
+    const html = logoHtml(airlineOf(flightOf(a)), nameOf(a)[2] > 0) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b><i class="mono">${esc(hex)}</i></span>` +
         `<span><b>${feet(a.alt_baro)}</b><i>${num(a.track, '°')} ${trend}</i></span>` +
         `<span><b>${num(a.gs, ' kt')}</b><i>${esc(a.squawk || 'N/A')}</i></span>` +
         `<span><b>${num(plane.km, ' km', 1)}</b><i>${fading ? `<span class="lost">Lost ${agoText(age)}</span>` : signalHtml(a.rssi)}</i></span>`;
@@ -4133,7 +4106,7 @@ function updateThree() {
     const a = plane?.a, age = plane ? ageOf(plane) : null, lost = !plane || age > FADE_AFTER;
     three.lost = lost;
     if (a) {
-        const known = { ...detailEntry(a).data, ...a }, shape = shapeOf(known), size = shape[1], name = flightOf(a);
+        const entry = detailEntry(a), shape = shapeOf(a), size = shape[1], name = flightOf(a);
         three.turn = Number(a.track ?? plane.turn) || plane.turn || 0;
         const rate = Number(a.baro_rate ?? a.geom_rate ?? 0), way = lost ? '' : rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '', speed = Math.max(60, Number(a.gs) || 0) * .5144;
         three.span = size * 2.1;
@@ -4143,7 +4116,7 @@ function updateThree() {
         // Its real bank if it sends one, else what its turn needs at this speed.
         three.bank = lost ? 0 : between(-35, Number(a.roll ?? Math.atan((Number(a.track_rate) || 0) * RAD * speed / 9.81) / RAD) || 0, 35);
         setText('three-name', name || three.hex);
-        showAbout(known, name, three.hex, lookingUp(detailEntry(a)));
+        showAbout({ ...entry.data, ...a }, name, three.hex, lookingUp(entry));
         $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', num(a.gs, ' kt')], ['Distance', num(plane.km, ' km', 1)]]
             .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     }
@@ -4225,7 +4198,7 @@ function openReplay3d(pb) {
     setText('three-name', pb.callsign || pb.icao);
     const about = busy => { if (three.pb === pb) showAbout(pastDetails.get(pb.id) || {}, pb.callsign, pb.icao, busy); };
     about(true);
-    pastFlight(pb.id, pb.icao, pb.callsign).catch(error => console.debug('Flight details failed:', error)).then(() => about(false));
+    pastFlight(pb.id).catch(error => console.debug('Flight details failed:', error)).then(() => about(false));
     $('three').showModal();
     startScene();
     showNote('');
@@ -4238,7 +4211,7 @@ $('three-slider').addEventListener('input', event => three.pb?.seek(Number(event
 // Airline, route and aircraft, in the corner of the 3D view. Redrawn only when something changed.
 let aboutShown = '';
 function showAbout(data, callsign, hex, busy) {
-    const known = airlineOf(callsign), airline = AIRLINES[known.code] ? known.name : data.airline || known.name;
+    const airline = airlineOf(callsign);
     const [maker, model, jet] = nameOf(data), from = data.origin || {}, to = data.destination || {};
     const place = p => {
         const code = p.iata || p.icao || '', name = p.city || p.name || '';
@@ -4247,9 +4220,9 @@ function showAbout(data, callsign, hex, busy) {
     const route = place(from) !== 'Unknown' || place(to) !== 'Unknown' ? `${place(from)} → ${place(to)}` : busy ? 'Looking up route…' : '';
     // Some model names already start with the maker.
     const type = model && maker && !model.toLowerCase().startsWith(maker.toLowerCase()) ? `${maker} ${model}` : model || typeOf(data) || '';
-    const html = `<div>${logoHtml(known, jet > 0)}<span>${esc(airline)}</span></div>` +
+    const html = `<div>${logoHtml(airline, jet > 0)}<span>${esc(airline.name)}</span></div>` +
         (route ? `<div class="three-way">${route}</div>` : '') +
-        `<div>${[type, data.registration || data.r, (hex || '').toUpperCase()].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('<span aria-hidden="true">·</span>')}</div>`;
+        `<div>${[type, data.r, (hex || '').toUpperCase()].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('<span aria-hidden="true">·</span>')}</div>`;
     if (html !== aboutShown) $('three-about').innerHTML = aboutShown = html;
 }
 
@@ -4684,9 +4657,7 @@ function showAircraft(heard) {
     for (const hex of fresh.slice(0, 8)) { const plane = planes.get(hex); if (plane) { markFresh(plane.marker.getElement()); markFresh(plane.li); } }
     if (picked) {
         // A callsign often arrives after the card was opened: look up its route then.
-        const { a } = planes.get(picked), hex = picked;
-        if (flightOf(a) && !detailEntry(a).at) loadCard(hex);
-        else loadFull(a)?.then(() => { if (picked === hex) paintCard(false); });
+        loadCard(picked, !detailEntry(planes.get(picked).a).at);
         paintCard(false);
     }
     tidyMap();
@@ -4839,7 +4810,7 @@ async function loadAirlines() {
         airlineFlights = flights;
         paintAirlines();
         let added = false;
-        for (const code of !LOOKUPS ? [] : Object.keys(flights).filter(c => !AIRLINES[c])) {
+        for (const code of !ROUTES ? [] : Object.keys(flights).filter(c => !AIRLINES[c])) {
             const found = await getJson('/api/airlines/' + code);
             if (!found.name) continue;
             AIRLINES[code] = [found.name, null];
@@ -4940,35 +4911,16 @@ function placePlacard() {
     const top = at.bottom + 8 + box.height < innerHeight - (innerWidth <= 760 ? 66 : 8) ? at.bottom + 8 : Math.max(8, at.top - box.height - 8);
     placard.style.left = left + 'px'; placard.style.top = top + 'px';
 }
-// Details of a past flight, remembered until the page closes.
-async function pastFlight(id, icao, callsign) {
+// Type, registration and route of a past flight, remembered until the page closes.
+async function pastFlight(id) {
     if (pastDetails.has(id)) return pastDetails.get(id);
-    const ask = async () => {
-        const entry = { data: {} };
-        absorb(entry, await getJson('/api/aircraft-details?' + new URLSearchParams({ icao: icao.toLowerCase(), callsign, session_id: id, past: '1' })));
-        return entry.data;
-    };
-    let data = await ask();
-    // A slow source answers the server a little later: ask once more, like the replay does.
-    if (!typeOf(data)) {
-        await new Promise(done => setTimeout(done, 2000));
-        const again = await ask();
-        if (typeOf(again)) data = again;
-    }
-    // Keep only a complete answer, so that the next opening asks again.
-    if (typeOf(data)) pastDetails.set(id, data);
+    const data = await getJson('/api/aircraft-details?session_id=' + id);
+    if (typeOf(data)) pastDetails.set(id, data);        // without a type, the next opening asks again
     return data;
 }
-// Shape for a replay, with its picture already loaded. Skips the slow route lookup.
-async function pastShape(id, icao, callsign) {
-    const ask = () => getJson('/api/aircraft-details?' + new URLSearchParams({ icao: icao.toLowerCase(), callsign, fast: '1', past: '1' }));
-    let data = pastDetails.get(id) || await ask();
-    // A slow source answers the server a little later: ask once more.
-    if (!typeOf(data)) {
-        await new Promise(done => setTimeout(done, 2000));
-        data = await ask();
-    }
-    const shape = silhouette(data.icao_type || typeOf(data));
+// Shape for a replay, with its picture already loaded.
+async function pastShape(id) {
+    const shape = silhouette(typeOf(await pastFlight(id)));
     if (shape[0] !== GENERIC) await fetch(shape[0]).then(r => r.blob());
     return shape;
 }
@@ -4990,7 +4942,7 @@ async function openPlacard(trigger, pin) {
     document.body.append(own);
     paint(pastDetails.get(id) || {}, !pastDetails.has(id));
     if (pastDetails.has(id)) return;
-    try { paint(await pastFlight(id, icao, callsign), false); }
+    try { paint(await pastFlight(id), false); }
     catch (error) { console.debug('Flight details failed:', error); paint({}, false); }
 }
 historyBody.addEventListener('click', event => {
@@ -4999,8 +4951,13 @@ historyBody.addEventListener('click', event => {
     else if (link) { if (placardFor === link && placardPinned) closePlacard(); else openPlacard(link, true); }
 });
 if (canHover) {
-    historyBody.addEventListener('mouseover', event => { const link = event.target.closest('.link'); if (link && !placardPinned) openPlacard(link, false); });
+    let resting;                // on its way down the list the mouse crosses many flights: only the one it rests on is looked up
+    historyBody.addEventListener('mouseover', event => {
+        const link = event.target.closest('.link');
+        if (link && !placardPinned) { clearTimeout(resting); resting = setTimeout(() => { if (!placardPinned) openPlacard(link, false); }, 150); }
+    });
     historyBody.addEventListener('mouseout', event => {
+        clearTimeout(resting);
         const link = event.target.closest('.link');
         if (link && link === placardFor && !link.contains(event.relatedTarget) && !placardPinned) closePlacard();
     });
@@ -5052,7 +5009,7 @@ async function playHistory(id, icao) {
     const pb = playback = { id, row, timer: null, index: 0, speed: 25, map: null };
     find('[data-close]').onclick = closePlayback;
     // Looked up while the positions load, so the replay can start with the right shape.
-    const shapeJob = pastShape(id, icao, flight.querySelector('.link')?.dataset.callsign || '')
+    const shapeJob = pastShape(id)
         .catch(error => { console.debug('Aircraft type failed:', error); return silhouette(''); });
     let shape = null;
     try {

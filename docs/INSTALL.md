@@ -129,9 +129,9 @@ in [brackets], you can press Enter to accept it.
 | 4. Receiver | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
 | 5. Recommended settings | Press Enter to accept, or `n` to choose the history, Trends, the flight info and your keys from step 4 |
 
-"Flight info" is looked up at free services, [named here](DETAILS.md#privacy). "Trends" are charts
-of your reception and the temperature of the Pi. [Here is everything](DETAILS.md#what-it-saves) that
-My Sky saves on your Pi.
+"Flight info" is the type and route of a plane, and town names in 3D. [Here is who gets asked for
+it](DETAILS.md#privacy). "Trends" are charts of your reception and the temperature of the Pi.
+[Here is everything](DETAILS.md#what-it-saves) that My Sky saves on your Pi.
 
 ## Step 7: Open your website
 
@@ -211,5 +211,5 @@ To remove everything, including your settings, history and records. This cannot 
 sudo apt purge my-sky
 ```
 
-Type `y` when it asks. Your receiver and feeders keep running as before. `python3-flask` and
-`python3-requests` stay on the Pi, because other programs may use them.
+Type `y` when it asks. Your receiver and feeders keep running as before. `python3-flask` stays on
+the Pi, because other programs may use it.

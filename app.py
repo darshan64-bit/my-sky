@@ -2,10 +2,11 @@
 """ADS-B web app: serves the page and its JSON API.
 
 Live aircraft come from readsb, history from the collector's SQLite database.
-This program only reads the database. Lookups from other websites are cached
-in memory, and made only while the owner allows them, because the Pi has 512 MB of RAM and its storage is an SD card.
+This program only reads the database. The types of aircraft and their routes come from
+our own lists on GitHub, see lists.py. They are not saved on the Pi.
 """
 
+import contextlib
 import functools
 import gzip
 import hmac
@@ -21,16 +22,17 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import requests
 from flask import Flask, Response, jsonify, request
 
 import keys
+import lists
 import places
 import receiver
 import records
 import routes
 import settings
 import trends
+import web
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
@@ -63,113 +65,8 @@ def compress(response):
 
 DB_FILE = settings.DB_FILE
 
-ADSBDB_AIRLINE = "https://api.adsbdb.com/v0/airline"
-ADSBLOL_HEX = "https://api.adsb.lol/v2/hex"
-ADSBFI_HEX = "https://opendata.adsb.fi/api/v2/hex"
-# The same, for many aircraft in one request: /icao/hex1,hex2,...
-ADSBFI_ICAO = "https://opendata.adsb.fi/api/v2/icao"
-ADSBDB_AIRCRAFT = "https://api.adsbdb.com/v0/aircraft"
-VRS_ROUTES = "https://vrs-standing-data.adsb.lol/routes"
-# Where flights really went in the last 7 days, rebuilt every night (ODbL).
-OVERHEAD = "https://raw.githubusercontent.com/GumDropSoftware/overhead-routes/main"
-
-http = requests.Session()
-http.headers.update({
-    # Says who is asking, with a link the services can use to reach us.
-    "User-Agent": "My-Sky (+https://github.com/darshan64-bit/my-sky/blob/main/docs/CREDITS.md)"
-})
-
-# In-process cache. It prevents repeated API calls every 5 seconds.
-aircraft_cache = {}
-route_cache = {}
-overhead_files = {}         # airline -> (until, text)
 executor = ThreadPoolExecutor(max_workers=4)
-list_executor = ThreadPoolExecutor(max_workers=2)       # its own: a lookup that waits for the lists keeps its place above
 
-# Cache lifetimes in seconds, and size limits in entries.
-AIRCRAFT_CACHE_TTL = 6 * 60 * 60
-AIRCRAFT_CACHE_MAX = 500
-ROUTE_CACHE_TTL = 6 * 60 * 60
-ROUTE_UNKNOWN_TTL = 60 * 60
-ROUTE_CACHE_MAX = 500
-OVERHEAD_FILES_MAX = 12        # about 10 KB each
-AIRCRAFT_UNKNOWN_TTL = 60 * 60
-
-# How long a website is left alone after it refuses, and after a failed
-# connection or "too many requests" without a waiting time.
-REFUSED_PAUSE = 10 * 60
-FAILED_PAUSE = 60
-REQUEST_TIMEOUT = (2.5, 4)      # to connect, for each address of a server; and to answer
-paused_until = {}
-
-# At most this many requests a day to each service, from this Pi, with 20
-# left as a buffer below 500. Map shapes may use all but CARD_RESERVE of them,
-# so an opened card can still be answered late in a busy day.
-DAILY_LIMIT = 480
-CARD_RESERVE = 100
-REQUESTS_FILE = settings.DATA / "requests-today.json"
-# Airport list for the Overhead routes, fetched again once a week. Not part of the database.
-AIRPORTS_FILE = settings.DATA / "overhead-airports.tsv"
-AIRPORTS_MAX_AGE = 7 * 24 * 60 * 60
-requests_lock = threading.Lock()
-
-# Never more than one request a second to the same service (adsb.fi asks for
-# this). Waiting happens here, so a burst of aircraft becomes a slow queue.
-PACE_SECONDS = 1.2                  # a little over, for network delays
-pace_locks = {}
-last_request = {}
-cards_waiting = {}                  # service -> requests for opened cards in the queue
-
-
-ROUTE_SOURCES = ("adsb.lol routes", "overhead-routes")
-
-
-def allowed(source):
-    """False while the owner has switched this kind of lookup off."""
-    return settings.ROUTE_LOOKUPS if source in ROUTE_SOURCES else settings.AIRCRAFT_LOOKUPS
-
-
-def service_of(source):
-    """The service behind a source: "adsb.lol routes" counts as adsb.lol."""
-    return source.split()[0]
-
-
-def wait_for_turn(service):
-    """Hold the caller until a second has passed since the last request."""
-    with requests_lock:
-        lock = pace_locks.setdefault(service, threading.Lock())
-    lock.acquire()
-    try:
-        wait = last_request.get(service, 0) + PACE_SECONDS - time.monotonic()
-        if wait > 0:
-            time.sleep(wait)
-        last_request[service] = time.monotonic()
-    finally:
-        lock.release()
-
-
-def within_daily_limit(source, background=False):
-    """Count one request to a service. False once today's limit is reached."""
-    service = service_of(source)
-    limit = DAILY_LIMIT - CARD_RESERVE if background else DAILY_LIMIT
-    today = time.strftime("%Y-%m-%d")
-    with requests_lock:
-        try:
-            counts = json.loads(REQUESTS_FILE.read_text())
-        except (OSError, ValueError):
-            counts = {}
-        if counts.get("day") != today:
-            counts = {"day": today}
-        if counts.get(service, 0) >= limit:
-            return False
-        counts[service] = counts.get(service, 0) + 1
-        if counts[service] == DAILY_LIMIT:
-            print(f"{service}: {DAILY_LIMIT} requests today, the daily limit. Asking again tomorrow.", flush=True)
-        try:
-            REQUESTS_FILE.write_text(json.dumps(counts))
-        except OSError:
-            pass
-        return True
 COVERAGE_CACHE_TTL = 10 * 60
 COVERAGE_FIRST_TTL = 45       # while a new station has no shape yet
 COVERAGE_FIRST_POINTS = 5000  # with more positions than this, looking often costs too much
@@ -178,7 +75,7 @@ coverage_warmup_started = False
 AIRLINES_CACHE_TTL = 60
 AIRLINES_CACHE_MAX = 10
 airlines_cache = {}  # (start, end) of a day, or (None, None) for all days -> counts
-airline_names = {}  # code -> name and country, only for airlines received
+airline_names = {}  # code -> name, only for airlines received that the page does not know
 
 RECEIVER_LAT = settings.LATITUDE
 RECEIVER_LON = settings.LONGITUDE
@@ -189,241 +86,6 @@ def db():
     conn = sqlite3.connect(DB_FILE, timeout=15)
     conn.row_factory = sqlite3.Row
     return conn
-
-
-def airline_for_prefix(conn, callsign):
-    """Find the airline from the first three letters of a callsign."""
-    cs = (callsign or "").strip().upper()
-
-    if len(cs) < 3:
-        return None
-
-    return conn.execute(
-        "SELECT * FROM airline_metadata WHERE icao=?",
-        (cs[:3],)
-    ).fetchone()
-
-
-def ask(source, url, background=False):
-    """Request a URL. Returns the response, or None if the source is unavailable.
-
-    A response is either 200 or 404. After a refusal or failure the source is
-    paused, so the caller moves on to its backup without waiting again.
-    """
-    if not allowed(source) or time.time() < paused_until.get(source, 0) or not within_daily_limit(source, background):
-        return None
-    service = service_of(source)
-    if background:
-        # An opened card goes first: background lookups wait until it is done.
-        while cards_waiting.get(service, 0):
-            time.sleep(0.1)
-        wait_for_turn(service)
-    else:
-        with requests_lock:
-            cards_waiting[service] = cards_waiting.get(service, 0) + 1
-        try:
-            wait_for_turn(service)
-        finally:
-            with requests_lock:
-                cards_waiting[service] -= 1
-    if not allowed(source) or time.time() < paused_until.get(source, 0):
-        return None                      # switched off or refused while this one waited
-
-    pause = FAILED_PAUSE
-    try:
-        response = http.get(url, timeout=REQUEST_TIMEOUT)
-        if response.status_code in (200, 404):
-            return response
-
-        reason = f"HTTP {response.status_code}"
-        wait = response.headers.get("Retry-After", "")
-        if wait.isdigit():
-            pause = min(max(int(wait), 1), 24 * 60 * 60)
-        elif response.status_code != 429 and response.status_code < 500:
-            pause = REFUSED_PAUSE           # refused; a server error is only waited out
-    except requests.RequestException as exc:
-        reason = type(exc).__name__
-
-    paused_until[source] = time.time() + pause
-    print(f"{source}: {reason}, paused for {pause} s", flush=True)
-    return None
-
-
-def live_feed_aircraft(response):
-    """Aircraft from an adsb.lol or adsb.fi reply, or None."""
-    return (response.json().get("ac") or [None])[0]
-
-
-def adsbdb_aircraft(response):
-    """Aircraft from an adsbdb reply, in the field names of the live feeds.
-
-    The long type name is left out: the page picks its icon by the ICAO code.
-    """
-    found = response.json()["response"]["aircraft"]
-    return {
-        "r": found.get("registration"),
-        "t": found.get("icao_type"),
-        "_manufacturer": found.get("manufacturer"),
-        "ownOp": found.get("registered_owner"),
-    }
-
-
-# Tried in this order until one knows the aircraft.
-AIRCRAFT_SOURCES = (
-    ("adsb.fi", ADSBFI_HEX, live_feed_aircraft),
-    ("adsb.lol", ADSBLOL_HEX, live_feed_aircraft),
-    ("adsbdb.com", ADSBDB_AIRCRAFT, adsbdb_aircraft),
-)
-
-# Map shapes: aircraft on the live map whose type readsb does not know. They
-# are looked up in the background, many in one adsb.fi request.
-BATCH_SIZE = 50
-BATCH_WAIT = 30                     # seconds an aircraft may wait for a full group
-SHAPE_RETRY_TTL = 5 * 60            # a lookup that could not be made
-PENDING_MAX = 2000
-pending_shapes = {}                 # icao -> when it was queued, oldest first
-second_chance = {}                  # icao -> whether adsb.fi answered, for adsb.lol
-pending_lock = threading.Lock()
-
-
-def want_shape(icao):
-    """Queue an aircraft for a background type lookup."""
-    if not settings.AIRCRAFT_LOOKUPS:
-        return
-    with pending_lock:
-        if icao not in pending_shapes and len(pending_shapes) < PENDING_MAX:
-            pending_shapes[icao] = time.monotonic()
-
-
-def look_up_shapes():
-    """Ask adsb.fi about one group of queued aircraft. Returns how many were taken.
-
-    Aircraft it does not know go to a second, slower queue for adsb.lol, so
-    that every group is sent first and most shapes appear within seconds.
-    """
-    with pending_lock:
-        if not pending_shapes:
-            return 0
-        oldest = next(iter(pending_shapes.values()))
-        if len(pending_shapes) < BATCH_SIZE and time.monotonic() - oldest < BATCH_WAIT:
-            return 0                     # wait for more, so one request covers many
-        group = list(pending_shapes)[:BATCH_SIZE]
-        for icao in group:
-            pending_shapes.pop(icao, None)
-    group = [icao for icao in group if not fresh_in_cache(icao)]
-    if not group:
-        return 0
-
-    found, answered = {}, False
-    response = ask("adsb.fi", f"{ADSBFI_ICAO}/{','.join(group)}", background=True)
-    if response is not None:
-        try:
-            if response.status_code == 200:
-                for ac in response.json().get("ac") or []:
-                    found[str(ac.get("hex", "")).lower()] = ac
-            answered = True
-        except (AttributeError, TypeError, ValueError) as exc:
-            print(f"adsb.fi: unexpected reply for a group: {exc}", flush=True)
-
-    for icao in group:
-        if found.get(icao):
-            remember_aircraft(icao, {**found[icao], "_source": "adsb.fi"}, AIRCRAFT_CACHE_TTL)
-        else:
-            # Not asked again from the map while it waits for adsb.lol.
-            remember_aircraft(icao, None, SHAPE_RETRY_TTL)
-            with pending_lock:
-                if len(second_chance) < PENDING_MAX:
-                    second_chance[icao] = answered
-    return len(group)
-
-
-def look_up_one_more():
-    """Ask adsb.lol about one aircraft that adsb.fi did not know."""
-    with pending_lock:
-        if not second_chance:
-            return 0
-        icao = next(iter(second_chance))
-        fi_answered = second_chance.pop(icao)
-    cached = aircraft_cache.get(icao)
-    if cached and cached["data"] and time.time() < cached["until"]:
-        return 1                         # found meanwhile, for example by a card
-    response = ask("adsb.lol", f"{ADSBLOL_HEX}/{icao}", background=True)
-    aircraft = None
-    if response is not None:
-        try:
-            aircraft = live_feed_aircraft(response) if response.status_code == 200 else None
-        except (AttributeError, TypeError, ValueError):
-            aircraft = None
-    if aircraft:
-        remember_aircraft(icao, {**aircraft, "_source": "adsb.lol"}, AIRCRAFT_CACHE_TTL)
-    elif fi_answered and response is not None:
-        remember_aircraft(icao, None, AIRCRAFT_UNKNOWN_TTL)
-    return 1
-
-
-def shape_worker():
-    """Groups for adsb.fi first, then single aircraft for adsb.lol."""
-    while True:
-        try:
-            if not look_up_shapes() and not look_up_one_more():
-                time.sleep(1)
-        except Exception as exc:          # keep going whatever happens
-            print(f"shape lookups: {exc}", flush=True)
-            time.sleep(5)
-
-
-def fresh_in_cache(icao):
-    """True while the cache still has an answer, even "unknown"."""
-    cached = aircraft_cache.get(icao)
-    return bool(cached) and time.time() < cached["until"]
-
-
-def remember_aircraft(icao, aircraft, ttl):
-    """Cache an aircraft in memory, keeping only the newest few hundred."""
-    if not settings.AIRCRAFT_LOOKUPS:
-        return
-    for old in list(aircraft_cache)[:-AIRCRAFT_CACHE_MAX]:
-        aircraft_cache.pop(old, None)
-    aircraft_cache[icao] = {"until": time.time() + ttl, "data": aircraft}
-
-
-def fetch_aircraft(icao, landed=False):
-    """Aircraft type and registration, cached. Falls back to other websites.
-
-    The live feeds only know aircraft in the air, so they are asked last for
-    one that has landed.
-    """
-    icao = (icao or "").strip().lower()
-
-    if len(icao) != 6:
-        return None
-
-    cached = aircraft_cache.get(icao)
-    if cached and time.time() < cached["until"]:
-        return cached["data"]
-
-    all_answered = True
-    for source, url, read in AIRCRAFT_SOURCES[::-1] if landed else AIRCRAFT_SOURCES:
-        response = ask(source, f"{url}/{icao}")
-        if response is None:
-            all_answered = False
-            continue
-
-        try:
-            aircraft = read(response) if response.status_code == 200 else None
-        except (AttributeError, KeyError, TypeError, ValueError) as exc:
-            print(f"aircraft {icao}: unexpected reply from {source}: {exc}", flush=True)
-            continue
-
-        if aircraft:
-            aircraft = {**aircraft, "_source": source}
-            remember_aircraft(icao, aircraft, AIRCRAFT_CACHE_TTL)
-            return aircraft
-
-    # Only trust "unknown" when no source was skipped.
-    if all_answered:
-        remember_aircraft(icao, None, AIRCRAFT_UNKNOWN_TTL)
-    return None
 
 
 def recent_direction(conn, icao):
@@ -438,296 +100,11 @@ def recent_direction(conn, icao):
     return None
 
 
-def remember_routes(cs, entry):
-    """Cache routes in memory, never the database. Oldest entries go first."""
-    if not settings.ROUTE_LOOKUPS:
-        return
-    if len(route_cache) >= ROUTE_CACHE_MAX:
-        for old in list(route_cache)[:ROUTE_CACHE_MAX // 5]:
-            route_cache.pop(old, None)
-    ttl = ROUTE_CACHE_TTL if entry["legs"] else ROUTE_UNKNOWN_TTL
-    route_cache[cs] = {**entry, "until": time.time() + ttl}
-
-
-def overhead_airports(wanted):
-    """Airports from the Overhead list, kept on disk and fetched again once a week.
-
-    The list is about 700 KB and slow to download, so asking for it with every
-    route made lookups run out of time.
-    """
-    fresh = AIRPORTS_FILE.exists() and time.time() - AIRPORTS_FILE.stat().st_mtime < AIRPORTS_MAX_AGE
-    if not fresh:
-        response = ask("overhead-routes", f"{OVERHEAD}/airports.tsv")
-        if response is not None and response.status_code == 200 and response.text.count("\n") > 1000:
-            spare = AIRPORTS_FILE.with_suffix(".part")
-            spare.write_text(response.text)
-            spare.replace(AIRPORTS_FILE)
-    if not AIRPORTS_FILE.exists():
-        return None                         # it could not be loaded yet
-    found = {}
-    with AIRPORTS_FILE.open() as lines:
-        for line in lines:
-            a = line.rstrip("\n").split("\t")
-            if len(a) > 7 and a[1] in wanted:
-                found[a[1]] = {"iata": a[0] or None, "icao": a[1], "lat": float(a[3]), "lon": float(a[4]),
-                               "name": a[5], "location": a[6], "countryiso2": a[7]}
-    return found
-
-
-def standing_data(cs):
-    """Legs of a flight from the route files of adsb.lol, which may be reused freely (CC0)."""
-    response = ask("adsb.lol routes", f"{VRS_ROUTES}/{cs[:2]}/{cs}.json")
-    if response is None:
-        return None
-    return [] if response.status_code == 404 else routes.standing_data_legs(response.json())
-
-
-def overhead(cs):
-    """Legs of a flight from the Overhead list, which has one file for each airline.
-
-    The file is kept in memory, so that the next flight of the same airline needs no request.
-    """
-    airline = cs[:3]
-    if not re.match(r"[A-Z]{3}\d", cs):
-        return []
-    until, text = overhead_files.get(airline, (0, ""))
-    if time.time() >= until:
-        response = ask("overhead-routes", f"{OVERHEAD}/routes/{airline[0]}/{airline}.csv")
-        if response is None:
-            return None
-        text = response.text if response.status_code == 200 else ""
-        for old in list(overhead_files)[:len(overhead_files) + 1 - OVERHEAD_FILES_MAX]:
-            overhead_files.pop(old, None)
-        overhead_files[airline] = (time.time() + ROUTE_CACHE_TTL, text)
-    rows = routes.overhead_rows(cs, text)
-    airports = overhead_airports({end for row in rows for end in row[:2]}) if rows else {}
-    if airports is None:
-        return None
-    return [{"start": airports[start], "end": airports[end], "airline_code": airline, "days": days}
-            for start, end, days in rows if start in airports and end in airports]
-
-
-# The lists of routes. Each function returns legs, or None when the list cannot be asked now.
-ROUTE_LISTS = (("adsb.lol routes", standing_data), ("overhead-routes", overhead))
-
-
-def fetch_route(callsign, points):
-    """The leg that a flight is on, or None. routes.py explains how it is chosen.
-
-    points: where the aircraft was, the newest last, as (latitude, longitude, track, altitude).
-    What the lists say is kept in memory, so asking again while the aircraft flies on costs them nothing.
-    """
-    cs = (callsign or "").strip().upper()
-    if not re.fullmatch(r"[A-Z0-9]{3,8}", cs):
-        return None
-
-    cached = route_cache.get(cs)
-    if not cached or time.time() >= cached["until"]:
-        cached = {"legs": [], "asked": []}
-    legs, asked = list(cached["legs"]), list(cached["asked"])
-    jobs = [(name, list_executor.submit(legs_of, cs)) for name, legs_of in ROUTE_LISTS if name not in asked]
-    for name, job in jobs:
-        try:
-            found = job.result()
-        except (AttributeError, IndexError, KeyError, TypeError, ValueError) as exc:
-            print(f"route {cs}: unexpected reply from {name}: {exc}", flush=True)
-            found = []
-        if found is None:
-            continue                    # paused or failed: not remembered, so it is asked again
-        asked.append(name)
-        legs += [{**leg, "source": name} for leg in found]
-
-    if len(asked) > len(cached["asked"]):
-        remember_routes(cs, {"legs": legs, "asked": asked})
-    return routes.best_leg(legs, points)
-
-
-def aircraft_fields(ac):
-    """Turn an aircraft lookup into the fields the page uses."""
-    if not ac:
-        return {
-            "registration": None,
-            "aircraft_type": None,
-            "icao_type": None,
-            "manufacturer": None,
-            "operator": None,
-            "country": None,
-            "photo_url": None,
-        }
-
-    desc = ac.get("desc")
-    icao_type = (ac.get("t") or "").strip().upper() or None
-    manufacturer = None
-
-    if desc:
-        known = (
-            "Airbus", "Boeing", "Embraer", "Bombardier", "ATR",
-            "Dassault", "Gulfstream", "Cessna", "Beechcraft",
-            "Hawker", "Fokker", "McDonnell Douglas", "Lockheed",
-            "Antonov", "Tupolev", "Ilyushin", "Sukhoi", "COMAC"
-        )
-
-        text = str(desc).strip()
-
-        for name in known:
-            if (
-                text.lower() == name.lower()
-                or text.lower().startswith(name.lower() + " ")
-            ):
-                manufacturer = name
-                break
-
-    # ADSB.lol's aircraft feed supplies the ICAO type code but does not
-    # always include a manufacturer. Keep this local so no extra API call
-    # is made just to identify the manufacturer.
-    manufacturer_by_icao = {
-        "A20N": "Airbus",
-        "A19N": "Airbus",
-        "A318": "Airbus",
-        "A319": "Airbus",
-        "A320": "Airbus",
-        "A321": "Airbus",
-        "A332": "Airbus",
-        "A333": "Airbus",
-        "A339": "Airbus",
-        "A35K": "Airbus",
-        "A359": "Airbus",
-        "B737": "Boeing",
-        "B738": "Boeing",
-        "B739": "Boeing",
-        "B38M": "Boeing",
-        "B39M": "Boeing",
-        "B77W": "Boeing",
-        "B788": "Boeing",
-        "B789": "Boeing",
-        "B78X": "Boeing",
-        "E170": "Embraer",
-        "E175": "Embraer",
-        "E190": "Embraer",
-        "E195": "Embraer",
-        "E290": "Embraer",
-        "E295": "Embraer",
-        "AT43": "ATR",
-        "AT45": "ATR",
-        "AT46": "ATR",
-        "AT72": "ATR",
-    }
-
-    if manufacturer is None:
-        manufacturer = manufacturer_by_icao.get(icao_type) or ac.get("_manufacturer")
-
-    return {
-        "registration": ac.get("r"),
-        "aircraft_type": desc or icao_type,
-        "icao_type": icao_type,
-        "manufacturer": manufacturer,
-        "operator": ac.get("ownOp") or ac.get("operator"),
-        "country": ac.get("ownInfo") if isinstance(ac.get("ownInfo"), str) else None,
-        "photo_url": None,
-    }
-
-
-def route_fields(leg):
-    """Turn a leg into origin, destination and airline, the way the page wants them."""
-    def airport(a):
-        return {
-            "icao": a.get("icao"),
-            "iata": a.get("iata"),
-            "name": a.get("name"),
-            "city": a.get("location"),
-            "country": a.get("countryiso2"),
-            "latitude": a.get("lat"),
-            "longitude": a.get("lon"),
-        }
-
-    return {
-        "origin": airport(leg["start"]) if leg else {},
-        "destination": airport(leg["end"]) if leg else {},
-        "airline_icao": (leg.get("airline_code") or "").upper() or None if leg else None,
-    }
-
-
-def enrich_one(conn, icao, callsign, points=(), landed=False):
-    """Look up aircraft, route and airline for one flight.
-
-    points: where it was, for the route (see fetch_route). landed: ask the aircraft database first.
-    """
-    cs = (callsign or "").strip().upper()
-    icao = (icao or "").strip().lower()
-
-    # Run aircraft lookup and route lookup together when both are needed.
-    futures = {}
-
-    futures["aircraft"] = executor.submit(fetch_aircraft, icao, landed)
-
-    route = None
-
-    if cs and points:
-        futures["route"] = executor.submit(fetch_route, cs, points)
-
-    aircraft = None
-
-    for name, future in futures.items():
-        try:
-            result = future.result(timeout=10)
-
-            if name == "aircraft":
-                aircraft = result
-            elif name == "route":
-                route = result
-
-        except Exception as exc:
-            print(
-                f"{name} lookup error {icao}/{cs}: {exc}",
-                flush=True
-            )
-
-    af = aircraft_fields(aircraft)
-    rf = route_fields(route)
-
-    airline_icao = rf["airline_icao"]
-
-    # If route did not resolve, identify airline directly from callsign.
-    airline = None
-
-    if airline_icao:
-        airline = conn.execute(
-            "SELECT * FROM airline_metadata WHERE icao=?",
-            (airline_icao,)
-        ).fetchone()
-
-    if airline is None:
-        airline = airline_for_prefix(conn, cs)
-        if airline:
-            airline_icao = airline["icao"]
-
-    return {
-        **af,
-        "airline": airline["name"] if airline else None,
-        "airline_icao": airline_icao,
-        "airline_iata": airline["iata"] if airline else None,
-        "airline_country": airline["country"] if airline else None,
-        "logo_url": airline["logo_url"] if airline else None,
-        "origin": rf["origin"],
-        "destination": rf["destination"],
-        "route_certain": route["certain"] if route else None,       # see routes.py
-        "metadata_source": ", ".join(
-            x for x in (
-                route["source"] if route else None,
-                aircraft.get("_source") if aircraft else None
-            ) if x
-        ) or None,
-    }
-
-
 def session_info(conn, session_id):
-    """Return a stored flight by id, or None."""
-    if not session_id:
-        return None
-
+    """Return a stored flight by id, or None. Flights older than the days that are kept do not count."""
     try:
         sid = int(session_id)
-    except (ValueError, TypeError):
+    except ValueError:
         return None
 
     return conn.execute(
@@ -735,14 +112,14 @@ def session_info(conn, session_id):
         SELECT id, icao, callsign, first_latitude, first_longitude,
                last_latitude, last_longitude, first_seen, last_seen
         FROM flight_sessions
-        WHERE id=?
+        WHERE id=? AND last_seen>=?
         """,
-        (sid,)
+        (sid, oldest_shown())
     ).fetchone()
 
 
 def path_ends(conn, session):
-    """Where a stored flight was first and last heard, as points for fetch_route."""
+    """Where a stored flight was first and last heard, as points for routes.best_leg."""
     points = []
     for name, order in (("first", "ASC"), ("last", "DESC")):
         lat, lon = session[name + "_latitude"], session[name + "_longitude"]
@@ -807,11 +184,10 @@ def known_callsign(icao, callsign):
 
 
 def get_live_aircraft():
-    """Receiver data for the live map, with a tidy callsign."""
-    local = read_local_aircraft()
+    """Receiver data for the live map, with a tidy callsign, and with type and registration."""
     result = []
 
-    for a in local:
+    for a in read_local_aircraft():
         item = dict(a)
 
         icao = (a.get("hex") or "").strip().lower()
@@ -819,19 +195,9 @@ def get_live_aircraft():
 
         item["callsign"] = known_callsign(icao, callsign)
 
-        # The type picks the shape on the map. Ask for it in the background
-        # when readsb does not know it, and add it here once it is found.
-        if not a.get("t") and len(icao) == 6:
-            cached = aircraft_cache.get(icao)
-            if cached and time.time() < cached["until"]:
-                known = cached["data"] or {}
-                if known.get("t"):
-                    item["t"] = known["t"]
-            else:
-                want_shape(icao)
-
         result.append(item)
 
+    lists.complete(result)
     return result
 
 
@@ -886,17 +252,14 @@ def newest_release():
             return update_check
         newest, changes = "", []
         try:
-            reply = requests.head(settings.LATEST_RELEASE, headers=settings.AGENT,
-                                  timeout=10, allow_redirects=False)
-            tag = reply.headers.get("Location", "").rpartition("/tag/v")[2]
+            tag = web.leads_to(settings.LATEST_RELEASE).rpartition("/tag/v")[2]
             newest = tag if re.fullmatch(r"\d+(\.\d+)+", tag) else ""
             if newest and version_tuple(newest) > version_tuple(settings.VERSION):
                 # Only when there is something new: the list as it was at that release.
-                reply = requests.get(settings.CHANGES_FILE.format(version=newest),
-                                     headers=settings.AGENT, timeout=10)
-                if reply.ok and len(reply.content) < 200_000:
-                    changes = read_changes(reply.text)
-        except requests.RequestException:
+                _, text = web.fetch(settings.CHANGES_FILE.format(version=newest))
+                if len(text) < 200_000:
+                    changes = read_changes(text.decode("utf-8", "replace"))
+        except OSError:
             pass
         update_check.clear()
         update_check.update(until=now + 86400, newest=newest, changes=changes)
@@ -942,9 +305,8 @@ def what_is_saved():
     if not settings.HISTORY or settings.HISTORY_DAYS == 1:
         yield "Number of flights in each hour", "Today and yesterday"
     yield "Trends: reception and Pi temperature", "7 days" if settings.TRENDS else "Off, not saved"
-    if settings.ROUTE_LOOKUPS or settings.PLACE_NAMES or AIRPORTS_FILE.exists() or settings.PLACES_FILE.exists():
+    if settings.PLACE_NAMES or settings.PLACES_FILE.exists():
         yield "Names of airports and towns", "Until replaced"
-    yield "How often other services were asked", "Today"
     yield "Last look for a new version", "1 day"
     yield "Settings, with location and keys", "Until changed"
     yield "Errors, in the system log", "As the Pi is set"
@@ -1035,93 +397,55 @@ def live():
 
 @app.route("/api/aircraft-details")
 def aircraft_details():
-    """Type, airline and route for one aircraft.
+    """The route of an aircraft on the map, or registration, type and route of a flight in History.
 
-    fast=1 skips the route lookup and answers quickly.
+    For an aircraft on the map the page sends its position. Its registration and type are in /api/live already.
+    The flight number is never taken from the page: so only flights that were received can be looked up.
     """
-    icao = request.args.get("icao", "").strip().lower()
-    callsign = request.args.get("callsign", "").strip().upper()
-    session_id = request.args.get("session_id")
-
-    def query_float(name):
-        value = request.args.get(name)
-        if value in (None, ""):
-            return None
+    def number(name):
         try:
-            number = float(value)
+            value = float(request.args.get(name, ""))
         except ValueError:
             return None
-        return number if math.isfinite(number) else None
+        return value if math.isfinite(value) else None
 
-    query_lat = query_float("lat")
-    query_lon = query_float("lon")
-
-    if len(icao) != 6 or any(
-        c not in "0123456789abcdef" for c in icao
-    ):
-        return jsonify({"error": "Invalid ICAO"}), 400
-
+    past = "session_id" in request.args
     conn = db()
-
-    if request.args.get("fast") == "1":
-        try:
-            try:
-                future = executor.submit(fetch_aircraft, icao, request.args.get("past") == "1")
-                aircraft = future.result(timeout=2.5)
-            except Exception:
-                # This answer must be quick. A slow lookup goes on, and the next request finds its result.
-                aircraft = aircraft_cache.get(icao, {}).get("data")
-            airline = airline_for_prefix(conn, callsign)
-            return jsonify({
-                **aircraft_fields(aircraft),
-                "airline": airline["name"] if airline else None,
-                "airline_icao": airline["icao"] if airline else None,
-                "airline_iata": airline["iata"] if airline else None,
-                "airline_country": airline["country"] if airline else None,
-                "logo_url": airline["logo_url"] if airline else None,
-                "metadata_source": (aircraft or {}).get("_source"),
-                "hex": icao,
-                "callsign": callsign or None,
-            })
-        finally:
-            conn.close()
-
     try:
-        session = session_info(conn, session_id)
-
-        # A live aircraft: where it is now. A flight in History: where it was first and last heard.
-        if query_lat is not None and query_lon is not None:
-            track = query_float("track")
+        if past:                        # where it was first and last heard
+            session = session_info(conn, request.args["session_id"])
+            if session is None:
+                return jsonify({"error": "Not found"}), 404
+            icao, callsign, points = session["icao"], session["callsign"] or "", path_ends(conn, session)
+        else:                           # where it is now
+            icao, lat, lon, track = request.args.get("icao", ""), number("lat"), number("lon"), number("track")
+            callsign, _ = known_callsigns.get(icao, ("", 0))
             if track is None:
-                track = recent_direction(conn, icao)       # the receiver no longer has the heading
-            points = [(query_lat, query_lon, track, query_float("alt"))]
-        else:
-            points = path_ends(conn, session) if session else []
-
-        if not callsign and session:
-            callsign = (session["callsign"] or "").strip().upper()
-
-        # A flight in History that has ended: the live feeds no longer know the aircraft.
-        landed = request.args.get("past") == "1" or bool(
-            session and session["last_seen"] and time.time() - session["last_seen"] > 120)
-        data = enrich_one(
-            conn,
-            icao,
-            callsign,
-            points,
-            landed
-        )
-
-        data["hex"] = icao
-        data["callsign"] = callsign or None
-        data["session_id"] = (
-            int(session["id"]) if session else None
-        )
-
-        return jsonify(data)
-
+                track = recent_direction(conn, icao)        # the receiver no longer has the heading
+            points = [(lat, lon, track, number("alt"))] if lat is not None and lon is not None else []
     finally:
         conn.close()
+
+    jobs = {}
+    if points:
+        jobs["route"] = executor.submit(lambda: routes.best_leg(lists.legs(callsign), points))
+    if past:
+        jobs["aircraft"] = executor.submit(lists.aircraft, icao)
+    found = {}
+    for name, job in jobs.items():
+        try:
+            found[name] = job.result(timeout=10)
+        except lists.Unavailable:
+            pass                        # written down already
+        except Exception as error:
+            print(f"No {name} for {icao} {callsign}: {type(error).__name__}: {error}", flush=True)
+    route = found.get("route") or {}
+    return jsonify({
+        **found.get("aircraft", {}),
+        "origin": route.get("start"),
+        "destination": route.get("end"),
+        "route_certain": route.get("certain"),              # see routes.py
+    })
 
 
 HISTORY_OFF = "The history is switched off."
@@ -1359,20 +683,15 @@ def airlines():
 @app.route("/api/airlines/<code>")
 def airline_name(code):
     """Name of a received airline that the page does not know yet."""
-    if not settings.AIRCRAFT_LOOKUPS:
-        return jsonify({})
-    if code not in airlines_received():
+    received = airlines_received()
+    if code not in received:
         return jsonify({"error": "Not received"}), 404
-    if code not in airline_names:
-        response = ask("adsbdb.com", f"{ADSBDB_AIRLINE}/{code}")
-        if response is None:
-            return jsonify({})  # asked again next time
-        try:
-            found = response.json()["response"][0] if response.status_code == 200 else {}
-            airline_names[code] = {"name": found.get("name")}
-        except (AttributeError, KeyError, IndexError, TypeError, ValueError):
-            airline_names[code] = {}
-    return jsonify(airline_names[code])
+    if code not in airline_names and settings.ROUTE_LOOKUPS:
+        try:                            # one file has them all, so the others are asked for at the same time
+            airline_names.update(lists.airline_names([other for other in received if other[0] == code[0]]))
+        except lists.Unavailable:
+            pass                        # asked again next time
+    return jsonify({"name": airline_names.get(code)})
 
 
 @app.route("/api/aircraft")
@@ -1817,14 +1136,7 @@ def checked_setting(name, value, remarks):
 def forget_old_settings():
     """Drop everything that was made with the settings before."""
     page.cache_clear()
-    if not settings.AIRCRAFT_LOOKUPS:
-        with pending_lock:
-            pending_shapes.clear()
-            second_chance.clear()
-        airline_names.clear()
-    # Also after switching on: a lookup that was not allowed must not count as "unknown".
-    aircraft_cache.clear()
-    route_cache.clear()
+    lists.follow_settings()
     airlines_cache.clear()
     with trends.lock:
         trends.cache["data"] = None
@@ -2112,7 +1424,10 @@ def start():
                 print(f"settings: no code for the Settings page: {error}", flush=True)
         page()
         look_for_places()
-        threading.Thread(target=shape_worker, daemon=True).start()
+        lists.start()
+        for old in ("overhead-airports.tsv", "requests-today.json"):        # saved until 0.9.29, when other services were asked
+            with contextlib.suppress(OSError):
+                (settings.DATA / old).unlink()
 
     host = "0.0.0.0" if settings.HOME_NETWORK else "127.0.0.1"
     print(f"Open http://localhost:{settings.PORT}", flush=True)

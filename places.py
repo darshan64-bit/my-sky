@@ -1,12 +1,13 @@
 """Names of towns and airports for the 3D view, found once for the owner's location."""
 
+import json
 import math
 import re
 import time
-
-import requests
+from urllib.parse import urlencode
 
 import settings
+import web
 
 OVERPASS = (
     "https://overpass-api.de/api/interpreter",
@@ -34,13 +35,11 @@ def nearby(lat, lon):
 out tags center 3000;"""
     for address in OVERPASS:
         try:
-            reply = requests.post(address, data={"data": query}, headers=settings.AGENT, timeout=140)
-            reply.raise_for_status()
-            data = reply.json()
+            data = json.loads(web.fetch(address, urlencode({"data": query}).encode(), timeout=140)[1])
             if data.get("remark"):
                 continue       # too busy: the list is empty or not complete
             return choose(data["elements"], lat, lon)
-        except (requests.RequestException, KeyError, TypeError, ValueError):
+        except (AttributeError, KeyError, OSError, TypeError, ValueError):
             continue
     return None
 

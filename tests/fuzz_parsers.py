@@ -1,7 +1,7 @@
 """Fuzz tests for the code that reads data from outside My Sky.
 
-Routes and aircraft come from web services, the changelog from GitHub, and the setup
-answers from the keyboard. None of them may crash My Sky, whatever they contain: the
+Routes and aircraft come from our lists on GitHub, the changelog from GitHub too, and the
+setup answers from the keyboard. None of them may crash My Sky, whatever they contain: the
 parsers may only fail in the ways their callers catch.
 
 In GitHub's checks this runs with Atheris, which steers the inputs:
@@ -10,13 +10,11 @@ Without Atheris it tries random inputs, for a quick check on any computer:
     python3 tests/fuzz_parsers.py --quick
 """
 
-import json
+import io
 import math
 import os
 import random
-import shutil
 import sys
-import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -33,32 +31,16 @@ except ImportError:
 if atheris:
     with atheris.instrument_imports():
         import app
+        import lists
         import routes
         import setup
 else:
     import app
+    import lists
     import routes
     import setup
 
-# What the callers of the parsers catch (fetch_route, fetch_aircraft).
-EXPECTED = (AttributeError, IndexError, KeyError, TypeError, ValueError)
-
-# The airport list is read from a file: point it at a scratch file the fuzzer fills.
-AIRPORTS = Path(tempfile.mkdtemp(prefix="my-sky-fuzz-")) / "airports.tsv"
-app.AIRPORTS_FILE = AIRPORTS
-app.AIRPORTS_MAX_AGE = 10 ** 9          # never download it during the test
-app.ask = lambda source, url: None      # and never ask the internet
-
-
-class Reply:
-    """Just enough of a requests response for the parsers."""
-
-    def __init__(self, text):
-        self.text = text
-        self.status_code = 200
-
-    def json(self):
-        return json.loads(self.text)
+lists.settings.AIRCRAFT_LOOKUPS = lists.settings.ROUTE_LOOKUPS = True
 
 
 def number(text, default=0.0):
@@ -69,13 +51,6 @@ def number(text, default=0.0):
     return value
 
 
-def expect_errors(call, *args):
-    try:
-        call(*args)
-    except EXPECTED:
-        pass
-
-
 def answer(check, text):
     """Setup asks again after a ValueError. Anything else would stop it."""
     try:
@@ -84,12 +59,20 @@ def answer(check, text):
         pass
 
 
+def legs_of(text):
+    """The legs of flight TST1 in a file of our list. My Sky shows no route when a line is broken."""
+    try:
+        return routes.legs_of("TST1", io.BytesIO(text.encode()))
+    except (KeyError, ValueError):
+        return []
+
+
 def test_one_input(data):
     if len(data) < 2:
         return
     choice, text = data[0], data[1:].decode("utf-8", "replace")
     parts = text.split("\x00")
-    target = choice % 9
+    target = choice % 7
 
     if target == 0:
         sections = app.read_changes(text)
@@ -97,30 +80,31 @@ def test_one_input(data):
         for section in sections:
             assert isinstance(section["points"], list) and len(section["points"]) <= 12
     elif target == 1:
-        expect_errors(lambda: routes.standing_data_legs(json.loads(text)))
+        # Whatever stands in the lists, looking up an aircraft or the name of an airline never fails.
+        for content in (text, f"icao,registration,type\n440001,{text}\n440002,OE-BBB,A320\n"):
+            found = lists.aircraft_in(io.BytesIO(content.encode()), ["440001"])["440001"]
+            assert set(found) <= {"r", "t"} and all(found.values())
+        for content in (text, f"airline\tiata\tname\nTSS\t\tTest\nTST\t{text}\n"):
+            lists.read = lambda path, take, content=content: take(io.BytesIO(content.encode()))
+            assert set(lists.airline_names(["TST", "TSS"])) == {"TST", "TSS"}
     elif target == 2:
-        AIRPORTS.write_text(parts[-1], encoding="utf-8")
-        expect_errors(lambda: [app.overhead_airports(row[:2]) for row in routes.overhead_rows((parts[0] or "TST")[:8].upper(), text)])
+        # Whatever stands in the list of routes.
+        first, second, legs, *_ = parts + [""] * 3
+        for content in (text, f"airport\tiata\nLOWI\t{first}\nLOWW\t{second}\n\nflight\tfrom\tto\nTST1\t{legs}\n"):
+            legs_of(content)
     elif target == 3:
-        expect_errors(app.live_feed_aircraft, Reply(text))
-    elif target == 4:
-        expect_errors(app.adsbdb_aircraft, Reply(text))
-    elif target == 5:
-        # Whatever a list says about the airports, the choice between the legs never fails.
+        # Wherever the list puts the airports, the choice between the legs never fails.
         values = [number(part) for part in parts] + [0.0] * 8
-        stops = [{"icao": name, "lat": values[k], "lon": values[k + 1]} for name, k in (("LOWI", 0), ("LOWW", 2))]
-        try:
-            legs = routes.standing_data_legs({"_airports": stops})
-        except EXPECTED:
-            return
-        # The website passes on only finite numbers from the browser (query_float in app.py).
+        airports = "".join(f"{name}\t\t{values[k]}\t{values[k + 1]}\tXX\tCity\tName\n" for name, k in (("LOWI", 0), ("LOWW", 2)))
+        legs = legs_of(f"airport\n{airports}\nflight\nTST1\tLOWI\tLOWW\t5\t2027-01-01\t1\n")
+        # The website passes on only finite numbers from the browser (aircraft_details in app.py).
         lat, lon, track, altitude = (value if math.isfinite(value) else 0.0 for value in values[4:8])
         for point in ((lat, lon, track, altitude), (lat, lon, None, altitude), (lat, lon, track, None), (lat, lon, None, None)):
-            routes.best_leg([{**leg, "source": "test"} for leg in legs], [point])
-    elif target == 6:
+            routes.best_leg(legs, [point])
+    elif target == 4:
         app.version_tuple(text)
         app.decoder_name({"version": text, "readsb": len(text) % 2 == 0})
-    elif target == 7:
+    elif target == 5:
         for check in (setup.settings.tidy_name, setup.location, setup.settings.tidy_zone, setup.days, setup.yes_no):
             answer(check, text)
     else:
@@ -129,8 +113,8 @@ def test_one_input(data):
 
 def quick(seconds=20):
     """Random inputs, without Atheris."""
-    chunks = [b"## 0.9.1 (1 May)\n- a\n", b'{"ac":[{"r":"X"}]}', b'{"_airports":[{}, {}]}', b"IGO174K,VOTP,VOMM,5\n",
-              b"\x00", b"1.5", b"-", b"\t", b"\n", b"[]", b"null", b"\xff", b"Europe/London", b"51.5, -0.1", b"http://"]
+    chunks = [b"## 0.9.1 (1 May)\n- a\n", b"INN\t47.26\t11.344\tAT\tInnsbruck\tInnsbruck Airport", b"LOWI\tLOWW\t5\t2027-01-01\t1",
+              b"\x00", b"1.5", b"-", b"\t", b"\n", b",", b"nan", b"9e999", b"\xff", b"Europe/London", b"51.5, -0.1", b"http://"]
     end, runs = time.time() + seconds, 0
     while time.time() < end:
         data = bytes([random.randrange(256)]) + b"".join(
@@ -147,6 +131,5 @@ if __name__ == "__main__":
         atheris.Fuzz()
     else:
         quick()
-    shutil.rmtree(AIRPORTS.parent, ignore_errors=True)
     sys.stdout.flush()
     os._exit(0)

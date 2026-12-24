@@ -40,9 +40,9 @@ if settings.PACKAGED and getpass.getuser() != "my-sky":
 try:
     import keys
     import places
-    import requests
+    import web
 except ImportError as error:
-    raise SystemExit(f"{error.name} is missing. Please run this first: sudo apt install python3-flask python3-requests")
+    raise SystemExit(f"{error.name} is missing. Please run this first: sudo apt install python3-flask")
 
 TIPS = """
 Good to know
@@ -55,7 +55,6 @@ Good to know
 
 WEB, COLLECTOR = "my-sky-web", "my-sky-collector"
 UNITS = Path("/etc/systemd/system")
-AGENT = settings.AGENT
 
 
 def stop(message):
@@ -111,11 +110,11 @@ def read_aircraft(source):
     """The receiver's aircraft.json there, or None when it cannot be read or is old."""
     try:
         if source.startswith(("http://", "https://")):
-            data = requests.get(source + "aircraft.json", headers=AGENT, timeout=3).json()
+            data = json.loads(web.fetch(source + "aircraft.json", timeout=3)[1])
         else:
             data = json.loads((Path(source) / "aircraft.json").read_text())
         return data if time.time() - float(data.get("now") or 0) < 120 else None
-    except (OSError, ValueError, AttributeError, TypeError, requests.RequestException):
+    except (OSError, ValueError, AttributeError, TypeError):
         return None
 
 
@@ -360,8 +359,8 @@ def running(port):
     for _ in range(30):
         time.sleep(1)
         try:
-            return requests.get(f"http://127.0.0.1:{port}/api/problems", timeout=5).json()
-        except (requests.RequestException, ValueError):
+            return json.loads(web.fetch(f"http://127.0.0.1:{port}/api/problems", timeout=5)[1])
+        except (OSError, ValueError):
             continue
     return None
 
@@ -439,9 +438,9 @@ def ask_rest(old, source):
   7 days. All of it stays on this Pi. The About page of the website lists everything that
   is saved.
 
-  Flight info means the type and route of an aircraft, and town names in 3D. For that,
-  aircraft codes, flight numbers and your location, rounded to about 10 km, are sent to
-  free services. The install guide names them.
+  Flight info means the type and route of an aircraft, and town names in 3D. Types and
+  routes come from My Sky's own lists on GitHub. For the town names, your location, rounded
+  to about 10 km, is sent to OpenStreetMap servers.
 
   You can change all of this later on the Settings page.
 """)

@@ -24,8 +24,8 @@ It is small. I use it on a Raspberry Pi 3A+ with 512 MB of memory, and it does n
 
 There is no account and no tracking, and your history stays on your Pi. I don't collect
 anything, and you don't have to take my word for it: the code is all here. To
-show plane types and routes it asks a few free services, and you can turn that off.
-[Here is what they get](docs/DETAILS.md#privacy), and
+show plane types and routes it reads two free lists that I keep on GitHub, and you can turn that
+off. [Here is what others get to see](docs/DETAILS.md#privacy), and
 [here is everything My Sky saves](docs/DETAILS.md#what-it-saves) on your Pi.
 
 ![Live map with the list of planes](docs/live-map.webp)
@@ -180,11 +180,14 @@ and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).<
 The code, the plane shapes, the icon and the airline badges are made for My Sky. The badges are
 just letters and colours, not real logos.
 
-The maps, satellite pictures, hills, plane details, routes, town names and weather come from
-other people. Most of them do this for free, so My Sky is careful with them. For plane details
-and routes it asks each service at most once a second and at most 480 times a day. Map,
-satellite, hill and weather pictures are loaded by your browser while you look around, so they
-are not part of that limit. It never scrapes websites.
+Plane types and routes come from two lists that I made for My Sky:
+[my-sky-aircraft](https://github.com/darshan64-bit/my-sky-aircraft) and
+[my-sky-routes](https://github.com/darshan64-bit/my-sky-routes). They are built from open data, renew
+themselves, and you can use them too. My Sky only takes the few lines it needs and does not
+save them.
+
+The maps, satellite pictures, hills, town names and weather come from other people. Most of them
+do this for free, so My Sky is careful with them, and it never scrapes websites.
 
 They have their own rules. Some of them, like CARTO and the 2025 satellite pictures, are only
 for non-commercial use. The [credits](docs/CREDITS.md) list them all.

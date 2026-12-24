@@ -82,7 +82,19 @@ def cards(browser, errors):
     if page.is_visible("#sheet") or not page.is_visible(".row >> nth=0"):
         note(errors, "cards: Esc does not go back to the list")
 
-    # Only one list knows the route, and later the flight shows that it is another one.
+    # Type and registration come a moment later than the aircraft: its card and its shape follow by themselves.
+    page.locator(".row", has_text="BBB2").click(timeout=5000)
+    page.wait_for_timeout(1000)
+    before = page.locator(".plane[aria-label='Aircraft BBB2'] .shape").get_attribute("style")
+    planes["BBB2"].update(t="A388", r="G-TEST")
+    page.wait_for_timeout(6000)
+    if "G-TEST" not in page.inner_text("#sheet") or "Airbus A380" not in page.inner_text("#sheet"):
+        note(errors, "cards: type and registration do not appear once they are known")
+    if page.locator(".plane[aria-label='Aircraft BBB2'] .shape").get_attribute("style") == before:
+        note(errors, "cards: the shape on the map does not follow the type")
+    page.keyboard.press("Escape")
+
+    # The route is only written down, and later the flight shows that it is another one.
     page.locator(".row", has_text="CCC3").click(timeout=5000)
     page.wait_for_timeout(2500)
     if "ZRH" not in page.inner_text("#sheet") or "Not confirmed yet" not in page.inner_text("#sheet"):
