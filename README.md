@@ -22,8 +22,8 @@ the farthest and the fastest plane.
 
 It is small. I use it on a Raspberry Pi 3A+ with 512 MB of memory, and it does not need Docker.
 
-There is no account and no tracking. Your history and your exact location stay on your Pi. I
-don't collect anything, and you don't have to take my word for it: the code is all here. To
+There is no account and no tracking, and your history stays on your Pi. I don't collect
+anything, and you don't have to take my word for it: the code is all here. To
 show plane types and routes it asks a few free services, and you can turn that off.
 [Here is what they get](docs/DETAILS.md#privacy), and
 [here is everything My Sky saves](docs/DETAILS.md#what-it-saves) on your Pi.
@@ -51,8 +51,13 @@ want it simple. You can change your mind at any time on the Settings page.
 
 - Look up shows the sky as you would see it from your antenna, with the sun, the moon and the
   stars where they are now. Drag it to look around.
-- In 3D, drag to move and pinch or scroll to zoom. Press Follow to fly right behind a plane. It
-  starts with satellite pictures from 2025, and one button switches to 2016.
+- Press "Nearest first" above the list to sort it, or to see only some planes: by height, climbing
+  or descending, airline, type or squawk. The map shows the same ones.
+- "Technical data" on the card of a plane shows everything else it sends, like the Mach number, the
+  wind up there and how exact its position is. [What it all means](docs/DETAILS.md#technical-data)
+- In 3D, drag with the mouse to go around the flight and scroll to zoom. On a phone, drag to move,
+  pinch to zoom and twist to turn. Press Follow to fly right behind a plane. It starts with
+  satellite pictures from 2025, and one button switches to 2016.
 - The 3D view is there to show how high a plane is above the hills around you. The free satellite
   pictures show mountains, rivers and cities, but no single buildings.
 - The range button draws how far your antenna really reaches in every direction.
@@ -69,7 +74,8 @@ want it simple. You can change your mind at any time on the Settings page.
   dump1090-fa (PiAware), [ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder)
   or [adsb.im](https://adsb.im). My Sky only reads from it. It does not change it.
 - The location of your antenna, like `51.5074, -0.1278`. Right-click your home in
-  [Google Maps](https://www.google.com/maps) and copy the two numbers.
+  [Google Maps](https://www.google.com/maps) and copy the two numbers. The map shows your station
+  exactly there, to everyone who can open your website.
 
 If you are starting from zero, or Linux is new to you, use the
 [step by step guide](docs/INSTALL.md) instead.
@@ -154,18 +160,20 @@ Your receiver and feeders keep running either way.
 | Find a flight by airline | Check your receiver |
 |---|---|
 | ![Choosing an airline](docs/airlines.webp) | ![Receiver health](docs/station.webp) |
+| **Sort and filter the list** | **All the technical data of a plane** |
+| ![Sorting and filtering the planes](docs/filter.webp) | ![The technical data on the card of a plane](docs/technical-data.webp) |
 
-![A flight on its way into the mountains](docs/3d-dolomites.webp)
+![Right behind a plane in 3D, down the valley to Innsbruck](docs/3d-valley.webp)
 
 ### Picture credits
 
-<sub>Screenshots of My Sky, from a demo in Innsbruck. The flights on the map, in Look up and in the
-history are made up. Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Satellite:
-[EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by
-[EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2016 & 2017),
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Hills:
-[Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the USGS,
-Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).</sub>
+<sub>Screenshots of My Sky, from a demo in Innsbruck. All flights are made up. Map: ©
+[OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Satellite: [EOxCloudless
+https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at)
+(Contains modified Copernicus Sentinel data 2016 & 2017), [CC BY
+4.0](https://creativecommons.org/licenses/by/4.0/). Hills: [Terrain
+Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the USGS, Copernicus EU-DEM
+and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).</sub>
 
 ## Where the data comes from
 
