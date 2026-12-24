@@ -30,7 +30,6 @@ def fly(conn, icao, first, last):
     conn.execute("INSERT INTO flight_sessions (icao, callsign, first_seen, last_seen) VALUES (?, ?, ?, ?)",
                  (icao, "TST" + icao, first, last))
     conn.execute("INSERT OR REPLACE INTO aircraft (icao, first_seen, last_seen) VALUES (?, ?, ?)", (icao, first, last))
-    conn.execute("INSERT OR REPLACE INTO flight_metadata (callsign) VALUES (?)", ("TST" + icao,))
     conn.executemany("INSERT INTO positions (timestamp, icao, latitude, longitude) VALUES (?, ?, 0, 0)",
                      [(first + n * 60, icao) for n in range(int((last - first) // 60) + 1)])
 
@@ -46,8 +45,8 @@ def clean(conn, now):
     collector.delete_details(conn, cutoff)
 
 
-def left(conn, table, column="icao"):
-    return sorted({row[0] for row in conn.execute(f"SELECT {column} FROM {table}")})
+def left(conn, table):
+    return sorted({row[0] for row in conn.execute(f"SELECT icao FROM {table}")})
 
 
 def flights_on(conn, day):
@@ -80,7 +79,6 @@ settings.load()
 clean(conn, now)
 for table in ("flight_sessions", "positions", "aircraft"):
     same(left(conn, table), ["here", "just"], f"history off: only aircraft in range stay in {table}")
-same(left(conn, "flight_metadata", "callsign"), ["TSThere", "TSTjust"], "history off: the other routes are gone")
 same(conn.execute("SELECT COUNT(*) FROM positions WHERE icao = 'here'").fetchone()[0], 241, "their whole path stays")
 same([flights_on(conn, day) for day in (today - DAY, today)], before, "the number of flights stays")
 same(trends.day_flights(conn, today, now + 1), hours, "and the flights of each hour")

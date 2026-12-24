@@ -465,7 +465,7 @@ def delete_flights(conn, cutoff, now):
 
 
 def delete_details(conn, cutoff):
-    """Delete what belongs to no flight any more: summaries, types and routes."""
+    """Delete the summaries of aircraft that have no flight any more, and shorten those of the others."""
     conn.execute(
         """
         DELETE FROM aircraft
@@ -506,43 +506,6 @@ def delete_details(conn, cutoff):
         (cutoff,),
     )
 
-    # Keep all enrichment tied to the same window.
-    conn.execute(
-        """
-        DELETE FROM flight_session_metadata
-        WHERE session_id NOT IN (SELECT id FROM flight_sessions)
-        """
-    )
-    conn.execute(
-        """
-        DELETE FROM aircraft_metadata
-        WHERE icao NOT IN (SELECT DISTINCT icao FROM flight_sessions)
-        """
-    )
-    conn.execute(
-        """
-        DELETE FROM flight_metadata
-        WHERE callsign NOT IN (
-            SELECT DISTINCT callsign
-            FROM flight_sessions
-            WHERE callsign IS NOT NULL
-        )
-        """
-    )
-    conn.execute(
-        """
-        DELETE FROM airport_metadata
-        WHERE icao NOT IN (
-            SELECT origin_icao
-            FROM flight_session_metadata
-            WHERE origin_icao IS NOT NULL
-            UNION
-            SELECT destination_icao
-            FROM flight_session_metadata
-            WHERE destination_icao IS NOT NULL
-        )
-        """
-    )
     conn.commit()
 
 
