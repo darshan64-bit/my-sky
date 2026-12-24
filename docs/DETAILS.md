@@ -29,6 +29,27 @@ before it wears out.
 view for the first time loads about 2 to 4 MB of pictures. The website stops
 asking for data when you leave the page.
 
+## Technical data
+
+Open an aircraft and press "Technical data" to see what else it sends. On a phone, press "All
+details" first. Your browser remembers whether you left it open. A dash means that this aircraft
+does not send it, or not right now.
+
+| What | What it means |
+|---|---|
+| GPS altitude | Height above the sea by satellite. The altitude at the top of the card comes from the air pressure, so the two are often a few hundred feet apart |
+| Selected alt. | The altitude the pilots have set in the autopilot, rounded to 100 ft. It shows where a climb or descent will end |
+| True airspeed, Indicated, Mach | Speed through the air, speed as the pilots see it, and speed compared with sound. The speed at the top of the card is over the ground, with the wind |
+| Heading, Bank, Turn rate | Where the nose points, how far the aircraft leans, and how fast it turns |
+| Outside air, Wind | The weather up there, worked out from the speeds and directions |
+| Pressure | The air pressure set in the altimeter |
+| Messages, Per second, Last position | How well you receive this aircraft |
+| Accuracy, Integrity | How exact its position is (NACp), and the farthest it can really be away from it (Rc) |
+| Source | ADS-B: the aircraft sends its own position. MLAT: several stations worked it out together. TIS-B and ADS-R: a ground station sends it |
+| Cat. | The kind of aircraft, from A1 (light) to A5 (heavy). A7 is a helicopter |
+| NIC, NACp, NACv, SIL, GVA, SDA | How much its position (NIC, NACp), speed (NACv), and height (GVA) can be trusted, and how reliable its equipment is (SIL, SDA). More is better |
+| Switched on | What the autopilot is doing |
+
 ## Checking the download
 
 Every release is built and tested by GitHub, from the code you see here, never on my own
@@ -120,8 +141,9 @@ farthest distances above, and "Flights today" and the busiest day from the numbe
 saves space, but it does not write much less: the path of an aircraft in range is still saved for
 as long as you can see it.
 
-**In your browser:** the light or dark look, the ground you chose in 3D, the last aircraft on the
-map until you close the tab, and your settings code if you entered it. "Forget code" on the
+**In your browser:** the light or dark look, the order of the list, whether Technical data is open,
+the ground you chose in 3D, the last aircraft on the map until you close the tab, and your settings
+code if you entered it. "Forget code" on the
 Settings page deletes the code.
 
 You can switch off the history and Trends during setup and on the Settings page. What was saved
@@ -131,7 +153,7 @@ again. It keeps two helper files next to it, `flights.db-wal` and `flights.db-sh
 ## Privacy
 
 There is no account, no tracking, no advertising and no statistics. Your
-history and exact location stay on your Pi, in the folder `/var/lib/my-sky`
+history and your settings stay on your Pi, in the folder `/var/lib/my-sky`
 (with git: `~/my-sky/data`). Please do not upload that folder. [What it saves](#what-it-saves)
 lists every file.
 
@@ -164,6 +186,8 @@ A few more things to know:
 
 - Anyone who can open your website can also read your map and weather keys, so
   please use free keys.
-- The website shows your location rounded to about 1 km.
+- The map shows your station exactly where you entered it, to everyone who can open your website.
+  If you do not want that, run `sudo my-sky-setup location` and enter a place nearby. Distances and
+  the Look up view are then a little off, because they are measured from there.
 - The Settings page needs your settings code. On your home network it is sent without
   encryption, like the rest of the page, so please do not use the code for anything else.

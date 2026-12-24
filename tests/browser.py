@@ -117,6 +117,55 @@ def cards(browser, errors):
     page.close()
 
 
+def sort_and_filter(browser, errors):
+    """The list sorted and filtered, the technical data, and an open card that leaves the other aircraft as they are."""
+    page = browser.new_page(viewport=SIZES["computer"])
+    planes = [{**plane("AAA1", 1, 51.45, -0.6), "baro_rate": 1500, "mach": 0.784}, {**plane("BBB2", 2, 51.35, 0.9), "alt_baro": 38000}, {**plane("CCC3", 3, 52.1, 0.0), "alt_baro": 5000}]
+    page.on("pageerror", lambda error: note(errors, f"sort and filter: {error.stack or error}"))
+    page.route("**/api/live*", lambda request: request.fulfill(json=planes))
+    page.route("**/api/aircraft-details*", lambda request: request.fulfill(json={}))
+    page.goto(SITE)
+    page.wait_for_timeout(4000)
+
+    def expect(names, when):
+        """These aircraft, in this order in the list, and the same ones on the map."""
+        page.wait_for_timeout(500)
+        text = page.inner_text("#aircraft-list")
+        listed = sorted((name for name in ("AAA1", "BBB2", "CCC3") if name in text), key=text.index)
+        mapped = [name for name in ("AAA1", "BBB2", "CCC3") if page.locator(f".plane[aria-label='Aircraft {name}']").is_visible()]
+        if listed != names or mapped != sorted(names):
+            note(errors, f"sort and filter, {when}: {listed} in the list and {mapped} on the map, not {names}")
+
+    page.click("#sift-open", timeout=5000)
+    page.select_option("#sift-order", "high")
+    expect(["BBB2", "AAA1", "CCC3"], "the highest first")
+    page.click("#sift button:text('Climbing')")
+    expect(["AAA1"], "only climbing ones")
+    page.screenshot(path=PICTURES / "filter.png")
+    page.click("#sift-clear")
+    page.fill("#sift-text", "ccc")
+    expect(["CCC3"], "a part of the callsign")
+    page.click("#sift-clear")
+    page.click("#sift-close")
+    expect(["BBB2", "AAA1", "CCC3"], "all again")
+
+    page.locator(".row", has_text="AAA1").click(timeout=5000)
+    page.wait_for_timeout(1000)
+    if page.evaluate("[...document.querySelectorAll('.plane')].some(el => getComputedStyle(el).opacity < 1)"):
+        note(errors, "sort and filter: the other aircraft fade when a card is open")
+    page.click("#nerd-more")
+    page.wait_for_timeout(700)
+    if "0.784" not in page.inner_text("#nerd"):
+        note(errors, "sort and filter: the technical data does not show the Mach number")
+    page.evaluate("document.querySelector('#sheet').scrollTop = 9999")
+    page.wait_for_timeout(300)
+    name = page.locator("#sheet-head b").bounding_box()
+    if page.evaluate("([x, y]) => document.elementFromPoint(x, y)?.closest('#sheet-head') == null", [name["x"] + 5, name["y"] + 8]):
+        note(errors, "sort and filter: the name of the aircraft is covered when its card is scrolled")
+    page.screenshot(path=PICTURES / "technical-data.png")
+    page.close()
+
+
 def on_a_phone(browser, errors):
     """The list that is pulled up and down, the card, and "Look up"."""
     page = browser.new_page(viewport=SIZES["phone"], has_touch=True)
@@ -239,6 +288,7 @@ def main():
     with sync_playwright() as play:
         browser = play.chromium.launch(channel="chrome")
         cards(browser, errors)
+        sort_and_filter(browser, errors)
         on_a_phone(browser, errors)
         coming_back(browser, errors)
         for size, viewport in SIZES.items():

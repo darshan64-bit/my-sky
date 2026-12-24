@@ -327,8 +327,6 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 /* The opened one has the stage: a ring locks on, and the others step back */
 .plane.is-picked::before { content: ""; position: absolute; inset: -5px; border: 2px solid var(--accent); border-radius: 50%; transform: scale(max(.5, var(--zoom-scale, 1))); transition: transform .25s; animation: lock .42s cubic-bezier(.2,.8,.2,1); }
 @keyframes lock { from { transform: scale(2.6) rotate(60deg); opacity: 0; } }
-.has-picked .leaflet-marker-icon.plane:not(.is-picked) { opacity: .38 !important; }
-.has-picked .leaflet-marker-icon.plane:not(.is-picked):hover { opacity: 1 !important; }
 
 /* ---------- The card of an aircraft ---------- */
 .card { font-size: 12px; line-height: 1.4; }
@@ -690,7 +688,7 @@ tbody tr:last-child td { border-bottom: 0; }
     .sheet-card { left: var(--side); top: var(--under); width: var(--panel); max-height: calc(100dvh - var(--under) - var(--side)); animation: none; }
     .sheet-card > *, .on-live:not(.has-picked) .traffic > * { animation: push .26s cubic-bezier(.2,.8,.2,1); }
     .on-live:not(.has-picked) .traffic > * { --from: -24px; }
-    .back { position: sticky; z-index: 5; top: 0; display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 16px; border: 0; background: var(--surface); font-size: 13px; font-weight: 700; color: var(--accent); }
+    .back { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 16px; border: 0; background: var(--surface); font-size: 13px; font-weight: 700; color: var(--accent); }
     .back::before { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); transition: transform .2s; }
     .back:hover::before { transform: translateX(-3px) rotate(45deg); }
     .sheet-close, .grab { display: none; }
@@ -796,9 +794,8 @@ tbody tr:last-child td { border-bottom: 0; }
     .grab::before { content: ''; align-self: start; margin-top: 7px; width: 38px; height: 4px; border-radius: 2px; background: var(--ink-2); opacity: .55; }
     .sheet-card .two { padding-top: 0; border-top: 0; display: none; }
     .sheet-card.is-open .two { display: grid; animation: arrive .2s ease-out; }
-    .sheet-more { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 37px; border: 0; border-top: 1px solid var(--edge-line); background: none; font-size: 11.5px; color: var(--ink-2); }
-    .sheet-more::after { content: ''; width: 6px; height: 6px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .25s; }
-    .is-open .sheet-more::after { margin-top: 4px; transform: rotate(225deg); }
+    .sheet-more { display: flex; }
+    .sheet-feet.sheet-feet button { height: 36px; }
 }
 /* A tablet held upright has room for the longer lines */
 @media (min-width: 761px) and (max-width: 899px) and (orientation: portrait) {
@@ -841,10 +838,73 @@ tbody tr:last-child td { border-bottom: 0; }
     .map-full .sheet-card { bottom: calc(10px + var(--safe)); }
 }
 
+/* ---------- Sort and filter, and the technical data ---------- */
+.sift-open { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 28px; margin: -5px -9px -5px 0; padding: 0 11px 0 9px; border: 1px solid var(--edge-line); border-radius: 14px; background: none; font-size: 12px; line-height: 1; white-space: nowrap; color: var(--ink-2); }
+.sift-open::after { content: ''; position: absolute; inset: -9px -8px; }
+.sift-open svg { flex: none; width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+.is-sifted .sift-open, .chip[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); color: color-mix(in srgb, var(--accent) 70%, var(--ink)); }
+.chip[aria-pressed="true"] { -webkit-text-stroke: .4px; }      /* bold, but not wider: the others stay where they are */
+@media (hover: hover) { body:not(.is-sifted) .sift-open:hover, .chip:not([aria-pressed="true"]):hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
+.plane.is-out { display: none !important; }
+.show-all { margin-left: 6px; padding: 4px 2px; border: 0; background: none; font-weight: 700; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+.sift { width: auto; max-width: none; margin: 0; padding: 0; border: 1px solid var(--edge-line); border-radius: 22px; background: var(--surface); color: var(--ink); box-shadow: var(--float); overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sift::backdrop { background: rgba(0,0,0,.1); }
+.sift[open] { animation: arrive .2s ease-out; }
+.sift-in { padding: 0 18px 14px; container-type: inline-size; }
+.sift .trends-head { margin: 0 -10px 0 0; padding: 6px 0 2px; }
+.sift .trends-head h2 { margin: 0; font-size: 16px; }
+.sift-line { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--ink-2); }
+.sift select, .sift input { height: 40px; padding: 0 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); font-size: 14px; color: var(--ink); }
+.sift select { min-width: 58%; }
+.sift input { width: 100%; margin-top: 8px; }
+.sift [role="group"] { display: grid; grid-template-columns: repeat(var(--n), auto); gap: 6px; margin-top: 11px; }
+.sift h3 { grid-column: 1 / -1; margin: 0; font-size: 11px; font-weight: 400; line-height: 1.3; color: var(--ink-2); }
+.chip { display: flex; align-items: center; justify-content: center; gap: 5px; height: 36px; padding: 0; border: 1px solid var(--edge-line); border-radius: 18px; background: none; font-size: 12.5px; white-space: nowrap; color: var(--ink); }
+.chip[style]::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.sift-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; font-size: 13px; color: var(--ink-2); }
+/* Where the list is not in sight, this says that a filter is on */
+.sift-note { display: none; }
+.is-sifted.map-full .sift-note { position: fixed; z-index: 900; left: 16px; bottom: calc(66px + var(--safe)); display: flex; align-items: center; gap: 9px; height: 34px; padding: 0 13px; border: 1px solid var(--edge-line); border-radius: 17px; background: var(--surface); font-size: 12.5px; color: var(--ink); box-shadow: var(--float); }
+.is-sifted.map-full.has-picked .sift-note { display: none; }
+/* The upper and the lower end of the card are always in sight: which flight it is, and the buttons */
+.sheet-card { scroll-padding-bottom: 37px; }
+.sheet-top { position: sticky; z-index: 5; top: 0; border-bottom: 1px solid var(--edge-line); background: var(--surface); }
+#sheet-body > .card > :first-child { border-top: 0; }
+.sheet-feet { position: sticky; z-index: 4; bottom: 0; display: flex; border-top: 1px solid var(--edge-line); background: var(--surface); }
+.sheet-feet button { flex: 1; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0; border: 0; background: none; font-size: 11.5px; color: var(--ink-2); }
+.sheet-feet button:hover { color: var(--ink); }
+.sheet-feet button::after { content: ''; width: 6px; height: 6px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .25s; }
+.sheet-feet [aria-expanded="true"]::after { margin-top: 4px; transform: rotate(225deg); }
+/* What goes on under one of them fades out there */
+.sheet-top::after, .sheet-feet::before { content: ''; position: absolute; left: 0; right: 0; height: 18px; pointer-events: none; opacity: 0; transition: opacity .15s; }
+.sheet-top::after { top: calc(100% + 1px); background: linear-gradient(var(--surface), transparent); }
+.sheet-feet::before { bottom: calc(100% + 1px); background: linear-gradient(transparent, var(--surface)); }
+.more-above .sheet-top::after, .more-below .sheet-feet::before { opacity: 1; }
+.nerd-more { display: flex; }
+.nerd-more + .sheet-more { border-left: 1px solid var(--edge-line); }
+.nerd dd { white-space: nowrap; }
+.nerd [title] { cursor: help; }
+.sheet-card .card.nerd .codes { grid-template-columns: repeat(7, 1fr); column-gap: 4px; }
+.sheet-card .card.nerd .modes { grid-template-columns: 1fr; }
+.nerd .modes dd, .nerd dl:first-child div:nth-child(3n) dd { white-space: normal; }
+/* Beside the map it opens over the list, on a phone from below */
+@media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
+    .sift { left: var(--side); top: calc(var(--under) + 44px); width: var(--panel); max-height: calc(100dvh - var(--under) - 44px - var(--side)); }
+}
+@media (min-width: 640px) and (orientation: landscape) and (max-height: 620px) { .sift { top: 8px; max-height: calc(100dvh - 16px); } }
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
+    .sift { left: 10px; right: 10px; top: auto; bottom: calc(10px + var(--safe)); max-width: 520px; max-height: calc(100dvh - 20px - var(--safe)); margin: 0 auto; }
+    .sift input, .sift select { font-size: 16px; }
+    .sheet-card:not(.is-open) .nerd, .sheet-card:not(.is-open) .nerd-more { display: none; }
+}
+/* A narrow panel: fewer in a line, so that nothing is squeezed */
+@container (max-width: 325px) { .sift [style*="n:5"] { grid-template-columns: repeat(3, 1fr); } }
+@container (max-width: 285px) { .sift [style*="n:4"] { grid-template-columns: 1fr 1fr; } }
+
 /* ---------- For people who prefer less movement ---------- */
 @media (prefers-reduced-motion: reduce) {
     .view.page, .leaflet-popup, .plane .turn, .plane::before, .plane::after, .station-pin::after, .row, .weather-cloud-layer, .weather-precip-layer, #theme button::before,
-    .sheet-card, .sheet-card > *, .sheet-card .two, .traffic > *, .stats, .trip svg, .trip .ahead::before, .beaten .lane::after { animation: none !important; }
+    .sheet-card, .sheet-card > *, .sheet-card .two, .sift[open], .traffic > *, .stats, .trip svg, .trip .ahead::before, .beaten .lane::after { animation: none !important; }
     .plane .turn, .tabs::before, .tabs svg, .traffic, .leaflet-bottom, .lane, .lane i { transition: none !important; }
 }
 </style>
@@ -889,7 +949,7 @@ tbody tr:last-child td { border-bottom: 0; }
     <section class="view live" id="view-live" aria-label="Live airspace">
         <div class="airspace">
             <div class="traffic">
-                <div class="traffic-head"><h1>Live aircraft</h1><span class="sub">Nearest first, live</span></div>
+                <div class="traffic-head"><h1>Live aircraft</h1><button type="button" class="sift-open" id="sift-open" aria-haspopup="dialog" title="Sort and filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span id="sift-now">Nearest first</span></button></div>
                 <div class="cols" aria-hidden="true">
                     <span></span><span>Callsign<br>ICAO</span><span>Altitude<br>Track</span><span>Speed<br>Squawk</span><span>Distance<br>Signal</span>
                 </div>
@@ -912,12 +972,24 @@ tbody tr:last-child td { border-bottom: 0; }
                 </div>
             </div>
         </div>
+        <button type="button" class="sift-note" id="sift-note" title="Show all aircraft again"><span id="sift-some"></span><b aria-hidden="true">×</b></button>
+        <dialog class="sift" id="sift" aria-labelledby="sift-title"><div class="sift-in">
+            <div class="trends-head"><h2 id="sift-title">Sort and filter</h2><button type="button" id="sift-close" aria-label="Close">×</button></div>
+            <label class="sift-line">Sort by<select id="sift-order"></select></label>
+            <input type="search" id="sift-text" placeholder="Callsign, airline, type, squawk" aria-label="Show only aircraft with this text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+            <div id="sift-groups"></div>
+            <div class="sift-foot"><span id="sift-count" role="status"></span><button type="button" class="btn" id="sift-clear">Show all</button></div>
+        </div></dialog>
         <div class="sheet-card" id="sheet" role="region" aria-label="Selected aircraft" hidden>
-            <button type="button" class="back" id="sheet-back">All aircraft</button>
-            <button type="button" class="sheet-close" id="sheet-close" aria-label="Close">×</button>
-            <i class="grab" id="grab" aria-hidden="true"></i>
+            <div class="sheet-top">
+                <button type="button" class="back" id="sheet-back">All aircraft</button>
+                <button type="button" class="sheet-close" id="sheet-close" aria-label="Close">×</button>
+                <i class="grab" id="grab" aria-hidden="true"></i>
+                <div id="sheet-head"></div>
+            </div>
             <div id="sheet-body"></div>
-            <button type="button" class="sheet-more" id="sheet-more" aria-expanded="false">All details</button>
+            <div class="card nerd" id="nerd" hidden></div>
+            <div class="sheet-feet"><button type="button" class="nerd-more" id="nerd-more" aria-expanded="false" aria-controls="nerd">Technical data</button><button type="button" class="sheet-more" id="sheet-more" aria-expanded="false">All details</button></div>
         </div>
     </section>
 
@@ -1691,6 +1763,13 @@ function dial(label, value, part, colour, compass) {
     return `<div class="gauge${compass ? ' compass' : ''}" style="--part:${shown};--c:${colour || 'none'}"><i></i><dt>${label}</dt><dd>${value}</dd></div>`;
 }
 let dialsAt = [];
+// The name of the flight stays at the top of the card. Everything from its route on scrolls below it.
+function fillCard(html, fresh) {
+    const at = html.indexOf('<div class="route');
+    for (const [id, part] of [['sheet-head', html.slice(0, at) + '</div>'], ['sheet-body', '<div class="card">' + html.slice(at)]]) {
+        if (fresh) $(id).innerHTML = part; else fill($(id), part);
+    }
+}
 function turnDials(first) {
     const parts = [...$('sheet-body').querySelectorAll('.gauge')], before = dialsAt;
     dialsAt = parts.map(el => Number(el.style.getPropertyValue('--part')));
@@ -1803,6 +1882,64 @@ function showDetails(open) {
     if (picked) bringIntoView(planes.get(picked));
 }
 $('sheet-more').addEventListener('click', () => showDetails(!$('sheet').classList.contains('is-open')));
+/* Technical data: what the aircraft sends besides the basics, for people who want to know everything. The page
+   remembers whether it is open. A dash means that this aircraft does not send it, or not right now. */
+const SOURCES = [['adsb', 'ADS-B'], ['adsr', 'ADS-R'], ['tisb', 'TIS-B'], ['adsc', 'ADS-C'], ['mlat', 'MLAT'], ['mode_s', 'Mode S'], ['mode_ac', 'Mode A/C']];
+const ACCURACY = [null, '18.5 km', '7.4 km', '3.7 km', '1.9 km', '930 m', '560 m', '185 m', '93 m', '30 m', '10 m', '3 m'];     // by NACp
+const NAV_MODES = { autopilot: 'Autopilot', vnav: 'VNAV', lnav: 'LNAV', althold: 'Altitude hold', approach: 'Approach', tcas: 'TCAS' };
+function nerdHtml(plane) {
+    const { a, marks } = plane, has = v => v != null && v !== '' && Number.isFinite(Number(v));
+    const value = (v, unit = '', digits = 0) => has(v) ? num(v, unit, digits) : '–';
+    const sided = (v, unit, digits) => !has(v) ? '–' : Math.abs(v) < .5 / 10 ** digits ? num(0, unit, digits) : num(Math.abs(v), unit, digits) + (v < 0 ? ' left' : ' right');
+    const climb = a.alt_baro === 'ground' ? null : a.baro_rate ?? a.geom_rate, first = marks?.[0], last = marks?.[marks.length - 1];
+    const pace = last && last[0] - first[0] > 1500 ? (last[1] - first[1]) * 1000 / (last[0] - first[0]) : null;
+    const set = Math.round((a.nav_altitude_mcp ?? a.nav_altitude_fms) / 100) * 100;      // set in hundreds, sent in steps of 16 or 32 feet
+    const source = SOURCES.find(([key]) => String(a.type).startsWith(key))?.[1], item = (label, text, title = '') => `<div${title && ` title="${title}"`}><dt>${label}</dt><dd>${text}</dd></div>`;
+    const rows = [
+        [['GPS altitude', value(a.alt_geom, ' ft'), 'Height above the sea by satellite'], ['Selected alt.', value(set, ' ft'), 'The altitude the pilots have set in the autopilot'], ['Climb rate', (climb > 0 ? '+' : '') + value(climb, ' ft/min')]],
+        [['True airspeed', value(a.tas, ' kt'), 'Speed through the air'], ['Indicated', value(a.ias, ' kt'), 'Speed as the pilots see it'], ['Mach', value(a.mach, '', 3), 'Compared with the speed of sound']],
+        [['Heading', value(a.true_heading, '°'), 'Where the nose points. The track is where it really goes'], ['Bank', sided(a.roll, '°', 0)], ['Turn rate', sided(a.track_rate, '°/s', 1)]],
+        [['Outside air', value(a.oat, ' °C')], ['Pressure', has(a.nav_qnh) ? Number(a.nav_qnh).toFixed(0) + ' hPa' : '–', 'The air pressure set in the altimeter (QNH)'], ['Wind', has(a.ws) && has(a.wd) ? `${num(a.ws, ' kt')} from ${num(a.wd, '°')}` : '–', 'Worked out from its speeds and directions']],
+        [['Messages', value(a.messages), 'Received from this aircraft so far'], ['Per second', value(pace, '', 1)], ['Last position', value(ageOf(plane), ' s ago', 1)]],
+        [['Accuracy', ACCURACY[a.nac_p] ? `under ${ACCURACY[a.nac_p]}` : '–', 'How exact its own position is (NACp)'], ['Integrity', a.rc > 0 ? a.rc < 1000 ? num(a.rc, ' m') : num(a.rc / 1000, ' km', 1) : '–', 'It is certainly not farther away than this (Rc)'], ['Source', source ? source + (source === 'ADS-B' && has(a.version) ? `, version ${esc(a.version)}` : '') : '–']]
+    ];
+    const codes = [['Cat.', a.category, 'Category: A1 light to A5 heavy, A7 helicopter'], ['NIC', a.nic, 'Navigation integrity category, up to 11'], ['NACp', a.nac_p, 'Navigation accuracy of the position, up to 11'], ['NACv', a.nac_v, 'Navigation accuracy of the speed, up to 4'], ['SIL', a.sil, 'Source integrity level, up to 3'], ['GVA', a.gva, 'Geometric vertical accuracy, up to 2'], ['SDA', a.sda, 'System design assurance, up to 3']];
+    const modes = (Array.isArray(a.nav_modes) ? a.nav_modes : []).map(mode => esc(NAV_MODES[mode] || mode)).join(', ');
+    return `<dl>${rows.flat().map(row => item(...row)).join('')}</dl><dl class="codes">${codes.map(([label, code, title]) => item(label, code == null || code === '' ? '–' : esc(code), title)).join('')}</dl>` +
+        `<dl class="modes">${item('Switched on', modes || '–')}</dl>`;
+}
+let nerdy = false;
+try { nerdy = localStorage.getItem('nerdy') === '1'; } catch (_) { /* private mode */ }
+function paintNerd() {
+    const plane = nerdy && planes.get(picked);
+    if (plane) fill($('nerd'), nerdHtml(plane));
+}
+function showNerd(open) {
+    nerdy = open;
+    $('nerd').hidden = !open;
+    $('nerd-more').setAttribute('aria-expanded', String(open));
+    paintNerd();
+}
+showNerd(nerdy);
+// The card says where it goes on: above, below, or not at all.
+function sheetEnds() {
+    const sheet = $('sheet'), left = sheet.scrollHeight - sheet.clientHeight - sheet.scrollTop;
+    sheet.classList.toggle('more-above', sheet.scrollTop > 1);
+    sheet.classList.toggle('more-below', left > 1);
+}
+$('sheet').addEventListener('scroll', sheetEnds, { passive: true });
+const sheetSizes = new ResizeObserver(sheetEnds);
+['sheet', 'sheet-body', 'nerd'].forEach(id => sheetSizes.observe($(id)));
+$('nerd-more').addEventListener('click', () => {
+    showNerd(!nerdy);
+    placeFloor();
+    try { localStorage.setItem('nerdy', nerdy ? '1' : '0'); } catch (_) { /* private mode */ }
+    // On a low screen the card scrolls: show what was just opened, between the two ends that stay.
+    const top = $('sheet').querySelector('.sheet-top');
+    $('sheet').style.scrollPaddingTop = top.offsetHeight + (parseFloat(getComputedStyle(top).top) || 0) + 'px';
+    if (nerdy) $('nerd').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' });
+    if (picked && narrow.matches) bringIntoView(planes.get(picked));
+});
 // Back to the list, also with Esc. The keyboard goes on where it was.
 function backToList() {
     const row = planes.get(picked)?.button, inside = $('sheet').contains(document.activeElement);
@@ -2011,6 +2148,7 @@ function drawSky(now) {
     // The aircraft: far ones first, so that near ones are on top.
     const all = [], clock = Date.now();
     for (const [hex, plane] of planes) {
+        if (plane.out) continue;
         const spot = plane.spot?.at === plane.at ? plane.spot : (plane.spot = skySpot(plane)), age = Math.min(12, (clock - plane.at) / 1000);
         const x = spot.x + spot.vx * age, y = spot.y + spot.vy * age;
         all.push({ ...spot, hex, plane, a: plane.a, x, y, far: Math.hypot(x, y), faded: ageOf(plane) > FADE_AFTER, ...lookAt(x, y, spot.high) });
@@ -2022,7 +2160,7 @@ function drawSky(now) {
         const seen = p.plane.sky = p.plane.sky && Math.abs(turnBy(p.az, p.plane.sky.az)) < 20 ? p.plane.sky : { az: p.az, el: p.el };
         seen.az += turnBy(p.az, seen.az) * Math.min(1, step * 4); seen.el += (p.el - seen.el) * Math.min(1, step * 4);
         const x = p.sx = xOf(seen.az), y = p.sy = yOf(seen.el), own = p.own = p.hex === picked;
-        const dim = p.dim = p.faded ? .4 : picked && !own ? .5 : 1, size = p.size = (p.ground ? 6 : 9 + 26 / (1 + p.far / 22)) * (own ? 1.2 : 1);
+        const dim = p.dim = p.faded ? .4 : 1, size = p.size = (p.ground ? 6 : 9 + 26 / (1 + p.far / 22)) * (own ? 1.2 : 1);
         if (x < -80 || x > w + 80) continue;
         const dx = -p.trail[0][0] * perDegree, dy = yOf(p.el) - yOf(p.trail[0][1]);
         // High up it leaves a white trail along the way it came.
@@ -2170,7 +2308,7 @@ function faceSky(hex) {
 }
 // The first look goes to the nearest aircraft, turned so that as many others as possible are in the picture too.
 function firstLook(w) {
-    const flying = [...planes.values()].filter(p => p.a.alt_baro !== 'ground' && ageOf(p) < FADE_AFTER).sort((p, q) => p.km - q.km).map(p => bearing(receiverLat, receiverLon, Number(p.a.lat), Number(p.a.lon)));
+    const flying = [...planes.values()].filter(p => !p.out && p.a.alt_baro !== 'ground' && ageOf(p) < FADE_AFTER).sort((p, q) => p.km - q.km).map(p => bearing(receiverLat, receiverLon, Number(p.a.lat), Number(p.a.lon)));
     if (!flying.length) return skyView.yaw;
     const half = (narrow.matches ? 40 : 65 * (1 - (alone() ? 0 : edge.side) / w)) * .84, near = flying[0];
     let best = near, most = 0;
@@ -2261,9 +2399,10 @@ function paintCard(seen) {
     try { drawOnward(plane.a, entry.data.destination); } catch (error) { console.debug('Destination line failed:', error); }
     const html = cardHtml({ ...entry.data, ...plane.a }, { busy: lookingUp(entry), lostFor: age > FADE_AFTER ? age : 0 });
     if (html !== cardContent) {
-        if (cardContent) fill($('sheet-body'), html); else $('sheet-body').innerHTML = html;
+        fillCard(html, !cardContent);
         cardContent = html;
     }
+    paintNerd();
     $('sheet').hidden = false;
     turnDials(first);
     if (seen) { placeFloor(); bringIntoView(plane); if (skyView.on) faceSky(picked); }
@@ -2379,12 +2518,14 @@ function markPicked(hex, on) {
 let pickedAt = 0;
 function pick(hex) {
     pickedAt = Date.now();
-    if (picked !== hex) { unpick(); picked = hex; document.body.classList.add('has-picked'); cardContent = ''; markPicked(hex, true); }
+    const at = picked ? $('sheet').scrollTop : 0;      // from the list a card begins at its top, from one aircraft to the next it stays where you read
+    if (picked !== hex) { unpick(); picked = hex; document.body.classList.add('has-picked'); cardContent = ''; markPicked(hex, true); if (sifting()) applySift(); }
     const plane = planes.get(hex);
     if (!plane) return;
     loadTrail(hex);
     loadCard(hex);
     paintCard(true);
+    $('sheet').scrollTop = at;
     tidyMap();
 }
 // Look up what the open card needs, then redraw it.
@@ -2400,6 +2541,7 @@ function unpick() {
     clearTrail();
     clearOnward();
     picked = null; cardContent = '';
+    if (sifting()) applySift();
     document.body.classList.remove('has-picked');
     $('sheet').hidden = true;
     placeFloor();
@@ -2462,6 +2604,88 @@ let movedAt = 0;
 map.on('move', () => { movedAt = Date.now(); });
 const handsBusy = () => sheetHeld || skyView.held || Date.now() - movedAt < 150;
 
+/* ---------- Sort and filter ---------- */
+// The list can be in another order, and the list and the map can show only some of the aircraft. The order is kept
+// for the next visit, the filter is not: nobody should come back and wonder where all the aircraft are.
+const heightOf = a => a.alt_baro === 'ground' ? 0 : a.alt_baro, climbOf = a => a.alt_baro === 'ground' ? 0 : Number(a.baro_rate ?? a.geom_rate ?? 0);
+const ORDERS = {
+    near: ['Nearest first', p => p.km, 1], far: ['Farthest first', p => p.km, -1], high: ['Highest first', p => heightOf(p.a), -1], low: ['Lowest first', p => heightOf(p.a), 1],
+    fast: ['Fastest first', p => p.a.gs, -1], slow: ['Slowest first', p => p.a.gs, 1], signal: ['Best signal first', p => p.a.rssi, -1], name: ['Callsign A to Z', p => flightOf(p.a) || null, 1]
+};
+const flies = (p, from, to) => p.a.alt_baro !== 'ground' && p.a.alt_baro >= from && p.a.alt_baro < to;
+// Of a group one is enough. An aircraft must fit every group that is in use.
+const SIFTS = [
+    ['Altitude', { a1: ['<10k', p => flies(p, -9e9, 1e4), 'var(--alt-1)'], a2: ['10–25k', p => flies(p, 1e4, 25e3), 'var(--alt-2)'], a3: ['25–35k', p => flies(p, 25e3, 35e3), 'var(--alt-3)'], a4: ['35k+', p => flies(p, 35e3, 9e9), 'var(--alt-4)'], a0: ['Ground', p => p.a.alt_baro === 'ground', 'var(--parked)'] }],
+    ['Movement', { up: ['Climbing', p => climbOf(p.a) > 250], level: ['Level', p => p.a.alt_baro !== 'ground' && Math.abs(climbOf(p.a)) <= 250], down: ['Descending', p => climbOf(p.a) < -250] }],
+    ['Kind', { airline: ['Airlines', p => kindOf(p) === 'airline'], jet: ['Private jets', p => kindOf(p) === 'jet'], heli: ['Helicopters', p => kindOf(p) === 'heli'], other: ['Others', p => kindOf(p) === 'other'] }]
+];
+const sift = { words: [], on: new Set() }, sifting = () => sift.words.length > 0 || sift.on.size > 0;
+let order = 'near';
+try { const kept = localStorage.getItem('order'); if (ORDERS[kept]) order = kept; } catch (_) { /* private mode */ }
+function inOrder(x, y) {
+    const [, key, way] = ORDERS[order], a = key(x) ?? null, b = key(y) ?? null;
+    return (a === null) - (b === null) || (a < b ? -way : a > b ? way : 0) || x.km - y.km;      // unknown ones last
+}
+function kindOf({ a }) {
+    const known = { ...detailEntry(a).data, ...a };
+    return shapeOf(known)[0].includes('helicopter') ? 'heli' : nameOf(known)[2] > 0 ? 'jet' : /^[A-Z]{3}\d/.test(flightOf(a)) ? 'airline' : 'other';
+}
+// What the text is looked for in.
+function wordsOf({ a }) {
+    const known = { ...detailEntry(a).data, ...a };
+    return [flightOf(a), keyOf(a), airlineOf(flightOf(a)).name, known.airline, typeOf(known), ...nameOf(known).slice(0, 2), known.registration || known.r, a.squawk].join(' ').toUpperCase();
+}
+// An opened aircraft always stays.
+function isOut(plane, hex) {
+    if (hex === picked || !sifting()) return false;
+    if (sift.words.length) { const text = wordsOf(plane); if (!sift.words.every(word => text.includes(word))) return true; }
+    return SIFTS.some(([, group]) => { const used = Object.keys(group).filter(key => sift.on.has(key)); return used.length > 0 && !used.some(key => group[key][1](plane)); });
+}
+function paintSift() {
+    const all = planes.size, on = sifting(), some = `${[...planes.values()].filter(p => !p.out).length} of ${all}`;
+    document.body.classList.toggle('is-sifted', on);
+    setText('sift-now', on ? some + ' shown' : ORDERS[order][0]);
+    setText('sift-some', some + ' shown');
+    setText('sift-count', on ? some + ' aircraft' : `All ${all} aircraft`);
+    $('sift-clear').disabled = !on;
+}
+// After a change here: at once, not only with the next data.
+function applySift() {
+    for (const [hex, plane] of planes) { plane.out = isOut(plane, hex); plane.marker.getElement()?.classList.toggle('is-out', plane.out); }
+    sortedAt = 0;
+    paintList(true);
+    tidyMap();
+    wakeSky();
+}
+function clearSift() {
+    sift.words = []; sift.on.clear(); $('sift-text').value = '';
+    $('sift-groups').querySelectorAll('button').forEach(chip => chip.setAttribute('aria-pressed', 'false'));
+    applySift();
+}
+$('sift-order').innerHTML = Object.entries(ORDERS).map(([key, [name]]) => `<option value="${key}">${name}</option>`).join('');
+$('sift-order').value = order;
+$('sift-groups').innerHTML = SIFTS.map(([title, group]) => `<div role="group" aria-label="${title}" style="--n:${Object.keys(group).length}"><h3>${title}</h3>${Object.entries(group).map(([key, [name, , colour]]) => `<button type="button" class="chip" value="${key}" aria-pressed="false"${colour ? ` style="--c:${colour}"` : ''}>${esc(name)}</button>`).join('')}</div>`).join('');
+$('sift-order').addEventListener('change', event => {
+    order = event.target.value;
+    try { localStorage.setItem('order', order); } catch (_) { /* private mode */ }
+    applySift();
+});
+$('sift-text').addEventListener('input', event => { sift.words = event.target.value.toUpperCase().split(/\s+/).filter(Boolean); applySift(); });
+$('sift-text').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); $('sift').close(); } });      // else Enter presses the button behind it
+$('sift-groups').addEventListener('click', event => {
+    const chip = event.target.closest('button');
+    if (!chip) return;
+    const on = !sift.on.has(chip.value);
+    if (on) sift.on.add(chip.value); else sift.on.delete(chip.value);
+    chip.setAttribute('aria-pressed', String(on));
+    applySift();
+});
+$('sift-open').addEventListener('click', () => { paintSift(); $('sift').showModal(); });
+$('sift-close').addEventListener('click', () => $('sift').close());
+$('sift').addEventListener('click', event => { if (event.target === $('sift')) $('sift').close(); });
+$('sift-clear').addEventListener('click', clearSift);
+$('sift-note').addEventListener('click', clearSift);
+
 /* ---------- A tidy map ---------- */
 // Names are drawn only where they do not cover another name or plane: below the plane, or above,
 // right or left of it. Aircraft on the ground are grey, under the flying ones, and get their
@@ -2472,7 +2696,7 @@ function tidyMap() {
     const all = [];
     for (const [hex, plane] of planes) {
         const el = plane.marker.getElement();
-        if (!el) continue;
+        if (!el || plane.out) continue;
         const { x, y } = map.latLngToContainerPoint(plane.marker.getLatLng());
         if (x < -40 || y < -40 || x > size.x + 40 || y > size.y + 40) continue;
         const feetUp = Number(plane.a.alt_baro), ground = plane.a.alt_baro === 'ground' || (feetUp < 3000 && Number(plane.a.gs) < 60);
@@ -2584,6 +2808,7 @@ function paintPlane(plane) {
             plane.button.style.setProperty('--alt', colour);
         }
         el.classList.toggle('is-picked', picked === hex);
+        el.classList.toggle('is-out', Boolean(plane.out));
     }
     const seen = fading ? Math.max(.35, .75 - (age - FADE_AFTER) / 120) : 1;
     if (plane.marker.options.opacity !== seen) plane.marker.setOpacity(seen);
@@ -2608,7 +2833,7 @@ function paintPlane(plane) {
 const EARTH_M = 40075016.7, FOOT_M = .3048, RAD = Math.PI / 180;
 const three = {
     hex: null, pb: null, points: [], spots: [], starts: [], shades: [], built: null, base: null, tip: null, held: null, paint: null, lost: false, year: '2025',
-    mode: 'all', side: 0, tilt: 70, motion: null, frame: 0, drawnAt: 0, quality: 1, saving: 1, grown: 1, rush: 1, ahead: null, going: [0, 0], moving: false, soon: false
+    mode: 'all', side: 0, tilt: 70, motion: null, frame: 0, drawnAt: 0, quality: 1, saving: 1, grown: 1, rush: 1, ahead: null, going: [0, 0], moving: false, soon: false, lean: 58, fit: null, extra: 0, pull: 0
 };
 const between = (low, v, high) => Math.max(low, Math.min(high, v));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -3639,27 +3864,41 @@ function measure() {
     canvas.width = Math.round(wide * three.ratio); canvas.height = Math.round(high * three.ratio);
     Object.assign(cam, { wide, high, foot, top, lens: Math.max(high * 1.4, wide * .66), midX: wide / 2, midY: top + (high - foot - top) / 2 });
 }
-// The camera that has the whole path in the free part of the screen, from this side.
-function overview(yaw = three.start) {
+// The camera that has the whole path in the free part of the screen, from this side: as close as the outermost points allow.
+// Round: for going around it, with the corners of the screen rounded off, so that the distance changes evenly.
+function overview(yaw = three.start, pitch = three.lean, round = false) {
     const keep = { ...cam }, { spots, most } = three, free = [Math.min(cam.wide * .78, cam.wide - three.span * 1.2 - 36), (cam.high - cam.foot - cam.top) * .72];      // with room for the aircraft itself
     const xs = spots.map(p => p[0]), ys = spots.map(p => p[1]), top = Math.max(...spots.map(p => p[2])) * most;
     const point = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2, top * .35];
     // A short path still gets some land around it.
     const all = [...spots.flatMap(([x, y, up]) => [[x, y, up * most], [x, y, 0]]), ...[[-1, 0], [1, 0], [0, -1], [0, 1]].map(([i, j]) => [point[0] + i * 9000, point[1] + j * 9000, 0])];
-    let at = [cam.midX, cam.midY], depth = Math.max(20000, Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) * cam.lens / Math.min(...free);
-    turnCam(yaw, 58);
-    for (let n = 0; n < 12; n++) {
-        holdAt(point, at, depth);
-        const seen = all.map(onScreen).filter(Boolean), us = seen.map(p => p[0]), vs = seen.map(p => p[1]);
-        const [left, right, high, low] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
-        depth *= Math.max((right - left) / free[0], (low - high) / free[1]) ** .9;
-        at = [at[0] - (left + right) / 2 + cam.midX, at[1] - (high + low) / 2 + cam.midY];
-    }
-    holdAt(point, at, depth);
+    turnCam(yaw, pitch);
+    const { right, down, ahead } = cam, fit = (way, size) => {
+        const room = size / 2 / cam.lens;
+        let low = Infinity, high = -Infinity;
+        for (const p of all) { const side = dot(p, way), deep = dot(p, ahead) * room; low = Math.min(low, side + deep); high = Math.max(high, side - deep); }
+        return [(low + high) / 2, (low - high) / 2 / room];      // in the middle, and how far ahead the camera may be
+    };
+    const [u, near] = fit(right, free[0]), [v, close] = fit(down, free[1]), deep = dot(point, ahead);
+    const w = round ? deep - Math.hypot((deep - near) ** 2, (deep - close) ** 2) ** .5 : Math.min(near, close);
+    [cam.x, cam.y, cam.z] = ahead.map((a, i) => right[i] * u + down[i] * v + a * w);
+    const [x, y, depth] = onScreen(point) || [cam.midX, cam.midY, 20000];
     three.wideAt = cam.z; three.wideDepth = depth;
     three.middle = point; three.radius = Math.max(...spots.map(p => Math.hypot(p[0] - point[0], p[1] - point[1])));
     Object.assign(cam, keep);
-    return { point: [point[0], point[1], top * .35 / most], at, depth, yaw, pitch: 58 };
+    return { point: [point[0], point[1], top * .35 / most], at: [x, y], depth, yaw, pitch };
+}
+// Going around in the overview: the whole path stays in the picture from every side. three.fit is where its middle is
+// on the screen now and how far away, three.extra how much farther than needed: that melts away while turning.
+// It begins gently (three.pull), for a view that was still on its way somewhere else.
+function reframe(dt) {
+    three.pull = Math.min(1, three.pull + dt / 200);
+    const view = overview(cam.yaw, cam.pitch, true), soft = 1 - Math.exp(-dt / 90 * three.pull), goal = [...view.at, Math.log(view.depth) + three.extra];
+    const [x, y, far] = three.fit = three.fit.map((v, i) => v + (goal[i] - v) * soft);
+    holdAt(raised(view.point), [x, y], Math.exp(far));
+    if (Math.hypot(goal[0] - x, goal[1] - y) + Math.abs(goal[2] - far) * 500 > .3) return true;
+    three.fit = null;
+    return false;
 }
 // How much taller heights are drawn, gliding to the value for this view.
 function stretch(dt) {
@@ -3686,6 +3925,7 @@ function flyTo(goal, ms = 900, pivot = () => goal().point) {
     const sway = shortest(to.side - from.side);
     Object.assign(cam, keep);
     if (calm.matches) ms = 1;
+    three.fit = null;
     three.motion = dt => {
         spent += dt;
         set(goal());
@@ -3718,7 +3958,7 @@ function follow(dt) {
 // Metres between the camera and the aircraft in Follow: a little more on phones, where the ground would get blurred.
 const chaseDepth = () => between(9000, 5.2 * cam.lens * three.dots, 13000);
 function setMode(mode) {
-    three.mode = mode;
+    three.mode = mode; three.fit = null;
     $('three-all').setAttribute('aria-pressed', String(mode === 'all'));
     $('three-follow').setAttribute('aria-pressed', String(mode === 'chase'));
     setText('three-help', HELP[mode === 'chase' ? 1 : 0]);
@@ -3734,7 +3974,7 @@ function showChase() {
 }
 $('three-all').addEventListener('click', () => {
     three.soon = false;
-    if (three.tip) { three.start = cam.yaw; showAll(); }
+    if (three.tip) { three.start = cam.yaw; three.lean = 58; showAll(); }
 });
 $('three-follow').addEventListener('click', () => {
     if (!three.tip) three.soon = true;
@@ -3821,6 +4061,7 @@ function drawThree() {
         busy = true;
     } else if (three.mode === 'chase' && !grip) busy = follow(dt) || busy;
     else if (three.mode === 'chase') follow(dt);
+    if (three.fit) busy = reframe(dt) || busy;
     stayInside();
     const tipSeen = onScreen(raised(three.tip)), above = cam.z - groundAt(cam.x, cam.y) * cam.tall;
     cam.reach = sight(cam);
@@ -3869,7 +4110,7 @@ function startScene() {
     three.most = between(1, .38 * wide / Math.max(1000, ...three.points.map(p => p[3] * FOOT_M)), 3);
     // The flight runs from left to right and away from you, more so on a tall screen.
     three.start = (innerHeight > innerWidth ? -48 : -22) - Math.atan2(ey, ex) / RAD;
-    Object.assign(three, { tip: null, placed: false, mode: 'all', heading: null, bank: three.bank || 0, climb: three.climb || 0 });
+    Object.assign(three, { tip: null, placed: false, mode: 'all', lean: 58, heading: null, bank: three.bank || 0, climb: three.climb || 0 });
     makeNames(); setMode('all');
 }
 
@@ -4041,7 +4282,7 @@ $('three').addEventListener('close', () => {
    up or down tilt it. What was touched stays under the finger. Who zooms in on the aircraft travels with it.
    In Follow, one finger looks around the aircraft instead. */
 const HELP = canHover
-    ? ['Drag to move, scroll to zoom, right button to turn and tilt, double-click to come closer.', 'Drag to look around the aircraft, scroll to zoom.']
+    ? ['Drag to go around, scroll to zoom. Hold Shift or the right button to move the ground.', 'Drag to go around the aircraft, scroll to zoom.']
     : ['Drag to move, pinch to zoom, twist to turn, two fingers up or down to tilt.', 'Drag to look around the aircraft, pinch to zoom.'];
 const fingers = new Map();       // [x, y] of every finger on the screen
 let grip = null, lastTap = null; // what they hold
@@ -4078,6 +4319,14 @@ const depthOf = point => { const [x, y, up] = raised(placeNow(point)); return Ma
 function middle() {
     const seen = onScreen(raised(three.tip));
     return seen && Math.hypot(seen[0] - cam.midX, seen[1] - cam.midY) < Math.min(cam.wide, cam.high) * .3 ? Object.assign([...three.tip], { rides: three.tip }) : under(cam.midX, cam.midY);
+}
+// What a mouse goes around: the aircraft, once it was grabbed or the view is close to it. In the overview the whole
+// path (null), else the middle of the view.
+function aroundWhat(at = []) {
+    const seen = onScreen(raised(three.tip)), [x, y, deep] = seen || [], grabbed = seen && isNear(seen, at, 50);
+    if (three.mode === 'all' && !grabbed) return null;
+    const near = seen && x > 0 && x < cam.wide && y > 0 && y < cam.high - cam.foot && deep < (three.wideDepth || 0) * .5;
+    return grabbed || near ? Object.assign([...three.tip], { rides: three.tip }) : middle();
 }
 // Closer than this, the satellite pictures would only get blurred: metres above the ground, and to what is held.
 const lowest = () => 1.6 * cam.lens * three.dots, nearest = () => 2.9 * cam.lens;
@@ -4118,6 +4367,15 @@ function slideTo([x, y]) {
 // Turn and tilt around the aircraft or the middle of the view, never down to the ground.
 function swing(dx, dy) {
     if (three.mode === 'chase') { three.side -= dx * .32; three.tilt = between(0, three.tilt - dy * .26, FLATTEST); return; }
+    if (three.mode === 'all') {
+        if (!three.fit) {
+            const view = overview(cam.yaw, cam.pitch, true), [x, y, far] = onScreen(raised(view.point)) || [...view.at, view.depth];
+            three.fit = [x, y, Math.log(far)]; three.extra = Math.log(far / view.depth); three.pull = 0;
+        }
+        three.extra *= Math.exp(-Math.hypot(dx, dy) / 120);
+        turnCam(three.start = cam.yaw - dx * .32, three.lean = between(0, cam.pitch - dy * .26, FLATTEST));      // reframe() does the rest
+        return;
+    }
     const p = raised(placeNow(grip.pivot)), seen = onScreen(p), pitch = cam.pitch;
     if (!seen) return;
     const turn = tilt => { turnCam(cam.yaw, tilt); holdAt(p, seen, seen[2]); };
@@ -4160,7 +4418,7 @@ const coast = (dt, slow) => slow * (1 - Math.exp(-dt / slow));
 function letGo() {
     const now = performance.now(), track = grip.track.filter(step => now - step[0] < 110), first = track[0], last = track[track.length - 1], time = last ? last[0] - first[0] : 0;
     if (!grip.moved || time < 12 || now - last[0] > 60 || calm.matches) return;
-    const held = grip, { kind } = held, zooming = kind === 'pinch' || kind === 'zoom', slow = zooming ? 130 : kind === 'move' ? 280 : 170;
+    const held = grip, { kind } = held, zooming = kind === 'pinch' || kind === 'zoom', slow = zooming ? 130 : kind === 'move' ? 280 : held.mouse ? 110 : 170;
     let speed = [1, 2, 3].map(k => (last[k] - first[k]) / time);
     if (zooming) speed = [0, 0, between(-.006, speed[2], .006)];
     three.motion = dt => {
@@ -4206,8 +4464,15 @@ $('three-stage').addEventListener('pointerdown', event => {
     const at = placeOf(event), again = !fingers.size && lastTap && timeOf(event) - lastTap.time < 320 && isNear(at, lastTap.at, 40);
     fingers.set(event.pointerId, at);
     // The second of two quick taps can stay down and zoom by sliding: good for one hand.
-    takeHold(event.button > 0 || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey ? 'turn' : again && event.pointerType !== 'mouse' ? 'zoom' : '');
-    grip.again = again; grip.since = timeOf(event);
+    // A finger moves the ground. A mouse goes around, and moves the ground with another button or a key held.
+    const other = event.button > 0 || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey;
+    if (event.pointerType !== 'mouse') takeHold(other ? 'turn' : again ? 'zoom' : '');
+    else {
+        takeHold(other && three.mode !== 'chase' ? 'move' : 'turn');
+        if (grip.kind === 'turn' && three.mode !== 'chase') grip.pivot = aroundWhat(at);
+        grip.mouse = true;
+    }
+    grip.again = again; grip.since = timeOf(event); grip.main = !event.button;
 });
 $('three-stage').addEventListener('pointermove', event => {
     if (!fingers.has(event.pointerId) || !grip) return;
@@ -4219,20 +4484,27 @@ $('three-stage').addEventListener('pointermove', event => {
 // Once per picture, with the newest place of every finger.
 function followFingers() {
     if (!grip?.shake) return;
-    const list = [...fingers.values()], [at] = list, [x, y] = grip.at, { kind, moved, shake } = grip;
+    const list = [...fingers.values()], [at] = list, { kind, moved, shake, from } = grip;
     grip.shake = 0;
     if (list.length > 1) pinch(list);
-    else if (!moved) {
-        if (isNear(at, grip.from, shake)) return;
-        grip.moved = true;
-        takeOver();
-        // Hold on just past the shake: neither a jump nor a lag.
-        if (kind === 'move') { const part = shake / Math.hypot(at[0] - x, at[1] - y); three.motion = null; holdOn([x + (at[0] - x) * part, y + (at[1] - y) * part]); slideTo(at); } else grip.at = at;
-    } else if (kind === 'move') slideTo(at);
-    else if (kind === 'turn') { swing(at[0] - x, at[1] - y); grip.at = at; }
-    else {      // one finger zooms: down is closer
-        comeCloser(grip.point, grip.from, Math.exp((at[1] - y) * .009));
-        grip.at = at; grip.zoom = at[1] * .009;
+    else {
+        if (!moved) {
+            const far = Math.hypot(at[0] - from[0], at[1] - from[1]);
+            if (far < shake) return;
+            grip.moved = true;
+            if (kind !== 'turn' || grip.pivot) takeOver();
+            // It begins just past the shake: neither a jump nor a lag. All the rest counts, also what
+            // a slow device gets in one piece.
+            grip.at = from.map((v, i) => v + (at[i] - v) * shake / far);
+            if (kind === 'move') { three.motion = null; holdOn(grip.at); }
+        }
+        const [x, y] = grip.at;
+        if (kind === 'move') slideTo(at);
+        else if (kind === 'turn') { three.held = grip.pivot || three.held; swing(at[0] - x, at[1] - y); grip.at = at; }
+        else {      // one finger zooms: down is closer
+            comeCloser(grip.point, from, Math.exp((at[1] - y) * .009));
+            grip.at = at; grip.zoom = at[1] * .009;
+        }
     }
     grip.track.push([performance.now(), ...grip.at, grip.zoom || 0]);
     if (grip.track.length > 12) grip.track.shift();
@@ -4256,27 +4528,43 @@ function followFingers() {
     grip = null;
     lastTap = null;
     if (tap && held.again) zoomAt(event.shiftKey ? 1 / 2.4 : 2.4, ...held.at);
-    else if (tap && held.kind === 'move' || tap && three.mode === 'chase') lastTap = { time: now, at: held.at };
+    else if (tap && held.main && (held.kind === 'move' || held.kind === 'turn')) lastTap = { time: now, at: held.at };
     redrawThree();
 }));
 $('three-stage').addEventListener('contextmenu', event => event.preventDefault());
-// Mouse wheel and touchpad. Two fingers sliding on a touchpad move the ground, with Shift they turn it.
-let threeWheel = '', threeWheelAt = 0;
+// A push that runs out softly, from the keys or from a wheel that goes sideways: around the aircraft, or over the ground.
+function push([x, y], ground, speed = 1.1) {
+    const turning = !ground || three.mode === 'chase', held = { pivot: turning && three.mode !== 'chase' ? aroundWhat() : null };
+    if (!turning) { takeOver(); withGrip(held, () => holdOn([cam.midX, cam.midY])); }
+    else three.held = held.pivot || three.held;
+    three.motion = dt => {
+        const way = speed * coast(dt, 110);
+        withGrip(held, () => { if (turning) swing(-x * way, -y * way); else slideTo([held.at[0] + x * way, held.at[1] + y * way]); });
+        return (speed *= Math.exp(-dt / 110)) > .02;
+    };
+    redrawThree();
+}
+// Mouse wheel and touchpad. Two fingers sliding on a touchpad go around, with Shift they move the ground.
+let threeWheel = '', threeWheelAt = 0, threeAround = null;
 $('three-stage').addEventListener('wheel', event => {
     event.preventDefault();
     if (!three.tip || fingers.size) return;
-    const now = performance.now(), at = placeOf(event);
-    if (now - threeWheelAt > 180) { threeWheel = isMouseWheel(event) ? 'wheel' : 'trackpad'; three.box = null; }
+    const now = performance.now(), at = placeOf(event), { deltaX, deltaY, deltaMode, shiftKey } = event;
+    if (now - threeWheelAt > 180) {
+        // Some touchpads and mice send steps like those of a wheel for sideways too.
+        const sideways = !deltaY && isMouseWheel({ deltaMode, deltaX: 0, deltaY: deltaX, wheelDeltaY: event.wheelDeltaX });
+        threeWheel = sideways ? 'steps' : isMouseWheel(event) ? 'wheel' : 'trackpad'; three.box = null; threeAround = null;
+    }
     threeWheelAt = now;
-    if (event.ctrlKey || event.metaKey) zoomAt(Math.exp(between(-30, -event.deltaY, 30) * .012), ...at);
-    else if (threeWheel === 'wheel') zoomAt(event.deltaY < 0 ? 1.3 : 1 / 1.3, ...at);
+    if (event.ctrlKey || event.metaKey) zoomAt(Math.exp(between(-30, -deltaY, 30) * .012), ...at);
+    else if (threeWheel === 'wheel' && deltaY) zoomAt(deltaY < 0 ? 1.3 : 1 / 1.3, ...at);
+    else if (threeWheel !== 'trackpad') { if (deltaX) push([deltaX < 0 ? 1 : -1, 0], shiftKey, .5); }
     else {
-        takeOver();
+        const ground = shiftKey && three.mode !== 'chase', held = threeAround ||= { pivot: three.mode === 'chase' ? null : aroundWhat(at) };
         three.motion = null;
-        withGrip({ pivot: middle() }, () => {
-            holdOn(at);
-            if (event.shiftKey || three.mode === 'chase') swing(-event.deltaX, -event.deltaY); else slideTo([at[0] - event.deltaX, at[1] - event.deltaY]);
-        });
+        if (ground || held.pivot) takeOver();
+        if (ground) withGrip({}, () => { holdOn(at); slideTo([at[0] - deltaX, at[1] - deltaY]); });
+        else withGrip(held, () => { three.held = held.pivot || three.held; swing(-deltaX, -deltaY); });
         redrawThree();
     }
 }, { passive: false });
@@ -4288,25 +4576,14 @@ let gesture = null;
     if (type === 'gesturechange' && gesture) zoomAt(event.scale / gesture, ...placeOf(event));
     gesture = type === 'gestureend' ? null : event.scale;
 }));
-// Keys: arrows move (with Shift they turn), plus and minus zoom, F follows, 0 shows the whole path, N turns north to the top.
+// Keys: arrows go around (with Shift they move the ground), plus and minus zoom, F follows, 0 shows the whole path, N turns north to the top.
 $('three').addEventListener('keydown', event => {
     if (!three.tip || event.target.matches?.('input') || event.ctrlKey || event.metaKey || event.altKey) return;
     const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key], button = { f: 'three-follow', 0: 'three-all', n: 'three-north' }[event.key.toLowerCase()];
-    const at = [cam.midX, cam.midY];
     if (button) $(button).click();
-    else if ('+=-'.includes(event.key)) zoomAt(event.key === '-' ? 1 / 1.5 : 1.5, ...at);
-    else if (arrow) {
-        takeOver();
-        const held = { pivot: middle() }, turning = event.shiftKey || three.mode === 'chase', [x, y] = arrow;
-        withGrip(held, () => holdOn(at));
-        let speed = 1.1;
-        three.motion = dt => {
-            const way = speed * coast(dt, 110);
-            withGrip(held, () => { if (turning) swing(-x * way, -y * way); else slideTo([held.at[0] + x * way, held.at[1] + y * way]); });
-            return (speed *= Math.exp(-dt / 110)) > .02;
-        };
-        redrawThree();
-    } else return;
+    else if ('+=-'.includes(event.key)) zoomAt(event.key === '-' ? 1 / 1.5 : 1.5, cam.midX, cam.midY);
+    else if (arrow) push(arrow, event.shiftKey);
+    else return;
     event.preventDefault();
 });
 
@@ -4342,6 +4619,29 @@ let shownAt = 0, zooming = false;
 map.on('zoomstart', () => { zooming = true; map.getContainer().classList.remove('gliding'); });
 map.on('viewreset', () => map.getContainer().classList.remove('gliding'));
 map.on('zoomend', () => { zooming = false; map.getContainer().classList.toggle('between', map.getZoom() % 1 !== 0); });
+// The list in the chosen order, lost ones at its end. The numbers of the station always count all.
+function paintList(now = false) {
+    const everyone = [...planes.values()], heard = everyone.filter(p => ageOf(p) <= FADE_AFTER), on = sifting();
+    setText('live-count', String(heard.length));
+    setText('lost-count', everyone.length > heard.length ? `${everyone.length - heard.length} lost` : '');
+    race(heard);
+    const some = everyone.filter(p => !p.out).sort(inOrder), live = some.filter(p => heard.includes(p)), lost = some.filter(p => !heard.includes(p));
+    list.querySelector(':scope > .empty')?.remove();
+    if (!planes.size) {
+        list.innerHTML = '<li class="empty">No aircraft in range right now.</li>';
+    } else {
+        // Keep rows still while someone is pointing at or tabbing through them.
+        const still = sheetHeld || (canHover && list.matches(':hover')) || list.querySelector(':focus-visible');
+        if (still && !now) some.filter(p => !p.li.isConnected).forEach(p => list.append(p.li));
+        else {
+            everyone.filter(p => p.out).forEach(p => p.li.remove());
+            const rows = [...(on ? [siftNote] : []), ...(live.length ? live.map(p => p.li) : [on ? noneFits : noneLive]), ...(lost.length ? [lostNote, ...lost.map(p => p.li)] : [])];
+            [siftNote, noneFits, noneLive, lostNote].filter(note => !rows.includes(note)).forEach(note => note.remove());
+            sortRows(rows);
+        }
+    }
+    paintSift();
+}
 // Put the aircraft on the map and in the list.
 function showAircraft(heard) {
     const visible = heard.filter(a =>
@@ -4366,6 +4666,10 @@ function showAircraft(heard) {
         plane.a = a;
         plane.at = Date.now();
         plane.km = distanceKm(a.lat, a.lon);
+        plane.out = isOut(plane, hex);
+        // The last few counts, for the messages a second.
+        if (!plane.marks || a.messages < plane.marks[plane.marks.length - 1][1]) plane.marks = [];
+        if (plane.marks.push([plane.at, a.messages]) > 6) plane.marks.shift();
         paintPlane(plane);
         try { extendTrail(hex, plane); } catch (error) { console.debug('Flight path failed:', error); }
     }
@@ -4376,24 +4680,7 @@ function showAircraft(heard) {
         if (picked === hex) unpick();
         map.removeLayer(plane.marker); plane.li.remove(); planes.delete(hex);
     }
-    const nearest = [...planes.values()].sort((x, y) => x.km - y.km);
-    const live = nearest.filter(p => ageOf(p) <= FADE_AFTER), lost = nearest.filter(p => !live.includes(p));
-    setText('live-count', String(live.length));
-    setText('lost-count', lost.length ? `${lost.length} lost` : '');
-    race(live);
-    list.querySelector(':scope > .empty')?.remove();
-    if (!planes.size) {
-        list.innerHTML = '<li class="empty">No aircraft in range right now.</li>';
-    } else {
-        // Keep rows still while someone is pointing at or tabbing through them.
-        const frozen = sheetHeld || (canHover && list.matches(':hover')) || list.querySelector(':focus-visible');
-        if (frozen) nearest.filter(p => !p.li.isConnected).forEach(p => list.append(p.li));
-        else {
-            const rows = [...(live.length ? live.map(p => p.li) : [noneLive]), ...(lost.length ? [lostNote, ...lost.map(p => p.li)] : [])];
-            [noneLive, lostNote].filter(note => !rows.includes(note)).forEach(note => note.remove());
-            sortRows(rows);
-        }
-    }
+    paintList();
     for (const hex of fresh.slice(0, 8)) { const plane = planes.get(hex); if (plane) { markFresh(plane.marker.getElement()); markFresh(plane.li); } }
     if (picked) {
         // A callsign often arrives after the card was opened: look up its route then.
@@ -4433,6 +4720,8 @@ function listNote(html) {
     return li;
 }
 const noneLive = listNote('No live aircraft right now.');
+const siftNote = listNote('<b>A filter is on.</b> <button type="button" class="show-all">Show all aircraft</button>'), noneFits = listNote('No live aircraft fits right now.');
+siftNote.querySelector('button').addEventListener('click', () => { clearSift(); $('sift-open').focus({ preventScroll: true }); });
 const lostNote = listNote('<b>Signal lost.</b> Last known positions, removed after about a minute.');
 
 // Show whether the live feed is up to date. It is no problem that the page was in the

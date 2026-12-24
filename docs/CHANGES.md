@@ -6,11 +6,25 @@ your settings and history stay.
 
 ## Next version
 
+- The map shows your station exactly where you entered it. Before, the place was rounded, so it could
+  be more than half a kilometre off. Everyone who can open your website can see it. If you do not want
+  that, run `sudo my-sky-setup location` and enter a place nearby.
+- New: sort and filter. Press "Nearest first" above the list. You can start with the farthest, highest
+  or fastest aircraft, and show only some of them on the map and in the list: by altitude, climbing or
+  descending, airline, type, callsign or squawk.
+- New on the card of an aircraft: Technical data. It shows what else the aircraft sends, like its true
+  airspeed and Mach number, the altitude set in the autopilot, the wind, the outside air and how exact
+  its position is. It stays closed until you press it.
+- When the card of an aircraft is longer than the screen, its upper part stays in place and the rest
+  scrolls below it. So you always see which flight you are reading about.
+- When you open an aircraft, the others no longer fade. So you can still tell the flying ones from the
+  grey ones, whose signal is lost.
 - A new 3D view. The ground is sharp from right in front of you to the horizon, and it needs much
   less graphics memory than before.
-- Moving around in 3D works like on a map: drag to move, pinch or scroll to zoom, twist to turn,
-  two fingers up or down to tilt, double tap to come closer. In Follow, drag to look around the
-  aircraft.
+- Moving around in 3D is easier. With a mouse, drag to go around the flight, scroll to zoom, and hold
+  Shift or the right button to move the ground. With your fingers it works like on a map: drag to
+  move, pinch to zoom, twist to turn, two fingers up or down to tilt, double tap to come closer. In
+  Follow, drag to look around the aircraft.
 - The 3D view starts with the satellite pictures from 2025 now. They show more detail close to the
   ground, and they are for non-commercial use only. The button at the top still switches to 2016.
 - On a computer, the menu and the numbers of your station are in one bar at the top now, on every
