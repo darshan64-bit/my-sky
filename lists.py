@@ -38,9 +38,15 @@ class Unavailable(Exception):
     """GitHub cannot be asked right now."""
 
 
-trusted = ssl.create_default_context()      # checks the certificate and the name
-trusted.minimum_version = ssl.TLSVersion.TLSv1_2
-reached = None                              # the address that answered last
+def safe():
+    """How connections are made: the certificate and the name must be right, and nothing is older than TLS 1.2."""
+    rules = ssl.create_default_context()
+    rules.minimum_version = ssl.TLSVersion.TLSv1_2
+    return rules
+
+
+trusted = safe()
+reached = None      # the address that answered last
 
 
 class Connection(http.client.HTTPConnection):
