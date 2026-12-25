@@ -87,7 +87,7 @@ button, .tabs a { transition: background-color var(--quick), color var(--quick),
 .update-link, .text-button { padding: 0; border: 0; background: none; color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
 /* The code of an airline, or a small jet */
 .badge { flex: none; width: 34px; height: 34px; display: grid; place-items: center; font: 700 10px/1 var(--mono); color: var(--ink-2); background: var(--raised); border: 1px solid var(--line); border-radius: 9px; }
-.badge.jet::before { content: ''; width: 22px; height: 22px; background: currentColor; -webkit-mask: url(/static/aircraft/jet.svg) center/contain no-repeat; mask: url(/static/aircraft/jet.svg) center/contain no-repeat; }
+.badge.jet::before { content: ''; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--jet) center/contain no-repeat; mask: var(--jet) center/contain no-repeat; }
 main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .view { flex: 1; min-height: 0; }
 /* The live map fills the screen, and everything else lies on it. All of it is plain and solid:
@@ -245,6 +245,7 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .switch[aria-pressed="true"]::before { background: var(--accent); }
 #sky-toggle { order: -1; --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 18.5h19M5.5 18.5a6.5 6.5 0 0 1 13 0M12 9V3.5M8.8 6.5 12 3.3l3.2 3.2'/%3E%3C/svg%3E"); }
 #weather-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 16.5a4 4 0 0 1-.4-8A5.6 5.6 0 0 1 17.3 8a4.3 4.3 0 0 1-.3 8.5Z'/%3E%3Cpath d='M9 19.5v1M12.5 19.5v1.5M16 19.5v1'/%3E%3C/svg%3E"); }
+#labels-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.7v6.6a2 2 0 0 0 .6 1.4l7.4 7.4a2 2 0 0 0 2.8 0l5.8-5.8a2 2 0 0 0 0-2.8l-7.4-7.4a2 2 0 0 0-1.4-.6H4.7a1.2 1.2 0 0 0-1.2 1.2Z'/%3E%3Ccircle cx='8.2' cy='8.2' r='1.1' fill='%23000'/%3E%3C/svg%3E"); }
 #range-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 19 6.5 21 13l-5 6.5-7 1L4 15 3 9l4-3.5Z'/%3E%3Ccircle cx='12' cy='12' r='1.6' fill='%23000'/%3E%3C/svg%3E"); }
 /* A new station has no range to show yet */
 #range-toggle.no-range { background: none; color: var(--ink-2); }
@@ -253,7 +254,7 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .full-toggle .shrink, .map-full .full-toggle .grow { display: none; }
 .map-full .full-toggle .shrink { display: block; }
 /* On a very small screen an opened flight needs the place of the buttons: only "Look up" stays. */
-.crowded #weather-toggle, .crowded #range-toggle, .crowded #full-toggle { display: none; }
+.crowded #weather-toggle, .crowded #range-toggle, .crowded #labels-toggle, .crowded #full-toggle { display: none; }
 /* Parts of the map itself. The history has a map too, for the replay. */
 .leaflet-container { font: 400 12px/1.45 var(--sans); }
 .leaflet-container a { color: var(--blue); }
@@ -382,7 +383,7 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .gauge dt { align-self: end; }
 .gauge dd { align-self: start; white-space: nowrap; }
 .gauge.compass i::before { background: repeating-conic-gradient(from -8deg, var(--ink-2) 0 16deg, var(--dim) 0 90deg); }
-.gauge.compass i::after { inset: 7px; width: auto; height: auto; border-radius: 0; background: var(--accent); transform-origin: 50% 50%; transform: rotate(calc(var(--part) * 360deg)); -webkit-mask: url(/static/aircraft/jet.svg) center/contain no-repeat; mask: url(/static/aircraft/jet.svg) center/contain no-repeat; }
+.gauge.compass i::after { inset: 7px; width: auto; height: auto; border-radius: 0; background: var(--accent); transform-origin: 50% 50%; transform: rotate(calc(var(--part) * 360deg)); -webkit-mask: var(--jet) center/contain no-repeat; mask: var(--jet) center/contain no-repeat; }
 @container card (max-width: 350px) {
     .gauge { --ring: 27px; column-gap: 6px; }
     .sheet-card dl, .sheet-card .two { column-gap: 8px; padding-left: 15px; padding-right: 13px; }
@@ -390,14 +391,14 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 }
 
 /* ---------- Look up: the sky instead of the map ---------- */
-#sky-view { position: absolute; inset: 0; z-index: 700; overflow: hidden; background: #0a1220; }
+#sky-view { position: absolute; inset: 0; z-index: 700; overflow: hidden; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: #0a1220; }
 #sky-air, #sky-land { position: absolute; left: 0; right: 0; height: 100%; will-change: transform; }
 #sky-air { bottom: 100%; transform-origin: 50% 100%; }
 #sky-land { top: 0; }
 #sky-canvas { position: relative; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -4px; }
 #sky-canvas:active { cursor: grabbing; }
 .sky-on #map { visibility: hidden; }
-.sky-up #weather-toggle, .sky-up #range-toggle { display: none; }
+.sky-up #weather-toggle, .sky-up #range-toggle, .sky-up #labels-toggle { display: none; }
 
 /* ---------- History, Station, About and Settings ---------- */
 .page { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px var(--pad) 48px; }
@@ -596,6 +597,10 @@ tbody tr:last-child td { border-bottom: 0; }
 .three-foot dt { font-size: 11px; color: var(--ink-2); }
 .three-foot dd { margin: 0; font-weight: 700; }
 .three-foot a { pointer-events: auto; }
+/* While it waits for something new, the old picture steps back behind the spinner. */
+.three-stage { transition: opacity .3s; }
+.three.is-waiting .three-stage { opacity: .4; }
+#three-note.lost { font-weight: 700; color: var(--warn); }
 .three-foot p { margin: 0; font-size: 11px; }
 
 /* ---------- Small screens: History, Station, About and Settings ---------- */
@@ -694,7 +699,7 @@ tbody tr:last-child td { border-bottom: 0; }
     .sheet-close, .grab { display: none; }
     .sheet-card header { padding-right: 16px; border-top: 1px solid var(--edge-line); }
     .layers { top: var(--under); right: var(--side); }
-    .on-live .leaflet-top.leaflet-left { left: auto; right: calc(var(--side) + 1px); top: calc(var(--under) + 182px); }
+    .on-live .leaflet-top.leaflet-left { left: auto; right: calc(var(--side) + 1px); top: calc(var(--under) + 222px); }
     .on-live .leaflet-top .leaflet-control { margin: 0; }
     /* The credits get longer with the clouds: they stay beside the panel, on two lines if they must */
     .on-live:not(.map-full) .leaflet-control-attribution { max-width: calc(100vw - var(--panel) - 40px); }
@@ -711,8 +716,9 @@ tbody tr:last-child td { border-bottom: 0; }
     .switch::before { width: 18px; height: 18px; }
     #sky-toggle { order: 1; }
     .full-toggle { order: 2; }
+    #labels-toggle { order: -1; }
     .on-live .leaflet-top.leaflet-left { top: calc(var(--under) + 56px); }
-    .on-live .problems { max-width: min(520px, 100vw - var(--panel) - 500px); }
+    .on-live .problems { max-width: min(520px, 100vw - var(--panel) - 600px); }
     .stats dt, .hero dt { font-size: 10.5px; }
     .stats dd { font-size: 17px; line-height: 17.6px; }
     .stats small { font-size: 11px; }
@@ -907,6 +913,28 @@ tbody tr:last-child td { border-bottom: 0; }
     .sheet-card, .sheet-card > *, .sheet-card .two, .sift[open], .traffic > *, .stats, .trip svg, .trip .ahead::before, .beaten .lane::after { animation: none !important; }
     .plane .turn, .tabs::before, .tabs svg, .traffic, .leaflet-bottom, .lane, .lane i { transition: none !important; }
 }
+
+/* ---------- While the page catches up: the aircraft of the logo flies round its ring ---------- */
+.catching { position: fixed; z-index: 1300; left: 50%; top: 50%; display: grid; place-items: center; width: 124px; height: 124px; margin: -62px 0 0 -62px; border-radius: 50%; color: #f4f8fa; font: 700 12px/1.3 var(--sans); text-align: center; text-shadow: none; pointer-events: none; background: radial-gradient(#17324b, #0b1620 72%); box-shadow: 0 0 0 1px rgba(255,255,255,.14), 0 12px 34px rgba(0,0,0,.38); opacity: 0; visibility: hidden; transform: scale(.88); transition: opacity .25s, transform .25s, visibility 0s .25s; }
+.catching.on { opacity: 1; visibility: visible; transform: none; transition: opacity .25s, transform .45s var(--spring), visibility 0s; }
+.catching span { max-width: 88px; text-wrap: balance; }
+.catching::before, .catching i, .catching i::before { content: ''; position: absolute; inset: 8px; border-radius: 50%; }
+/* The dial, and one thin circle on it */
+.catching::before { background: repeating-conic-gradient(from -.7deg, #6fb0d2 0 1.4deg, transparent 0 10deg); opacity: .5; -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 10px), #000 calc(100% - 9.5px) calc(100% - 5.5px), transparent calc(100% - 5px)); mask: radial-gradient(closest-side, transparent calc(100% - 10px), #000 calc(100% - 9.5px) calc(100% - 5.5px), transparent calc(100% - 5px)); }
+.catching i { box-shadow: inset 0 0 0 1.5px #2f6f8f; animation: circle 2.6s linear infinite paused; }
+.catching.on i { animation-play-state: running; }
+/* Its trail fades out behind it */
+.catching i::before { inset: 0; background: conic-gradient(transparent 28%, #ffb454); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); mask: radial-gradient(closest-side, transparent calc(100% - 3px), #000 calc(100% - 2.5px)); }
+.catching i::after { content: ''; position: absolute; left: 50%; top: 1px; width: 24px; height: 24px; margin: -12px; transform: rotate(90deg); background: #ffb454; -webkit-mask: var(--liner) center/contain no-repeat; mask: var(--liner) center/contain no-repeat; }
+@keyframes circle { to { transform: rotate(1turn); } }
+/* A word about a flight that is gone, where the map can be seen */
+.word { position: fixed; z-index: 1290; left: 50%; top: 50%; width: max-content; max-width: min(300px, 100vw - 130px); padding: 13px 18px; border: 1px solid var(--edge-line); border-radius: 20px; background: var(--surface); box-shadow: var(--float); font-size: 13px; line-height: 1.5; text-align: center; color: var(--ink-2); cursor: pointer; transform: translate(-50%, -50%); animation: rise .3s .2s backwards; }
+.word b { color: var(--ink); }
+body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
+/* Five buttons beside a list, on a very low phone */
+@media (max-width: 639px) and (max-height: 600px) { .layers > .switch, .layers > .full-toggle { width: 34px; height: 34px; } .layers.layers { gap: 0; } }
+@media (max-width: 350px) { .top .feed { overflow: hidden; -webkit-mask: linear-gradient(90deg, #000 86%, transparent); mask: linear-gradient(90deg, #000 86%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .catching i { animation: none; } .catching, .catching.on, .word { transition-property: opacity, visibility; animation: none; } }
 </style>
 </head>
 <body class="on-live">
@@ -960,11 +988,12 @@ tbody tr:last-child td { border-bottom: 0; }
             </div>
             <div class="map-wrap" id="map-wrap">
                 <div id="map"></div>
-                <div id="sky-view" hidden><i id="sky-air"></i><i id="sky-land"></i><canvas id="sky-canvas" tabindex="0" role="img" aria-label="The sky around the station, with every aircraft in its true direction. Drag, or use the arrow keys, to turn around. The list has the same aircraft."></canvas></div>
+                <div id="sky-view" hidden><i id="sky-air"></i><i id="sky-land"></i><canvas id="sky-canvas" tabindex="0" role="img" aria-label="The sky around the station, with every aircraft in its true direction. Drag, swipe with two fingers or use the arrow keys to turn around. The list has the same aircraft."></canvas></div>
                 <div class="layers">
                     <button class="switch" id="sky-toggle" type="button" aria-pressed="false" title="Look up: the sky around the station">Look up</button>
                     <button class="switch" id="weather-toggle" type="button" aria-pressed="false" title="Clouds and rain">Weather</button>
                     <button class="switch" id="range-toggle" type="button" aria-pressed="true" title="Area covered by this receiver in the last @@DAYS_TEXT@@">@@DAYS@@-day range</button>
+                    <button class="switch" id="labels-toggle" type="button" aria-pressed="true" title="Flight numbers beside the aircraft">Labels</button>
                     <button class="full-toggle" id="full-toggle" type="button" aria-pressed="false" aria-label="Full-screen map" title="Full-screen map">
                         <svg class="grow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
                         <svg class="shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
@@ -1138,6 +1167,7 @@ tbody tr:last-child td { border-bottom: 0; }
     </section>
 </main>
 
+<div class="catching" id="catching" aria-hidden="true"><i></i><span>Connecting…</span></div>
 <dialog class="three" id="three" aria-labelledby="three-name">
     <div class="three-stage" id="three-stage">
         <canvas id="three-canvas"></canvas>
@@ -1152,6 +1182,7 @@ tbody tr:last-child td { border-bottom: 0; }
         <div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div>
         <dl id="three-facts"></dl><p class="sub"><span id="three-help"></span> <span id="three-credit"></span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p>
     </div>
+    <div class="catching" aria-hidden="true"><i></i><span>Loading…</span></div>
 </dialog>
 
 <dialog class="trends whats-new" id="records" aria-labelledby="records-title">
@@ -1185,7 +1216,7 @@ const KEEP_DAYS = @@DAYS@@, DAYS_TEXT = KEEP_DAYS === 1 ? '1 day' : `${KEEP_DAYS
 // ICAO code -> [name, IATA code]
 const AIRLINES = @@AIRLINES@@;
 // ICAO type -> [silhouette, size in px]
-const AIRCRAFT_ICONS = @@ICONS@@;
+const AIRCRAFT_SHAPES = @@SHAPES@@;
 // ICAO type -> [manufacturer, full name or '', map size of a private jet or 0]
 const AIRCRAFT_NAMES = @@NAMES@@;
 
@@ -1400,7 +1431,7 @@ function signalHtml(rssi) {
 // After FADE_AFTER seconds without a position it is shown as fading, not as live.
 const FADE_AFTER = 12, KEEP_PINNED = 300;
 const ageOf = plane => (Date.now() - plane.at) / 1000 + Number(plane.a.seen_pos ?? plane.a.seen ?? 0);
-const agoText = seconds => seconds < 90 ? `${Math.round(seconds)} s` : `${Math.round(seconds / 60)} min`;
+const agoText = seconds => seconds < 90 ? `${Math.round(seconds)} s` : seconds < 5400 ? `${Math.round(seconds / 60)} min` : `${Math.round(seconds / 3600)} h`;
 
 // Colour band for an altitude. The map legend uses the same bands.
 function altitudeColor(a) {
@@ -1602,35 +1633,189 @@ $('weather-toggle').addEventListener('click', () => {
 });
 
 /* ---------- Aircraft silhouettes ---------- */
-const FAMILY_HINTS = [
-    [['A388', 'A380'], 'A388'], [['A350', 'A359', 'A35K'], 'A359'], [['A330', 'A332', 'A333', 'A339'], 'A333'],
-    [['A321', 'A21N'], 'A321'], [['A320', 'A319', 'A318', 'A20N', 'A19N'], 'A320'],
-    [['B787', 'B788', 'B789', 'B78X', 'DREAMLINER'], 'B788'], [['B777', 'B772', 'B773', 'B77L', 'B77W'], 'B77W'],
-    [['B767', 'B764'], 'B767'], [['B747', 'B744', 'B748'], 'B744'], [['B38M', '737MAX'], 'B38M'], [['737'], 'B737'],
-    [['ATR', 'AT43', 'AT44', 'AT45', 'AT46', 'AT72', 'AT75', 'AT76'], 'AT75'],
-    [['A109'], 'A109'], [['A119'], 'A119'], [['A139'], 'A139'], [['A169'], 'A169']
-];
-const GENERIC = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='3 2 42 43'%3E%3Cpath d='M24 4C22.5 4 21.6 5.5 21.4 8L20.6 19 7 27v2l14-3.5.7 8.5-5.2 7v2l7.5-4 7.5 4v-2l-5.2-7 .7-8.5L41 29v-2l-13.6-8-.8-11C26.4 5.5 25.5 4 24 4Z'/%3E%3C/svg%3E";
-// Icon file and size for an aircraft type.
-function silhouette(type) {
-    const raw = String(type || '').trim().toUpperCase();
-    const jetSize = AIRCRAFT_NAMES[raw]?.[2];
-    if (jetSize) return ['/static/aircraft/jet.svg', jetSize, raw];
-    let hit = AIRCRAFT_ICONS[raw];
-    if (!hit) {
-        const t = raw.replace(/[^A-Z0-9]/g, '');
-        const hint = t && FAMILY_HINTS.find(([names]) => names.some(n => t.includes(n)));
-        hit = hint && AIRCRAFT_ICONS[hint[1]];
-    }
-    return hit ? [`/static/aircraft/${hit[0]}`, hit[1], raw] : [GENERIC, 34, raw];
-}
-// Shape for a live aircraft. Category A7 is what the transponder itself sends
-// for a helicopter, so it works even when the type is not known.
-const HELICOPTER = ['/static/aircraft/helicopter.svg', 29];
-function shapeOf(a) {
-    const shape = silhouette(typeOf(a));
-    return a.category === 'A7' && !shape[0].includes('helicopter') ? HELICOPTER : shape;
-}
+// No picture files: the page draws every silhouette itself, from a few numbers per type. AIRCRAFT_SHAPES has lines like
+// "jet 34 38 4 .52 2.3 A320 A321 34 45": the kind of aircraft, its usual numbers, then the types, with their own first
+// numbers where they differ. The first two numbers are always wingspan and length in metres.
+const ROTORS = ['heli', 'tandem', 'tilt'];
+const silhouette = (() => {
+    const short = v => String(Math.round(v * 100) / 100);
+    const outline = (...corners) => 'M' + corners.map(([x, y]) => short(x) + ' ' + short(y)).join('L') + 'Z';
+    // Only the right half is drawn, the left half is its mirror image: x from the middle outwards, y from the nose back.
+    // The fuselage: length, half width, length and roundness (0 to 1) of the nose, start and half width of the tail end.
+    const hull = (l, h, nose, round, cone, end) => {
+        const p = (...v) => v.map(short).join(' ');
+        return `M0 0C${p(h * round, nose * .3 * (1 - round), h, nose * .5, h, nose)}V${short(cone)}C${p(h, cone + (l - cone) * .5, end + (h - end) * .3, cone + (l - cone) * .7, end, l)}H0Z`;
+    };
+    // A wing or tailplane: its front edge in the middle, half span, sweep (metres back per metre out), depth in the middle and
+    // at the tip, up to which share of the span the back edge runs straight out, and how far the outermost tip is bent back.
+    const wing = (y, s, sweep, deep, tip, bend = 0, rake = 0) => {
+        const at = x => y + sweep * x, m = rake ? s * .9 : s, kink = s * bend;
+        return outline([0, y], [m, at(m)], ...(rake ? [[s, at(m) + rake * s], [s, at(m) + rake * s + tip * .4]] : []), [m, at(m) + tip],
+            ...(bend ? [[kink, y + deep + Math.max(0, sweep - .6) * .6 * kink]] : []), [0, y + deep]);
+    };
+    const pod = (x, y, d, l) => outline([x - d * .38, y], [x + d * .38, y], [x + d / 2, y + l * .25], [x + d * .34, y + l], [x - d * .34, y + l], [x - d / 2, y + l * .25]);
+    const bar = (x, y, r, thick) => outline([Math.max(0, x - r), y], [x + r, y], [x + r, y + thick], [Math.max(0, x - r), y + thick]);
+    // Rotor blades around a centre.
+    const rotor = (x, y, r, count, wide, first = 0) => Array.from({ length: count }, (_, i) => {
+        const turn = (first + i / count) * 2 * Math.PI, c = Math.sin(turn), s = -Math.cos(turn), w = wide / 2;
+        return outline([x - s * w, y + c * w], [x + c * r - s * w, y + s * r + c * w], [x + c * r + s * w, y + s * r - c * w], [x + s * w, y - c * w]);
+    }).join('');
+    const ring = (x, y, r) => `M${short(x - r)} ${short(y)}a${short(r)} ${short(r)} 0 1 0 ${short(2 * r)} 0a${short(r)} ${short(r)} 0 1 0 ${short(-2 * r)} 0Z`;
+    // Front edge of a wing that balances the aircraft at the share "at" of its length.
+    const root = (l, s, sweep, at) => l * at - s * (sweep * .42 + .06);
+    // How each kind is drawn: s is half the wingspan (rotor), l the length. Returns the right half, what is drawn as a whole,
+    // and top and bottom edge where they are not the ends of the fuselage.
+    const DRAWN = {
+        // Engines under the wing: fuselage width, sweep, engine width, engines per side, 1 for bent tips, 1 for a tail engine
+        jet(s, l, w, k, d, n = 1, bent = 0, third = 0) {
+            const y = root(l, s, k, .44), size = d * 2;
+            return [hull(l, w / 2, w * 1.4, .85, l - w * 3.1, w * .07) + wing(y, s, k, s * (n > 1 ? .46 : .43), s * .085, .37, bent * .17) +
+                wing(l * .845, s * .36, k * .9 + .1, s * .235, s * .075) +
+                [[.325], [.36, .64], [.25, .43, .61]][n - 1].map(x => pod(x * s, y + k * x * s - size * .62, d, size)).join('') + (third ? bar(0, l - 9, 1.4, 9.6) : '')];
+        },
+        // Transport aircraft: high wing with the engines in front of it, T-tail
+        lift(s, l, w, k, d, n = 1) {
+            const y = root(l, s, k, .42), size = d * 1.9;
+            return [hull(l * .97, w / 2, w * 1.1, .9, l * .62, w * .12) + wing(y, s, k, s * .34, s * .11) + wing(l * .89, s * .37, k + .08, s * .22, s * .1) +
+                (n > 1 ? [.34, .6] : [.3]).map(x => pod(x * s, y + k * x * s - size * .7, d, size)).join('')];
+        },
+        // Engines at the back, T-tail: width, sweep, engine width, how much wider the pair on each side is, how blunt the end is
+        rear(s, l, w, k, d, n = 1, end = 1) {
+            const y = root(l, s, k, .53);
+            return [hull(l * .97, w / 2, w * 1.7, .7, l - w * 3.2, w * .08 * end) + wing(y, s, k, s * .4, s * .1, .3) + wing(l * .885, s * .37, k + .06, s * .24, s * .1) +
+                pod(w / 2 + d * .5 * n + l * .009, l * .7, d * n, d * 2.9)];
+        },
+        // Business jet: as above with a sharper nose; 3 = third engine in the tail, 4 = two on each side
+        biz(s, l, w, k, d, n = 2) {
+            const y = root(l, s, k, .54), wide = d * (n > 3 ? 1.7 : 1);
+            return [hull(l * .97, w / 2, w * 2, .45, l * .66, w * (n === 3 ? .24 : .1)) + wing(y, s, k, s * .36, s * .13) + wing(l * .88, s * .37, k + .1, s * .25, s * .12) +
+                pod(w / 2 + wide / 2 + l * .012, l * .66, wide, d * 2.7)];
+        },
+        // Propellers in front of the wing: width, sweep, engines per side, propeller width, 1 for a T-tail
+        prop(s, l, w, k, n, r, high = 0) {
+            const y = root(l, s, k, .43), d = s * .085 + .2;
+            return [hull(l * (high ? .97 : 1), w / 2, w * 1.4, .7, l * .62, w * .08) + wing(y, s, k, s * .24, s * .11, n > 1 ? .5 : .33) +
+                wing(l * (high ? .885 : .84), s * .33, .12, s * .17, s * .1) +
+                (n > 1 ? [.27, .53] : [.31]).map(x => pod(x * s, y + k * x * s - s * .16, d, s * .5) + bar(x * s, y + k * x * s - s * .2, r / 2, s * .035)).join('')];
+        },
+        // Two small propeller engines: width, sweep, propeller width
+        twin(s, l, w, k, r) {
+            const y = root(l, s, k, .4), d = s * .12 + .2, x = r * .5 + w * .5 + .15;
+            return [hull(l, w / 2, w * 1.5, .4, l * .5, .16) + wing(y, s, k, s * .3, s * .17) + wing(l * .84, s * .36, .15, s * .2, s * .13) +
+                pod(x, y - s * .22, d, s * .55) + bar(x, y - s * .27, r / 2, s * .045)];
+        },
+        // One propeller: width, sweep, depth of the wing in the middle and at the tip, propeller width, where the wing and the
+        // propeller sit (share of the length)
+        one(s, l, w, k, deep, tip, r, at = .36, back = 0) {
+            const y = l * at - deep * .3;
+            return [hull(l, w / 2, w * .7, .75, l * .42, .16) + wing(y, s, k, deep, tip) + wing(l * .85, s * .33, .12, s * .2, s * .14) + bar(0, l * back, r / 2, l * .035)];
+        },
+        // Short fuselage, two booms to the tail: width, sweep, propeller width, 1 when an engine sits on each boom
+        boom(s, l, w, k, r, two = 0) {
+            const y = l * .3, x = s * .22 + (two ? r * .25 : 0), size = l * .035;
+            return [hull(l * .62, w / 2, w * 1.3, .6, l * .4, w * .3) + wing(y, s, k, s * .3, s * .19) + pod(x, two ? y - s * .2 : y + s * .05, s * .1, l * .98 - y) + bar(x / 2, l * .87, x / 2, s * .16) +
+                (r ? two ? bar(x, y - s * .24, r / 2, size) : bar(0, 0, r / 2, size) + bar(0, l * .62, r / 2, size) : '')];
+        },
+        // Small wing at the nose, main wing far back with a propeller behind it on each side, T-tail: width, propeller width
+        avanti(s, l, w, r) {
+            return [hull(l * .97, w / 2, w * 1.9, .4, l * .7, w * .1) + wing(l * .1, s * .24, 0, s * .1, s * .08) + wing(l * .56, s, .04, s * .22, s * .09) + wing(l * .87, s * .3, .5, s * .15, s * .1) +
+                pod(s * .3, l * .54, s * .12, s * .4) + bar(s * .3, l * .54 + s * .42, r / 2, s * .04)];
+        },
+        // Two wings above each other, the upper one further forward
+        bi(s, l, w, k, deep, tip, r) {
+            return [hull(l, w / 2, w * .7, .75, l * .42, .16) + wing(l * .2, s, k, deep, tip) + wing(l * .2 + deep * 1.35, s * .92, k, deep, tip) + wing(l * .84, s * .36, .1, s * .22, s * .16) + bar(0, 0, r / 2, l * .035)];
+        },
+        // Tail first: small wing at the nose, propeller at the back
+        duck(s, l, w, k, deep, tip, r) {
+            return [hull(l * .93, w / 2, w * 2.2, .35, l * .7, w * .3) + wing(l * .1, s * .42, .02, s * .11, s * .09) + wing(l * .42, s * .5, k * 1.6, deep * 1.7, deep * .9) +
+                wing(l * .42 + s * .3 * k * 1.6, s, k, deep * 1.25, tip) + bar(0, l * .95, r / 2, l * .04)];
+        },
+        // Glider: width, depth of the wing, propeller width or 0 and its place
+        glide(s, l, w, deep, r = 0, back = 0) {
+            return [hull(l, w / 2, w * 1.8, .5, l * .4, .16) + wing(l * .3, s, .03, deep, deep * .45) + wing(l * .9, s * .17 + .3, .12, .7, .45) + (r ? bar(0, l * back, r / 2, l * .035) : '')];
+        },
+        // Fighter: width, sweep, depth of the wing in the middle and at the tip, half span of the tailplane, half span of the
+        // small wing in front, straight taper of the back edge
+        fight(s, l, w, k, deep, tip, tail = 0, front = 0) {
+            const y = l * .9 - deep - (tail ? tail * .9 : 0);
+            return [hull(l, w / 2, l * .32, .12, l * .82, w * .3) + wing(y, s, k, deep, tip) + (tail ? wing(l - tail * 1.15, tail, .75, tail * 1.05, tail * .4) : '') +
+                (front ? wing(y - front * .55, front, .9, front * .85, front * .25) : '')];
+        },
+        // Rotor on top: number of blades, 1 for a rotor of two tilting blades
+        heli(s, l, n) {
+            const h = Math.min(s * .2, l * .16), y = l * .3, wide = s * .085;
+            return [hull(l * .5, h, h * 1.5, .75, l * .25, h * .35) + outline([0, l * .4], [h * .3, l * .42], [h * .13, l * .97], [0, l * .97]) + wing(l * .84, h * .95, .05, h * .42, h * .34) +
+                bar(h * .42, l * .9, h * .2, l * .16), rotor(0, y, s, n, wide, n === 2 || n === 4 ? .125 : n % 2 ? 0 : .5 / n), Math.min(0, y - s), Math.max(l * 1.06, y + s)];
+        },
+        // Two rotors behind each other
+        tandem(s, l, n) {
+            const h = l * .1, a = l * .08, b = l * .9, wide = s * .08;
+            return [hull(l, h, h, .85, l * .8, h * .75), rotor(0, a, s, n, wide, .5) + rotor(0, b, s, n, wide), a - s, b + s];
+        },
+        // Wing with a rotor at each tip: width, rotor width
+        tilt(s, l, w, r) {
+            return [hull(l, w / 2, w * 1.4, .6, l * .62, w * .3) + wing(l * .33, s, -.03, s * .32, s * .3) + wing(l * .88, s * .36, 0, s * .22, s * .22) + pod(s, l * .26, s * .16, l * .24) +
+                rotor(s, l * .29, r / 2, 3, s * .06), '', 0, l, 2 * s + r];
+        },
+        // Flying wing
+        wing(s, l, k) {
+            const d = l - s * k;
+            return [outline([0, 0], [s, s * k], [s * .86, s * k + d * .3], [s * .62, l * .72], [s * .4, l * .94], [s * .2, l * .76], [0, l])];
+        },
+        balloon(s) {
+            const at = (r, turn) => [r * Math.sin(turn), s - r * Math.cos(turn)];
+            return ['', Array.from({ length: 12 }, (_, i) => {
+                const a = i / 6 * Math.PI, b = a + Math.PI / 7;
+                return outline(at(s * .2, a), at(s, a), at(s * 1.03, (a + b) / 2), at(s, b), at(s * .2, b));
+            }).join('')];
+        },
+        airship(s, l) { return [hull(l, s * .8, l * .35, .85, l * .5, s * .12) + wing(l * .76, s, .4, l * .15, l * .11)]; },
+        // Paraglider or parachute: the canopy, the pilot behind its front edge
+        chute(s, l) { return [outline([0, 0], [s * .5, l * .08], [s * .85, l * .3], [s, l * .62], [s * .9, l * .72], [s * .7, l * .56], [s * .4, l * .42], [0, l * .38]) + ring(0, l * .82, l * .16)]; },
+        // Small drone: four rotors
+        drone(s) {
+            const r = s * .36, c = s - r;
+            return [outline([0, c + r * .5], [c - r * .4, r], [c + r * .1, r + r * .5], [r * .6, s], [c + r * .1, 2 * s - r * 1.5], [c - r * .4, 2 * s - r], [0, 2 * s - c - r * .5]) + ring(c, r, r) + ring(c, 2 * s - r, r)];
+        },
+        // Vehicle on the ground: driver's cab in front, the rest behind
+        car(s, l) { return [outline([0, 0], [s * .8, 0], [s, l * .08], [s, l * .27], [0, l * .27]) + bar(0, l * .36, s, l * .64)]; },
+        tower(s) { return [ring(0, s, s * .34), rotor(0, s, s, 4, s * .16)]; }
+    };
+    // Type -> how it is drawn: { kind, usual, own }.
+    const FLEET = new Map(AIRCRAFT_SHAPES.flatMap(line => {
+        const [kind, ...words] = line.split(' '), usual = [], types = [];
+        let own = usual;
+        for (const word of words) {
+            if (isNaN(word)) types.push([word, { kind, usual, own: own = [] }]);
+            else own.push(Number(word));
+        }
+        return types;
+    }));
+    // What an aircraft without a known type looks like: by the category that it sends about itself.
+    const CATEGORIES = { A1: 'C172', A2: 'C56X', A3: 'A320', A4: 'B752', A5: 'A333', A6: 'F16', A7: 'EC35', B1: 'GLID', B2: 'BALL', B3: 'PARA', B4: 'C150', B6: 'DRON', B7: 'SS2',
+        C1: 'GND', C2: 'GND', C3: 'TWR', C4: 'TWR', C5: 'TWR' };
+    const drawn = new Map();
+    // Picture (as an address that holds the whole drawing), size on the map, type, kind and the numbers of its kind.
+    return (type, category) => {
+        const raw = String(type || '').trim().toUpperCase(), key = raw + ' ' + category;
+        if (drawn.has(key)) return drawn.get(key);
+        let plane = FLEET.get(raw) || FLEET.get(CATEGORIES[category]) || (raw ? { kind: 'one', usual: [10, 7.5, 1.2, .04, 1.6, 1.2, 1.9], own: [] } : FLEET.get('A320'));
+        // A helicopter says so itself: more certain than a list.
+        if (category === 'A7' && !ROTORS.includes(plane.kind)) plane = FLEET.get('EC35');
+        const [span, length, ...more] = [...plane.own, ...plane.usual.slice(plane.own.length)];
+        const [half, whole = '', top = 0, bottom = length, wide = span] = DRAWN[plane.kind](span / 2, length, ...more);
+        const long = Math.max(wide, bottom - top), edge = short(long * .024), box = long * 1.024, view = [-box / 2, (top + bottom - box) / 2, box, box].map(short).join(' ');
+        const picture = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${view}' stroke='red' stroke-width='${edge}' stroke-linejoin='round'><path d='${half}'/><path d='${half}' transform='scale(-1 1)'/><path d='${whole}'/></svg>`;
+        const shape = ['data:image/svg+xml,' + picture.replace(/[<>#]/g, encodeURIComponent), Math.min(62, Math.round(22 + .43 * long)), raw, plane.kind, more];
+        drawn.set(key, shape);
+        return shape;
+    };
+})();
+// Shape of a live aircraft.
+const shapeOf = a => silhouette(typeOf(a), a.category);
+const isJet = a => shapeOf(a)[3] === 'biz';
+document.documentElement.style.setProperty('--jet', `url("${silhouette('GLF5')[0]}")`);        // for logos and the compass of a card
+document.documentElement.style.setProperty('--liner', `url("${silhouette('A320')[0]}")`);      // for the sign of waiting
 // Markup of an aircraft marker.
 function planeHtml(url, track, label) {
     return `<div class="turn" style="transform:rotate(${Number(track) || 0}deg)"><div class="rim"><div class="shape" style="--m:url(&quot;${url}&quot;)"></div></div></div>` +
@@ -1671,8 +1856,8 @@ function loadRoute(a) {
 // "Looking up" is shown only for the first request: the later ones only check what is already there.
 const lookingUp = entry => Boolean(entry.job) && entry.tries < 2;
 const typeOf = a => a.t || '';
-// Manufacturer, full name and jet size of an aircraft's type, as far as they are known.
-const nameOf = a => AIRCRAFT_NAMES[typeOf(a)] || ['', '', 0];
+// Manufacturer and full name of an aircraft's type, as far as they are known.
+const nameOf = a => AIRCRAFT_NAMES[typeOf(a)] || ['', ''];
 
 // Kilometres between two positions. NaN when either one is unknown.
 function kmBetween(lat1, lon1, lat2, lon2) {
@@ -1709,8 +1894,8 @@ const LOCK = '<span class="lock" role="img" aria-label="Switched off">🔒</span
 function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     const flight = flightOf(a), hex = a.hex || a.icao || '-';
     const airline = airlineOf(flight);
-    const [maker, model, jet] = nameOf(a);
-    const logo = logoHtml(airline, jet > 0);
+    const [maker, model] = nameOf(a);
+    const logo = logoHtml(airline, isJet(a));
     const place = p => {
         const code = p.iata || p.icao || '', name = p.city || p.name || '';
         return name || code ? `<strong>${esc(code || name)}</strong>${code ? esc(name) : ''}` : '<strong>?</strong>Unknown';
@@ -1796,7 +1981,7 @@ function placeFloor() {
     setVar('--head', edge.head + 'px');
     setVar('--rest', edge.rest + 'px');
     // On a very small screen an opened card may need the place of the buttons: then only "Look up" stays.
-    document.body.classList.toggle('crowded', narrow.matches && Boolean(picked) && !alone() && edge.rest + 10 + 166 > edge.card - 4);
+    document.body.classList.toggle('crowded', narrow.matches && Boolean(picked) && !alone() && edge.rest + 10 + 206 > edge.card - 4);
     slideSheet();
 }
 function setStop(name) {
@@ -1953,7 +2138,7 @@ function centreStation() {
 // Every aircraft stands at its true compass direction. Its height above the horizon is true as well,
 // but the scale is stretched near the horizon, because most aircraft are far away and low in the sky.
 // The sun, the moon and the bright stars stand where they really are now. Nothing is downloaded for it.
-const skyView = { on: false, yaw: 0, goal: null, spin: 0, frame: 0, hits: [], box: null, last: 0, held: false, bodies: null, drawn: 0, moving: true };
+const skyView = { on: false, yaw: 0, goal: null, spin: 0, frame: 0, hits: [], box: null, last: 0, held: false, bodies: null, drawn: 0, moving: true, mine: false };
 const SKY_COLOURS = [   // height of the sun, top of the sky, middle, horizon
     [-18, [4, 8, 20], [9, 17, 36], [22, 34, 60]], [-8, [10, 18, 44], [38, 42, 84], [142, 84, 92]], [-1, [28, 48, 96], [128, 104, 138], [250, 158, 96]],
     [6, [44, 96, 168], [128, 170, 206], [250, 214, 168]], [20, [30, 98, 184], [92, 158, 220], [190, 222, 242]]];
@@ -2311,7 +2496,7 @@ function showSky(on) {
         const own = planes.get(picked);
         skyView.yaw = own ? bearing(receiverLat, receiverLon, Number(own.a.lat), Number(own.a.lon)) : firstLook(sky.clientWidth);
         for (const plane of planes.values()) plane.sky = null;
-        Object.assign(skyView, { goal: null, spin: 0, box: null, bodies: null, w: sky.clientWidth, h: sky.clientHeight });
+        Object.assign(skyView, { goal: null, spin: 0, mine: false, box: null, bodies: null, w: sky.clientWidth, h: sky.clientHeight });
         wakeSky();
     }
     const done = () => { lifting = null; body.toggle('sky-on', skyView.on); sky.hidden = !skyView.on; };
@@ -2335,12 +2520,13 @@ $('sky-toggle').addEventListener('click', () => showSky(!skyView.on));
 document.addEventListener('visibilitychange', wakeSky);
 {
     const canvas = $('sky-canvas');
-    let from = null, lastX = 0, lastAt = 0;
+    let from = null, lastX = 0, lastAt = 0, wheelAt = 0, wheel = '';
     const hitAt = event => {
         const box = canvas.getBoundingClientRect(), x = event.clientX - box.left, y = event.clientY - box.top;
         const near = skyView.hits.map(hit => [Math.hypot(hit.x - x, hit.y - y) - hit.size, hit]).sort((p, q) => p[0] - q[0])[0];
         return near && near[0] < 24 ? near[1] : null;
     };
+    const turnOn = by => { skyView.goal = ((skyView.goal ?? skyView.yaw) + by + 360) % 360; skyView.spin = 0; skyView.mine = true; };
     canvas.addEventListener('pointerdown', event => {
         canvas.style.cursor = '';
         from = { x: event.clientX, y: event.clientY, moved: false }; lastX = event.clientX; lastAt = event.timeStamp;
@@ -2349,7 +2535,7 @@ document.addEventListener('visibilitychange', wakeSky);
     });
     canvas.addEventListener('pointermove', event => {
         if (!from) { if (event.pointerType === 'mouse') canvas.style.cursor = hitAt(event) ? 'pointer' : ''; return; }
-        if (Math.abs(event.clientX - from.x) > 6) from.moved = true;
+        if (Math.abs(event.clientX - from.x) > 6) from.moved = skyView.mine = true;
         const degrees = (lastX - event.clientX) * (narrow.matches ? 80 : 130) / skyView.w;
         skyView.yaw = (skyView.yaw + degrees + 360) % 360;
         if (event.timeStamp > lastAt) skyView.spin = skyView.spin * .5 + degrees / (event.timeStamp - lastAt) * 500;
@@ -2368,8 +2554,28 @@ document.addEventListener('visibilitychange', wakeSky);
     canvas.addEventListener('pointercancel', letGo);
     canvas.addEventListener('keydown', event => {
         const by = { ArrowLeft: -15, ArrowRight: 15 }[event.key];
-        if (by) { event.preventDefault(); skyView.goal = ((skyView.goal ?? skyView.yaw) + by + 360) % 360; }
+        if (by) { event.preventDefault(); turnOn(by); }
     });
+    // Two fingers on a trackpad push the sky along like a finger on a phone, sideways or up and down. The wheel of a mouse
+    // turns it in steps.
+    canvas.addEventListener('wheel', event => {
+        event.preventDefault();
+        const { deltaX, deltaY, deltaMode, wheelDeltaX, timeStamp } = event;
+        if (from || event.ctrlKey || event.metaKey) return;
+        // One gesture keeps one meaning and one direction.
+        if (timeStamp - wheelAt > 180) {
+            const steps = isMouseWheel(event) || !deltaY && isMouseWheel({ deltaMode, deltaX: 0, deltaY: deltaX, wheelDeltaY: wheelDeltaX });
+            wheel = steps ? 'steps' : Math.abs(deltaX) >= Math.abs(deltaY) ? 'x' : 'y';
+        }
+        wheelAt = timeStamp;
+        const by = wheel === 'x' ? deltaX : wheel === 'y' ? deltaY : deltaY || deltaX;
+        if (!by) return;
+        if (wheel === 'steps') return turnOn(by < 0 ? -15 : 15);
+        Object.assign(skyView, { yaw: (skyView.yaw + by * (narrow.matches ? 80 : 130) / skyView.w + 360) % 360, goal: null, spin: 0, moving: true, mine: true });
+        movedAt = Date.now();
+    }, { passive: false });
+    // With text selected on the page, a browser would drag that text instead of the sky.
+    canvas.addEventListener('dragstart', event => event.preventDefault());
 }
 // Draw the card of the picked aircraft. seen: it was opened or grew, so the aircraft must stay in sight.
 function paintCard(seen) {
@@ -2385,7 +2591,7 @@ function paintCard(seen) {
     paintNerd();
     $('sheet').hidden = false;
     turnDials(first);
-    if (seen) { placeFloor(); bringIntoView(plane); if (skyView.on) faceSky(picked); }
+    if (seen) { placeFloor(); bringIntoView(plane); if (skyView.on && !skyView.mine) faceSky(picked); }
 }
 /* Path of the clicked aircraft: loaded once, then extended from the live feed. */
 let trail = null;            // { hex, points: [[time, lat, lon, altitude]], layer }
@@ -2414,18 +2620,20 @@ function drawTrail() {
     trail.layer.addTo(map);
 }
 // Fetch the stored part of the path, once per click.
-async function loadTrail(hex) {
+async function loadTrail(hex, tries = 1) {
     if (trail?.hex === hex) return;
     clearTrail();
-    const own = trail = { hex, points: [], layer: null };
+    const own = trail = { hex, tries, points: [], layer: null };
     try {
         const stored = await getJson('/api/track/' + encodeURIComponent(hex));
         if (trail !== own) return;
         const last = stored.length ? stored[stored.length - 1][0] : 0;
         own.points = stored.concat(own.points.filter(p => p[0] > last));
         drawTrail();
-    } catch (error) { console.debug('Flight path failed:', error); }
-    finally { own.ready = true; updateThree(); }
+    } catch (error) {
+        console.debug('Flight path failed:', error);
+        own.failed = tries < 4;        // asked for again as soon as the Pi answers (see updateAircraft)
+    } finally { own.ready = !own.failed; updateThree(); }
 }
 // Add the newest live position to the path.
 function extendTrail(hex, plane) {
@@ -2502,6 +2710,7 @@ function pick(hex) {
     if (picked !== hex) { unpick(); picked = hex; document.body.classList.add('has-picked'); cardContent = ''; markPicked(hex, true); if (sifting()) applySift(); }
     const plane = planes.get(hex);
     if (!plane) return;
+    skyView.mine = false;
     loadTrail(hex);
     loadCard(hex, true);
     paintCard(true);
@@ -2603,11 +2812,11 @@ function inOrder(x, y) {
     return (a === null) - (b === null) || (a < b ? -way : a > b ? way : 0) || x.km - y.km;      // unknown ones last
 }
 function kindOf({ a }) {
-    return shapeOf(a)[0].includes('helicopter') ? 'heli' : nameOf(a)[2] > 0 ? 'jet' : /^[A-Z]{3}\d/.test(flightOf(a)) ? 'airline' : 'other';
+    return ROTORS.includes(shapeOf(a)[3]) ? 'heli' : isJet(a) ? 'jet' : /^[A-Z]{3}\d/.test(flightOf(a)) ? 'airline' : 'other';
 }
 // What the text is looked for in.
 function wordsOf({ a }) {
-    return [flightOf(a), keyOf(a), airlineOf(flightOf(a)).name, typeOf(a), ...nameOf(a).slice(0, 2), a.r, a.squawk].join(' ').toUpperCase();
+    return [flightOf(a), keyOf(a), airlineOf(flightOf(a)).name, typeOf(a), ...nameOf(a), a.r, a.squawk].join(' ').toUpperCase();
 }
 // An opened aircraft always stays.
 function isOut(plane, hex) {
@@ -2660,6 +2869,7 @@ $('sift').addEventListener('click', event => { if (event.target === $('sift')) $
 $('sift-clear').addEventListener('click', clearSift);
 $('sift-note').addEventListener('click', clearSift);
 
+let labelsOn = true;
 /* ---------- A tidy map ---------- */
 // Names are drawn only where they do not cover another name or plane: below the plane, or above,
 // right or left of it. Aircraft on the ground are grey, under the flying ones, and get their
@@ -2672,7 +2882,7 @@ function tidyMap() {
         const el = plane.marker.getElement();
         if (!el || plane.out) continue;
         const { x, y } = map.latLngToContainerPoint(plane.marker.getLatLng());
-        if (x < -40 || y < -40 || x > size.x + 40 || y > size.y + 40) continue;
+        if (x < -40 || y < -40 || x > size.x + 40 || y > size.y + 40) { if (!labelsOn) el.classList.add('no-tag'); continue; }
         const feetUp = Number(plane.a.alt_baro), ground = plane.a.alt_baro === 'ground' || (feetUp < 3000 && Number(plane.a.gs) < 60);
         const half = Math.max(8, plane.size * scale / 2);
         // The opened plane first, then higher ones. One that has its name keeps it, so nothing flickers.
@@ -2685,7 +2895,7 @@ function tidyMap() {
         all.every(p => p === own || Math.abs((box[0] + box[2]) / 2 - p.x) > (box[2] - box[0]) / 2 + p.half * .55 || Math.abs((box[1] + box[3]) / 2 - p.y) > 7 + p.half * .55);
     for (const p of all) {
         let side = -1;
-        if (!p.ground || map.getZoom() >= 13 || p.hex === picked) {
+        if (p.hex === picked || labelsOn && (!p.ground || map.getZoom() >= 13)) {
             const { x, y, half, tag } = p, w = tag / 2;
             const places = [[x - w, y + half, x + w, y + half + 14], [x - w, y - half - 14, x + w, y - half],
                 [x + half * .9, y - 7, x + half * .9 + tag, y + 7], [x - half * .9 - tag, y - 7, x - half * .9, y + 7]];
@@ -2704,6 +2914,18 @@ function tidyMap() {
     }
 }
 map.on('zoomend moveend', tidyMap);
+// Without labels the map is calmer. The opened aircraft keeps its own.
+function showLabels(on) {
+    labelsOn = on;
+    $('labels-toggle').setAttribute('aria-pressed', String(on));
+}
+try { showLabels(localStorage.getItem('labels') !== '0'); } catch (_) { /* private mode */ }
+$('labels-toggle').addEventListener('click', () => {
+    showLabels(!labelsOn);
+    if (labelsOn) map.getContainer().querySelectorAll('.no-tag').forEach(el => el.classList.remove('no-tag'));       // also those outside the picture
+    tidyMap();
+    try { localStorage.setItem('labels', labelsOn ? '1' : '0'); } catch (_) { /* private mode */ }
+});
 
 // Create the marker and list row for a new aircraft.
 function addPlane(hex) {
@@ -2791,7 +3013,7 @@ function paintPlane(plane) {
     const way = el?.querySelector('.way'), arrow = fading ? '' : rate > 250 ? '▲' : rate < -250 ? '▼' : '';
     if (way && way.textContent !== arrow) way.textContent = arrow;
     plane.li.classList.toggle('is-picked', picked === hex);
-    const html = logoHtml(airlineOf(flightOf(a)), nameOf(a)[2] > 0) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b><i class="mono">${esc(hex)}</i></span>` +
+    const html = logoHtml(airlineOf(flightOf(a)), isJet(a)) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b><i class="mono">${esc(hex)}</i></span>` +
         `<span><b>${feet(a.alt_baro)}</b><i>${num(a.track, '°')} ${trend}</i></span>` +
         `<span><b>${num(a.gs, ' kt')}</b><i>${esc(a.squawk || 'N/A')}</i></span>` +
         `<span><b>${num(plane.km, ' km', 1)}</b><i>${fading ? `<span class="lost">Lost ${agoText(age)}</span>` : signalHtml(a.rssi)}</i></span>`;
@@ -2806,7 +3028,7 @@ function paintPlane(plane) {
 const EARTH_M = 40075016.7, FOOT_M = .3048, RAD = Math.PI / 180;
 const three = {
     hex: null, pb: null, points: [], spots: [], starts: [], shades: [], built: null, base: null, tip: null, held: null, paint: null, lost: false, year: '2025',
-    mode: 'all', side: 0, tilt: 70, motion: null, frame: 0, drawnAt: 0, quality: 1, saving: 1, grown: 1, rush: 1, ahead: null, going: [0, 0], moving: false, soon: false, lean: 58, fit: null, extra: 0, pull: 0
+    mode: 'all', side: 0, tilt: 70, motion: null, frame: 0, drawnAt: 0, quality: 1, saving: 1, grown: 1, rush: 1, ahead: null, going: [0, 0], moving: false, soon: false, lean: 58, fit: null, extra: 0, pull: 0, back: 0, deadAt: 0
 };
 const between = (low, v, high) => Math.max(low, Math.min(high, v));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -3031,6 +3253,7 @@ function startLand() {
     if (land) return land;
     const canvas = $('three-canvas'), gl = canvas.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'high-performance' });
     if (!gl) throw new Error('WebGL is not available');
+    if (gl.isContextLost()) return null;
     // One pattern of points for every tile: a grid, and a skirt around it that hides cracks between tiles.
     const row = PATCH + 1, spots = [], corners = [], rim = [];
     for (let j = 0; j < row; j++) for (let i = 0; i < row; i++) spots.push(i / PATCH, j / PATCH);
@@ -3088,9 +3311,23 @@ function dropLand() {
     three.lines?.forEach(line => gl.deleteBuffer(line.buffer));
     three.lines = three.body = three.built = null;
 }
-// Phones take the graphics memory back now and then: start afresh.
-$('three-canvas').addEventListener('webglcontextlost', event => { event.preventDefault(); land = null; three.lines = three.body = three.built = null; });
-$('three-canvas').addEventListener('webglcontextrestored', redrawThree);
+// Phones take the graphics chip away now and then, above all while the page is in the background: start afresh.
+function watchCanvas(canvas) {
+    const forget = () => { land = null; three.lines = three.body = three.built = null; };
+    canvas.addEventListener('webglcontextlost', event => { event.preventDefault(); forget(); });
+    canvas.addEventListener('webglcontextrestored', () => { forget(); three.deadAt = 0; redrawThree(); });
+}
+watchCanvas($('three-canvas'));
+// It comes back within a moment, as a rule. If it does not, draw on a new canvas.
+function waitForChip() {
+    three.deadAt ||= Date.now();
+    if (Date.now() - three.deadAt > 3000) {
+        const old = $('three-canvas'), canvas = old.cloneNode();
+        old.replaceWith(canvas); watchCanvas(canvas);
+        three.deadAt = 0; three.sized = false;
+    }
+    clearTimeout(three.later); three.later = setTimeout(redrawThree, 500);
+}
 
 /* ---------- Pictures and heights of the ground ---------- */
 const tileKey = (z, x, y) => ((x + 16384) * 65536 + y + 16384) * 16 + z;
@@ -3549,7 +3786,7 @@ function drawPath() {
 }
 
 /* ---------- The aircraft ---------- */
-// Simple likenesses of six aircraft families, one unit long, matching the map shapes. Drawn in code,
+// Simple likenesses of seven aircraft families, one unit long, matching the map shapes. Drawn in code,
 // no outside models. Every face has a part, corners as [forward, right, up] and a direction per corner.
 const FIN_BANDS = 12;
 const MODELS = {};
@@ -3668,6 +3905,20 @@ const SHAPES = (() => {
         m.pair('wing', [[-.355, -.47, .002, .225, .014], [-.41, -.47, .16, .23, .005]]);
         return m.faces;
     };
+    const light = () => {    // small aircraft: high straight wing, one propeller at the nose, wheels
+        const m = start();
+        m.body(.068, [.2, -.02], .02);
+        m.pair('wing', [[.19, -.015, 0, .068, .026], [.19, -.015, .34, .074, .024], [.165, .02, .655, .085, .01]]);
+        m.pair('wing', [[-.385, -.5, .004, .03, .012], [-.41, -.49, .205, .03, .006]]);
+        m.fin([-.3, -.49, 0, .03, .014], [-.4, -.5, 0, .085, .011], [-.465, -.515, 0, .175, .006]);
+        m.tube([[.53, .004, 0, -.005], [.515, .014, 0, -.005], [.495, .02, 0, -.005]], 10, () => 'dark');
+        m.blades('prop', [.512, 0, -.005], 2, .118, .022, 'ru', .5);
+        for (const [f, side] of [[.37, 0], [.06, .13], [.06, -.13]]) {
+            m.flat('dark', [[f + .012, side * .35, -.05], [f - .012, side * .35, -.05], [f - .01, side, -.125], [f + .01, side, -.125]]);
+            m.tube([[f + .03, .003, side, -.13], [f + .02, .018, side, -.13], [f - .02, .018, side, -.13], [f - .03, .003, side, -.13]], 8, () => 'dark');
+        }
+        return m.faces;
+    };
     const helicopter = () => {
         const m = start();
         m.tube([[.325, .008, 0, -.025], [.31, .035, 0, -.022], [.27, .072, 0, -.01], [.2, .096, 0, 0], [.1, .103, 0, .008], [0, .1, 0, .012], [-.08, .078, 0, .026], [-.14, .045, 0, .044], [-.19, .026, 0, .055], [-.5, .013, 0, .068]], 16,
@@ -3685,20 +3936,12 @@ const SHAPES = (() => {
         }
         return m.faces;
     };
-    return { narrow, wide: heavy(2), quad: heavy(4), jet, prop, helicopter };
+    return { narrow, wide: heavy(2), quad: heavy(4), jet, prop, light, helicopter };
 })();
-// Aircraft types whose family the shape file alone may not tell.
-const TYPE_FAMILIES = Object.fromEntries(Object.entries({
-    quad: 'A342 A343 A345 A346 A380 A388 A124 B741 B742 B743 B744 B748 IL76 IL96',
-    wide: 'A306 A310 A330 A332 A333 A338 A339 A350 A359 A35K B762 B763 B764 B767 B772 B773 B77L B77W B787 B788 B789 B78X',
-    prop: 'AT43 AT44 AT45 AT46 AT72 AT75 AT76 DH8A DH8B DH8C DH8D A140 SF34 F50'
-}).flatMap(([family, types]) => types.split(' ').map(type => [type, family])));
-// The 3D model for a shape from silhouette(): [file, size, type].
-function modelOf(shape) {
-    const name = (String(shape?.[0] || '').match(/(\w+)\.svg/) || [])[1] || '';
-    if (name === 'helicopter' || name === 'jet') return name;
-    return TYPE_FAMILIES[String(shape?.[2] || '').toUpperCase()] || TYPE_FAMILIES[name] || (name in SHAPES ? name : 'narrow');
-}
+// The model that comes closest to a shape from silhouette(): its kind and its numbers decide.
+const MODEL_OF = { rear: 'jet', biz: 'jet', fight: 'jet', prop: 'prop', twin: 'prop', avanti: 'prop', tilt: 'prop', heli: 'helicopter', tandem: 'helicopter',
+    one: 'light', bi: 'light', duck: 'light', glide: 'light', boom: 'light' };
+const modelOf = ([, , , kind, [width, , , engines] = []]) => MODEL_OF[kind] || (engines > 1 ? 'quad' : width > 4.6 ? 'wide' : 'narrow');
 
 // Airline colours for the 3D aircraft: body, fin (one colour, or bands from the top down), belly, engines.
 // Simple likenesses without logos. Anything not listed is drawn white with a grey fin.
@@ -4008,7 +4251,7 @@ function drawThree() {
     three.frame = 0;
     if (!$('three').open || !three.base || !three.points.length || document.hidden) return;
     try { startLand(); } catch (error) { setText('three-note', '3D needs WebGL, which this browser does not offer.'); console.warn(error); return; }
-    if (land.gl.isContextLost()) return;
+    if (!land || land.gl.isContextLost()) return waitForChip();
     // After a pause nothing may jump. On a slow device the real time counts, or everything would move in slow motion.
     const now = performance.now(), dt = between(1, now - three.drawnAt, three.moving && three.saving < 1 ? 400 : 100);
     three.drawnAt = now;
@@ -4087,51 +4330,69 @@ function startScene() {
     makeNames(); setMode('all');
 }
 
+// The spinner stays until there is something new to see. three.back: when somebody came back to this view after a break.
+function waitThree() {
+    const wait = Boolean(three.hex) && (!three.base || three.back > 0 || Date.now() - lastFeed > FRESH);
+    $('three').classList.toggle('is-waiting', wait);
+    threeSign(wait);
+}
+// Somebody looks again after a break of so many milliseconds.
+function wakeThree(away) {
+    if (!$('three').open) return;
+    // What was being loaded may be frozen: ask anew.
+    if (land) for (const tile of [...land.tiles.values(), ...land.hills.values()]) { tile.stop?.abort(); tile.tries = tile.again = 0; }
+    if (three.hex && away > 60000) three.back = Date.now();
+    waitThree();
+    redrawThree();
+}
 // Take over the newest position and figures. Called after every live update.
 function updateThree() {
     if (!three.hex || !$('three').open) return;
-    // Wait for the stored part of the path, so the view is framed only once.
-    if (trail?.hex === three.hex && !trail.ready) return;
+    waitThree();
+    // Wait for the stored part of the path, so the view is framed only once, and after a break for the first new answer.
+    if (trail?.hex === three.hex && !trail.ready || three.back > lastFeed) return;
     const plane = planes.get(three.hex);
+    // Not received any more: its old picture would only mislead. Back to the map, which says so (see sayGone).
+    if (!plane) return $('three').close();
+    if (three.back && ageOf(plane) > 60) { $('three').close(); return sayGone(plane); }
+    // After a break it is somewhere else: begin again, in the same kind of view.
+    if (three.back) Object.assign(three, { back: 0, base: null, points: [], again: three.mode === 'chase' });
     if (trail?.hex === three.hex && trail.points.length) {
         // Some messages carry no height: keep the last known one. On the ground counts as 0.
         let height = trail.points.find(p => p[3] != null)?.[3] ?? 0;
         three.points = trail.points.map(([time, lat, lon, alt]) => [time, lat, lon, Number(height = alt ?? height) || 0]);
     }
-    if (plane && !three.points.length) {
+    if (!three.points.length) {
         three.points = [[Date.now() / 1000 - ageOf(plane), Number(plane.a.lat), Number(plane.a.lon), Number(plane.a.alt_baro) || 0]];
     }
-    if (!three.points.length) return;
-
-    const a = plane?.a, age = plane ? ageOf(plane) : null, lost = !plane || age > FADE_AFTER;
-    three.lost = lost;
-    if (a) {
-        const entry = detailEntry(a), shape = shapeOf(a), size = shape[1], name = flightOf(a);
-        three.turn = Number(a.track ?? plane.turn) || plane.turn || 0;
-        const rate = Number(a.baro_rate ?? a.geom_rate ?? 0), way = lost ? '' : rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '', speed = Math.max(60, Number(a.gs) || 0) * .5144;
-        three.span = size * 2.1;
-        three.model = modelOf(shape);
-        if (three.paintFor !== name) { three.paint = paintOf(name); three.paintFor = name; }
-        three.climb = way ? between(-.35, Math.atan(rate * FOOT_M / 60 / speed), .35) : 0;
-        // Its real bank if it sends one, else what its turn needs at this speed.
-        three.bank = lost ? 0 : between(-35, Number(a.roll ?? Math.atan((Number(a.track_rate) || 0) * RAD * speed / 9.81) / RAD) || 0, 35);
-        setText('three-name', name || three.hex);
-        showAbout({ ...entry.data, ...a }, name, three.hex, lookingUp(entry));
-        $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', num(a.gs, ' kt')], ['Distance', num(plane.km, ' km', 1)]]
-            .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
-    }
-    if (!three.base) startScene();
+    const { a } = plane, age = ageOf(plane), lost = three.lost = age > FADE_AFTER;
+    const known = { ...detailEntry(a).data, ...a }, shape = shapeOf(known), size = shape[1], name = flightOf(a);
+    three.turn = Number(a.track ?? plane.turn) || plane.turn || 0;
+    const rate = Number(a.baro_rate ?? a.geom_rate ?? 0), way = lost ? '' : rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '', speed = Math.max(60, Number(a.gs) || 0) * .5144;
+    three.span = size * 2.1;
+    three.model = modelOf(shape);
+    if (three.paintFor !== name) { three.paint = paintOf(name); three.paintFor = name; }
+    three.climb = way ? between(-.35, Math.atan(rate * FOOT_M / 60 / speed), .35) : 0;
+    // Its real bank if it sends one, else what its turn needs at this speed.
+    three.bank = lost ? 0 : between(-35, Number(a.roll ?? Math.atan((Number(a.track_rate) || 0) * RAD * speed / 9.81) / RAD) || 0, 35);
+    setText('three-name', name || three.hex);
+    showAbout(known, name, three.hex, lookingUp(detailEntry(a)));
+    $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', num(a.gs, ' kt')], ['Distance', num(plane.km, ' km', 1)]]
+        .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+    if (!three.base) { startScene(); three.soon ||= three.again; three.again = false; }
     else if (three.mode === 'all' && three.placed && !three.motion && !grip) {
         // The path has grown out of the picture: step back.
         const seen = onScreen(raised(three.tip));
         if (!seen || seen[0] < 20 || seen[0] > cam.wide - 20 || seen[1] < cam.top || seen[1] > cam.high - cam.foot - 14) { three.start = cam.yaw; showAll(1500); }
     }
-    showNote(lost ? (plane ? `Signal lost ${agoText(age)} ago` : 'Signal lost') : '');
+    showNote(lost ? `Signal lost ${agoText(age)} ago` : '');
+    waitThree();
     redrawThree();
 }
 function showNote(lost = three.lostNote) {
     const times = Math.round(cam.tall * 2) / 2;
     three.lostNote = lost;
+    $('three-note').classList.toggle('lost', Boolean(lost));
     setText('three-note', lost || (times > 1 ? `Heights drawn ${times}× taller` : 'Heights to scale'));
 }
 
@@ -4198,7 +4459,7 @@ function openReplay3d(pb) {
     setText('three-name', pb.callsign || pb.icao);
     const about = busy => { if (three.pb === pb) showAbout(pastDetails.get(pb.id) || {}, pb.callsign, pb.icao, busy); };
     about(true);
-    pastFlight(pb.id).catch(error => console.debug('Flight details failed:', error)).then(() => about(false));
+    pastFlight(pb.id, pb.icao, pb.callsign).catch(error => console.debug('Flight details failed:', error)).then(() => about(false));
     $('three').showModal();
     startScene();
     showNote('');
@@ -4211,8 +4472,8 @@ $('three-slider').addEventListener('input', event => three.pb?.seek(Number(event
 // Airline, route and aircraft, in the corner of the 3D view. Redrawn only when something changed.
 let aboutShown = '';
 function showAbout(data, callsign, hex, busy) {
-    const airline = airlineOf(callsign);
-    const [maker, model, jet] = nameOf(data), from = data.origin || {}, to = data.destination || {};
+    const known = airlineOf(callsign), airline = known.name;
+    const [maker, model] = nameOf(data), from = data.origin || {}, to = data.destination || {};
     const place = p => {
         const code = p.iata || p.icao || '', name = p.city || p.name || '';
         return esc(name && code ? `${name} (${code})` : name || code || 'Unknown');
@@ -4220,15 +4481,15 @@ function showAbout(data, callsign, hex, busy) {
     const route = place(from) !== 'Unknown' || place(to) !== 'Unknown' ? `${place(from)} → ${place(to)}` : busy ? 'Looking up route…' : '';
     // Some model names already start with the maker.
     const type = model && maker && !model.toLowerCase().startsWith(maker.toLowerCase()) ? `${maker} ${model}` : model || typeOf(data) || '';
-    const html = `<div>${logoHtml(airline, jet > 0)}<span>${esc(airline.name)}</span></div>` +
+    const html = `<div>${logoHtml(known, isJet(data))}<span>${esc(airline)}</span></div>` +
         (route ? `<div class="three-way">${route}</div>` : '') +
-        `<div>${[type, data.r, (hex || '').toUpperCase()].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('<span aria-hidden="true">·</span>')}</div>`;
+        `<div>${[type, data.registration || data.r, (hex || '').toUpperCase()].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('<span aria-hidden="true">·</span>')}</div>`;
     if (html !== aboutShown) $('three-about').innerHTML = aboutShown = html;
 }
 
 function openThree() {
     if (!picked) return;
-    Object.assign(three, { hex: picked, pb: null, points: [], base: null });
+    Object.assign(three, { hex: picked, pb: null, points: [], base: null, back: 0 });
     $('three-replay').hidden = true;
     setText('three-note', 'Loading path…');
     $('three-about').textContent = aboutShown = '';
@@ -4244,7 +4505,8 @@ document.addEventListener('click', event => {
 $('three-close').addEventListener('click', () => $('three').close());
 $('three').addEventListener('close', () => {
     clearTimeout(three.later);
-    Object.assign(three, { hex: null, pb: null, points: [], spots: [], base: null, tip: null, motion: null, mode: 'all', moving: false, soon: false });
+    Object.assign(three, { hex: null, pb: null, points: [], spots: [], base: null, tip: null, motion: null, mode: 'all', moving: false, soon: false, again: false, back: 0 });
+    waitThree();
     fingers.clear(); grip = null;
     dropLand();
     $('three-canvas').width = $('three-canvas').height = 1; three.sized = false;
@@ -4573,7 +4835,8 @@ function livePace() {
 // Fetch live aircraft and update the map and list.
 async function updateAircraft() {
     if (document.hidden || liveCall) return;
-    const call = liveCall = new AbortController(), timer = setTimeout(() => call.abort(), LIVE_PATIENCE);
+    // Just after somebody came back, a connection from before may be dead: do not wait long for it.
+    const call = liveCall = new AbortController(), timer = setTimeout(() => call.abort(), Date.now() - waitingSince < 9000 ? 5000 : LIVE_PATIENCE);
     lastTry = Date.now();
     try {
         const heard = await getJson('/api/live', true, call.signal);
@@ -4581,6 +4844,7 @@ async function updateAircraft() {
         lastFeed = Date.now();
         liveFailed = false;
         showAircraft(heard);
+        if (trail?.failed) { const { hex, tries } = trail; clearTrail(); loadTrail(hex, tries + 1); }
     } catch (error) {
         if (liveCall === call) { liveFailed = true; console.error('Unable to update aircraft:', error); }
     } finally {
@@ -4650,7 +4914,7 @@ function showAircraft(heard) {
         if (seen.has(hex)) continue;
         // An aircraft you opened stays at its last position for a few minutes.
         if (picked === hex && ageOf(plane) < KEEP_PINNED) { paintPlane(plane); continue; }
-        if (picked === hex) unpick();
+        if (picked === hex) { sayGone(plane); unpick(); }
         map.removeLayer(plane.marker); plane.li.remove(); planes.delete(hex);
     }
     paintList();
@@ -4676,13 +4940,51 @@ function recallSky() {
     } catch (error) { console.debug('Nothing to show from before:', error); }
 }
 // Somebody looks again: a request from before may be frozen, so ask anew at once.
+let awakeAt = Date.now();        // when the page was in front of somebody for the last time
 function comeBack() {
-    waitingSince = lastUse = Date.now();
+    const now = Date.now(), away = now - awakeAt;
+    awakeAt = waitingSince = lastUse = now;
     liveCall?.abort();
     liveCall = null;
     updateAircraft();
+    // Fill in the part of an open flight path that was missed while away.
+    if (trail) { const { hex } = trail; clearTrail(); loadTrail(hex); }
+    wakeThree(away);
     paintFeed();
 }
+// A flight that somebody had opened is not received any more.
+function sayGone(plane) {
+    document.querySelector('.word')?.remove();
+    $('catching').classList.remove('on');       // the word takes the place of the sign
+    const word = document.createElement('div');
+    word.className = 'word'; word.setAttribute('role', 'status');
+    document.body.append(word);
+    word.innerHTML = `<b>${esc(flightOf(plane.a) || plane.a.hex)} is no longer received.</b><br>Last heard ${agoText(ageOf(plane))} ago.`;
+    inMiddle(word);
+    word.addEventListener('click', () => word.remove());
+    setTimeout(() => word.remove(), 9000);
+}
+// In the middle of the map that can be seen, or of the list when that covers the map.
+function inMiddle(element) {
+    const wide = !narrow.matches, open = wide || alone(), bottom = open || stop === 'full' && !picked ? innerHeight : picked ? edge.card : innerHeight - shown;
+    element.style.left = ((wide && !alone() ? edge.side : 0) + innerWidth) / 2 + 'px';
+    element.style.top = (edge.rest + Math.max(bottom, edge.rest + 144)) / 2 + 'px';
+}
+// The sign that the page is catching up comes after a moment, so that it does not flash up when the answer is quick,
+// and then it stays long enough to be seen.
+function signFor(sign, place) {
+    let wanted = false, timer, since = 0;
+    return wait => {
+        if (wait === wanted) return;
+        wanted = wait;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            if (wait) { place?.(sign); since = Date.now(); }
+            sign.classList.toggle('on', wait);
+        }, wait ? 300 : since + 700 - Date.now());
+    };
+}
+const mapSign = signFor($('catching'), inMiddle), threeSign = signFor($('three').querySelector('.catching'));
 // Headings in the list, so that lost aircraft are not mistaken for live ones.
 function listNote(html) {
     const li = document.createElement('li');
@@ -4702,8 +5004,12 @@ function paintFeed() {
     const now = Date.now(), fresh = now - lastFeed < FRESH;
     const late = !fresh && now - Math.max(lastFeed, waitingSince) > WARN_AFTER;
     $('feed').className = 'feed ' + (fresh ? 'ok' : late ? 'down' : '');
-    setText('feed', fresh ? 'Live airspace monitoring' : late ? (lastFeed ? 'Reconnecting…' : 'No answer from the Pi yet') : planes.size ? 'Updating…' : 'Connecting…');
+    const text = fresh ? 'Live airspace monitoring' : late ? (lastFeed ? 'Reconnecting…' : 'No answer from the Pi yet') : planes.size ? 'Updating…' : 'Connecting…';
+    setText('feed', text);
+    if (!fresh) document.querySelectorAll('.catching span').forEach(word => { if (word.textContent !== text) word.textContent = text; });
     document.body.classList.toggle('is-waiting', !fresh && planes.size > 0);
+    mapSign(!fresh);
+    waitThree();
 }
 
 // The records stay when old flights are deleted.
@@ -4918,12 +5224,6 @@ async function pastFlight(id) {
     if (typeOf(data)) pastDetails.set(id, data);        // without a type, the next opening asks again
     return data;
 }
-// Shape for a replay, with its picture already loaded.
-async function pastShape(id) {
-    const shape = silhouette(typeOf(await pastFlight(id)));
-    if (shape[0] !== GENERIC) await fetch(shape[0]).then(r => r.blob());
-    return shape;
-}
 // Open the aircraft card for a past flight.
 async function openPlacard(trigger, pin) {
     if (placardFor === trigger) { placardPinned = placardPinned || pin; return; }
@@ -5009,7 +5309,7 @@ async function playHistory(id, icao) {
     const pb = playback = { id, row, timer: null, index: 0, speed: 25, map: null };
     find('[data-close]').onclick = closePlayback;
     // Looked up while the positions load, so the replay can start with the right shape.
-    const shapeJob = pastShape(id)
+    const shapeJob = pastFlight(id).then(data => silhouette(typeOf(data)))
         .catch(error => { console.debug('Aircraft type failed:', error); return silhouette(''); });
     let shape = null;
     try {
@@ -5044,7 +5344,7 @@ async function playHistory(id, icao) {
     };
     const marker = L.marker(path[0], { interactive: false, icon: planeIcon(shape || silhouette('')) }).addTo(pb.map);
     // Only when the lookup was slow: change the plain shape once it arrives.
-    if (!shape) shapeJob.then(late => { if (playback === pb && late[0] !== GENERIC) marker.setIcon(planeIcon(late)); });
+    if (!shape) shapeJob.then(late => { if (playback === pb && late[2]) marker.setIcon(planeIcon(late)); });
 
     // Some messages carry no height: keep the last known one. On the ground counts as 0.
     let height = points.find(p => p.altitude_ft != null)?.altitude_ft;
@@ -5555,7 +5855,13 @@ route();
 new ResizeObserver(() => map.invalidateSize()).observe($('map-wrap'));
 recallSky(); updateAircraft(); paintFeed(); updateStats(); refreshCoverage();
 setTimeout(checkUpdate, 3000);          // after the map, so it never slows the start
-setInterval(() => { if (Date.now() - lastTry >= livePace() - 50) updateAircraft(); }, 1000);
+setInterval(() => {
+    if (document.hidden) return;
+    // A laptop that slept with the page in front says nothing about it: only its clock has jumped.
+    if (Date.now() - awakeAt > FRESH) return wakeUp();
+    awakeAt = Date.now();
+    if (Date.now() - lastTry >= livePace() - 50) updateAircraft();
+}, 1000);
 ['pointerdown', 'pointermove', 'wheel', 'keydown', 'scroll'].forEach(type =>
     addEventListener(type, () => { lastUse = Date.now(); }, { passive: true, capture: true }));
 setInterval(paintFeed, 5000);
@@ -5581,15 +5887,13 @@ function refreshSlow() {
 }
 setInterval(refreshSlow, 60000);
 setInterval(applyTheme, 60000);
-document.addEventListener('visibilitychange', () => {
-    if (document.hidden) { rememberSky(); return; }
+function wakeUp() {
     comeBack();
     updateStats();
     if (coverageTimer && !coverageLayer) refreshCoverage();     // still collecting
     refreshSlow();
-    // Fill in the part of an open flight path that was missed while away.
-    if (trail) { const { hex } = trail; clearTrail(); loadTrail(hex); }
-});
+}
+document.addEventListener('visibilitychange', () => document.hidden ? rememberSky() : wakeUp());
 </script>
 </body>
 </html>

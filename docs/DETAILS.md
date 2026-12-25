@@ -142,9 +142,9 @@ saves space, but it does not write much less: the path of an aircraft in range i
 as long as you can see it.
 
 **In your browser:** the light or dark look, the order of the list, whether Technical data is open,
-the ground you chose in 3D, the last aircraft on the map until you close the tab, and your settings
-code if you entered it. "Forget code" on the
-Settings page deletes the code.
+whether the labels on the map are on, the ground you chose in 3D, the last aircraft on the map until
+you close the tab, and your settings code if you entered it. "Forget code" on the Settings page
+deletes the code.
 
 You can switch off the history and Trends during setup and on the Settings page. What was saved
 for them is then deleted. `flights.db` does not get smaller by that, but its free space is used

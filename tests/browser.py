@@ -10,6 +10,7 @@ much memory there. Pictures of each page go into the folder "pictures".
 import sys
 from pathlib import Path
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import sync_playwright
 
 SITE = sys.argv[1]
@@ -252,17 +253,79 @@ def coming_back(browser, errors):
     page.evaluate(HIDE, True)
     page.wait_for_timeout(22000)
     page.evaluate(HIDE, False)
-    expect("Updating…", "no answer yet", 1000)
+    expect("Updating…", "no answer yet", 1500)
+    if not page.locator("#catching.on").count():
+        note(errors, "coming back: the sign that the page is catching up is missing")
     page.screenshot(path=PICTURES / "phone-coming-back.png")
     page.evaluate(HIDE, True)
     answers["on"] = True
     page.evaluate(HIDE, False)
-    expect("Live airspace monitoring", "the Pi answers", 2000)
+    expect("Live airspace monitoring", "the Pi answers", 2500)
+    if page.locator("#catching.on").count():
+        note(errors, "coming back: the sign stays although the data is there")
     page.evaluate(HIDE, True)
     answers["on"] = False
     page.reload()                             # the phone had dropped the page
     expect("Updating…", "loaded again", 3000)
     expect("No answer from the Pi yet", "after a long wait", 34000)
+    page.close()
+
+
+def on_the_map(browser, errors):
+    """The labels can be switched off, Look up can be turned, and 3D does not keep a flight that is gone."""
+    page = browser.new_page(viewport=SIZES["computer"])
+    page.on("pageerror", lambda error: note(errors, f"on the map: {error.stack or error}"))
+    page.add_init_script("{ const now = Date.now.bind(Date); let more = 0; Date.now = () => now() + more; window.jump = ms => { more += ms; }; }")
+    heard = [plane("AAA1", 1, 51.45, -0.6), plane("BBB2", 2, 51.35, 0.5)]
+    page.route("**/api/live*", lambda route: route.fulfill(json=heard))
+
+    def labels(expected, when):
+        page.wait_for_timeout(1500)
+        found = page.locator(".plane:not(.no-tag)").count()
+        print("labels,", when + ":", found, flush=True)
+        if found != expected:
+            note(errors, f"labels, {when}: {found} instead of {expected}")
+
+    page.goto(SITE)
+    page.wait_for_selector("#aircraft-list .row")
+    labels(2, "at first")
+    page.click("#labels-toggle")
+    labels(0, "switched off")
+    page.reload()
+    page.wait_for_selector("#aircraft-list .row")
+    labels(0, "after loading again")
+    page.locator(".row").first.click()
+    labels(1, "with an opened aircraft")
+    page.click("#labels-toggle")
+    labels(2, "switched on again")
+
+    page.click("#sky-toggle")
+    page.wait_for_timeout(1000)
+    for what, turn in {"two fingers": lambda: page.mouse.wheel(60, 0), "the wheel": lambda: page.mouse.wheel(0, 100)}.items():
+        page.mouse.move(900, 300)
+        before = page.evaluate("skyView.yaw")
+        turn()
+        page.wait_for_timeout(1500)
+        if abs(page.evaluate("skyView.yaw") - before) < 1:
+            note(errors, f"Look up: {what} did not turn the sky")
+    page.click("#sky-toggle")
+
+    page.click("[data-go3d]")
+    page.wait_for_timeout(3000)
+    if not page.evaluate("$('three').open"):
+        note(errors, "3D did not open")
+    heard.clear()
+    page.evaluate("jump(1500000)")                # the computer slept for 25 minutes
+    try:
+        page.wait_for_selector(".word", timeout=20000)          # 3D is slow on a machine without a graphics chip
+        page.wait_for_timeout(700)
+        said = page.locator(".word").inner_text(timeout=2000)
+    except PlaywrightTimeout:
+        said = ""
+    print("after the flight is gone:", said, flush=True)
+    if page.evaluate("$('three').open") or "is no longer received" not in said:
+        note(errors, f"3D keeps a flight that is gone. The page says {said!r}")
+    page.screenshot(path=PICTURES / "computer-gone.png")
     page.close()
 
 
@@ -303,6 +366,7 @@ def main():
         sort_and_filter(browser, errors)
         on_a_phone(browser, errors)
         coming_back(browser, errors)
+        on_the_map(browser, errors)
         for size, viewport in SIZES.items():
             page = browser.new_page(viewport=viewport, timezone_id=DEVICE_ZONE)
             page.on("pageerror", lambda error, size=size: note(errors, f"{size}: {error.stack or error}"))

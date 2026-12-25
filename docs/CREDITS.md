@@ -5,7 +5,8 @@ My Sky depends on the work of many others. Please keep their credits visible.
 ## Made for My Sky
 
 The code, the aircraft shapes on the map, the icon and the airline badges (letters and
-colours only, not logos) were made for this project. They are covered by the
+colours only, not logos) were made for this project. The page draws the shapes itself, from the
+size of each type and the number of its engines. They are covered by the
 [MIT licence](../LICENSE). So are the short lists of airline names and aircraft types, which
 were put together for My Sky. The 3D view is My Sky's own code, without a 3D library.
 
@@ -25,6 +26,7 @@ else, please keep those credits with it.
 | Website program | [Flask](https://flask.palletsprojects.com) | Installed from Debian, not included | BSD 3-Clause |
 | Font | [B612](https://fonts.google.com/specimen/B612) | Included with My Sky | SIL Open Font License |
 | Aircraft types and registrations (optional) | [my-sky-aircraft](https://github.com/darshan64-bit/my-sky-aircraft), made from the [Mictronics aircraft database](https://github.com/Mictronics/aircraft-database) | Our own list on GitHub, renewed every week | [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/), credit |
+| Which rare type is a jet, a propeller aircraft or a helicopter, for the shapes on the map | [Mictronics aircraft database](https://github.com/Mictronics/aircraft-database) | A short list, included with My Sky | [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/), credit |
 | Routes and airline names (optional) | [my-sky-routes](https://github.com/darshan64-bit/my-sky-routes), made from [overhead-routes](https://github.com/GumDropSoftware/overhead-routes) (flights heard by [adsb.lol](https://www.adsb.lol)) and the [standing data of Virtual Radar Server](https://github.com/vradarserver/standing-data) | Our own list on GitHub, renewed every day | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit |
 | Town names (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official Overpass API, once during setup | ODbL, credit |
 | Cleaner map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |

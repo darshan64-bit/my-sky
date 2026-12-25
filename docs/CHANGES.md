@@ -4,34 +4,8 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
-## Next version
+## 0.9.30 (25 December 2026)
 
-- Types, registrations and routes of aircraft come from My Sky's own two lists on GitHub now:
-  [my-sky-aircraft](https://github.com/darshan64-bit/my-sky-aircraft) and
-  [my-sky-routes](https://github.com/darshan64-bit/my-sky-routes). They renew themselves. My Sky no
-  longer asks adsb.fi, adsb.lol and adsbdb.com, so there is no daily limit any more, and the shapes on
-  the map appear within seconds. A few more flights have a route, because the list remembers what was
-  flown in the last 10 weeks, and not only in the last 7 days.
-- Less leaves your Pi. GitHub only sees the first three characters of an aircraft code and the letters
-  of the airline. Before, whole aircraft codes and flight numbers were sent.
-- The files of these lists are never kept, neither on the SD card nor in memory. My Sky only remembers
-  a few lines, about the aircraft on your map and the flights you opened last. Two old files, about
-  700 KB, are deleted from your SD card.
-- The website needs about 5 MB less memory, because it does without the Python library Requests now.
-- The card of an aircraft shows the full name of about 700 types, for example "Piper Super Cub".
-- The map shows your station exactly where you entered it. Before, the place was rounded, so it could
-  be more than half a kilometre off. Everyone who can open your website can see it. If you do not want
-  that, run `sudo my-sky-setup location` and enter a place nearby.
-- New: sort and filter. Press "Nearest first" above the list. You can start with the farthest, highest
-  or fastest aircraft, and show only some of them on the map and in the list: by altitude, climbing or
-  descending, airline, type, callsign or squawk.
-- New on the card of an aircraft: Technical data. It shows what else the aircraft sends, like its true
-  airspeed and Mach number, the altitude set in the autopilot, the wind, the outside air and how exact
-  its position is. It stays closed until you press it.
-- When the card of an aircraft is longer than the screen, its upper part stays in place and the rest
-  scrolls below it. So you always see which flight you are reading about.
-- When you open an aircraft, the others no longer fade. So you can still tell the flying ones from the
-  grey ones, whose signal is lost.
 - A new 3D view. The ground is sharp from right in front of you to the horizon, and it needs much
   less graphics memory than before.
 - Moving around in 3D is easier. With a mouse, drag to go around the flight, scroll to zoom, and hold
@@ -40,11 +14,53 @@ your settings and history stay.
   Follow, drag to look around the aircraft.
 - The 3D view starts with the satellite pictures from 2025 now. They show more detail close to the
   ground, and they are for non-commercial use only. The button at the top still switches to 2016.
+- The shapes on the map fit the type of aircraft now. My Sky knows the size and the engines of about
+  1,400 types: a Boeing 757 is long and slim, a 747 has four engines, a Cessna is small with straight
+  wings. There are also shapes for helicopters, gliders, balloons, drones and cars at the airport.
+  Before, many types looked like a usual airliner. The page draws the shapes itself, so there are no
+  pictures to load.
+- New: sort and filter. Press "Nearest first" above the list. You can start with the farthest, highest
+  or fastest aircraft, and show only some of them on the map and in the list: by altitude, climbing or
+  descending, airline, type, callsign or squawk.
+- New on the card of an aircraft: Technical data. It shows what else the aircraft sends, like its true
+  airspeed and Mach number, the altitude set in the autopilot, the wind, the outside air and how exact
+  its position is. It stays closed until you press it.
+- New button on the map: Labels. It hides the flight numbers beside the aircraft when there are too
+  many of them. The aircraft you opened keeps its own. Your browser remembers your choice.
+- When you come back to My Sky after a while, a small aircraft flies round a ring on the map until the
+  newest data is there. Before, only a small word at the top said that the page is updating.
+- The map shows your station exactly where you entered it. Before, the place was rounded, so it could
+  be more than half a kilometre off. Everyone who can open your website can see it. If you do not want
+  that, run `sudo my-sky-setup location` and enter a place nearby.
+- Types, registrations and routes of aircraft come from My Sky's own two lists on GitHub now,
+  `my-sky-aircraft` and `my-sky-routes`. They renew themselves. My Sky no longer asks adsb.fi,
+  adsb.lol and adsbdb.com, so there is no daily limit any more, and the shapes on the map appear
+  within seconds. A few more flights have a route, because the list remembers what was flown in the
+  last 10 weeks, and not only in the last 7 days.
+- Less leaves your Pi. GitHub only sees the first three characters of an aircraft code and the letters
+  of the airline. Before, whole aircraft codes and flight numbers were sent.
+- The files of these lists are never kept, neither on the SD card nor in memory. My Sky only remembers
+  a few lines, about the aircraft on your map and the flights you opened last. Two old files, about
+  700 KB, are deleted from your SD card.
+- The card of an aircraft shows the full name of about 700 types, for example "Piper Super Cub".
 - On a computer, the menu and the numbers of your station are in one bar at the top now, on every
   page and always at the same place. Before, the menu jumped from the side to the top when you left
   the map. The list of aircraft is below the bar.
+- When the card of an aircraft is longer than the screen, its upper part stays in place and the rest
+  scrolls below it. So you always see which flight you are reading about.
+- When you open an aircraft, the others no longer fade. So you can still tell the flying ones from the
+  grey ones, whose signal is lost.
 - On a Mac, the wheel of a mouse zooms the map and the 3D view now. Before, it moved them.
+- The website needs about 5 MB less memory, because it does without the Python library Requests now.
+- Five empty tables from older versions are removed from your database. Your flights stay.
 - A warning, for example that the radio stick sends no data, no longer covers the list of aircraft.
+- My Sky now also notices when a laptop was asleep, and asks for new data at once.
+- Fixed: the 3D view could stay on old data when you came back to it. Now it catches up with the
+  flight. If the flight is gone, My Sky takes you back to the map and says so.
+- Fixed: after a while in the background, the 3D view could stay empty on a phone.
+- Fixed: on a computer, Look up turns with two fingers on the trackpad, with the wheel of the mouse,
+  and also by dragging when some text on the page is selected. It stays where you turned it, and no
+  longer jumps back to the opened aircraft.
 - Fixed: on a tablet, a very long airline name in the history could still push the Play button out of
   the screen. Now the name is cut instead.
 

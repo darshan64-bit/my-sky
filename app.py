@@ -40,9 +40,9 @@ app.register_blueprint(trends.api)
 
 
 @app.after_request
-def cache_aircraft_svgs(response):
-    """Let browsers keep the aircraft icons, the fonts and the map code for a week."""
-    if request.path.startswith(("/static/aircraft/", "/static/fonts/", "/static/leaflet-")) and response.status_code == 200:
+def keep_a_week(response):
+    """Let browsers keep the fonts and the map code for a week."""
+    if request.path.startswith(("/static/fonts/", "/static/leaflet-")) and response.status_code == 200:
         response.cache_control.public = True
         response.cache_control.max_age = 604800
         response.cache_control.no_cache = False
@@ -329,7 +329,7 @@ def page():
         "WEATHER_KEY": for_script(settings.WEATHER_KEY),
         "PLACES": for_script(settings.read_json(settings.PLACES_FILE, []) if settings.PLACE_NAMES else []),
         "AIRLINES": for_script(settings.read_json(settings.FOLDER / "airlines.json", {})),
-        "ICONS": for_script(settings.read_json(settings.FOLDER / "aircraft-icons.json", {})),
+        "SHAPES": for_script(settings.read_json(settings.FOLDER / "aircraft-shapes.json", [])),
         "NAMES": for_script(settings.read_json(settings.FOLDER / "aircraft-names.json", {})),
         "DAYS_TEXT": days_text,
         "DAYS": str(settings.KEEP_DAYS),

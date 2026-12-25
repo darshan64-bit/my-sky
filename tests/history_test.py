@@ -112,6 +112,14 @@ same(conn.execute("SELECT direction, km FROM reach ORDER BY direction").fetchall
      "the range is one distance for each direction")
 same([round(collector.bearing(50, 0, *place)) for place in ((51, 0), (50, 1), (49, 0), (50, -1))], [0, 90, 180, 270], "directions")
 
+# Older versions made five tables that they never used: they go, and the flights stay.
+flown = left(conn, "flight_sessions"), left(conn, "positions")
+conn.executescript("CREATE TABLE flight_metadata (callsign TEXT); CREATE INDEX idx_flight_metadata_callsign ON flight_metadata(callsign);"
+                   "CREATE TABLE airline_metadata (icao TEXT)")
+conn.executescript((settings.FOLDER / "schema.sql").read_text(encoding="utf-8"))
+same([row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE name LIKE '%_metadata%'")], [], "old tables are removed")
+same((left(conn, "flight_sessions"), left(conn, "positions")), flown, "and the flights stay")
+
 # Trends: nothing is measured or saved while they are off
 trends.DATA_FILE = settings.SETTINGS_FILE.parent / "readings.json"
 trends.take_reading = lambda now: (round(now), -30, 100, 45, 0)

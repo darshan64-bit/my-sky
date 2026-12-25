@@ -50,3 +50,10 @@ CREATE INDEX IF NOT EXISTS idx_positions_time ON positions(timestamp);
 CREATE INDEX IF NOT EXISTS idx_flight_sessions_last_seen ON flight_sessions(last_seen);
 
 CREATE INDEX IF NOT EXISTS idx_flight_sessions_icao_time ON flight_sessions(icao, first_seen, last_seen);
+
+-- Versions before 0.9.30 also made these tables, but never put anything into them.
+DROP TABLE IF EXISTS aircraft_metadata;
+DROP TABLE IF EXISTS airline_metadata;
+DROP TABLE IF EXISTS airport_metadata;
+DROP TABLE IF EXISTS flight_metadata;
+DROP TABLE IF EXISTS flight_session_metadata;

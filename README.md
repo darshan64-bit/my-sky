@@ -53,6 +53,9 @@ want it simple. You can change your mind at any time on the Settings page.
   stars where they are now. Drag it to look around.
 - Press "Nearest first" above the list to sort it, or to see only some planes: by height, climbing
   or descending, airline, type or squawk. The map shows the same ones.
+- Too many names on the map? The Labels button hides them. The plane you opened keeps its own.
+- The shape on the map shows what kind of plane it is, from a small Cessna to an A380. My Sky knows
+  the size and the engines of about 1,400 types.
 - "Technical data" on the card of a plane shows everything else it sends, like the Mach number, the
   wind up there and how exact its position is. [What it all means](docs/DETAILS.md#technical-data)
 - In 3D, drag with the mouse to go around the flight and scroll to zoom. On a phone, drag to move,
