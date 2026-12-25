@@ -4840,7 +4840,8 @@ async function updateAircraft() {
     lastTry = Date.now();
     try {
         const heard = await getJson('/api/live', true, call.signal);
-        if (liveCall !== call) return;
+        // An answer that was under way while the computer slept is an old one: it must not count as heard just now.
+        if (liveCall !== call || Date.now() - awakeAt > FRESH) return;
         lastFeed = Date.now();
         liveFailed = false;
         showAircraft(heard);

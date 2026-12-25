@@ -277,7 +277,15 @@ def on_the_map(browser, errors):
     page.on("pageerror", lambda error: note(errors, f"on the map: {error.stack or error}"))
     page.add_init_script("{ const now = Date.now.bind(Date); let more = 0; Date.now = () => now() + more; window.jump = ms => { more += ms; }; }")
     heard = [plane("AAA1", 1, 51.45, -0.6), plane("BBB2", 2, 51.35, 0.5)]
-    page.route("**/api/live*", lambda route: route.fulfill(json=heard))
+    under_way = None            # a list: the next requests wait in it for their answer
+
+    def live(route):
+        if under_way is None:
+            route.fulfill(json=heard)
+        else:
+            under_way.append(route)
+
+    page.route("**/api/live*", live)
 
     def labels(expected, when):
         page.wait_for_timeout(1500)
@@ -314,10 +322,19 @@ def on_the_map(browser, errors):
     page.wait_for_timeout(3000)
     if not page.evaluate("$('three').open"):
         note(errors, "3D did not open")
+    # The computer sleeps for 25 minutes while an answer is under way. That old answer still has the aircraft.
+    # Without a graphics chip, each picture of a 3D view that is still loading takes seconds: be patient.
+    under_way = []
+    for _ in range(400):
+        page.wait_for_timeout(100)
+        if under_way:
+            break
+    old, under_way = under_way[0], None
+    page.evaluate("jump(1500000)")
+    old.fulfill(json=heard)
     heard.clear()
-    page.evaluate("jump(1500000)")                # the computer slept for 25 minutes
     try:
-        page.wait_for_selector(".word", timeout=20000)          # 3D is slow on a machine without a graphics chip
+        page.wait_for_selector(".word", timeout=90000)
         page.wait_for_timeout(700)
         said = page.locator(".word").inner_text(timeout=2000)
     except PlaywrightTimeout:
