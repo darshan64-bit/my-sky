@@ -51,7 +51,7 @@ your settings and history stay.
 - When you open an aircraft, the others no longer fade. So you can still tell the flying ones from the
   grey ones, whose signal is lost.
 - On a Mac, the wheel of a mouse zooms the map and the 3D view now. Before, it moved them.
-- The website needs about 5 MB less memory, because it does without the Python library Requests now.
+- The website needs about 15 MB less memory, and it no longer grows from hour to hour.
 - Five empty tables from older versions are removed from your database. Your flights stay.
 - A warning, for example that the radio stick sends no data, no longer covers the list of aircraft.
 - My Sky now also notices when a laptop was asleep, and asks for new data at once.

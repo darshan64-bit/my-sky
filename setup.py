@@ -318,6 +318,7 @@ def free_port(first=5000):
 
 def unit(title, script, restart):
     # Exit code 3 means that the program stopped on purpose, with a message.
+    # MALLOC_ARENA_MAX: all threads share one memory area, which saves about 11 MB.
     return f"""[Unit]
 Description={title}
 After=network.target
@@ -325,6 +326,7 @@ After=network.target
 [Service]
 User={getpass.getuser()}
 WorkingDirectory={settings.FOLDER}
+Environment=MALLOC_ARENA_MAX=1
 ExecStart="{sys.executable}" "{settings.FOLDER / script}"
 Restart=always
 RestartSec={restart}

@@ -7,7 +7,7 @@ card. These numbers come from tests on it:
 
 | | 6 aircraft | 100 aircraft |
 |---|---|---|
-| Memory for a quiet sky | about 40 MB | not measured |
+| Memory, website and history together | about 45 MB | not measured |
 | Written to the card | about 0.2 GB a day | about 0.8 GB a day |
 | History of 7 days (estimate) | 100 MB | 2 GB |
 | Sent to your browser while you watch | about 4 MB an hour | about 30 MB an hour |
