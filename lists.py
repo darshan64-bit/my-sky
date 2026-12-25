@@ -39,6 +39,7 @@ class Unavailable(Exception):
 
 
 trusted = ssl.create_default_context()      # checks the certificate and the name
+trusted.minimum_version = ssl.TLSVersion.TLSv1_2
 reached = None                              # the address that answered last
 
 

@@ -119,6 +119,7 @@ for name in ("right", "false"):
 def serve(name):
     """Start a server with one of the certificates. Returns its port."""
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
     context.load_cert_chain(folder / f"{name}.crt", folder / f"{name}.key")
     server = Server(("127.0.0.1", 0), GitHub)
     server.socket = context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
@@ -150,6 +151,7 @@ def later(seconds):
 
 lists.HOST, lists.Connection.default_port, lists.ANSWER_TIMEOUT = "localhost", serve("right"), 1
 lists.trusted = ssl.create_default_context(cafile=folder / "right.crt")
+lists.trusted.minimum_version = ssl.TLSVersion.TLSv1_2
 AIRCRAFT_FILE = lists.AIRCRAFT + "/440.csv"
 
 same(reading(AIRCRAFT_FILE), (FILES[AIRCRAFT_FILE], ""), "a file is read")
