@@ -17,8 +17,8 @@ I have a small ADS-B station at home, and I wanted to see what flies over it. So
 You get a live map of the planes your antenna picks up. Click one to see where it is going. If
 you want to see it with your own eyes, press Look up: it shows in which direction and how high to
 look. You can also open it in 3D and fly along over the real hills. If you missed a plane, you
-can find it later and watch it again, up to 7 days back. It also remembers your records, like
-the farthest and the fastest plane.
+can find it later and watch it again, up to 30 days back. A heatmap shows where most of them
+fly. It also remembers your records, like the farthest and the fastest plane.
 
 It is small. I use it on a Raspberry Pi 3A+ with 512 MB of memory, and it does not need Docker.
 
@@ -30,30 +30,37 @@ off. [Here is what others get to see](docs/DETAILS.md#privacy), and
 
 ![Live map with the list of planes](docs/live-map.webp)
 
+![The heatmap shows where most planes flew in the last 7 days](docs/heatmap.webp)
+
 ![Look up, with the way to one plane in the sky](docs/look-up.webp)
 
 ## Extras you can turn on
 
-My Sky works without any of these. Turn them on if you like them, or leave them off if you
-want it simple. You can change your mind at any time on the Settings page.
+My Sky works without any of these. Until you turn them on, it shows the live map and nothing
+else. You choose when you open it for the first time, and you can change your mind at any time
+on the Settings page. The ones I recommend are marked with a star.
 
+- ⭐ History, replay and the heatmap. From 1 to 30 days, and I recommend 7.
+- ⭐ Plane types and routes, so you see an A320 from Chennai to Delhi and not just a dot with a
+  number.
+- ⭐ Town and airport names in the 3D view.
+- ⭐ Trends, which are charts of your reception and the temperature of your Pi.
 - Clouds and rain on the map, with a free [OpenWeather](https://openweathermap.org/price) key.
 - A cleaner map with a proper dark version, with a free
   [CARTO](https://www.carto.com/basemaps/apikey/) key.
-- Plane types and routes, so you see an A320 from Chennai to Delhi and not just a dot with a
-  number. Part of the recommended settings, and you can say no during setup.
-- Town and airport names in the 3D view. The same goes for these.
-- History and replay, from 1 to 7 days, or none at all.
-- Trends, which are charts of your reception and the temperature of your Pi. On from the start,
-  and you can say no during setup.
 
 ## Easy to miss
 
+- Press Layers on the map. The heatmap shows where most planes flew in the last 7 days, or how
+  high they fly there. In the same menu you find how far your antenna really reaches in every
+  direction, circles with the distance, and a button that hides the names when there are too many.
 - Look up shows the sky as you would see it from your antenna, with the sun, the moon and the
-  stars where they are now. Drag it to look around.
+  stars where they are now. Drag it to look around. The small dial shows the same sky from above:
+  tap it to turn that way.
 - Press "Nearest first" above the list to sort it, or to see only some planes: by height, climbing
   or descending, airline, type or squawk. The map shows the same ones.
-- Too many names on the map? The Labels button hides them. The plane you opened keeps its own.
+- The small flag on the card of a plane is the country where it is registered. Type a country into
+  the filter, and you see only the planes from there.
 - The shape on the map shows what kind of plane it is, from a small Cessna to an A380. My Sky knows
   the size and the engines of about 1,400 types.
 - "Technical data" on the card of a plane shows everything else it sends, like the Mach number, the
@@ -63,7 +70,7 @@ want it simple. You can change your mind at any time on the Settings page.
   satellite pictures from 2025, and one button switches to 2016.
 - The 3D view is there to show how high a plane is above the hills around you. The free satellite
   pictures show mountains, rivers and cities, but no single buildings.
-- The range button draws how far your antenna really reaches in every direction.
+- Distances are in nautical miles (NM), as in aviation. One is 1.85 km.
 - The Station page shows how your receiver and your Pi are doing. Press Trends there to see
   your flights by the hour, your reception and the temperature of the Pi.
 - In History you can pick one airline or one day, or sort by the farthest flight.
@@ -76,11 +83,11 @@ want it simple. You can change your mind at any time on the Settings page.
 - A receiver that is already running with a decoder: [readsb](https://github.com/wiedehopf/readsb),
   dump1090-fa (PiAware), [ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder),
   [adsb.im](https://adsb.im) or [Glint](https://github.com/darshan64-bit/glint). My Sky only reads
-  from it. It does not change it. **You have no decoder yet?** Try Glint, our own one. It is made for
-  small computers and weak signals.
+  from it. It does not change it. **You have no decoder yet?** Try Glint. I made it too, for small
+  computers and weak signals.
 - The location of your antenna, like `51.5074, -0.1278`. Right-click your home in
   [Google Maps](https://www.google.com/maps) and copy the two numbers. The map shows your station
-  exactly there, to everyone who can open your website.
+  exactly there, to everyone who can open your website. You can hide it on the Settings page.
 
 If you are starting from zero, or Linux is new to you, use the
 [step by step guide](docs/INSTALL.md) instead.
@@ -93,15 +100,19 @@ Copy this into a terminal on your Pi:
 wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt-get update -q && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
 ```
 
-It downloads My Sky, checks the file and installs it. Then it asks you five things: your
-location, a name for your station, where you want to open the website, your receiver and a few
-settings. For the last two you can usually just press Enter.
+It downloads My Sky, checks the file and installs it. Then it asks you three things: your
+location, a name for your station, and your decoder, which it finds by itself.
 
-When it is done, it shows two things:
+When it is done, it shows a link and a code, like this:
 
-- The address of your website, like `http://192.168.1.20:5000`. Open it on a phone or computer
-  on your home network.
-- Your settings code, like `4827-1936`. You need it to change settings on the website.
+```text
+    Link   http://192.168.1.20:5000
+    Code   4827-1936
+```
+
+Open the link on a phone or computer at home and enter the code. There you choose the rest.
+What I recommend is on already, so you can also just save it. If you would rather have only the
+live map, press Cancel.
 
 Planes should show up within a minute, if there are any near you. If something goes wrong,
 [look here](docs/INSTALL.md#if-something-does-not-work).

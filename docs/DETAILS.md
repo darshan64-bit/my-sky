@@ -7,10 +7,22 @@ card. These numbers come from tests on it:
 
 | | 6 aircraft | 100 aircraft |
 |---|---|---|
-| Memory, website and history together | about 45 MB | not measured |
+| Memory, website and history together | about 39 MB | not measured |
 | Written to the card | about 0.2 GB a day | about 0.8 GB a day |
-| History of 7 days (estimate) | 100 MB | 2 GB |
 | Sent to your browser while you watch | about 4 MB an hour | about 30 MB an hour |
+
+**How much space does the history need?** Each position takes about 150 bytes, and on my station a
+flight has about 50 of them. With a very good antenna it can be a lot more. The worst case is a
+flight that you receive for half an hour without a gap.
+
+| 1,000 flights a day | Usually | Worst case |
+|---|---|---|
+| 7 days, recommended | 56 MB | 380 MB |
+| 14 days | 110 MB | 760 MB |
+| 30 days | 240 MB | 1.6 GB |
+
+The Settings page shows these numbers too, and after a day also what your own station needs. The more
+days you keep, the more of the card is used, and the slower the history gets.
 
 Positions are read every 5 seconds but saved together every 30 seconds, which
 is much gentler on the card. If the power goes out, you may lose the last half
@@ -49,6 +61,7 @@ does not send it, or not right now.
 | Source | ADS-B: the aircraft sends its own position. MLAT: several stations worked it out together. TIS-B and ADS-R: a ground station sends it |
 | Cat. | The kind of aircraft, from A1 (light) to A5 (heavy). A7 is a helicopter |
 | NIC, NACp, NACv, SIL, GVA, SDA | How much its position (NIC, NACp), speed (NACv), and height (GVA) can be trusted, and how reliable its equipment is (SIL, SDA). More is better |
+| Registered in | The country, worked out from the code that every aircraft has. The small flag beside the registration shows the same. Windows cannot draw flags |
 | Switched on | What the autopilot is doing |
 
 ## Checking the download
@@ -100,7 +113,7 @@ when the newest build, its tests and these checks all worked. Every run is publi
 | Services | `my-sky-web` (the website) and `my-sky-collector` (the history), in `/usr/lib/systemd/system` |
 | User | `my-sky`, a system user without a login. It is added to the `video` group, only to read the Pi's power warnings |
 | Your data | `/var/lib/my-sky`. [Everything that is saved there](#what-it-saves) |
-| Network | The website on port 5000, or the next free port up to 5049. It listens only on the Pi itself, unless you answer `y` to "Open from phones and computers at home?" |
+| Network | The website on port 5000, or the next free port up to 5049. Everyone on your home network can open it. To allow only the Pi itself, run `sudo my-sky-setup network` |
 | Other programs | Nothing is changed. My Sky only reads the data that your decoder already writes |
 
 The services run with extra protection from systemd: they cannot gain new rights and
@@ -118,7 +131,7 @@ have set it.
 
 | What | File | How long it stays |
 |---|---|---|
-| Every position of each aircraft, every 5 seconds: time, aircraft code, flight number, place, altitude, speed, direction, climb, signal, distance and squawk | `flights.db` | As many days as your history has, 1 to 7. With the history off, about 15 minutes after the last signal |
+| Every position of each aircraft, every 5 seconds: time, aircraft code, flight number, place, altitude, speed, direction, climb, signal, distance and squawk | `flights.db` | As many days as your history has, 1 to 30. With the history off, about 15 minutes after the last signal |
 | One line for each flight and each aircraft: when and where it was first and last heard, and its farthest, highest and fastest | `flights.db` | The same |
 | Your records: farthest, highest and fastest with flight number and time, and the busiest day | `flights.db` | Until you reset them |
 | The farthest distance in each of 72 directions, without saying which aircraft it was | `flights.db` | Today and yesterday |
@@ -132,7 +145,8 @@ Errors and a line for each start go to the system log of the Pi. Such a line can
 aircraft code or a flight number, when something about that flight could not be looked up.
 How long the log stays depends on your Pi.
 
-**Not saved:** aircraft types and routes. My Sky reads them from its own lists on GitHub and only
+**Not saved:** the heatmap. The Pi draws it from the history and keeps it in memory. Also not saved
+are aircraft types and routes. My Sky reads them from its own lists on GitHub and only
 remembers a few lines, about the aircraft on the map and the flights you opened last. They are gone
 after a restart. My Sky does not save who opens your website either.
 
@@ -142,13 +156,14 @@ saves space, but it does not write much less: the path of an aircraft in range i
 as long as you can see it.
 
 **In your browser:** the light or dark look, the order of the list, whether Technical data is open,
-whether the labels on the map are on, the ground you chose in 3D, the last aircraft on the map until
-you close the tab, and your settings code if you entered it. "Forget code" on the Settings page
-deletes the code.
+what you chose in the Layers menu, the ground you chose in 3D, whether you closed the settings at
+your first visit, the last aircraft on the map until you close the tab, and your settings code if
+you entered it. "Close" on the Settings page deletes the code from the browser.
 
-You can switch off the history and Trends during setup and on the Settings page. What was saved
-for them is then deleted. `flights.db` does not get smaller by that, but its free space is used
-again. It keeps two helper files next to it, `flights.db-wal` and `flights.db-shm`.
+You can switch off the history and Trends on the Settings page. What was saved for them is then
+deleted. `flights.db` does not get smaller by that, but its free space is used again. It keeps two
+helper files next to it, `flights.db-wal` and `flights.db-shm`. A new installation keeps neither the
+history nor Trends until you have saved the settings once.
 
 ## Privacy
 
@@ -171,7 +186,8 @@ This is what they get:
 | Your internet address | All of them, as with every website |
 
 On the Settings page you can switch off the aircraft lookups, the route lookups and the town
-names, or all three at once during setup. Then only the map, satellite and hill pictures come
+names. A new installation does none of them until you have saved the settings once. Without them,
+only the map, satellite and hill pictures come
 from outside, the weather if you use it, and the daily look for a newer version. Your station
 and location are not part of that look. The page's fonts and map code come from your Pi, and
 the time zone is found on the Pi too, without asking anyone.
@@ -185,8 +201,13 @@ A few more things to know:
 
 - Anyone who can open your website can also read your map and weather keys, so
   please use free keys.
-- The map shows your station exactly where you entered it, to everyone who can open your website.
-  If you do not want that, run `sudo my-sky-setup location` and enter a place nearby. Distances and
-  the Look up view are then a little off, because they are measured from there.
-- The Settings page needs your settings code. On your home network it is sent without
-  encryption, like the rest of the page, so please do not use the code for anything else.
+- The map shows your station exactly where you entered it, to everyone who can
+  open your website. On the Settings page you can hide it. The dot, the circles
+  and the name in 3D are then gone, and the map no longer opens right above it.
+  That is no lock: distances stay exact, so somebody who knows how can still
+  work out the place. If that is not enough, run `sudo my-sky-setup location`
+  and enter a place nearby. Distances and the Look up view are then a little
+  off, because they are measured from there.
+- The Settings page needs your settings code. You can choose your own there. On
+  your home network it is sent without encryption, like the rest of the page, so
+  please do not use the code for anything else.

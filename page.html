@@ -151,7 +151,8 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .figure { display: inline-block; background: var(--metal); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 #live-count .figure, .beaten .figure { background-image: var(--gold); }
 /* A number that changes turns like a counter: the digits of a wheel stand below each other, and only one of them shows. */
-.wheel { position: relative; display: inline-block; overflow: clip; visibility: hidden; }
+/* At the top of its line: Safari made the line taller while the digits turned, and everything below jumped. */
+.wheel { position: relative; display: inline-block; vertical-align: top; overflow: clip; visibility: hidden; }
 .wheel::before { content: attr(data-strip); position: absolute; left: 0; top: 0; visibility: visible; white-space: pre; background: var(--metal) 0 0 / 100% 1lh; -webkit-background-clip: text; background-clip: text; }
 #live-count .wheel::before, .beaten .wheel::before { background-image: var(--gold); }
 @supports not (overflow: clip) { .wheel { clip-path: inset(0); } }
@@ -247,6 +248,10 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 #weather-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 16.5a4 4 0 0 1-.4-8A5.6 5.6 0 0 1 17.3 8a4.3 4.3 0 0 1-.3 8.5Z'/%3E%3Cpath d='M9 19.5v1M12.5 19.5v1.5M16 19.5v1'/%3E%3C/svg%3E"); }
 #labels-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.7v6.6a2 2 0 0 0 .6 1.4l7.4 7.4a2 2 0 0 0 2.8 0l5.8-5.8a2 2 0 0 0 0-2.8l-7.4-7.4a2 2 0 0 0-1.4-.6H4.7a1.2 1.2 0 0 0-1.2 1.2Z'/%3E%3Ccircle cx='8.2' cy='8.2' r='1.1' fill='%23000'/%3E%3C/svg%3E"); }
 #range-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 19 6.5 21 13l-5 6.5-7 1L4 15 3 9l4-3.5Z'/%3E%3Ccircle cx='12' cy='12' r='1.6' fill='%23000'/%3E%3C/svg%3E"); }
+#circles-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4.7'/%3E%3Ccircle cx='12' cy='12' r='.6' fill='%23000'/%3E%3C/svg%3E"); }
+#layers-open { order: 1; --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m12 3.4 9 4.9-9 4.9-9-4.9ZM3.4 12.4l8.6 4.7 8.6-4.7M3.4 16.3 12 21l8.6-4.7'/%3E%3C/svg%3E"); }
+#layers-open.lit { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
+#layers-open.lit::before { background: var(--accent); }
 /* A new station has no range to show yet */
 #range-toggle.no-range { background: none; color: var(--ink-2); }
 #range-toggle.no-range::before { background: var(--ink-2); opacity: .5; }
@@ -254,7 +259,7 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .full-toggle .shrink, .map-full .full-toggle .grow { display: none; }
 .map-full .full-toggle .shrink { display: block; }
 /* On a very small screen an opened flight needs the place of the buttons: only "Look up" stays. */
-.crowded #weather-toggle, .crowded #range-toggle, .crowded #labels-toggle, .crowded #full-toggle { display: none; }
+.crowded #layers-open, .crowded #full-toggle { display: none; }
 /* Parts of the map itself. The history has a map too, for the replay. */
 .leaflet-container { font: 400 12px/1.45 var(--sans); }
 .leaflet-container a { color: var(--blue); }
@@ -288,6 +293,17 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 [data-theme="day"] .weather-precip-layer { filter: saturate(2.6) contrast(1.4) brightness(.8); }
 [data-theme="night"] .weather-cloud-layer { filter: grayscale(1) contrast(2) brightness(1.05) opacity(.95); }
 [data-theme="night"] .weather-precip-layer { filter: saturate(2) contrast(1.45) brightness(.9) opacity(.9); }
+/* Over the heatmap: the map steps back, and the circles can be read on everything */
+.heat { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; will-change: transform; }
+.leaflet-heat-pane { transition: opacity .3s; }
+.heat.unfolds { animation: unfold 1.2s cubic-bezier(.35,.1,.25,1); }
+@keyframes unfold { from { clip-path: circle(0 at var(--x) var(--y)); } to { clip-path: circle(100% at var(--x) var(--y)); } }
+#map .leaflet-tile-pane { transition: opacity .5s; }
+#map.has-heat .leaflet-tile-pane { opacity: .7; }
+[data-theme="night"] #map.has-heat .leaflet-tile-pane { opacity: .5; }
+.ring { stroke: var(--ink); stroke-width: 1; stroke-opacity: .5; stroke-dasharray: 3 5; }
+[data-theme="day"] .ring { stroke-opacity: .7; }
+.ring-name span { position: absolute; transform: translate(-50%, -50%); padding: 1px 7px; border-radius: 8px; background: var(--surface); font: 600 10.5px/1.4 var(--sans); white-space: nowrap; color: var(--ink-2); }
 /* The station sends out a quiet pulse as long as the receiver answers */
 .station-pin { display: grid; place-items: center; }
 .station-pin::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--magenta); border: 3px solid var(--halo); box-shadow: 0 0 0 2px var(--magenta); transform: scale(max(.4, var(--zoom-scale, 1))); transition: transform .25s; }
@@ -398,7 +414,7 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 #sky-canvas { position: relative; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -4px; }
 #sky-canvas:active { cursor: grabbing; }
 .sky-on #map { visibility: hidden; }
-.sky-up #weather-toggle, .sky-up #range-toggle, .sky-up #labels-toggle { display: none; }
+.sky-up #layers-open { display: none; }
 
 /* ---------- History, Station, About and Settings ---------- */
 .page { width: 100%; max-width: 1180px; margin: 0 auto; padding: 32px var(--pad) 48px; }
@@ -489,13 +505,27 @@ tbody tr:last-child td { border-bottom: 0; }
 #view-settings { max-width: 760px; }
 .set-note { margin-bottom: 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--blue-wash); }
 .set-note.bad { background: none; border-color: var(--bad); color: var(--bad); }
-.set-lock { display: grid; gap: 8px; }
+.set-lock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .set-line { display: flex; gap: 8px; }
 .set-form fieldset { margin: 0 0 22px; padding: 4px 18px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
 .set-form legend { padding: 0 6px; font-weight: 700; }
+/* The first visits, until the owner has saved */
+.set-first { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; margin-bottom: 22px; padding: 14px 18px; border: 1px solid var(--accent); border-radius: 8px; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.set-first p { flex: 1 1 240px; margin: 0; }
+.tabs .todo::after { content: ''; position: absolute; top: 5px; right: 5px; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.basics { width: min(400px, 100vw - 32px); }
+.basics div { padding: 18px; }
+.basics h2 { margin: 0 0 8px; font-size: 18px; }
+.basics .sub { margin-top: 8px; }
+.basics .set-line { justify-content: flex-end; margin-top: 16px; padding: 0; }
 .set-row { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 12px 0; }
 .set-row + .set-row { border-top: 1px solid var(--line); }
 .set-row small { display: block; max-width: 48ch; font-size: 12px; color: var(--ink-2); }
+/* How much of the card the days need: below, over the whole width */
+.set-row:has(#set-size) { flex-wrap: wrap; row-gap: 4px; }
+.set-row:has(#set-size) > span { flex: 1 1 0; }
+.set-row #set-size { flex: 0 0 100%; max-width: none; }
+#set-size:empty { display: none; }
 .set-lock input, .set-form select, .set-form input:not(.toggle) { height: 40px; min-width: 0; padding: 0 12px; font-size: 16px; color: var(--ink); background: var(--raised); border: 1px solid var(--line); border-radius: 6px; }
 .set-lock input, .set-form input:not(.toggle) { width: 200px; }
 .set-form select { flex: none; width: 110px; }
@@ -503,7 +533,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .toggle::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--raised); transition: left .15s; }
 .toggle:checked { background: var(--good); }
 .toggle:checked::before { left: 23px; }
-.set-save { display: flex; gap: 10px; margin-bottom: 26px; }
+.set-save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 26px; }
+.set-save small { color: var(--ink-2); font-size: 12px; }
 .set-commands li { padding: 5px 0; }
 .set-commands code, .set-lock code { margin-right: 8px; font-family: var(--mono); font-weight: 700; }
 .foot { display: flex; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; padding: 0 var(--pad) 9px; font-size: 12px; color: var(--ink-2); }
@@ -699,7 +730,7 @@ tbody tr:last-child td { border-bottom: 0; }
     .sheet-close, .grab { display: none; }
     .sheet-card header { padding-right: 16px; border-top: 1px solid var(--edge-line); }
     .layers { top: var(--under); right: var(--side); }
-    .on-live .leaflet-top.leaflet-left { left: auto; right: calc(var(--side) + 1px); top: calc(var(--under) + 222px); }
+    .on-live .leaflet-top.leaflet-left { left: auto; right: calc(var(--side) + 1px); top: calc(var(--under) + 142px); }
     .on-live .leaflet-top .leaflet-control { margin: 0; }
     /* The credits get longer with the clouds: they stay beside the panel, on two lines if they must */
     .on-live:not(.map-full) .leaflet-control-attribution { max-width: calc(100vw - var(--panel) - 40px); }
@@ -712,13 +743,11 @@ tbody tr:last-child td { border-bottom: 0; }
 /* With enough room the buttons on the map carry their names */
 @media (min-width: 1280px) {
     .layers { flex-direction: row; align-items: center; }
-    .switch { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 15px 0 12px; font-size: 13px; }
-    .switch::before { width: 18px; height: 18px; }
-    #sky-toggle { order: 1; }
-    .full-toggle { order: 2; }
-    #labels-toggle { order: -1; }
+    .layers .switch { display: flex; align-items: center; gap: 8px; width: auto; padding: 0 15px 0 12px; font-size: 13px; }
+    .layers .switch::before { width: 18px; height: 18px; }
+    .layers #layers-open { order: -2; }
     .on-live .leaflet-top.leaflet-left { top: calc(var(--under) + 56px); }
-    .on-live .problems { max-width: min(520px, 100vw - var(--panel) - 600px); }
+    .on-live .problems { max-width: min(520px, 100vw - var(--panel) - 330px); }
     .stats dt, .hero dt { font-size: 10.5px; }
     .stats dd { font-size: 17px; line-height: 17.6px; }
     .stats small { font-size: 11px; }
@@ -759,6 +788,7 @@ tbody tr:last-child td { border-bottom: 0; }
     .legend { padding: 5px 12px 6px; font-size: 9.5px; }
     .back { height: 32px; }
     .layers { flex-direction: row; }
+    .layers #layers-open { order: -2; }
     .on-live .leaflet-top.leaflet-left, .on-live .problems { top: calc(var(--under) + 54px); }
 }
 /* A very small one: pictures instead of words in the menu, as on a phone held upright */
@@ -766,6 +796,7 @@ tbody tr:last-child td { border-bottom: 0; }
     .tabs { width: clamp(182px, 100vw - 510px, 270px); }
     .tabs a { font-size: 0; }
     .tabs svg { display: block; width: 18px; height: 18px; }
+    .tabs .todo::after { right: calc(50% - 14px); }
     [data-record="day"] small { display: none; }
 }
 
@@ -779,6 +810,7 @@ tbody tr:last-child td { border-bottom: 0; }
     .tabs { position: fixed; z-index: 1; left: 50vw; bottom: calc(8px + var(--safe)); transform: translateX(-50%); width: min(100vw - 20px, 440px); height: 54px; padding: 5px; border: 1px solid var(--edge-line); border-radius: 22px; background: var(--surface); box-shadow: var(--float); }
     .tabs a { height: auto; flex-direction: column; gap: 2px; padding: 0; border-radius: 17px; font-size: 10.5px; }
     .tabs svg { width: 19px; height: 19px; }
+    .tabs .todo::after { right: calc(50% - 15px); }
     .tabs a:active svg { transform: scale(.86); }
     .tabs::before { top: 5px; bottom: 5px; border-radius: 17px; }
     /* The list ends softly just above the menu, so that nothing shows beside it */
@@ -811,6 +843,11 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 639px) and (max-height: 700px) {
     .legend { order: 5; padding: 6px 18px calc(74px + var(--safe)); }
     #aircraft-list { padding-bottom: 0; }
+}
+/* On a very low one the buttons lie in a row, so that the list does not cover them */
+@media (max-width: 639px) and (max-height: 540px) {
+    .layers { flex-direction: row; }
+    .layers #layers-open { order: -2; }
 }
 @media (max-width: 400px) {
     .cols, .row { gap: 6px; }
@@ -891,7 +928,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .nerd dd { white-space: nowrap; }
 .nerd [title] { cursor: help; }
 .sheet-card .card.nerd .codes { grid-template-columns: repeat(7, 1fr); column-gap: 4px; }
-.sheet-card .card.nerd .modes { grid-template-columns: 1fr; }
+.sheet-card .card.nerd .modes { grid-template-columns: 1fr 2fr; }
 .nerd .modes dd, .nerd dl:first-child div:nth-child(3n) dd { white-space: normal; }
 /* Beside the map it opens over the list, on a phone from below */
 @media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
@@ -903,9 +940,32 @@ tbody tr:last-child td { border-bottom: 0; }
     .sift input, .sift select { font-size: 16px; }
     .sheet-card:not(.is-open) .nerd, .sheet-card:not(.is-open) .nerd-more { display: none; }
 }
+/* The menu of the layers. What lies beside it stays bright, so that every choice can be seen at once. */
+.menu::backdrop { background: none; }
+.menu h3 { display: flex; justify-content: space-between; }
+#heat-modes[title] .chip { opacity: .5; cursor: default; }
+.heat-key { height: 36px; margin-top: 10px; font-size: 11.5px; color: var(--ink-2); }
+.heat-key p { display: flex; justify-content: space-between; margin: 0; padding-top: 3px; }
+.heat-key i { display: block; height: 10px; border-radius: 5px; }
+.heat-key [role="group"] { margin: 0; }
+.sift .tiles { display: flex; flex-wrap: wrap; margin-top: 12px; }
+.tiles h3 { flex: none; width: 100%; }
+.tiles .switch { flex: 1 1 0; justify-items: center; gap: 7px; width: auto; height: 62px; border: 1px solid var(--edge-line); border-radius: 16px; font-size: 11.5px; }
+.tiles .switch[aria-pressed="true"]:not(.no-range) { border-color: var(--accent); color: color-mix(in srgb, var(--accent) 70%, var(--ink)); }
+@media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
+    .sift.menu { left: auto; right: calc(var(--side) + 56px); top: var(--under); width: 330px; max-height: calc(100dvh - var(--under) - var(--side)); }
+}
+@media (min-width: 1280px), (min-width: 640px) and (orientation: landscape) and (max-height: 520px), (min-width: 640px) and (max-width: 1009px) and (orientation: landscape), (min-width: 900px) and (max-width: 1009px) {
+    .sift.menu { right: var(--side); top: calc(var(--under) + 54px); max-height: calc(100dvh - var(--under) - 54px - var(--side)); }
+}
+@media (min-width: 640px) and (orientation: landscape) and (max-height: 400px) { .sift.menu { top: 8px; max-height: calc(100dvh - 16px); } }
 /* A narrow panel: fewer in a line, so that nothing is squeezed */
 @container (max-width: 325px) { .sift [style*="n:5"] { grid-template-columns: repeat(3, 1fr); } }
-@container (max-width: 285px) { .sift [style*="n:4"] { grid-template-columns: 1fr 1fr; } }
+@container (max-width: 285px) {
+    .sift [style*="n:4"] { grid-template-columns: 1fr 1fr; }
+    .sift .heat-key [role="group"] { grid-template-columns: repeat(4, auto); gap: 4px; }
+    .heat-key .chip { gap: 4px; font-size: 10.5px; }
+}
 
 /* ---------- For people who prefer less movement ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -931,8 +991,6 @@ tbody tr:last-child td { border-bottom: 0; }
 .word { position: fixed; z-index: 1290; left: 50%; top: 50%; width: max-content; max-width: min(300px, 100vw - 130px); padding: 13px 18px; border: 1px solid var(--edge-line); border-radius: 20px; background: var(--surface); box-shadow: var(--float); font-size: 13px; line-height: 1.5; text-align: center; color: var(--ink-2); cursor: pointer; transform: translate(-50%, -50%); animation: rise .3s .2s backwards; }
 .word b { color: var(--ink); }
 body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
-/* Five buttons beside a list, on a very low phone */
-@media (max-width: 639px) and (max-height: 600px) { .layers > .switch, .layers > .full-toggle { width: 34px; height: 34px; } .layers.layers { gap: 0; } }
 @media (max-width: 350px) { .top .feed { overflow: hidden; -webkit-mask: linear-gradient(90deg, #000 86%, transparent); mask: linear-gradient(90deg, #000 86%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .catching i { animation: none; } .catching, .catching.on, .word { transition-property: opacity, visibility; animation: none; } }
 </style>
@@ -991,9 +1049,7 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
                 <div id="sky-view" hidden><i id="sky-air"></i><i id="sky-land"></i><canvas id="sky-canvas" tabindex="0" role="img" aria-label="The sky around the station, with every aircraft in its true direction. Drag, swipe with two fingers or use the arrow keys to turn around. The list has the same aircraft."></canvas></div>
                 <div class="layers">
                     <button class="switch" id="sky-toggle" type="button" aria-pressed="false" title="Look up: the sky around the station">Look up</button>
-                    <button class="switch" id="weather-toggle" type="button" aria-pressed="false" title="Clouds and rain">Weather</button>
-                    <button class="switch" id="range-toggle" type="button" aria-pressed="true" title="Area covered by this receiver in the last @@DAYS_TEXT@@">@@DAYS@@-day range</button>
-                    <button class="switch" id="labels-toggle" type="button" aria-pressed="true" title="Flight numbers beside the aircraft">Labels</button>
+                    <button class="switch" id="layers-open" type="button" aria-haspopup="dialog" title="Heatmap, range, circles, weather and labels">Layers</button>
                     <button class="full-toggle" id="full-toggle" type="button" aria-pressed="false" aria-label="Full-screen map" title="Full-screen map">
                         <svg class="grow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
                         <svg class="shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
@@ -1005,9 +1061,24 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
         <dialog class="sift" id="sift" aria-labelledby="sift-title"><div class="sift-in">
             <div class="trends-head"><h2 id="sift-title">Sort and filter</h2><button type="button" id="sift-close" aria-label="Close">×</button></div>
             <label class="sift-line">Sort by<select id="sift-order"></select></label>
-            <input type="search" id="sift-text" placeholder="Callsign, airline, type, squawk" aria-label="Show only aircraft with this text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+            <input type="search" id="sift-text" placeholder="Callsign, airline, type, country" aria-label="Show only aircraft with this text" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
             <div id="sift-groups"></div>
             <div class="sift-foot"><span id="sift-count" role="status"></span><button type="button" class="btn" id="sift-clear">Show all</button></div>
+        </div></dialog>
+        <dialog class="sift menu" id="layers-menu" aria-labelledby="layers-title"><div class="sift-in">
+            <div class="trends-head"><h2 id="layers-title">Layers</h2><button type="button" id="layers-close" aria-label="Close">×</button></div>
+            <div role="group" aria-label="Heatmap" id="heat-modes" style="--n:3"><h3>Heatmap <span id="heat-days"></span></h3>
+                <button type="button" class="chip" value="" aria-pressed="true">Off</button>
+                <button type="button" class="chip" value="traffic" aria-pressed="false">Traffic</button>
+                <button type="button" class="chip" value="altitude" aria-pressed="false">Altitude</button>
+            </div>
+            <div class="heat-key" id="heat-key" role="status"></div>
+            <div role="group" aria-label="On the map" class="tiles"><h3>On the map</h3>
+                <button class="switch" id="range-toggle" type="button" aria-pressed="true" title="Area covered by this receiver in the last @@DAYS_TEXT@@">Range</button>
+                <button class="switch" id="circles-toggle" type="button" aria-pressed="false" title="Distances around the station">Circles</button>
+                <button class="switch" id="weather-toggle" type="button" aria-pressed="false" title="Clouds and rain">Weather</button>
+                <button class="switch" id="labels-toggle" type="button" aria-pressed="true" title="Flight numbers beside the aircraft">Labels</button>
+            </div>
         </div></dialog>
         <div class="sheet-card" id="sheet" role="region" aria-label="Selected aircraft" hidden>
             <div class="sheet-top">
@@ -1129,21 +1200,24 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
     </section>
 
     <section class="view page" id="view-settings" hidden>
-        <div class="page-head"><div><h1>Settings</h1><p class="sub">For the owner of this station.</p></div></div>
+        <div class="page-head"><div><h1 id="set-title">Settings</h1><p class="sub" id="set-sub">For the owner of this station.</p></div></div>
         <p class="set-note" id="set-note" role="status" hidden></p>
         <form class="set-lock" id="set-lock">
             <label for="set-code">Settings code</label>
-            <div class="set-line"><input id="set-code" inputmode="numeric" autocomplete="off" placeholder="0000-0000" maxlength="12"><button class="btn primary" type="submit">Open</button></div>
-            <p class="sub">Setup showed it at the end. To see it again, run this on the Pi: <code>@@CODE_COMMAND@@</code></p>
+            <div class="set-line"><input id="set-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0000-0000" maxlength="40"><button class="btn primary" type="submit">Open</button><button class="btn" type="button" data-later hidden>Cancel</button></div>
+            <p class="sub">The setup showed it at the end. Forgotten? This shows it again, in a terminal on the Pi: <code>@@CODE_COMMAND@@</code></p>
         </form>
         <form class="set-form" id="set-form" hidden>
+            <div class="set-first" id="set-first" hidden><p><b>The recommended settings are on already.</b> Save them as they are, or change what you like below.</p><div class="set-line"><button class="btn primary" type="submit">Save and start</button><button class="btn" type="button" data-later>Cancel</button></div></div>
             <fieldset><legend>Station</legend>
                 <label class="set-row"><span><b>Name</b><small>At the top of the page</small></span><input name="name" maxlength="30" required></label>
+                <label class="set-row"><span><b>Station on the map</b><small>A dot where your antenna is. Off: the dot, the circles and the name in 3D are gone. Distances stay exact, so somebody who knows how can still work out the place.</small></span><input type="checkbox" class="toggle" name="show_station"></label>
                 <label class="set-row"><span><b>Time zone</b><small>For the clock, "today" and the night colours. <button type="button" class="text-button" id="set-zone" hidden></button><span id="set-zone-hint" hidden>Press Save to keep it.</span></small></span><input name="time_zone" maxlength="40" spellcheck="false" autocapitalize="off" required></label>
+                <label class="set-row"><span><b>Your own code</b><small>To open this page, instead of the one from the setup. At least 6 letters or numbers.</small></span><input name="code" maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="New code"></label>
             </fieldset>
             <fieldset><legend>What is saved</legend>
-                <label class="set-row"><span><b>Keep a history</b><small>Off: past flights are not saved, and the path of an aircraft goes about 15 minutes after its last signal. Your records stay, and for today and yesterday the number of flights and your range.</small></span><input type="checkbox" class="toggle" name="history"></label>
-                <label class="set-row"><span><b>Days to keep</b><small>Older flights are deleted for good. Records stay.</small></span><select name="days"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7 days</option></select></label>
+                <label class="set-row"><span><b>Keep a history</b><small>Past flights, their replay and the heatmap. Off: an aircraft keeps its whole path while you receive it, and about 15 minutes after its last signal it is deleted. Records stay.</small></span><input type="checkbox" class="toggle" name="history"></label>
+                <label class="set-row"><span><b>Days to keep</b><small>7 days are recommended. Older flights are deleted for good.</small></span><select name="days"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7 days</option><option value="10">10 days</option><option value="14">14 days</option><option value="21">21 days</option><option value="30">30 days</option></select><small id="set-size"></small></label>
                 <label class="set-row"><span><b>Trends</b><small>Charts on the Station page. For reception and temperature, one reading every 5 minutes is saved, for 7 days. Off: these readings are deleted.</small></span><input type="checkbox" class="toggle" name="trends"></label>
                 <div class="set-row"><span><b>Records</b><small>Farthest, highest, fastest and the busiest day. Start again after moving the antenna.</small></span><button type="button" class="btn" id="set-reset">Reset</button></div>
             </fieldset>
@@ -1158,10 +1232,10 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
                 <div class="set-row"><span><b>OpenWeather key</b><small id="set-weather-state"></small></span><span class="set-line"><input name="weather_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New OpenWeather key"><button type="button" class="btn" data-remove="weather_key">Remove</button></span></div>
                 <p class="sub">Anyone who can open this website can read these keys, so please use free ones.</p>
             </fieldset>
-            <div class="set-save"><button class="btn primary" type="submit" id="set-save">Save</button><button class="btn" type="button" id="set-forget">Forget code</button></div>
+            <div class="set-save"><button class="btn primary" type="submit" id="set-save">Save</button><button class="btn" type="button" id="set-close">Close</button><small>After Close, this page asks for the code again.</small></div>
             <fieldset><legend>Only on the Pi</legend>
-                <p class="sub">A mistake here could close the website for you too, so these are changed in a terminal on the Pi.</p>
-                <ul class="set-commands"><li><code>@@SETUP_COMMAND@@ location</code> Place of the antenna</li><li><code>@@SETUP_COMMAND@@ network</code> Phones and computers at home, or this Pi only</li><li><code>@@SETUP_COMMAND@@ receiver</code> Where the aircraft data comes from</li><li><code>@@SETUP_COMMAND@@ code new</code> A new settings code</li></ul>
+                <p class="sub">A mistake here could lock you out or stop the aircraft, so these three are changed in a terminal on the Pi.</p>
+                <ul class="set-commands"><li><code>@@SETUP_COMMAND@@ location</code> Place of the antenna</li><li><code>@@SETUP_COMMAND@@ network</code> Phones and computers at home, or this Pi only</li><li><code>@@SETUP_COMMAND@@ receiver</code> Where the aircraft data comes from</li></ul>
             </fieldset>
         </form>
     </section>
@@ -1195,6 +1269,12 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
     <span>My Sky @@VERSION@@ <button type="button" class="update-link" id="update-link" hidden></button></span>
 </footer>
 
+<dialog class="trends basics" id="basics" aria-labelledby="basics-title"><div>
+    <h2 id="basics-title">Only the basics are on</h2>
+    <p>My Sky now shows the live map and nothing else. The history, the heatmap, trends, aircraft types, routes and town names are off.</p>
+    <p class="sub">You can turn them on at any time: open Settings and enter the code.</p>
+    <div class="set-line"><button class="btn" type="button" id="basics-fine">That's fine</button><button class="btn primary" type="button" id="basics-back">Back to the settings</button></div>
+</div></dialog>
 <dialog class="trends whats-new" id="whats-new" aria-labelledby="whats-new-title">
     <div class="trends-head"><h2 id="whats-new-title">What's new</h2><button type="button" id="whats-new-close" aria-label="Close">×</button></div>
     <div class="whats-new-body" id="whats-new-body"></div>
@@ -1210,8 +1290,11 @@ const CARTO_KEY = @@MAP_KEY@@;
 const OPENWEATHER_API_KEY = @@WEATHER_KEY@@;
 // English texts, with numbers and dates the way the visitor's browser writes them.
 const LOCALE = /^en\b/.test(navigator.language || '') ? navigator.language : 'en-GB';
-// Days of history the owner chose to keep, 1 to 7.
+// Until the owner has saved the settings for the first time, only the basics are on.
+const WELCOME = @@WELCOME@@, SHOW_STATION = @@SHOW_STATION@@;
+// Days of history the owner chose to keep, 1 to 30.
 const HISTORY = @@HISTORY@@, TRENDS = @@TRENDS@@, LOOKUPS = @@LOOKUPS@@, ROUTES = @@ROUTES@@;
+const UNIT = 'NM', UNIT_KM = 1.852;       // distances are shown in nautical miles, as speeds are in knots
 const KEEP_DAYS = @@DAYS@@, DAYS_TEXT = KEEP_DAYS === 1 ? '1 day' : `${KEEP_DAYS} days`;
 // ICAO code -> [name, IATA code]
 const AIRLINES = @@AIRLINES@@;
@@ -1229,6 +1312,7 @@ const numbers = [];         // one formatter for every number of decimals
 const num = (v, unit = '', digits = 0) => v == null || v === '' || !Number.isFinite(Number(v))
     ? 'N/A'
     : (numbers[digits] ??= new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits })).format(v) + unit;
+const away = (km, digits = 0) => num(km == null ? km : km / UNIT_KM, ' ' + UNIT, digits);
 const feet = v => v === 'ground' ? 'Ground' : num(v, ' ft');
 const setText = (id, text) => {
     const el = $(id);
@@ -1306,9 +1390,9 @@ function setGoals(s) {
     lanes.today?.line.classList.toggle('ready', busiest > 0);
     fly('today', s.tracked_today / busiest, 'var(--accent)', busiest ? `The busiest day had ${num(busiest)} flights` : '');
     if (lanes.days) {
-        const known = Math.ceil((Date.now() / 1000 - s.history_since) / 86400);
-        lanes.days.line.style.setProperty('--lit', Math.max(1, Math.min(KEEP_DAYS, known || 1)));
-        lanes.days.line.style.setProperty('--of', KEEP_DAYS);
+        const known = s.history_since ? Math.ceil((Date.now() / 1000 - s.history_since) / 86400) : 1, each = KEEP_DAYS > 10 ? 7 : 1;      // a dash for each day, or for each week
+        lanes.days.line.style.setProperty('--lit', Math.ceil(Math.max(1, Math.min(KEEP_DAYS, known || 1)) / each));
+        lanes.days.line.style.setProperty('--of', Math.ceil(KEEP_DAYS / each));
         lanes.days.line.classList.add('flies');
     }
     for (const name of ['far', 'high', 'fast']) {
@@ -1403,9 +1487,12 @@ async function getJson(url, retry = true, signal) {
         return getJson(url, false, signal);
     }
 }
+// A browser that brings a closed tab back answers its first requests from its own store, even when it is told not to.
+// So every request has a new address, and an old answer never fits.
+const anew = url => `${url}${url.includes('?') ? '&' : '?'}t=${Date.now()}`;
 // One request with a time limit.
 async function fetchJson(url, signal = AbortSignal.timeout?.(45000)) {
-    const response = await fetch(url, { cache: 'no-store', signal });
+    const response = await fetch(anew(url), { cache: 'no-store', signal });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     return response.json();
 }
@@ -1472,6 +1559,7 @@ function applyTheme() {
     document.querySelectorAll('#theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === window.mapThemeMode)));
     themedMaps.forEach(paintBase);
     restyleCoverage();
+    if (heat.sheet && heat.night !== window.isNightNow()) { showHeat(); paintHeatKey(); }
     drawTrail();
 }
 const cssVars = new Map();    // colours of the theme, looked up once
@@ -1480,9 +1568,10 @@ const cssVar = name => {
     return cssVars.get(name);
 };
 
-const map = L.map('map', { zoomControl: false, scrollWheelZoom: false }).setView([receiverLat, receiverLon], 8);
+// When the station is hidden, the middle of the map does not tell where it is.
+const map = L.map('map', { zoomControl: false, scrollWheelZoom: false }).setView([receiverLat, receiverLon].map(v => SHOW_STATION ? v : Math.round(v * 4) / 4), 8);
 L.control.zoom({ position: 'topleft' }).addTo(map);
-[['coveragePane', 300], ['weatherCloudPane', 330], ['weatherRadarPane', 340]].forEach(([name, z]) => {
+[['coveragePane', 300], ['heatPane', 310], ['circlePane', 320], ['weatherCloudPane', 330], ['weatherRadarPane', 340]].forEach(([name, z]) => {
     map.createPane(name).style.zIndex = z;
 });
 // Trackpad and mouse control. Two fingers sliding moves the map, pinching zooms at
@@ -1556,26 +1645,49 @@ function scaleWithZoom(target) {
     apply(target.getZoom());
 }
 
-L.marker([receiverLat, receiverLon], {
+if (SHOW_STATION) L.marker([receiverLat, receiverLon], {
     icon: L.divIcon({ className: 'station-pin', iconSize: [28, 28] }), title: 'Receiver station', zIndexOffset: -1000
 }).addTo(map).bindPopup(`<div class="card-note"><b>${esc(STATION_NAME)}</b><br>Receiver station</div>`);
 
-/* ---------- Coverage over the whole history ---------- */
+/* ---------- What lies over the map, and the menu for it ---------- */
+const layer = {};       // what is switched on
+const remember = (name, value) => { try { localStorage.setItem(name, value); } catch (_) { /* private mode */ } };
+// One tile of the menu. All are remembered in this browser, except the weather: it would ask OpenWeather on every visit.
+function layerButton(name, usual, show) {
+    const button = $(name + '-toggle');
+    const set = on => { layer[name] = on; button.setAttribute('aria-pressed', String(on)); };
+    let kept = null;
+    try { if (name !== 'weather') kept = localStorage.getItem(name); } catch (_) { /* private mode */ }
+    set(kept ? kept === '1' : usual);
+    button.addEventListener('click', () => {
+        set(!layer[name]);
+        remember(name, layer[name] ? '1' : '0');
+        litLayers();
+        show();
+    });
+}
+// The button in the toolbar is lit while something lies on the map that is not there from the start.
+function litLayers() { $('layers-open').classList.toggle('lit', Boolean(heat.mode || layer.circles || layer.weather)); }
+$('layers-open').addEventListener('click', () => $('layers-menu').showModal());
+$('layers-close').addEventListener('click', () => $('layers-menu').close());
+$('layers-menu').addEventListener('click', event => { if (event.target === $('layers-menu')) $('layers-menu').close(); });
+
+/* ---------- The range: the area covered in the days that are kept ---------- */
 const TEN_MINUTES = 10 * 60 * 1000;
-let coverageEnabled = true, coverageLayer = null, coverageBusy = false, coverageTimer = null;
+let coverageLayer = null, coverageBusy = false, coverageTimer = null;
 
 // Recolour the coverage area after a theme change.
 function restyleCoverage() {
     if (coverageLayer) coverageLayer.setStyle({ color: cssVar('--blue'), fillColor: cssVar('--blue') });
 }
-// Zoomed in, the area fills the whole view and would only dull the map: outline only.
+// Zoomed in, the area fills the whole view and would only dull the map: outline only. The same under the heatmap.
 function fillCoverage() {
-    if (coverageLayer) coverageLayer.setStyle({ fillOpacity: map.getZoom() >= 9 ? 0 : .09 });
+    if (coverageLayer) coverageLayer.setStyle({ fillOpacity: map.getZoom() >= 9 || heat.sheet ? 0 : .09 });
 }
 map.on('zoomend', fillCoverage);
 // Load the coverage area of the whole history.
 async function refreshCoverage() {
-    if (!coverageEnabled || coverageBusy) return;
+    if (!layer.range || coverageBusy) return;
     coverageBusy = true;
     clearTimeout(coverageTimer);
     try {
@@ -1587,11 +1699,11 @@ async function refreshCoverage() {
             });
             restyleCoverage();
             fillCoverage();
-            if (coverageEnabled) coverageLayer.addTo(map);
+            if (layer.range) coverageLayer.addTo(map);
         }
         // A new station needs aircraft from several directions before there is a shape.
         const collecting = !data.available;
-        $('range-toggle').textContent = collecting ? 'Still collecting' : `${KEEP_DAYS}-day range`;
+        $('range-toggle').textContent = collecting ? 'Collecting' : 'Range';
         $('range-toggle').classList.toggle('no-range', collecting);
         $('range-toggle').title = collecting
             ? 'The range appears once aircraft were heard in at least 12 of 72 directions'
@@ -1600,15 +1712,42 @@ async function refreshCoverage() {
     } catch (error) { console.debug('Coverage refresh failed:', error); }
     finally { coverageBusy = false; }
 }
-$('range-toggle').addEventListener('click', () => {
-    coverageEnabled = !coverageEnabled;
-    $('range-toggle').setAttribute('aria-pressed', String(coverageEnabled));
-    if (coverageLayer) coverageEnabled ? coverageLayer.addTo(map) : map.removeLayer(coverageLayer);
+layerButton('range', true, () => {
+    if (coverageLayer) layer.range ? coverageLayer.addTo(map) : map.removeLayer(coverageLayer);
     refreshCoverage();
 });
 
+/* ---------- Circles around the station ---------- */
+// As close together as the zoom allows, each with its distance at the top.
+const CIRCLE_STEPS = [1, 2, 5, 10, 25, 50, 100, 200, 500];
+let circles = null, circleStep = 0;
+// The place this far from the station in this direction.
+function placeFrom(km, degrees) {
+    const rad = Math.PI / 180, far = km / 6371, lat = receiverLat * rad;
+    const there = Math.asin(Math.sin(lat) * Math.cos(far) + Math.cos(lat) * Math.sin(far) * Math.cos(degrees * rad));
+    return [there / rad, receiverLon + Math.atan2(Math.sin(degrees * rad) * Math.sin(far) * Math.cos(lat), Math.cos(far) - Math.sin(lat) * Math.sin(there)) / rad];
+}
+function drawCircles() {
+    const dot = 40075 * Math.cos(receiverLat * Math.PI / 180) / 256 / 2 ** map.getZoom();       // kilometres
+    const step = CIRCLE_STEPS.find(step => step * UNIT_KM / dot >= 64) || 500;
+    if (circles && (!layer.circles || step !== circleStep)) { map.removeLayer(circles); circles = null; }
+    if (circles || !layer.circles) return;
+    circleStep = step;
+    circles = L.layerGroup().addTo(map);
+    for (let n = 1; n <= 6 && n * step * UNIT_KM < 1500; n++) {
+        const km = n * step * UNIT_KM;
+        L.polygon(Array.from({ length: 120 }, (_, i) => placeFrom(km, i * 3)), { pane: 'circlePane', className: 'ring', fill: false, interactive: false, smoothFactor: .5 }).addTo(circles);
+        L.marker(placeFrom(km, 0), { pane: 'circlePane', interactive: false, keyboard: false, icon: L.divIcon({ className: 'ring-name', iconSize: [0, 0], html: `<span>${n * step} ${UNIT}</span>` }) }).addTo(circles);
+    }
+}
+if (SHOW_STATION) {
+    layerButton('circles', false, drawCircles);
+    map.on('zoomend', drawCircles);
+    drawCircles();
+} else $('circles-toggle').hidden = true;
+
 /* ---------- Weather (off by default) ---------- */
-let weatherEnabled = false, weatherLayers = [];
+let weatherLayers = [];
 // One OpenWeather tile layer.
 function weatherLayer(name, pane, className, opacity, label) {
     return L.tileLayer(`https://tile.openweathermap.org/map/${name}/{z}/{x}/{y}.png?appid=${encodeURIComponent(OPENWEATHER_API_KEY)}&v=${Math.floor(Date.now() / TEN_MINUTES)}`, {
@@ -1618,19 +1757,190 @@ function weatherLayer(name, pane, className, opacity, label) {
 // Renew weather tiles when they are out of date.
 function refreshWeather() {
     const old = weatherLayers;
-    weatherLayers = weatherEnabled ? [
+    weatherLayers = layer.weather ? [
         weatherLayer('clouds_new', 'weatherCloudPane', 'weather-cloud-layer', .88, 'Clouds'),
         weatherLayer('precipitation_new', 'weatherRadarPane', 'weather-precip-layer', .9, 'Precipitation')
     ] : [];
-    weatherLayers.forEach(layer => layer.addTo(map));
-    old.forEach(layer => map.removeLayer(layer));
+    weatherLayers.forEach(tiles => tiles.addTo(map));
+    old.forEach(tiles => map.removeLayer(tiles));
 }
 $('weather-toggle').hidden = !OPENWEATHER_API_KEY;       // no key, no weather
-$('weather-toggle').addEventListener('click', () => {
-    weatherEnabled = !weatherEnabled;
-    $('weather-toggle').setAttribute('aria-pressed', String(weatherEnabled));
-    refreshWeather();
+layerButton('weather', false, refreshWeather);
+
+/* ---------- The heatmap ---------- */
+// The Pi sends how many flights crossed each small square in the last days, separately for the four altitude colours.
+// The page paints that once. Moving and zooming only moves the finished picture, so the map stays as quick as without it.
+const heat = { mode: '', data: null, loaded: 0, busy: false, timer: null, sheet: null, night: false, most: 0, without: new Set() };
+const HEAT_DAYS = Math.min(KEEP_DAYS, 7), HEAT_FRESH = 30 * 60 * 1000;
+const HEAT_COUNT = Float32Array.from({ length: 256 }, (_, code) => 2 ** (code / 10) - 1);      // the same steps as in heatmap.py
+const HEAT_EDGE = 10;       // squares around the picture, so that no glow is cut off
+// From a single flight to the busiest airway: red, green, blue, and how much of the map it covers.
+const HEAT_COLOURS = {
+    night: [[122, 50, 12, 0], [150, 66, 16, .34], [212, 98, 26, .66], [255, 152, 56, .86], [255, 210, 132, .95], [255, 249, 234, 1]],
+    day: [[250, 186, 84, 0], [247, 160, 62, .44], [233, 96, 38, .72], [196, 38, 54, .86], [128, 16, 62, .93], [62, 8, 52, .97]]
+};
+const HEAT_BANDS = [['--alt-1', '<10k'], ['--alt-2', '10–25k'], ['--alt-3', '25–35k'], ['--alt-4', '35k+']];
+// Every number becomes the mean of its neighbours, along the rows and then along the columns.
+function soften(field, wide, high, reach, rounds) {
+    let from = field, to;
+    for (let round = 0; round < rounds; round++) for (const [lines, line, length, next] of [[high, wide, wide, 1], [wide, 1, high, wide]]) {
+        to = new Float32Array(field.length);
+        for (let k = 0, at = 0; k < lines; k++, at += line) {
+            let sum = 0;
+            for (let i = 0; i < reach; i++) sum += from[at + i * next];
+            for (let i = 0; i < length; i++) {
+                if (i + reach < length) sum += from[at + (i + reach) * next];
+                to[at + i * next] = sum / (2 * reach + 1);
+                if (i >= reach) sum -= from[at + (i - reach) * next];
+            }
+        }
+        from = to;
+    }
+    return from;
+}
+function paintHeat() {
+    const { width, height, squares } = heat.data, wide = width + 2 * HEAT_EDGE, high = height + 2 * HEAT_EDGE, size = wide * high, night = heat.night;
+    const flights = bands => {
+        const sum = new Float32Array(size);
+        for (const band of bands) for (let row = 0, from = band * width * height; row < height; row++) {
+            for (let i = 0, to = (row + HEAT_EDGE) * wide + HEAT_EDGE; i < width; i++) sum[to++] += HEAT_COUNT[squares[from++]];
+        }
+        return soften(sum, wide, high, 1, 1);
+    };
+    const all = flights([0, 1, 2, 3]), used = all.filter(v => v > .3).sort();
+    heat.most = Math.max(10, used[Math.floor(used.length * .996)] || 0);
+    // Twice as many flights are always the same step brighter, so a single one can still be seen beside the busiest airway.
+    // Around everything lies a soft glow.
+    const scale = 1 / Math.log1p(heat.most), light = field => {
+        const own = field.map(v => Math.min(1, Math.log1p(v) * scale)), glow = soften(own, wide, high, 3, 2);
+        return own.map((v, i) => Math.min(1, v + glow[i] * .5 * (1 - v)));
+    };
+    const picture = new ImageData(wide, high), dots = picture.data;
+    if (heat.mode === 'traffic') {
+        const stops = HEAT_COLOURS[night ? 'night' : 'day'], ramp = new Uint8ClampedArray(1024);
+        for (let n = 0; n < 256; n++) {
+            const at = n / 255 * (stops.length - 1), low = Math.min(stops.length - 2, Math.floor(at));
+            stops[low].forEach((v, i) => { ramp[n * 4 + i] = (v + (stops[low + 1][i] - v) * (at - low)) * (i > 2 ? 255 : 1); });
+        }
+        light(all).forEach((v, i) => { const n = Math.round(v * 255) * 4; for (let k = 0; k < 4; k++) dots[i * 4 + k] = ramp[n + k]; });
+    } else {
+        // The colours lie over each other like light on the dark map, and like ink on the light one. The strongest wins.
+        const clear = new Float32Array(size).fill(1), whole = new Float32Array(size), bright = new Float32Array(size), sum = new Float32Array(3 * size);
+        HEAT_BANDS.forEach(([name], band) => {
+            if (heat.without.has(band)) return;
+            const plain = cssVar(name).match(/\w\w/g).map(v => parseInt(v, 16)), grey = (plain[0] + plain[1] + plain[2]) / 3;
+            const colour = plain.map(v => grey + (v - grey) * (night ? 1.45 : 1.15));
+            light(flights([band])).forEach((v, i) => {
+                if (!v) return;
+                const part = v * v * v;
+                clear[i] *= 1 - .96 * v; whole[i] += part; bright[i] = Math.max(bright[i], v);
+                for (let k = 0; k < 3; k++) sum[i * 3 + k] += colour[k] * part;
+            });
+        });
+        for (let i = 0; i < size; i++) {
+            if (!whole[i]) continue;
+            const deep = (night ? .8 + .25 * bright[i] : 1.1 - .36 * bright[i]) / whole[i], shine = night ? Math.max(0, bright[i] - .72) * 1.5 : 0;
+            for (let k = 0; k < 3; k++) { const v = Math.max(0, Math.min(255, sum[i * 3 + k] * deep)); dots[i * 4 + k] = v + (255 - v) * shine; }
+            dots[i * 4 + 3] = 255 * (1 - clear[i]);
+        }
+    }
+    const small = document.createElement('canvas'), canvas = document.createElement('canvas');
+    small.width = wide; small.height = high;
+    small.getContext('2d').putImageData(picture, 0, 0);
+    canvas.width = 2 * wide; canvas.height = 2 * high;      // twice the size: no corners when the map is zoomed in
+    const pen = canvas.getContext('2d');
+    pen.imageSmoothingQuality = 'high';
+    pen.drawImage(small, 0, 0, 2 * wide, 2 * high);
+    return canvas;
+}
+// The finished picture on the map. Only its place and its size ever change, and the graphics chip does that alone.
+const HeatSheet = L.Layer.extend({
+    initialize(canvas, corner, around) { Object.assign(this, { canvas, corner, around }); },
+    onAdd() { this.getPane('heatPane').append(this.canvas); this.place(); },
+    onRemove() { this.canvas.remove(); },
+    getEvents() { return { zoom: this.place, viewreset: this.place, zoomanim: this.glide }; },
+    place() { this.put(this._map.latLngToLayerPoint(this.corner), this._map.getZoom()); },
+    glide({ zoom, center }) { this.put(this._map._latLngToNewLayerPoint(this.corner, zoom, center), zoom); },
+    // From close by a square is as large as a village: there the map comes through again.
+    put(at, zoom) { L.DomUtil.setTransform(this.canvas, at, 256 * 2 ** zoom / this.around); this.getPane('heatPane').style.opacity = Math.max(.4, Math.min(1, 1 - (zoom - 9.5) * .2)); }
 });
+function showHeat(unfold) {
+    heat.night = window.isNightNow();
+    const { left, top, around } = heat.data, canvas = paintHeat(), x = left - HEAT_EDGE, y = top - HEAT_EDGE, turn = 2 * Math.PI, old = heat.sheet;
+    canvas.className = 'heat leaflet-zoom-animated';
+    if (unfold && !calm.matches) {
+        // From the station outwards, or from the middle of the picture
+        const home = SHOW_STATION ? L.CRS.EPSG3857.latLngToPoint(L.latLng(receiverLat, receiverLon), 0).multiplyBy(around / 128) : L.point(2 * x + canvas.width / 2, 2 * y + canvas.height / 2);
+        canvas.style.setProperty('--x', (home.x - 2 * x) / canvas.width * 100 + '%');
+        canvas.style.setProperty('--y', (home.y - 2 * y) / canvas.height * 100 + '%');
+        canvas.classList.add('unfolds');
+        canvas.addEventListener('animationend', () => canvas.classList.remove('unfolds'), { once: true });
+    }
+    heat.sheet = new HeatSheet(canvas, L.latLng(Math.atan(Math.sinh(Math.PI - y / around * turn)) * 360 / turn, x / around * 360 - 180), around * 2).addTo(map);
+    if (old) map.removeLayer(old);
+    map.getContainer().classList.add('has-heat');
+    fillCoverage();
+}
+function dropHeat() {
+    if (heat.sheet) map.removeLayer(heat.sheet);
+    heat.sheet = null;
+    map.getContainer().classList.remove('has-heat');
+    fillCoverage();
+}
+async function loadHeat() {
+    const response = await fetch(anew('/api/heatmap'), { cache: 'no-store', signal: AbortSignal.timeout?.(45000) });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const bytes = new Uint8Array(await response.arrayBuffer()), line = bytes.indexOf(10), end = line < 0 ? bytes.length : line;      // one line of JSON, then the squares
+    return { ...JSON.parse(new TextDecoder().decode(bytes.subarray(0, end))), squares: bytes.subarray(end + 1) };
+}
+// Below the three buttons: what the colours mean, or why there is nothing to see.
+function paintHeatKey(note) {
+    const days = heat.data?.available ? Math.max(1, Math.min(HEAT_DAYS, Math.ceil((Date.now() / 1000 - heat.data.since) / 86400 - .05))) : HEAT_DAYS;
+    setText('heat-days', HISTORY ? days === 1 ? 'last day' : `last ${days} days` : '');
+    const stops = HEAT_COLOURS[window.isNightNow() ? 'night' : 'day'].slice(1).map(stop => `rgba(${stop})`);
+    fill($('heat-key'), note || !heat.mode ? `<p>${note || 'Where most flights pass, or how high they fly there.'}</p>` : heat.mode === 'traffic'
+        ? `<i style="background:linear-gradient(90deg,${stops})"></i><p><span>1 flight</span><span>${num(Math.round(heat.most / 5) * 5)} or more</span></p>`
+        : `<div role="group" aria-label="Show or hide an altitude" style="--n:4">${HEAT_BANDS.map(([colour, name], band) => `<button type="button" class="chip" value="${band}" style="--c:var(${colour})" aria-pressed="${!heat.without.has(band)}">${name}</button>`).join('')}</div>`);
+}
+async function updateHeat(unfold) {
+    clearTimeout(heat.timer);
+    $('heat-modes').querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.value === heat.mode)));
+    litLayers();
+    if (!heat.mode) dropHeat();
+    if (!heat.mode || !HISTORY) return paintHeatKey(HISTORY ? '' : HEAT_OFF);
+    if (!heat.data?.available || Date.now() - heat.loaded > HEAT_FRESH) {
+        if (heat.busy) return;
+        heat.busy = true;
+        if (!heat.sheet) paintHeatKey('Loading…');
+        try { const data = await loadHeat(); heat.loaded = Date.now(); if (data.available || !heat.sheet) heat.data = data; }
+        catch (error) { console.debug('Heatmap failed:', error); }
+        finally { heat.busy = false; }
+        if (!heat.mode) return;
+    } else await new Promise(done => setTimeout(done, 20));       // the pressed button first, then the work
+    if (heat.data?.available) { showHeat(unfold); return paintHeatKey(); }
+    const soon = heat.data?.why === 'soon';
+    paintHeatKey(soon ? 'The Pi is drawing it. One moment…' : heat.data ? 'No flights yet. Please look again in an hour.' : 'It could not be loaded. Please try again.');
+    if (soon) heat.timer = setTimeout(updateHeat, 3000, true);
+}
+const HEAT_OFF = 'The history is off, so there is not enough data.';
+if (!HISTORY) $('heat-modes').title = HEAT_OFF;
+$('heat-modes').addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!button || button.value === heat.mode || !HISTORY) return;
+    const first = !heat.sheet;
+    heat.mode = button.value;
+    remember('heat', heat.mode);
+    updateHeat(first);
+});
+$('heat-key').addEventListener('click', event => {
+    const chip = event.target.closest('.chip'), band = Number(chip?.value);
+    if (!chip) return;
+    if (!heat.without.delete(band)) heat.without.add(band);
+    if (heat.without.size === HEAT_BANDS.length) heat.without.clear();      // none at all is of no use: then all again
+    $('heat-key').querySelectorAll('.chip').forEach(each => each.setAttribute('aria-pressed', String(!heat.without.has(Number(each.value)))));
+    setTimeout(showHeat, 20);
+});
+try { if (HISTORY && ['traffic', 'altitude'].includes(localStorage.getItem('heat'))) heat.mode = localStorage.getItem('heat'); } catch (_) { /* private mode */ }
 
 /* ---------- Aircraft silhouettes ---------- */
 // No picture files: the page draws every silhouette itself, from a few numbers per type. AIRCRAFT_SHAPES has lines like
@@ -1830,7 +2140,7 @@ function detailEntry(a) {
     if (!details.has(key)) details.set(key, { data: {}, at: 0 });
     return details.get(key);
 }
-// Look up the route. Our list has mistakes, and only the flight itself shows which route is right. So an open card asks
+// Look up the route. The list has mistakes, and only the flight itself shows which route is right. So an open card asks
 // again: every 15 s until the Pi is certain, then every 2 minutes. The Pi answers that from its memory. Returns null
 // when there is nothing to ask now.
 const CONFIRMED = 2;
@@ -1859,6 +2169,36 @@ const typeOf = a => a.t || '';
 // Manufacturer and full name of an aircraft's type, as far as they are known.
 const nameOf = a => AIRCRAFT_NAMES[typeOf(a)] || ['', ''];
 
+/* Where an aircraft is registered. Every country has its own part of the addresses (ICAO, Annex 10): "f00DE256" means that
+   the addresses from 0xf00 * 1024 on belong to Germany, 256 * 1024 of them. Some territories fly their own flag, and only the
+   registration tells them apart. */
+const COUNTRIES = ('10ZW1 18MZ4 20ZA32 40EG32 60LY32 80MA32 a0TN32 c0BW1 c8BI4 d0CM4 d4KM1 d8CG4 e0CI4 f8GA4 100ET4 108GQ4 110GH4 118GN4 120GW1 128LS1 130KE4 140LR4 150MG4 160MW4 168MV1 ' +
+    '170ML4 178MR1 180MU1 188NE4 190NG4 1a0UG4 1a8QA1 1b0CF4 1b8RW4 1c0SN4 1d0SC1 1d8SL1 1e0SO4 1e8SZ1 1f0SD4 200TZ4 210TD4 220TG4 228ZM4 230CD4 240AO4 250BJ1 258CV1 260DJ1 ' +
+    '268GM4 270BF4 278ST1 280DZ32 2a0BS4 2a8BB1 2acBZ1 2b0CO4 2b8CR4 2c0CU4 2c8SV4 2d0GT4 2d8GY4 2e0HT4 2e8HN4 2f0VC1 2f8JM4 300NI4 308PA4 310DO4 318TT4 320SR4 328AG1 330GD1 ' +
+    '340MX32 360VE32 400RU1024 804NA1 808ER1 c00IT256 d00ES256 e00FR256 f00DE256 1000GB256 1100AT32 1120BE32 1140BG32 1160DK32 1180FI32 11a0GR32 11c0HU32 11e0NO32 1200NL32 ' +
+    '1220PL32 1240PT32 1260CZ32 1280RO32 12a0SE32 12c0CH32 12e0TR32 1300RS32 1320CY1 1328IE4 1330IS4 1340LU1 1348MT2 1350MC1 1400SM2 1404AL1 1407HR1 140bLV1 140fLT1 1413MD1 ' +
+    '1417SK1 141bSI1 141fUZ1 1420UA32 1440BY1 1444EE1 1448MK1 144cBA1 1450GE1 1454TJ1 1458ME1 1800AM1 1802AZ1 1804KG1 1806TM1 1a00BT1 1a04FM1 1a08MN4 1a0cKZ1 1a10PW1 1c00AF4 ' +
+    '1c08BD4 1c10MM4 1c18KW4 1c20LA4 1c28NP4 1c30OM1 1c38KH4 1c40SA32 1c60KR32 1c80KP32 1ca0IQ32 1cc0IR32 1ce0IL32 1d00JO32 1d20LB32 1d40MY32 1d60PH32 1d80PK32 1da0SG32 ' +
+    '1dc0LK32 1de0SY32 1e00CN256 1f00AU256 2000IN256 2100JP256 2200TH32 2220VN32 2240YE4 2250BH4 2254BN1 2258AE4 225cSB1 2260PG4 2264TW1 2280ID32 2400MH1 2404CK1 2408WS1 ' +
+    '2800US1024 3000CA256 3200NZ32 3220FJ4 3228NR1 3230LC1 3234TO1 3238KI1 3240VU1 3254TL1 3800AR256 3900BR256 3a00CL4 3a10EC4 3a20PY4 3a30PE4 3a40UY4 3a50BO4')
+    .split(' ').map(part => { const [, from, code, many] = /^([\da-f]+)([A-Z]{2})(\d+)$/.exec(part); return [parseInt(from, 16), Number(many), code]; });
+const TERRITORIES = [[/^V[PQ]-B/, 'BM'], [/^VP-C/, 'KY'], [/^VP-A/, 'AI'], [/^VP-F/, 'FK'], [/^VP-G/, 'GI'], [/^VP-L/, 'VG'], [/^VP-M/, 'MS'], [/^VQ-H/, 'SH'], [/^VQ-T/, 'TC'],
+    [/^M-[A-Z]{4}/, 'IM'], [/^2-[A-Z]{4}/, 'GG'], [/^ZJ-/, 'JE'], [/^P4-/, 'AW'], [/^PJ-/, 'CW'], [/^B-[HKL][A-Z]{2}$/, 'HK'], [/^B-M[A-Z]{2}$/, 'MO']];
+const countryNames = new Intl.DisplayNames([LOCALE], { type: 'region', style: 'short' });
+// Windows has no pictures of flags, and would show two letters instead.
+const hasFlags = (() => {
+    try {
+        const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        pen.font = '16px sans-serif'; pen.fillText('🇮🇳', 0, 15);
+        return pen.getImageData(0, 0, 24, 20).data.some((v, i, all) => i % 4 === 0 && Math.abs(v - all[i + 2]) > 60);
+    } catch (_) { return false; }
+})();
+function countryOf(a) {
+    const block = parseInt(a.hex || a.icao, 16) >> 10, reg = a.r || '';
+    const code = block ? TERRITORIES.find(([looks]) => looks.test(reg))?.[1] || COUNTRIES.find(([from, many]) => block >= from && block < from + many)?.[2] : '';
+    return code ? { name: countryNames.of(code), flag: hasFlags ? String.fromCodePoint(...[...code].map(letter => letter.charCodeAt() + 0x1F1A5)) : '' } : { name: '', flag: '' };
+}
+
 // Kilometres between two positions. NaN when either one is unknown.
 function kmBetween(lat1, lon1, lat2, lon2) {
     if ([lat1, lon1, lat2, lon2].some(v => v == null || v === '')) return NaN;
@@ -1875,7 +2215,7 @@ function toGoHtml(a) {
     const minutes = knots >= 150 ? Math.max(5, Math.round(km / (knots * 1.852) * 12) * 5) : 0;
     const hours = Math.floor(minutes / 60), rest = minutes % 60;
     const time = minutes ? `, about ${hours ? hours + ' h ' : ''}${rest || !hours ? rest + ' min' : ''}`.trimEnd() : '';
-    return `<div class="to-go" title="Straight line at the current speed">${num(km, ' km')} to go${time}</div>`;
+    return `<div class="to-go" title="Straight line at the current speed">${away(km)} to go${time}</div>`;
 }
 // Share of the trip flown, as a small plane on a track. A plain arrow when it is unknown.
 function tripHtml(a, moving) {
@@ -1908,12 +2248,13 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     // What the owner switched off gets a lock, so that it does not look missing.
     const lookedUp = value => value ? esc(value) : LOOKUPS ? 'N/A' : LOCK;
     const locked = (!ROUTES && !a.origin && !a.destination) || (!LOOKUPS && !(a.t && a.r));
+    const { name: country, flag } = countryOf(a);
     const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
     const stats = live ? `<dl class="gauges">${dial('Altitude', feet(a.alt_baro), Number(a.alt_baro) / 45000, altitudeColor(a))}${dial('Speed', num(a.gs, ' kt'), a.gs / 600, 'var(--blue)')}${dial('Track', num(a.track, '°'), a.track / 360, '', true)}</dl><dl>${
-        item('Distance', num(distanceKm(a.lat, a.lon), ' km', 1))}${item('Squawk', esc(a.squawk || 'N/A'))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
+        item('Distance', away(distanceKm(a.lat, a.lon), 1))}${item('Squawk', esc(a.squawk || 'N/A'))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
     const position = live ? item('Latitude', Number(a.lat).toFixed(4)) + item('Longitude', Number(a.lon).toFixed(4)) : '';
     return `<div class="card"><header>${logo}<div><b>${esc(flight || hex)}</b>${esc(airline.name)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${stats}<dl class="two">${
-        item('Aircraft', lookedUp(model || typeOf(a)))}${item('Registration', lookedUp(a.r))}${
+        item('Aircraft', lookedUp(model || typeOf(a)))}${item('Registration', (flag && `<span class="flag" role="img" title="Registered in ${esc(country)}" aria-label="${esc(country)}">${flag}</span> `) + lookedUp(a.r))}${
         item('Manufacturer', lookedUp(maker))}${item('ICAO', esc(hex))}${position}</dl>${locked ? `<p class="locked">${LOCK} Switched off. <a href="#settings">Turn on in Settings</a></p>` : ''}</div>`;
 }
 
@@ -1981,7 +2322,7 @@ function placeFloor() {
     setVar('--head', edge.head + 'px');
     setVar('--rest', edge.rest + 'px');
     // On a very small screen an opened card may need the place of the buttons: then only "Look up" stays.
-    document.body.classList.toggle('crowded', narrow.matches && Boolean(picked) && !alone() && edge.rest + 10 + 206 > edge.card - 4);
+    document.body.classList.toggle('crowded', narrow.matches && Boolean(picked) && !alone() && edge.rest + 10 + 126 > edge.card - 4);
     slideSheet();
 }
 function setStop(name) {
@@ -2050,7 +2391,7 @@ $('sheet-more').addEventListener('click', () => showDetails(!$('sheet').classLis
 /* Technical data: what the aircraft sends besides the basics, for people who want to know everything. The page
    remembers whether it is open. A dash means that this aircraft does not send it, or not right now. */
 const SOURCES = [['adsb', 'ADS-B'], ['adsr', 'ADS-R'], ['tisb', 'TIS-B'], ['adsc', 'ADS-C'], ['mlat', 'MLAT'], ['mode_s', 'Mode S'], ['mode_ac', 'Mode A/C']];
-const ACCURACY = [null, '18.5 km', '7.4 km', '3.7 km', '1.9 km', '930 m', '560 m', '185 m', '93 m', '30 m', '10 m', '3 m'];     // by NACp
+const ACCURACY = [null, '10 NM', '4 NM', '2 NM', '1 NM', '930 m', '560 m', '185 m', '93 m', '30 m', '10 m', '3 m'];     // by NACp
 const NAV_MODES = { autopilot: 'Autopilot', vnav: 'VNAV', lnav: 'LNAV', althold: 'Altitude hold', approach: 'Approach', tcas: 'TCAS' };
 function nerdHtml(plane) {
     const { a, marks } = plane, has = v => v != null && v !== '' && Number.isFinite(Number(v));
@@ -2066,12 +2407,12 @@ function nerdHtml(plane) {
         [['Heading', value(a.true_heading, '°'), 'Where the nose points. The track is where it really goes'], ['Bank', sided(a.roll, '°', 0)], ['Turn rate', sided(a.track_rate, '°/s', 1)]],
         [['Outside air', value(a.oat, ' °C')], ['Pressure', has(a.nav_qnh) ? Number(a.nav_qnh).toFixed(0) + ' hPa' : '–', 'The air pressure set in the altimeter (QNH)'], ['Wind', has(a.ws) && has(a.wd) ? `${num(a.ws, ' kt')} from ${num(a.wd, '°')}` : '–', 'Worked out from its speeds and directions']],
         [['Messages', value(a.messages), 'Received from this aircraft so far'], ['Per second', value(pace, '', 1)], ['Last position', value(ageOf(plane), ' s ago', 1)]],
-        [['Accuracy', ACCURACY[a.nac_p] ? `under ${ACCURACY[a.nac_p]}` : '–', 'How exact its own position is (NACp)'], ['Integrity', a.rc > 0 ? a.rc < 1000 ? num(a.rc, ' m') : num(a.rc / 1000, ' km', 1) : '–', 'It is certainly not farther away than this (Rc)'], ['Source', source ? source + (source === 'ADS-B' && has(a.version) ? `, version ${esc(a.version)}` : '') : '–']]
+        [['Accuracy', ACCURACY[a.nac_p] ? `under ${ACCURACY[a.nac_p]}` : '–', 'How exact its own position is (NACp)'], ['Integrity', a.rc > 0 ? a.rc < 1000 ? num(a.rc, ' m') : away(a.rc / 1000, 1) : '–', 'It is certainly not farther away than this (Rc)'], ['Source', source ? source + (source === 'ADS-B' && has(a.version) ? `, version ${esc(a.version)}` : '') : '–']]
     ];
     const codes = [['Cat.', a.category, 'Category: A1 light to A5 heavy, A7 helicopter'], ['NIC', a.nic, 'Navigation integrity category, up to 11'], ['NACp', a.nac_p, 'Navigation accuracy of the position, up to 11'], ['NACv', a.nac_v, 'Navigation accuracy of the speed, up to 4'], ['SIL', a.sil, 'Source integrity level, up to 3'], ['GVA', a.gva, 'Geometric vertical accuracy, up to 2'], ['SDA', a.sda, 'System design assurance, up to 3']];
     const modes = (Array.isArray(a.nav_modes) ? a.nav_modes : []).map(mode => esc(NAV_MODES[mode] || mode)).join(', ');
     return `<dl>${rows.flat().map(row => item(...row)).join('')}</dl><dl class="codes">${codes.map(([label, code, title]) => item(label, code == null || code === '' ? '–' : esc(code), title)).join('')}</dl>` +
-        `<dl class="modes">${item('Switched on', modes || '–')}</dl>`;
+        `<dl class="modes">${item('Registered in', esc(countryOf(a).name) || '–')}${item('Switched on', modes || '–')}</dl>`;
 }
 let nerdy = false;
 try { nerdy = localStorage.getItem('nerdy') === '1'; } catch (_) { /* private mode */ }
@@ -2353,6 +2694,8 @@ function drawSky(now) {
         if (own) { pen.globalAlpha = 1; pen.strokeStyle = '#e5c084'; pen.lineWidth = 1.6; pen.beginPath(); pen.arc(x, y, size + 8, 0, 7); pen.stroke(); }
         skyView.hits.push({ hex: p.hex, x, y, size });
     }
+    const dial = drawDial(pen, all, box, w, perDegree, place, ratio);          // its lower end
+
     // Names: the opened one and the near ones first, and only where they are free. No name leaves the picture:
     // when its aircraft is outside, it waits at the edge with an arrow. A click on it turns the sky that way.
     const taken = [], small = '10.5px "B612", sans-serif', soft = calm.matches ? 1 : Math.min(1, step * 8);
@@ -2362,7 +2705,7 @@ function drawSky(now) {
         const way = COMPASS[Math.round(((p.az + 360) % 360) / 45) % 8];
         p.label = flightOf(p.a) || p.hex;
         // For the opened one also where to look for it with your own eyes.
-        p.more = num(p.far, ' km') + (p.own ? `, ${way}, ${p.el < 1 ? 'at the horizon' : Math.round(p.el) + '° up'}` : p.out ? ', ' + way : '');
+        p.more = away(p.far) + (p.own ? `, ${way}, ${p.el < 1 ? 'at the horizon' : Math.round(p.el) + '° up'}` : p.out ? ', ' + way : '');
         p.half = Math.max(34, p.label.length * 4.2, p.more.length * 2.9);
     };
     const write = (p, x, y, count) => {
@@ -2400,10 +2743,11 @@ function drawSky(now) {
     };
     if (inside[0]?.own) put(inside.shift());
     const own = taken[0];
+    if (dial) { const { x, y, size } = skyView.dial; taken.push({ x, y: y - size + 14, half: size + 4, lines: Math.ceil((2 * size + 22) / 13) }); }
     lanes.forEach((waiting, right) => {
         if (!waiting.length) return;
         const foot = box.low - 24, high = edge.rest + 32, inward = right ? -1 : 1;
-        let top = right ? edge.tools + 22 : high, aside = 0;
+        let top = right ? edge.tools + 22 : dial ? dial + 12 : high, aside = 0;
         if (right && foot - top < (waiting.length > 1 ? 28 : 0)) { top = high; aside = 52; }        // no room below the buttons: then beside them
         const most = Math.max(1, Math.min(narrow.matches ? 2 : 3, 1 + Math.floor((foot - top) / 28))), lane = waiting.slice(0, most), more = waiting.length - lane.length;
         const end = right ? w - aside : box.from;
@@ -2433,6 +2777,36 @@ function drawSky(now) {
         if (room > 5) { pen.globalAlpha = .7 * Math.min(1, (room - 5) / 8); place(mark, x, y); }
     }
     pen.globalAlpha = 1;
+}
+// A small dial shows the sky from above: the station in the middle, north at the top, and the light falls on the part that is
+// in the picture. A tap on it turns the sky that way.
+const DIAL_REACH = [5, 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500], WAYS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+function drawDial(pen, all, box, w, perDegree, place, ratio) {
+    const size = narrow.matches ? 40 : 54, x = box.left + size, y = tools.offsetTop + size + 1, small = '"B612", sans-serif', ink = '#fff';
+    skyView.dial = null;
+    if (box.low - y - size < 90) return 0;          // a low screen needs its room for the sky
+    const reach = DIAL_REACH.find(far => far * UNIT_KM >= (all[Math.floor(all.length / 10)]?.far || 0)) || 500;      // the nearest nine of ten aircraft
+    const way = az => (az - 90) * Math.PI / 180, ring = (size, colour) => { pen.strokeStyle = colour; pen.beginPath(); pen.arc(x, y, size, 0, 7); pen.stroke(); };
+    pen.globalAlpha = 1; pen.lineWidth = 1; pen.fillStyle = 'rgba(8,16,26,.66)'; pen.beginPath(); pen.arc(x, y, size, 0, 7); pen.fill();
+    const light = pen.createRadialGradient(x, y, 0, x, y, size);
+    light.addColorStop(0, 'rgba(229,192,132,.62)'); light.addColorStop(1, 'rgba(229,192,132,.13)');
+    pen.fillStyle = light; pen.beginPath(); pen.moveTo(x, y);
+    pen.arc(x, y, size, way(skyView.yaw + (box.from - box.x) / perDegree), way(skyView.yaw + (w - box.x) / perDegree)); pen.fill();
+    ring(size / 2, 'rgba(255,255,255,.14)'); ring(size, 'rgba(255,255,255,.34)');
+    for (const p of all) {
+        const far = Math.min(1, p.far / reach / UNIT_KM) * (size - 4), px = x + far * Math.cos(way(p.az)), py = y + far * Math.sin(way(p.az)), own = p.hex === picked;
+        pen.globalAlpha = p.faded ? .4 : 1; pen.fillStyle = p.ground || p.faded ? '#aab4ba' : cssNight(altitudeColor(p.a));
+        pen.beginPath(); pen.arc(px, py, own ? 3 : 1.7, 0, 7); pen.fill();
+        if (own) { pen.strokeStyle = '#e5c084'; pen.beginPath(); pen.arc(px, py, 5.5, 0, 7); pen.stroke(); }
+    }
+    pen.globalAlpha = 1; pen.fillStyle = '#f48abd'; pen.strokeStyle = 'rgba(8,16,26,.9)'; pen.lineWidth = 2;
+    pen.beginPath(); pen.arc(x, y, 3.6, 0, 7); pen.stroke(); pen.fill();
+    place(sign([['N', `700 9px ${small}`, ink]], ratio), x, y - size + 8);
+    place(sign([[`${reach} ${UNIT}`, `8.5px ${small}`, ink]], ratio), x, y + size - 7);
+    const words = sign([['You look ' + WAYS[Math.round(((skyView.yaw % 360 + 360) % 360) / 45) % 8], `10.5px ${small}`, ink]], ratio);
+    place(words, Math.max(x, words.wide / 2 + 4), y + size + 12);
+    skyView.dial = { x, y, size };
+    return y + size + 20;
 }
 // Pictures that are painted once and then only placed: the glow of the sun and the moon, and names with their dark edge.
 const rgb = c => `rgb(${c})`, ground = (c, part) => rgb(c.map((v, i) => Math.round(v * part + [10, 18, 24][i] * (1 - part))));
@@ -2526,6 +2900,11 @@ document.addEventListener('visibilitychange', wakeSky);
         const near = skyView.hits.map(hit => [Math.hypot(hit.x - x, hit.y - y) - hit.size, hit]).sort((p, q) => p[0] - q[0])[0];
         return near && near[0] < 24 ? near[1] : null;
     };
+    // The direction that was pressed on the dial.
+    const dialAt = event => {
+        const box = canvas.getBoundingClientRect(), { x, y, size } = skyView.dial || { size: -99 }, dx = event.clientX - box.left - x, dy = event.clientY - box.top - y;
+        return Math.hypot(dx, dy) < size + 5 ? (Math.atan2(dx, -dy) * 180 / Math.PI + 360) % 360 : null;
+    };
     const turnOn = by => { skyView.goal = ((skyView.goal ?? skyView.yaw) + by + 360) % 360; skyView.spin = 0; skyView.mine = true; };
     canvas.addEventListener('pointerdown', event => {
         canvas.style.cursor = '';
@@ -2534,7 +2913,7 @@ document.addEventListener('visibilitychange', wakeSky);
         canvas.setPointerCapture(event.pointerId);
     });
     canvas.addEventListener('pointermove', event => {
-        if (!from) { if (event.pointerType === 'mouse') canvas.style.cursor = hitAt(event) ? 'pointer' : ''; return; }
+        if (!from) { if (event.pointerType === 'mouse') canvas.style.cursor = hitAt(event) || dialAt(event) != null ? 'pointer' : ''; return; }
         if (Math.abs(event.clientX - from.x) > 6) from.moved = skyView.mine = true;
         const degrees = (lastX - event.clientX) * (narrow.matches ? 80 : 130) / skyView.w;
         skyView.yaw = (skyView.yaw + degrees + 360) % 360;
@@ -2547,8 +2926,8 @@ document.addEventListener('visibilitychange', wakeSky);
         from = null; skyView.held = false;
         if (event.timeStamp - lastAt > 80 || calm.matches) skyView.spin = 0;
         if (moved || event.type !== 'pointerup') return;
-        const hit = hitAt(event);
-        if (!hit) unpick(); else if (hit.turn) faceSky(hit.hex); else pick(hit.hex);
+        const way = dialAt(event), hit = hitAt(event);
+        if (way != null) turnOn(turnBy(way, skyView.yaw)); else if (!hit) unpick(); else if (hit.turn) faceSky(hit.hex); else pick(hit.hex);
     };
     canvas.addEventListener('pointerup', letGo);
     canvas.addEventListener('pointercancel', letGo);
@@ -2816,7 +3195,7 @@ function kindOf({ a }) {
 }
 // What the text is looked for in.
 function wordsOf({ a }) {
-    return [flightOf(a), keyOf(a), airlineOf(flightOf(a)).name, typeOf(a), ...nameOf(a), a.r, a.squawk].join(' ').toUpperCase();
+    return [flightOf(a), keyOf(a), airlineOf(flightOf(a)).name, typeOf(a), ...nameOf(a), a.r, countryOf(a).name, a.squawk].join(' ').toUpperCase();
 }
 // An opened aircraft always stays.
 function isOut(plane, hex) {
@@ -2869,7 +3248,6 @@ $('sift').addEventListener('click', event => { if (event.target === $('sift')) $
 $('sift-clear').addEventListener('click', clearSift);
 $('sift-note').addEventListener('click', clearSift);
 
-let labelsOn = true;
 /* ---------- A tidy map ---------- */
 // Names are drawn only where they do not cover another name or plane: below the plane, or above,
 // right or left of it. Aircraft on the ground are grey, under the flying ones, and get their
@@ -2882,7 +3260,7 @@ function tidyMap() {
         const el = plane.marker.getElement();
         if (!el || plane.out) continue;
         const { x, y } = map.latLngToContainerPoint(plane.marker.getLatLng());
-        if (x < -40 || y < -40 || x > size.x + 40 || y > size.y + 40) { if (!labelsOn) el.classList.add('no-tag'); continue; }
+        if (x < -40 || y < -40 || x > size.x + 40 || y > size.y + 40) { if (!layer.labels) el.classList.add('no-tag'); continue; }
         const feetUp = Number(plane.a.alt_baro), ground = plane.a.alt_baro === 'ground' || (feetUp < 3000 && Number(plane.a.gs) < 60);
         const half = Math.max(8, plane.size * scale / 2);
         // The opened plane first, then higher ones. One that has its name keeps it, so nothing flickers.
@@ -2895,7 +3273,7 @@ function tidyMap() {
         all.every(p => p === own || Math.abs((box[0] + box[2]) / 2 - p.x) > (box[2] - box[0]) / 2 + p.half * .55 || Math.abs((box[1] + box[3]) / 2 - p.y) > 7 + p.half * .55);
     for (const p of all) {
         let side = -1;
-        if (p.hex === picked || labelsOn && (!p.ground || map.getZoom() >= 13)) {
+        if (p.hex === picked || layer.labels && (!p.ground || map.getZoom() >= 13)) {
             const { x, y, half, tag } = p, w = tag / 2;
             const places = [[x - w, y + half, x + w, y + half + 14], [x - w, y - half - 14, x + w, y - half],
                 [x + half * .9, y - 7, x + half * .9 + tag, y + 7], [x - half * .9 - tag, y - 7, x - half * .9, y + 7]];
@@ -2915,16 +3293,9 @@ function tidyMap() {
 }
 map.on('zoomend moveend', tidyMap);
 // Without labels the map is calmer. The opened aircraft keeps its own.
-function showLabels(on) {
-    labelsOn = on;
-    $('labels-toggle').setAttribute('aria-pressed', String(on));
-}
-try { showLabels(localStorage.getItem('labels') !== '0'); } catch (_) { /* private mode */ }
-$('labels-toggle').addEventListener('click', () => {
-    showLabels(!labelsOn);
-    if (labelsOn) map.getContainer().querySelectorAll('.no-tag').forEach(el => el.classList.remove('no-tag'));       // also those outside the picture
+layerButton('labels', true, () => {
+    if (layer.labels) map.getContainer().querySelectorAll('.no-tag').forEach(el => el.classList.remove('no-tag'));       // also those outside the picture
     tidyMap();
-    try { localStorage.setItem('labels', labelsOn ? '1' : '0'); } catch (_) { /* private mode */ }
 });
 
 // Create the marker and list row for a new aircraft.
@@ -3016,7 +3387,7 @@ function paintPlane(plane) {
     const html = logoHtml(airlineOf(flightOf(a)), isJet(a)) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b><i class="mono">${esc(hex)}</i></span>` +
         `<span><b>${feet(a.alt_baro)}</b><i>${num(a.track, '°')} ${trend}</i></span>` +
         `<span><b>${num(a.gs, ' kt')}</b><i>${esc(a.squawk || 'N/A')}</i></span>` +
-        `<span><b>${num(plane.km, ' km', 1)}</b><i>${fading ? `<span class="lost">Lost ${agoText(age)}</span>` : signalHtml(a.rssi)}</i></span>`;
+        `<span><b>${away(plane.km, 1)}</b><i>${fading ? `<span class="lost">Lost ${agoText(age)}</span>` : signalHtml(a.rssi)}</i></span>`;
     if (plane.html !== html) { plane.html = html; if (!plane.drawn || inSight.has(plane.li)) paintRow(plane); }
 }
 
@@ -4037,7 +4408,7 @@ function makeNames() {
         el.textContent = text; el.className = kind; el.hidden = true;
         return { el, x, y, wide: text.length * 6.8 + 10, shown: '' };
     };
-    three.names = [make(STATION_NAME, spotOf(receiverLat, receiverLon), 'home'), ...PLACES.map(([name, lat, lon]) => make(name, spotOf(lat, lon), 'town'))];
+    three.names = [...(SHOW_STATION ? [make(STATION_NAME, spotOf(receiverLat, receiverLon), 'home')] : []), ...PLACES.map(([name, lat, lon]) => make(name, spotOf(lat, lon), 'town'))];
     $('three-names').replaceChildren(...three.names.map(name => name.el));
 }
 // Where the title and the buttons are, as [middle, middle, width, height].
@@ -4377,7 +4748,7 @@ function updateThree() {
     three.bank = lost ? 0 : between(-35, Number(a.roll ?? Math.atan((Number(a.track_rate) || 0) * RAD * speed / 9.81) / RAD) || 0, 35);
     setText('three-name', name || three.hex);
     showAbout(known, name, three.hex, lookingUp(detailEntry(a)));
-    $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', num(a.gs, ' kt')], ['Distance', num(plane.km, ' km', 1)]]
+    $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', num(a.gs, ' kt')], ['Distance', away(plane.km, 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     if (!three.base) { startScene(); three.soon ||= three.again; three.again = false; }
     else if (three.mode === 'all' && three.placed && !three.motion && !grip) {
@@ -4438,7 +4809,7 @@ function updateReplay3d(pb) {
     const way = rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
     $('three-facts').innerHTML = [['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
         ['Altitude', pb.three.anyHeight ? feet(points[pb.index][3] || 'ground') + way : 'N/A'], ['Speed', num(p.speed_kt, ' kt')],
-        ['Distance', num(distanceKm(points[pb.index][1], points[pb.index][2]), ' km', 1)]]
+        ['Distance', away(distanceKm(points[pb.index][1], points[pb.index][2]), 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     $('three-slider').value = pb.index;
     const label = pb.timer ? 'Pause' : 'Play';
@@ -5018,7 +5389,7 @@ let best = { records: {} };
 const RECORD_NAMES = { distance: 'Farthest', altitude: 'Highest', speed: 'Fastest', day: 'Busiest day' };
 function recordText(name) {
     const v = best.records[name]?.value;
-    return v == null ? '' : name === 'distance' ? num(v * 1.852, ' km', 1) : name === 'altitude' ? feet(Math.round(v))
+    return v == null ? '' : name === 'distance' ? away(v * 1.852, 1) : name === 'altitude' ? feet(Math.round(v))
         : name === 'speed' ? num(v, ' kt') : num(v, ' flights');
 }
 function showRecords() {
@@ -5036,10 +5407,15 @@ $('kept-card').hidden = !HISTORY;
 $('day-card').hidden = HISTORY;
 
 // Refresh the headline numbers.
+let statsAsked = 0, statsShown = 0;
 async function updateStats() {
     if (document.hidden) return;
+    const call = ++statsAsked, asked = Date.now();
     try {
         const s = await getJson('/api/stats');
+        // Never go back to an older answer, and drop one that was under way while the page slept.
+        if (call < statsShown || Date.now() - asked > 60000) return;
+        statsShown = call;
         setText('tracked-today', num(s.tracked_today));
         setText('tracked-days', num(s.tracked_days));
         best = s;
@@ -5150,7 +5526,7 @@ function flightRow(f) {
         <td class="c-seen">${esc(seen)}</td>
         <td class="n" data-l="Max alt">${num(f.max_altitude_ft || 0, ' ft')}</td>
         <td class="n" data-l="Max speed">${num(f.max_speed_kt || 0, ' kt', 1)}</td>
-        <td class="n" data-l="Max dist">${num((f.max_distance_nm || 0) * 1.852, ' km', 1)}</td>
+        <td class="n" data-l="Max dist">${away((f.max_distance_nm || 0) * 1.852, 1)}</td>
         <td class="n" data-l="Positions">${num(f.total_positions || 0)}</td>
         <td class="c-play"><button type="button" class="play" data-play="${id}" data-icao="${icao}" aria-label="Replay ${flight || icao}">${PLAY_ICON}Play</button></td>
     </tr>`;
@@ -5383,7 +5759,7 @@ async function playHistory(id, icao) {
         info.innerHTML = [
             ['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
             ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : 'N/A'], ['Speed', num(p.speed_kt, ' kt', 1)],
-            ['Distance', num(distanceKm(...path[pb.index]), ' km', 1)], ['Heading', num(p.heading_deg, '°')],
+            ['Distance', away(distanceKm(...path[pb.index]), 1)], ['Heading', num(p.heading_deg, '°')],
             ['Signal', signalHtml(p.rssi)], ['Squawk', esc(p.squawk || 'N/A')], ['Position', path[pb.index].map(v => v.toFixed(5)).join(', ')]
         ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
         updateReplay3d(pb);
@@ -5445,7 +5821,7 @@ async function loadStation() {
                 ${figure('Messages per second', num(d.messages_per_sec || 0, '', 1), '', sub('Last 60 seconds'))}
                 ${figure('Aircraft', num(d.aircraft), '', sub(num(d.aircraft_with_position) + ' with position'))}
                 ${figure('Positions per minute', num(d.positions_per_min || 0), '', sub('Decoded position reports'))}
-                ${figure(`Max range, ${DAYS_TEXT}`, num(nm * 1.852, '', 1), 'km', sub(num(nm, ' NM', 1)))}
+                ${figure(`Max range, ${DAYS_TEXT}`, num(nm, '', 1), 'NM', sub(num(nm * 1.852, ' km', 1)))}
             </dl>
             <h2>Raspberry Pi</h2>
             <dl class="figures">
@@ -5591,19 +5967,19 @@ function paintFlightTrend() {
 
 // Farthest aircraft in each direction over the whole history, seen from above.
 function paintReach() {
-    const reach = trends.data.reach;
+    const reach = trends.data.reach.map(km => km / UNIT_KM);
     const best = Math.max(...reach, 0), NAMES = ['North', 'North-east', 'East', 'South-east', 'South', 'South-west', 'West', 'North-west'];
     if (!best) { $('trends-body').innerHTML = '<p class="empty">The range is still being worked out. Try again in a minute.</p>'; return; }
     const step = 360 / reach.length;
     const sides = NAMES.map((name, i) => [name, Math.max(...reach.filter((_, n) => Math.round(n * step / 45) % 8 === i))]);
     const weakest = sides.reduce((a, b) => b[1] < a[1] ? b : a), strongest = sides.reduce((a, b) => b[1] > a[1] ? b : a);
-    const chart = chartFrame(`Farthest aircraft in each direction, ${DAYS_TEXT}`, `Best: ${strongest[0].toLowerCase()}, <b>${num(strongest[1], ' km')}</b>. Shortest: ${weakest[0].toLowerCase()}, <b>${num(weakest[1], ' km')}</b>`);
+    const chart = chartFrame(`Farthest aircraft in each direction, ${DAYS_TEXT}`, `Best: ${strongest[0].toLowerCase()}, <b>${num(strongest[1], ' ' + UNIT)}</b>. Shortest: ${weakest[0].toLowerCase()}, <b>${num(weakest[1], ' ' + UNIT)}</b>`);
     const { width } = chart, size = Math.min(width, 400), cx = width / 2, cy = size / 2, radius = size / 2 - 24;
     const rings = axisSteps(0, best).filter(v => v > 0), scale = radius / rings[rings.length - 1];
     const at = (angle, r) => `${(cx + r * Math.sin(angle * Math.PI / 180)).toFixed(1)} ${(cy - r * Math.cos(angle * Math.PI / 180)).toFixed(1)}`;
-    const wedges = reach.map((km, i) => {
-        const r = km * scale, a = (i - .42) * step, b = (i + .42) * step;
-        return km ? `<path class="bar" d="M${cx} ${cy}L${at(a, r)}A${r} ${r} 0 0 1 ${at(b, r)}Z"/>` : '';
+    const wedges = reach.map((far, i) => {
+        const r = far * scale, a = (i - .42) * step, b = (i + .42) * step;
+        return far ? `<path class="bar" d="M${cx} ${cy}L${at(a, r)}A${r} ${r} 0 0 1 ${at(b, r)}Z"/>` : '';
     }).join('');
     chart.svg.innerHTML = rings.map(v => `<circle class="grid" fill="none" cx="${cx}" cy="${cy}" r="${v * scale}"/>`).join('') + wedges +
         rings.map(v => `<text x="${cx + 4}" y="${cy - v * scale + 13}" style="paint-order:stroke;stroke:var(--surface);stroke-width:3px">${num(v)}</text>`).join('') +
@@ -5616,13 +5992,13 @@ function paintReach() {
         const box = chart.svg.getBoundingClientRect();
         const dx = (event.clientX - box.left) / box.width * width - cx, dy = cy - (event.clientY - box.top) / box.height * size;
         const angle = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360, i = Math.round(angle / step) % reach.length;
-        chart.say(`${NAMES[Math.round(i * step / 45) % 8]}, ${num(i * step, '°')}: <b>${reach[i] ? num(reach[i], ' km') : 'nothing heard'}</b>`);
+        chart.say(`${NAMES[Math.round(i * step / 45) % 8]}, ${num(i * step, '°')}: <b>${reach[i] ? num(reach[i], ' ' + UNIT) : 'nothing heard'}</b>`);
     };
     chart.svg.addEventListener('pointerdown', point);
     chart.svg.addEventListener('pointermove', point);
-    $('trends-body').insertAdjacentHTML('beforeend', `<p class="note">A short side can be blocked by walls or buildings, or simply have few flights. Numbers on the rings are km.</p>
+    $('trends-body').insertAdjacentHTML('beforeend', `<p class="note">A short side can be blocked by walls or buildings, or simply have few flights. Numbers on the rings are ${UNIT}.</p>
         <details><summary>Show the numbers</summary><table><thead><tr><th>Direction</th><th class="n">Farthest</th></tr></thead><tbody>${
-        sides.map(([name, km]) => `<tr><td>${name}</td><td class="n">${num(km, ' km')}</td></tr>`).join('')}</tbody></table></details>`);
+        sides.map(([name, far]) => `<tr><td>${name}</td><td class="n">${num(far, ' ' + UNIT)}</td></tr>`).join('')}</tbody></table></details>`);
 }
 
 function paintTrends() {
@@ -5681,7 +6057,7 @@ function route() {
 /* ---------- Settings ---------- */
 const setForm = $('set-form');
 let saved = null;                       // what the Pi has now
-const SWITCHES = ['history', 'trends', 'aircraft_lookups', 'route_lookups', 'place_names'];
+const SWITCHES = ['history', 'trends', 'aircraft_lookups', 'route_lookups', 'place_names', 'show_station'];
 // This device knows its time zone. Some browsers still use an old name for it.
 const ZONE_NAMES = { 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Rangoon': 'Asia/Yangon', 'Asia/Saigon': 'Asia/Ho_Chi_Minh',
     'Europe/Kiev': 'Europe/Kyiv', 'America/Buenos_Aires': 'America/Argentina/Buenos_Aires', 'Atlantic/Faeroe': 'Atlantic/Faroe', 'America/Godthab': 'America/Nuuk' };
@@ -5696,7 +6072,7 @@ function setNote(text, bad = false) {
     $('set-note').classList.toggle('bad', bad);
 }
 async function askSettings(code, change) {
-    const reply = await fetch('/api/settings', {
+    const reply = await fetch(anew('/api/settings'), {
         method: change ? 'POST' : 'GET', cache: 'no-store', body: change && JSON.stringify(change),
         headers: { 'X-Settings-Code': code, ...(change && { 'Content-Type': 'application/json' }) },
     });
@@ -5710,22 +6086,36 @@ function lockSettings() {
     setForm.hidden = true;
     $('set-lock').hidden = false;
 }
+// How much of the card the chosen days need, in megabytes a day for 1,000 flights. Usually a flight is heard about 50 times.
+// The worst case is an antenna that hears every flight for half an hour, all the time.
+const USUAL_DAY = 8, WORST_DAY = 54;
+function paintSize() {
+    const f = setForm.elements, days = Number(f.days.value), day = saved.usual_day, free = saved.gigabytes_free, need = days * (day.megabytes || WORST_DAY) / 1000;
+    const size = v => v >= 1 ? num(v, ' GB', 1) : num(Math.max(1, Number((v * 1000).toPrecision(2))), ' MB');
+    f.days.disabled = !f.history.checked;
+    $('set-size').textContent = !f.history.checked ? '' : `1,000 flights a day need about ${size(days * USUAL_DAY / 1000)} for ${days === 1 ? '1 day' : days + ' days'}, and ${size(days * WORST_DAY / 1000)} in the worst case.`
+        + (day.flights ? ` Your station has about ${num(day.flights)} a day: about ${size(need)}.` : '') + ` Your card has ${size(free)} free.`
+        + (need > free * .8 ? ' That may not fit: please choose fewer days.' : days > 7 ? ' More days fill more of the card, and the history gets slower.' : '');
+}
 function fillSettings(data) {
     saved = data;
     const f = setForm.elements;
     f.name.value = data.name;
+    if (![...f.days.options].some(day => Number(day.value) === data.days)) f.days.add(new Option(data.days + ' days', data.days));
     f.days.value = data.days;
+    f.code.value = '';
     f.time_zone.value = data.time_zone;
     $('set-zone').textContent = `Use the one of this device: ${deviceZone}`;
     $('set-zone').hidden = !deviceZone || deviceZone === data.time_zone;
-    SWITCHES.forEach(name => { f[name].checked = data[name]; });
-    f.days.disabled = !data.history;
+    SWITCHES.forEach(name => { f[name].checked = data[name] || WELCOME; });       // at first everything that is recommended
+    paintSize();
     $('set-map-state').textContent = data.map_key ? 'Set. A cleaner map with a proper dark version.' : 'Not set. The map uses OpenStreetMap.';
     $('set-weather-state').textContent = data.weather_key ? 'Set. The Weather button works.' : 'Not set. There is no weather on the map.';
     document.querySelectorAll('[data-remove]').forEach(b => { b.hidden = !data[b.dataset.remove]; });
     f.map_key.value = f.weather_key.value = '';
     $('set-lock').hidden = true;
     setForm.hidden = false;
+    if (WELCOME) $('set-sub').textContent = 'Choose what My Sky does. You can change all of it later.';
 }
 async function openSettings(code = codeStore.get()) {
     let note = '';
@@ -5749,7 +6139,10 @@ async function saveSettings(change) {
     setNote(change.map_key || change.weather_key ? 'Checking the key and saving…' : 'Saving…');
     try {
         const data = await askSettings(codeStore.get(), change);
-        try { sessionStorage.setItem('settingsNote', ['Saved.', ...data.remarks].join(' ')); } catch (_) { /* private mode */ }
+        if (change.code) codeStore.set(change.code);
+        // The first time it goes on with the map.
+        if (WELCOME && !data.remarks.length) history.replaceState(null, '', '#live');
+        else try { sessionStorage.setItem('settingsNote', ['Saved.', ...data.remarks].join(' ')); } catch (_) { /* private mode */ }
         location.reload();
     } catch (error) {
         buttons.forEach(b => { b.disabled = false; });
@@ -5760,10 +6153,16 @@ async function saveSettings(change) {
 }
 $('set-lock').addEventListener('submit', event => { event.preventDefault(); openSettings($('set-code').value.trim()); });
 $('set-zone').addEventListener('click', event => { event.preventDefault(); setForm.elements.time_zone.value = deviceZone; $('set-zone').hidden = true; $('set-zone-hint').hidden = false; });
-$('set-forget').addEventListener('click', () => { lockSettings(); setNote('Done. Next time this device asks for the code.'); });
-setForm.elements.history.addEventListener('change', () => { setForm.elements.days.disabled = !setForm.elements.history.checked; });
-setForm.addEventListener('submit', event => {
-    event.preventDefault();
+// Close also locks the page. At the first visit it says what stays off.
+$('set-close').addEventListener('click', () => {
+    if (WELCOME) return $('basics').showModal();
+    if (Object.keys(whatChanged()).length && !confirm('Your changes are not saved yet. Close anyway?')) return;
+    lockSettings();
+    location.hash = '#live';
+});
+['history', 'days'].forEach(name => setForm.elements[name].addEventListener('change', paintSize));
+// What is different from the settings on the Pi. At the first visit everything counts.
+function whatChanged() {
     const f = setForm.elements, change = {};
     if (f.name.value.trim() !== saved.name) change.name = f.name.value.trim();
     if (f.time_zone.value.trim() !== saved.time_zone) change.time_zone = f.time_zone.value.trim();
@@ -5771,7 +6170,13 @@ setForm.addEventListener('submit', event => {
     SWITCHES.forEach(name => {
         if (f[name].checked !== saved[name]) change[name] = f[name].checked;
     });
-    ['map_key', 'weather_key'].forEach(name => { if (f[name].value.trim()) change[name] = f[name].value.trim(); });
+    ['map_key', 'weather_key', 'code'].forEach(name => { if (f[name].value.trim()) change[name] = f[name].value.trim(); });
+    if (WELCOME) { change.days = Number(f.days.value); SWITCHES.forEach(name => { change[name] = f[name].checked; }); }
+    return change;
+}
+setForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const f = setForm.elements, change = whatChanged();
     if (!Object.keys(change).length) return setNote('Nothing was changed.');
     const before = saved.history ? saved.days : 0, after = f.history.checked ? Number(f.days.value) : 0;
     if (after < before && !confirm(`This deletes all ${after ? `flights older than ${after === 1 ? '24 hours' : after + ' days'}` : 'saved flights'} for good. They cannot be brought back. Records stay.\n\nContinue?`)) return;
@@ -5783,6 +6188,26 @@ document.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('clic
 $('set-reset').addEventListener('click', () => {
     if (confirm('Delete all records and start again? They cannot be brought back.')) saveSettings({ reset_records: true });
 });
+
+// A new installation runs with the basics only, and every visit starts here until the owner has saved. Whoever closes it is
+// told what is missing, and this browser does not ask again.
+if (WELCOME) {
+    let fine = false;
+    try { fine = localStorage.getItem('basics') === 'fine'; } catch (_) { /* private mode */ }
+    if (!fine) history.replaceState(null, '', '#settings');
+    $('set-title').textContent = 'One last step';
+    $('set-sub').textContent = 'The live map already works. Enter the code to turn on the rest: history, heatmap, aircraft types, routes.';
+    $('set-first').hidden = false;
+    document.querySelector('.tabs [data-view="settings"]').classList.add('todo');
+    document.querySelectorAll('[data-later]').forEach(b => { b.hidden = false; b.addEventListener('click', () => $('basics').showModal()); });
+    $('basics-back').addEventListener('click', () => $('basics').close());
+    $('basics-fine').addEventListener('click', () => {
+        try { localStorage.setItem('basics', 'fine'); } catch (_) { /* private mode */ }
+        $('basics').close();
+        lockSettings();
+        location.hash = '#live';
+    });
+}
 
 /* ---------- Update notice ---------- */
 // Text from the list of changes, with `code` shown as code.
@@ -5856,6 +6281,7 @@ route();
 new ResizeObserver(() => map.invalidateSize()).observe($('map-wrap'));
 recallSky(); updateAircraft(); paintFeed(); updateStats(); refreshCoverage();
 setTimeout(checkUpdate, 3000);          // after the map, so it never slows the start
+setTimeout(updateHeat, 600, true);
 setInterval(() => {
     if (document.hidden) return;
     // A laptop that slept with the page in front says nothing about it: only its clock has jumped.
@@ -5885,6 +6311,7 @@ function refreshSlow() {
     lastSlowRefresh = Date.now();
     refreshCoverage();
     refreshWeather();
+    if (heat.mode && Date.now() - heat.loaded > HEAT_FRESH) updateHeat();
 }
 setInterval(refreshSlow, 60000);
 setInterval(applyTheme, 60000);

@@ -3,7 +3,7 @@
 
 Live aircraft come from readsb, history from the collector's SQLite database.
 This program only reads the database. The types of aircraft and their routes come from
-our own lists on GitHub, see lists.py. They are not saved on the Pi.
+My Sky's own lists on GitHub, see lists.py. They are not saved on the Pi.
 """
 
 import contextlib
@@ -16,6 +16,7 @@ import logging
 import math
 import os
 import re
+import shutil
 import sqlite3
 import subprocess
 import threading
@@ -24,9 +25,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 from flask import Flask, Response, jsonify, request
 
+import heatmap
 import keys
 import lists
 import places
+import reach
 import receiver
 import records
 import routes
@@ -51,9 +54,12 @@ def keep_a_week(response):
 
 @app.after_request
 def compress(response):
-    """Send the page and its data compressed. A long aircraft list shrinks to about a sixth."""
+    """Send all data compressed. A long aircraft list shrinks to about a sixth."""
+    # No browser may keep an answer: Chrome showed old numbers when it brought a tab back.
+    if not response.direct_passthrough and "Cache-Control" not in response.headers:
+        response.headers["Cache-Control"] = "no-store"
     if (response.status_code == 200 and not response.direct_passthrough
-            and response.mimetype in ("application/json", "text/html")
+            and response.mimetype == "application/json"
             and "gzip" in request.headers.get("Accept-Encoding", "")
             and "Content-Encoding" not in response.headers
             and len(response.get_data()) > 500):
@@ -71,7 +77,10 @@ COVERAGE_CACHE_TTL = 10 * 60
 COVERAGE_FIRST_TTL = 45       # while a new station has no shape yet
 COVERAGE_FIRST_POINTS = 5000  # with more positions than this, looking often costs too much
 coverage_cache = {"time": 0.0, "data": None, "for": None}     # for: the history settings it was made with
-coverage_warmup_started = False
+HEAT_FIRST = 40               # seconds after the start: opening the website goes first
+HEAT_OFTEN, HEAT_RARELY = 10 * 60, 3 * 3600
+heat = {"answer": None, "for": None}
+heat_wanted = threading.Event()     # the owner changed the history: draw it now
 AIRLINES_CACHE_TTL = 60
 AIRLINES_CACHE_MAX = 10
 airlines_cache = {}  # (start, end) of a day, or (None, None) for all days -> counts
@@ -79,6 +88,8 @@ airline_names = {}  # code -> name, only for airlines received that the page doe
 
 RECEIVER_LAT = settings.LATITUDE
 RECEIVER_LON = settings.LONGITUDE
+heard = reach.Range(RECEIVER_LAT or 0, RECEIVER_LON or 0)
+heard_lock = threading.Lock()
 
 
 def db():
@@ -316,8 +327,9 @@ def what_is_saved():
 
 @functools.lru_cache(maxsize=1)
 def page():
-    """The page with the owner's settings filled in."""
-    text = (settings.FOLDER / "page.html").read_text(encoding="utf-8")
+    """The page with the owner's settings filled in. It is kept compressed, as browsers ask for it: that needs a fraction
+    of the memory, and nobody waits until it is compressed."""
+    text = (settings.FOLDER / "page.html").read_bytes()
     days_text = "1 day" if settings.KEEP_DAYS == 1 else f"{settings.KEEP_DAYS} days"
     for name, value in {
         "NAME": html.escape(settings.STATION_NAME),
@@ -334,6 +346,8 @@ def page():
         "DAYS_TEXT": days_text,
         "DAYS": str(settings.KEEP_DAYS),
         "HISTORY": for_script(settings.HISTORY),
+        "WELCOME": for_script(settings.WELCOME),
+        "SHOW_STATION": for_script(settings.SHOW_STATION),
         "TRENDS": for_script(settings.TRENDS),
         "SAVED": "".join(f"<div><dt>{what}</dt><dd>{how_long}</dd></div>" for what, how_long in what_is_saved()),
         "KEEPS": days_text if settings.HISTORY else "no past flights",
@@ -351,8 +365,8 @@ def page():
         "VERSION": html.escape(settings.VERSION or ""),
         "MAP_CREDIT": ' &copy; <a href="https://carto.com/attribution" target="_blank" rel="noopener">CARTO</a>' if settings.MAP_KEY else "",
     }.items():
-        text = text.replace(f"@@{name}@@", value)
-    return text
+        text = text.replace(f"@@{name}@@".encode(), value.encode())
+    return gzip.compress(text, 6)
 
 
 @app.before_request
@@ -380,7 +394,9 @@ def stop_when_not_ready():
 @app.route("/")
 def index():
     """The page itself. It loads its data from the API routes below."""
-    return Response(page(), mimetype="text/html")
+    if "gzip" in request.headers.get("Accept-Encoding", ""):
+        return Response(page(), mimetype="text/html", headers={"Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
+    return Response(gzip.decompress(page()), mimetype="text/html")
 
 
 @app.route("/api/problems")
@@ -808,6 +824,11 @@ def aircraft_list():
         conn.close()
 
 
+def history_settings():
+    """What the range and the heatmap depend on."""
+    return settings.HISTORY, settings.KEEP_DAYS, settings.HISTORY_SINCE
+
+
 def _coverage_warmup():
     """Pre-compute the coverage cache in the background."""
     try:
@@ -819,204 +840,78 @@ def _coverage_warmup():
 
 def _coverage_refresh_loop():
     """Keep the coverage cache warm."""
+    _coverage_warmup()
     while True:
         time.sleep(COVERAGE_CACHE_TTL - 60)
-        try:
-            with app.app_context():
-                coverage(force_refresh=True)
-        except Exception as exc:
-            app.logger.debug("Coverage refresh failed: %s", exc)
+        _coverage_warmup()
 
 
 @app.route("/api/coverage")
 def coverage(force_refresh=False):
-    """Return the area this receiver covered in the days that are kept.
+    """The area this receiver covered in the days that are kept, see reach.py."""
+    asked = time.time()
+    with heard_lock:
+        now, wanted = time.time(), history_settings()
+        # Not one that was made before the owner changed the history.
+        cached = coverage_cache["data"] if coverage_cache["for"] == wanted else None
+        starting = cached and not cached["available"] and cached["points"] < COVERAGE_FIRST_POINTS
+        fresh = coverage_cache["time"] >= asked or (
+            not force_refresh and now - coverage_cache["time"] < (COVERAGE_FIRST_TTL if starting else COVERAGE_CACHE_TTL))
+        if cached is None or not fresh:
+            if cached is None:
+                heard.forget()
+            conn = db()
+            try:
+                if settings.HISTORY:
+                    heard.read(conn, oldest_shown())
+                    farthest, points = heard.farthest(), heard.points
+                else:
+                    # No past positions, only the farthest distance in each direction.
+                    known = dict(records.farthest_distances(conn))
+                    farthest, points = [known.get(i, 0) for i in range(reach.DIRECTIONS)], len(known)
+            finally:
+                conn.close()
+            outline = heard.shape(farthest)
+            cached = {"available": bool(outline), "days": settings.KEEP_DAYS, "points": points, "max_range_km": round(max(farthest), 1), "polygon": outline}
+            if outline:
+                cached["reach"] = [round(km) for km in farthest]
+            coverage_cache.update({"time": time.time(), "data": cached, "for": wanted})
+    return jsonify(cached)
 
-    Positions are grouped into 72 directions (5 degrees each) and 10-km
-    distance steps. The edge in each direction is the farthest step in which
-    an aircraft was heard. Directions without data are filled from neighbours.
-    """
-    now, days = time.time(), settings.KEEP_DAYS
-    wanted = settings.HISTORY, days, settings.HISTORY_SINCE
-    # Not one that was made before the owner changed the history.
-    cached = coverage_cache["data"] if coverage_cache["for"] == wanted else None
-    starting = cached and not cached["available"] and cached["points"] < COVERAGE_FIRST_POINTS
 
-    if (
-        not force_refresh
-        and cached is not None
-        and now - coverage_cache.get("time", 0.0) < (COVERAGE_FIRST_TTL if starting else COVERAGE_CACHE_TTL)
-    ):
-        return jsonify(cached)
-
-    lat1 = math.radians(RECEIVER_LAT)
-    lon1 = math.radians(RECEIVER_LON)
-    earth_km = 6371.0088
-
-    # (direction, distance step) pairs in which an aircraft was heard
-    cells = set()
-    max_range_km = 0.0
-    sector_count = records.DIRECTIONS
-    sector_width = 360.0 / sector_count
-    farthest = [0.0] * sector_count  # per direction, for the Trends popup
-    radial_bin_km = 10.0
-
-    # Rows are read one at a time. Loading all of them at once took about
-    # 40 MB, which pushes a 512 MB Pi into swap on the SD card.
-    points = 0
+def draw_heatmap():
+    """Draw the heatmap of the last days, see heatmap.py."""
+    wanted = history_settings()
     conn = db()
     try:
-        if not settings.HISTORY:
-            # No past positions, only the farthest distance in each direction.
-            for sector, km in records.farthest_distances(conn):
-                points += 1
-                cells.add((sector, int(km // radial_bin_km)))
-                farthest[sector] = km
-            max_range_km = max(farthest)
-        rows = () if not settings.HISTORY else conn.execute(
-            """
-            SELECT latitude, longitude
-            FROM positions
-            WHERE timestamp >= ?
-              AND latitude IS NOT NULL
-              AND longitude IS NOT NULL
-            """,
-            (oldest_shown(),)
-        )
-        for row in rows:
-            points += 1
-            try:
-                lat = float(row[0])
-                lon = float(row[1])
-            except (TypeError, ValueError):
-                continue
-
-            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-                continue
-
-            lat2 = math.radians(lat)
-            lon2 = math.radians(lon)
-            dlon = lon2 - lon1
-
-            a = (
-                math.sin((lat2 - lat1) / 2) ** 2
-                + math.cos(lat1) * math.cos(lat2) * math.sin(dlon / 2) ** 2
-            )
-            distance_km = earth_km * 2 * math.atan2(
-                math.sqrt(a), math.sqrt(max(0.0, 1.0 - a))
-            )
-            max_range_km = max(max_range_km, distance_km)
-
-            y = math.sin(dlon) * math.cos(lat2)
-            x = (
-                math.cos(lat1) * math.sin(lat2)
-                - math.sin(lat1) * math.cos(lat2) * math.cos(dlon)
-            )
-            bearing = (math.degrees(math.atan2(y, x)) + 360.0) % 360.0
-
-            sector = int((bearing + sector_width / 2) // sector_width) % sector_count
-            radial_bin = int(distance_km // radial_bin_km)
-            cells.add((sector, radial_bin))
-            farthest[sector] = max(farthest[sector], distance_km)
+        since = max(oldest_shown(), time.time() - heatmap.DAYS * 86400)
+        answer = heatmap.make(conn, RECEIVER_LAT, RECEIVER_LON, since) if settings.HISTORY else None
     finally:
         conn.close()
-
-    if not points:
-        result = {
-            "available": False,
-            "days": days,
-            "points": 0,
-            "max_range_km": 0.0,
-            "polygon": []
-        }
-        coverage_cache.update({"time": now, "data": result, "for": wanted})
-        return jsonify(result)
-
-    # The farthest step heard in each direction.
-    reliable_radii = [None] * sector_count
-    for sector in range(sector_count):
-        candidates = [radial_bin for s, radial_bin in cells if s == sector]
-        if candidates:
-            reliable_radii[sector] = (max(candidates) + 0.5) * radial_bin_km
-
-    valid_count = sum(r is not None for r in reliable_radii)
-    if valid_count < 12:
-        result = {
-            "available": False,
-            "days": days,
-            "points": points,
-            "max_range_km": round(max_range_km, 1),
-            "polygon": []
-        }
-        coverage_cache.update({"time": now, "data": result, "for": wanted})
-        return jsonify(result)
-
-    # Fill only short gaps. We do not bridge large directional holes with a
-    # made-up radius, which is what caused the old footprint to become a giant
-    # artificial wedge.
-    for i in range(sector_count):
-        if reliable_radii[i] is not None:
-            continue
-        for step in (1, 2):
-            left = reliable_radii[(i - step) % sector_count]
-            right = reliable_radii[(i + step) % sector_count]
-            if left is not None and right is not None:
-                reliable_radii[i] = (left + right) / 2.0
-                break
-
-    # Any remaining isolated gaps inherit the nearest reliable direction. In
-    # practice the stored data covers nearly all bearings, and this keeps
-    # the polygon closed without creating a new outer range.
-    for i in range(sector_count):
-        if reliable_radii[i] is not None:
-            continue
-        for step in range(3, sector_count // 2 + 1):
-            left = reliable_radii[(i - step) % sector_count]
-            right = reliable_radii[(i + step) % sector_count]
-            if left is not None:
-                reliable_radii[i] = left
-                break
-            if right is not None:
-                reliable_radii[i] = right
-                break
-
-    # Use the actual outer radius of each sector without smoothing.
-    # This ensures every received position can extend the visible footprint.
-    polygon = []
-    for i, radius_km in enumerate(reliable_radii):
-        radius_km = radius_km or 0.0
-        bearing = math.radians(i * sector_width)
-        angular_distance = radius_km / earth_km
-
-        lat2 = math.asin(
-            math.sin(lat1) * math.cos(angular_distance)
-            + math.cos(lat1) * math.sin(angular_distance) * math.cos(bearing)
-        )
-        lon2 = lon1 + math.atan2(
-            math.sin(bearing) * math.sin(angular_distance) * math.cos(lat1),
-            math.cos(angular_distance) - math.sin(lat1) * math.sin(lat2)
-        )
-
-        polygon.append([round(math.degrees(lat2), 6), round(math.degrees(lon2), 6)])
-
-    result = {
-        "available": True,
-        "days": days,
-        "points": points,
-        "max_range_km": round(max_range_km, 1),
-        "reach": [round(km) for km in farthest],
-        "polygon": polygon
-    }
-
-    coverage_cache.update({"time": now, "data": result, "for": wanted})
-    return jsonify(result)
+    heat.update({"answer": answer, "for": wanted})
 
 
-# Warm the coverage cache in the background at startup.
-if not coverage_warmup_started:
-    coverage_warmup_started = True
-    executor.submit(_coverage_warmup)
-    executor.submit(_coverage_refresh_loop)
+def _heatmap_loop():
+    """Keep the heatmap ready, so that nobody has to wait for it. The longer it takes, the more rarely it is drawn."""
+    heat_wanted.wait(HEAT_FIRST)
+    while True:
+        heat_wanted.clear()
+        began = time.time()
+        try:
+            draw_heatmap()
+        except Exception as exc:
+            app.logger.debug("Heatmap failed: %s", exc)
+        heat_wanted.wait(max(HEAT_OFTEN, min(HEAT_RARELY, (time.time() - began) * 200)))
+
+
+@app.route("/api/heatmap")
+def heatmap_squares():
+    """How many flights passed over each spot: one line of JSON, then the squares."""
+    if not settings.HISTORY:
+        return jsonify({"available": False, "why": "off"})
+    if heat["for"] != history_settings() or not heat["answer"]:
+        return jsonify({"available": False, "why": "soon" if heat["for"] != history_settings() else "empty"})
+    return Response(heat["answer"], mimetype="application/octet-stream", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
 
 
 @app.route("/api/stats")
@@ -1069,13 +964,28 @@ def code_problem():
         wrong_codes[:] = [moment for moment in wrong_codes if now - WRONG_WINDOW < moment <= now]
         if len(wrong_codes) >= WRONG_CODES:
             return jsonify({"error": "Too many wrong codes. Please wait 5 minutes."}), 429
-        given = re.sub(r"\D", "", request.headers.get("X-Settings-Code", ""))
-        right = re.sub(r"\D", "", settings.CODE)
+        given, right = (re.sub(r"[^a-z0-9]", "", code.lower()) for code in (request.headers.get("X-Settings-Code", ""), settings.CODE))
         if right and hmac.compare_digest(given, right):
             return None
         if given:
             wrong_codes.append(now)
         return jsonify({"error": "This code is not right."}), 403
+
+
+BYTES_A_POSITION = 150        # in flights.db, with its part of the indexes
+
+
+def usual_day():
+    """How many flights this station has in a day, and the megabytes they need. Nothing before there was a whole day."""
+    now, conn = time.time(), db()
+    try:
+        positions, first = conn.execute("SELECT COUNT(*), MIN(timestamp) FROM positions WHERE timestamp >= ?", (now - 86400,)).fetchone()
+        flights = conn.execute("SELECT COUNT(*) FROM flight_sessions WHERE last_seen >= ?", (now - 86400,)).fetchone()[0]
+    finally:
+        conn.close()
+    if not settings.HISTORY or not positions or now - first < 22 * 3600:
+        return {}
+    return {"flights": flights, "megabytes": round(positions * BYTES_A_POSITION / 1e6, 1)}
 
 
 def shown_settings():
@@ -1089,14 +999,18 @@ def shown_settings():
         "route_lookups": settings.ROUTE_LOOKUPS,
         "place_names": settings.PLACE_NAMES,
         "time_zone": settings.TIME_ZONE.key,
+        "show_station": settings.SHOW_STATION,
         "map_key": bool(settings.MAP_KEY),
         "weather_key": bool(settings.WEATHER_KEY),
+        "usual_day": usual_day(),
+        "gigabytes_free": round(shutil.disk_usage(settings.DATA).free / 1e9, 1),
     }
 
 
 WRONG_ANSWERS = {
     "name": "Please enter a name of 1 to 30 characters.",
-    "days": "Please choose 1 to 7 days.",
+    "code": "Please choose a code of 6 to 30 letters and numbers that is not easy to guess.",
+    "days": f"Please choose 1 to {settings.MOST_DAYS} days.",
     "time_zone": "This time zone does not exist. Examples: Europe/London, America/New_York, Asia/Tokyo.",
     "map_key": "CARTO does not accept this key. Please check it.",
     "weather_key": "This does not look like a key. Please copy it again.",
@@ -1110,8 +1024,10 @@ def checked_setting(name, value, remarks):
         return settings.tidy_name(value)
     if name == "time_zone":
         return settings.tidy_zone(value)
+    if name == "code":
+        return settings.tidy_code(value)
     if name == "days":
-        if isinstance(value, bool) or value not in range(1, 8):
+        if isinstance(value, bool) or value not in range(1, settings.MOST_DAYS + 1):
             raise ValueError(name)
         return int(value)
     if name == "map_key":
@@ -1141,8 +1057,9 @@ def forget_old_settings():
     with trends.lock:
         trends.cache["data"] = None
     trends.follow_settings()
-    if coverage_cache["for"] != (settings.HISTORY, settings.KEEP_DAYS, settings.HISTORY_SINCE):
+    if coverage_cache["for"] != history_settings():
         executor.submit(_coverage_warmup)
+        heat_wanted.set()
     look_for_places()
 
 
@@ -1161,7 +1078,7 @@ def change_settings():
     wanted = request.get_json(silent=True)
     if not isinstance(wanted, dict):
         return jsonify({"error": "Nothing was sent."}), 400
-    answers, remarks = {}, []
+    answers, remarks = {"welcome": False} if settings.WELCOME else {}, []
     for name, value in wanted.items():
         if name == "reset_records" and value is True:
             answers["records_reset"] = time.time()
@@ -1425,6 +1342,8 @@ def start():
             except OSError as error:
                 print(f"settings: no code for the Settings page: {error}", flush=True)
         page()
+        threading.Thread(target=_coverage_refresh_loop, daemon=True).start()
+        threading.Thread(target=_heatmap_loop, daemon=True).start()
         look_for_places()
         lists.start()
         for old in ("overhead-airports.tsv", "requests-today.json"):        # saved until 0.9.29, when other services were asked

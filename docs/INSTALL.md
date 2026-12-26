@@ -53,7 +53,7 @@ but it does not matter which.
 > and go to [step 4](#step-4-optional-keys). **Do not install another decoder**: only one
 > can use the stick, and your feeding may stop working.
 
-If you have none yet, try [Glint](https://github.com/darshan64-bit/glint). It is our own
+If you have none yet, try [Glint](https://github.com/darshan64-bit/glint). It is my own
 decoder, made for small computers and weak signals. It is new, and it needs a Raspberry Pi 2
 or newer:
 
@@ -95,7 +95,7 @@ You can skip this step and add keys later.
 
 1. Open [carto.com/basemaps/apikey](https://www.carto.com/basemaps/apikey/).
 2. Fill in the form. The key comes by email.
-3. Keep the email open. You need the key in step 6.
+3. Keep the email open. You need the key in step 7.
 
 **Would you also like clouds and rain on the map?** This is optional. Create a free
 account at [OpenWeather](https://openweathermap.org/price) and copy the key from
@@ -110,8 +110,8 @@ to work.
 4. You see two numbers, for example `51.5074, -0.1278`. Copy them.
 
 The first number is the latitude, the second is the longitude. The map shows your station
-exactly there, to everyone who can open your website. If you do not want that, use a place
-nearby. Please do not post your numbers on the internet, because they show where you live.
+exactly there, to everyone who can open your website. You can hide it later, on the Settings
+page. Please do not post your numbers on the internet, because they show where you live.
 
 **Did you install Glint in step 3?** Then tell it the place too, so that it can work out
 distances. Open its settings:
@@ -142,61 +142,68 @@ wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.c
 It downloads the package, checks it (you see `my-sky.deb: OK`) and installs it. If one of
 the servers does not answer, it tries the next one after 10 seconds.
 
-Then setup asks five short questions. Type the answer and press Enter. If there is something
+Then setup asks three short questions. Type the answer and press Enter. If there is something
 in [brackets], you can press Enter to accept it.
 
-| Step | You type |
+| Question | You type |
 |---|---|
-| 1. Place of your antenna | The two numbers from step 5, with the comma |
-| 2. Name | Any name, for example `London Sky` |
-| 3. Where will you open the website? | **`y` if your Pi has no screen**, or if you want it on your phone. Only `n` if you use the Pi's own screen and keyboard |
-| 4. Receiver | Press Enter. My Sky finds Glint, readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
-| 5. Recommended settings | Press Enter to accept, or `n` to choose the history, Trends, the flight info and your keys from step 4 |
+| 1. Where is your antenna? | The two numbers from step 5, with the comma |
+| 2. What is your station called? | Any name, for example `London Sky` |
+| 3. Which decoder receives the aircraft? | Press Enter. My Sky finds Glint, readsb, PiAware, ultrafeeder and adsb.im by itself. If it finds none, type the folder or address of yours |
 
-"Flight info" is the type and route of a plane, and town names in 3D. [Here is who gets asked for
-it](DETAILS.md#privacy). "Trends" are charts of your reception and the temperature of the Pi.
-[Here is everything](DETAILS.md#what-it-saves) that My Sky saves on your Pi.
+**You use Glint, and it says `/run/readsb`?** That is right. Glint puts its data into a folder with
+this name, so that other programs work with it too.
 
 ## Step 7: Open your website
 
 At the end you see something like this:
 
 ```text
------ Done -----
+Done. My Sky is running.
 
-Open this on your phone or computer at home: http://192.168.1.20:5000
-On the Pi itself: http://localhost:5000
+One last step: open this link on your phone or computer at home, and enter the code there.
+
+    Link   http://192.168.1.20:5000
+    Code   4827-1936
 ```
 
-Type the first address into the browser of your phone or computer. It must use the
-same Wi-Fi or network as your Pi. If it says "Phones and computers cannot open it",
-you answered `n`: run `sudo my-sky-setup network` and
-answer `y`. Aircraft appear within a minute, if any are flying near you.
+1. Type the link into the browser of your phone or computer. It must use the same Wi-Fi or
+   network as your Pi.
+2. Enter the code and press Open.
+3. Now you see the settings. What I recommend is on already. If you have keys from step 4, paste
+   them here. Then press **Save and start**.
 
-**That is all!** The website starts by itself whenever the Pi starts.
+Until you do this, My Sky shows only the live map. It keeps no history, and it looks up no types,
+routes or town names. If that is all you want, press Cancel.
 
-The range button needs some time. Until enough aircraft were heard, its button says
-"Still collecting".
+[Here is everything](DETAILS.md#what-it-saves) that My Sky saves on your Pi, and
+[here is who gets asked](DETAILS.md#privacy) for types, routes and names.
 
-Setup also shows your **settings code**, like `4827-1936`. You need it for the Settings
-page on the website. To see it again, run `sudo my-sky-setup code`.
+**That is all!** Aircraft appear within a minute, if any are flying near you. The website starts by
+itself whenever the Pi starts.
+
+The range and the heatmap need some time. Until enough aircraft were heard, the range button in the
+Layers menu says "Collecting".
+
+To see the code again, run `sudo my-sky-setup code`. You can also choose your own code on the
+Settings page.
 
 ## Changing an answer later
 
 **On the website:** open **Settings** and enter your code. There you can change the name, the
-time zone, the history, Trends, the online lookups and your keys.
+time zone, the code, the history, Trends, the online lookups and your keys, and hide the station
+on the map.
 
-**On the Pi:** these can lock you out, so each has its own command:
+**On the Pi:** a mistake in these could lock you out or stop the aircraft, so each has its own command:
 
 | Command | Changes |
 |---|---|
 | `sudo my-sky-setup location` | Place of the antenna |
 | `sudo my-sky-setup network` | Phones and computers at home, or only this Pi |
 | `sudo my-sky-setup receiver` | Where the aircraft data comes from |
-| `sudo my-sky-setup code` | Nothing: shows your settings code |
-| `sudo my-sky-setup code new` | Makes a new settings code |
 
-`sudo my-sky-setup` alone asks everything again. Your history is kept.
+Forgotten the code? `sudo my-sky-setup code` shows it again, and `sudo my-sky-setup code new`
+makes a new one. `sudo my-sky-setup` alone asks the three questions again. Your history and settings are kept.
 
 ## If something does not work
 
@@ -208,8 +215,10 @@ time zone, the history, Trends, the online lookups and your keys.
 | Your receiver is in Docker on another computer | Run `sudo my-sky-setup receiver` and enter its address, for example `http://192.168.1.50:8080/data/` |
 | The page stays on "Connecting", or looks broken | Reload it with Ctrl + F5. If that does not help, run `sudo my-sky-update --again` to install the files again |
 | The map opens in the wrong place | Latitude and longitude may be swapped. Run `sudo my-sky-setup location` |
-| The range button says "Still collecting" | Nothing is wrong. The range appears once aircraft were heard in enough directions |
+| The range button says "Collecting" | Nothing is wrong. The range appears once aircraft were heard in enough directions |
 | No aircraft and no message | Wait a few minutes, then check the antenna and its cable |
+| Phones and computers cannot open the website | Run `sudo my-sky-setup network` and answer `y` |
+| There is no history and no heatmap, and aircraft have no type | They are off until you have saved the settings once. Open **Settings** and enter your code |
 | The page does not open | Run `sudo journalctl -u my-sky-web -n 20` to see the reason |
 
 If you are still stuck, please [open an issue](https://github.com/darshan64-bit/my-sky/issues).

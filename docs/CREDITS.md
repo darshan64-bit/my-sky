@@ -25,9 +25,9 @@ else, please keep those credits with it.
 | Map program | [Leaflet](https://leafletjs.com) | Version 1.9.4, included with My Sky | BSD 2-Clause |
 | Website program | [Flask](https://flask.palletsprojects.com) | Installed from Debian, not included | BSD 3-Clause |
 | Font | [B612](https://fonts.google.com/specimen/B612) | Included with My Sky | SIL Open Font License |
-| Aircraft types and registrations (optional) | [my-sky-aircraft](https://github.com/darshan64-bit/my-sky-aircraft), made from the [Mictronics aircraft database](https://github.com/Mictronics/aircraft-database) | Our own list on GitHub, renewed every week | [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/), credit |
+| Aircraft types and registrations (optional) | [my-sky-aircraft](https://github.com/darshan64-bit/my-sky-aircraft), made from the [Mictronics aircraft database](https://github.com/Mictronics/aircraft-database) | My own list on GitHub, renewed every week | [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/), credit |
 | Which rare type is a jet, a propeller aircraft or a helicopter, for the shapes on the map | [Mictronics aircraft database](https://github.com/Mictronics/aircraft-database) | A short list, included with My Sky | [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/), credit |
-| Routes and airline names (optional) | [my-sky-routes](https://github.com/darshan64-bit/my-sky-routes), made from [overhead-routes](https://github.com/GumDropSoftware/overhead-routes) (flights heard by [adsb.lol](https://www.adsb.lol)) and the [standing data of Virtual Radar Server](https://github.com/vradarserver/standing-data) | Our own list on GitHub, renewed every day | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit |
+| Routes and airline names (optional) | [my-sky-routes](https://github.com/darshan64-bit/my-sky-routes), made from [overhead-routes](https://github.com/GumDropSoftware/overhead-routes) (flights heard by [adsb.lol](https://www.adsb.lol)) and the [standing data of Virtual Radar Server](https://github.com/vradarserver/standing-data) | My own list on GitHub, renewed every day | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit |
 | Town names (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official Overpass API, once during setup | ODbL, credit |
 | Cleaner map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
 | Weather (optional) | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
@@ -48,11 +48,11 @@ only official APIs and published files.
   Settings page.
 - **Only while the website is open.** The collector, which runs all day, asks nobody. It only
   reads your own receiver.
-- **Types and registrations** are in our list of aircraft, which is cut into about 980 small
+- **Types and registrations** are in my list of aircraft, which is cut into about 980 small
   files. When a new aircraft appears on the map, My Sky reads the one file that has it. That
   file serves all aircraft whose codes begin with the same three characters. If your receiver
   knows an aircraft already, nobody is asked.
-- **Routes** are in our list of routes, with one file for each airline. My Sky reads it when you
+- **Routes** are in my list of routes, with one file for each airline. My Sky reads it when you
   open an aircraft, and remembers the few lines about the last 50 flights for up to 12 hours.
 - **No file is kept,** neither on the SD card nor in memory. My Sky reads them piece by piece, takes
   the lines it needs and forgets the rest.

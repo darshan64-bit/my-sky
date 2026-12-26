@@ -1,0 +1,138 @@
+#!/usr/bin/env python3
+"""Checks what the map shows of the last days, the heatmap and the range: python3 tests/map_test.py"""
+
+import json
+import math
+import sqlite3
+import sys
+import zlib
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+import heatmap      # noqa: E402
+import reach        # noqa: E402
+
+SCHEMA = (Path(__file__).resolve().parent.parent / "schema.sql").read_text(encoding="utf-8")
+START = 1_800_000_000
+
+
+def check(right, what):
+    print("PASS" if right else "FAIL", what)
+    if not right:
+        raise SystemExit(1)
+
+
+def sky(*flights):
+    """A new database with these flights. Each is a list of (seconds, latitude, longitude, altitude)."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(SCHEMA)
+    rows = [(START + t, f"{n:06x}", lat, lon, feet) for n, path in enumerate(flights) for t, lat, lon, feet in path]
+    conn.executemany("INSERT INTO positions (timestamp, icao, latitude, longitude, altitude_ft) VALUES (?, ?, ?, ?, ?)", sorted(rows, key=lambda row: row[0]))
+    conn.executemany("INSERT INTO flight_sessions (icao, first_seen, last_seen, max_distance_nm, first_latitude, first_longitude, last_latitude, last_longitude) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                     [(f"{n:06x}", START + path[0][0], START + path[-1][0], 60, *path[0][1:3], *path[-1][1:3]) for n, path in enumerate(flights)])
+    return conn
+
+
+def straight(lat, lon, to_lat, to_lon, feet, seconds=600, every=10):
+    """A flight from one place to another."""
+    count = seconds // every
+    return [(n * every, lat + (to_lat - lat) * n / count, lon + (to_lon - lon) * n / count, feet) for n in range(count + 1)]
+
+
+class Drawn:
+    """The answer of heatmap.make, unpacked the way the page does it."""
+
+    def __init__(self, conn, lat, lon, since=START - 1):
+        data = zlib.decompress(heatmap.make(conn, lat, lon, since, 0), 31)
+        end = data.index(b"\n")
+        self.about, squares = json.loads(data[:end]), data[end + 1:]
+        self.width, self.height = self.about["width"], self.about["height"]
+        one = self.width * self.height
+        check(len(squares) == 4 * one, f"the answer has four times {self.width} x {self.height} squares")
+        self.colours = [[2 ** (code / heatmap.STEPS) - 1 for code in squares[n * one:(n + 1) * one]] for n in range(4)]
+
+    def columns(self, colour):
+        """How many flights cross each column, from the first to the last one with any."""
+        sums = [sum(self.colours[colour][column::self.width]) for column in range(self.width)]
+        return [round(v, 1) for v in sums]
+
+    def rows(self, colour):
+        return [round(sum(self.colours[colour][row * self.width:(row + 1) * self.width]), 1) for row in range(self.height)]
+
+    def middle(self, colour):
+        """The place in the middle of all lines."""
+        total = x = y = 0
+        for at, value in enumerate(self.colours[colour]):
+            total, x, y = total + value, x + value * (at % self.width), y + value * (at // self.width)
+        around = self.about["around"]
+        lon = (self.about["left"] + x / total) / around * 360 - 180
+        lat = math.degrees(math.atan(math.sinh(math.pi - (self.about["top"] + y / total) / around * math.tau)))
+        return lat, lon
+
+
+def crossed_once(sums, times=1):
+    """Whether every column was crossed this often. The rounding of the answer may be off by a tenth."""
+    return all(abs(value - times) <= .13 * times for value in sums)
+
+
+# The heatmap
+drawn = Drawn(sky(straight(47, 10.6, 47.02, 12.2, 38000)), 47, 11.4)
+check(crossed_once(drawn.columns(3)), "one flight to the east crosses every column once")
+check(not any(any(drawn.colours[n]) for n in range(3)), "at 38,000 ft it only has the fourth colour")
+lat, lon = drawn.middle(3)
+check(abs(lat - 47.01) < .006 and abs(lon - 11.4) < .01, "and it is drawn where it flew")
+drawn = Drawn(sky(straight(47.6, 11.4, 46.4, 11.3, 20000)), 47, 11.4)
+check(crossed_once(drawn.rows(1)), "one flight to the south crosses every row once")
+drawn = Drawn(sky(*[straight(46.7, 10.9, 47.3, 11.9, 5000)] * 9), 47, 11.4)
+check(crossed_once(drawn.columns(0), 9), "nine flights over the same place count nine times")
+few, many = (Drawn(sky(straight(46.9, 10.7, 47.1, 12.1, 30000, every=every)), 47, 11.4) for every in (60, 5))
+check(few.about == many.about and all(abs(a - b) < .3 for a, b in zip(few.colours[2], many.colours[2])), "a position a minute gives the same line as one every five seconds")
+drawn = Drawn(sky(straight(-17, 179.2, -17.1, 180.8, 38000)), -17, 179.9)
+check(crossed_once(drawn.columns(3)), "a flight over the date line")
+wrapped = [(t, lat, lon if lon < 180 else lon - 360, feet) for t, lat, lon, feet in straight(-17, 179.2, -17.1, 180.8, 38000)]
+check(Drawn(sky(wrapped), -17, 179.9).colours == drawn.colours, "is the same when the longitude starts again at -180")
+jump = straight(47, 10.9, 47, 11.2, 38000, 100) + [(110, 47.5, 12.4, 38000)] + [(t + 120, *rest) for t, *rest in straight(47, 11.22, 47, 11.5, 38000, 100)]
+drawn = Drawn(sky(jump), 47, 11.4)
+check(drawn.height <= 2, "a position that no aircraft can reach makes no line")
+gap = straight(47, 10.9, 47, 11.2, 38000, 100) + [(t + 400, *rest) for t, *rest in straight(47, 11.4, 47, 11.7, 38000, 100)]
+columns = Drawn(sky(gap), 47, 11.4).columns(3)
+check(columns.count(0) > 10, "five minutes without a signal stay empty")
+check(heatmap.make(sky(), 47, 11.4, START) is None, "without flights there is nothing to show")
+check(heatmap.make(sky([(0, 47, 11, 38000)]), 47, 11.4, START - 1, 0) is None, "nor with a single position")
+conn = sky(straight(47, 10.6, 47, 12.2, 38000), [(t + 5000, *rest) for t, *rest in straight(46.8, 10.6, 46.8, 12.2, 38000)])
+check(abs(Drawn(conn, 47, 11.4, START + 3000).middle(3)[0] - 46.8) < .01, "older flights are left out")
+wide = heatmap.frame(60, 10, 740)
+check(wide[2] * wide[3] < 1.02 * heatmap.SQUARES, "the farthest range does not need more memory")
+snug = heatmap.frame(60, 10, 740, (59, 8, 61, 12))
+check(snug[4] == wide[4] and snug[2] * snug[3] < wide[2] * wide[3] / 20, "and only the part where aircraft were needs any")
+check(max(heatmap.CODES) < 256 and list(heatmap.CODES) == sorted(heatmap.CODES), "the steps go up")
+
+
+# The range
+def around(km, directions, first=0):
+    """One position in each of these directions."""
+    points = []
+    for n, direction in enumerate(directions):
+        way, far, lat = math.radians(direction * reach.WIDTH), km / reach.EARTH, math.radians(47)
+        there = math.asin(math.sin(lat) * math.cos(far) + math.cos(lat) * math.sin(far) * math.cos(way))
+        lon = math.radians(11.4) + math.atan2(math.sin(way) * math.sin(far) * math.cos(lat), math.cos(far) - math.sin(lat) * math.sin(there))
+        points.append((first + n, math.degrees(there), math.degrees(lon), 0))
+    return points
+
+
+conn = sky(around(103, range(0, 72, 2)))
+found = reach.Range(47, 11.4)
+found.read(conn, START - 1, 0)
+check([round(km) for km in found.farthest()] == [103, 0] * 36, "each direction has its own farthest distance")
+outline = found.shape(found.farthest())
+check(len(outline) == 72 and all(abs(math.dist((47, 11.4 * math.cos(math.radians(47))), (lat, lon * math.cos(math.radians(47)))) * 111.2 - 105) < 1.5 for lat, lon in outline),
+      "the outline closes the gaps between them")
+check(found.shape([100.0] * 11 + [0.0] * 61) == [], "eleven directions are no shape yet")
+conn.execute("INSERT INTO positions (timestamp, icao, latitude, longitude) VALUES (?, 'new', 48.35, 11.4)", (START + 7300,))
+found.read(conn, START - 1, 0)
+check(round(found.farthest()[0]) == 150 and found.points == 37, "a new position is added to what is known")
+found.read(conn, START + 3700, 0)
+check(found.points == 1 and round(max(found.farthest())) == 150, "hours that are over are let go")
+found.read(conn, START + 90000, 0)
+check(found.points == 0 and max(found.farthest()) == 0 and len(found.farthest()) == 72, "and at the end nothing is left")

@@ -35,7 +35,7 @@ SAME_POSITION_SECONDS = 0.5
 # A jump that needs more than this speed is held back until the next one confirms it.
 FASTEST_KT = 1000
 JUMP_MARGIN_NM = 15
-# Old positions are deleted in steps, so that even six days at once never stop the
+# Old positions are deleted in steps, so that even a month at once never stops the
 # recording. Very small steps would write the same pages of the card again and again:
 # each step is as large as fits in about a second, and then the card rests.
 CLEANUP_STEP = 2000            # the first step

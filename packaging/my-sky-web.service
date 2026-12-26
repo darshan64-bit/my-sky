@@ -7,8 +7,8 @@ User=my-sky
 WorkingDirectory=/usr/share/my-sky
 # Debian's packages first, so that versions installed with pip cannot break it.
 Environment=PYTHONPATH=/usr/lib/python3/dist-packages
-# All threads share one memory area. This saves about 11 MB.
-Environment=MALLOC_ARENA_MAX=1
+# All threads share one memory area, and memory that is no longer needed goes back to the Pi. This saves about 13 MB.
+Environment=MALLOC_ARENA_MAX=1 MALLOC_MMAP_THRESHOLD_=65536 MALLOC_TRIM_THRESHOLD_=65536
 ExecStart=/usr/bin/python3 -B /usr/share/my-sky/app.py
 StateDirectory=my-sky
 StateDirectoryMode=0700

@@ -65,8 +65,12 @@ def time_zone(name):
         return ZoneInfo("UTC")
 
 
+MOST_DAYS = 30      # of history. 7 are recommended.
+
 # What the owner may switch off. Everything is on until they do.
-SWITCHES = ("history", "trends", "aircraft_lookups", "route_lookups", "place_names")
+SWITCHES = ("history", "trends", "aircraft_lookups", "route_lookups", "place_names", "show_station")
+# These save something or ask other services. A new installation leaves them off until the owner has said yes.
+ASKED_FIRST = SWITCHES[:5]
 
 
 def tidy_name(text):
@@ -91,11 +95,21 @@ def new_code():
     return f"{digits[:4]}-{digits[4:]}"
 
 
+def tidy_code(text):
+    """The owner's own code: 6 to 30 letters and numbers, also with spaces and dashes between them. Or ValueError."""
+    text = " ".join(str(text).split())
+    plain = text.replace(" ", "").replace("-", "")
+    if not (plain.isascii() and plain.isalnum() and 6 <= len(plain) <= 30) or len(set(plain)) < 4 or plain in "01234567890123456789":
+        raise ValueError("Please choose 6 to 30 letters and numbers that are not easy to guess.")
+    return text
+
+
 def load():
     """Read the settings file. Both programs call this again when it changes."""
     global STATION_NAME, HAS_LOCATION, LATITUDE, LONGITUDE
     global MAP_KEY, WEATHER_KEY, HOME_NETWORK, TIME_ZONE, PORT, SOURCE, CODE, RECORDS_RESET
-    global HISTORY, HISTORY_DAYS, HISTORY_SINCE, KEEP_DAYS, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, _stamp
+    global HISTORY, HISTORY_DAYS, HISTORY_SINCE, KEEP_DAYS, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES
+    global WELCOME, SHOW_STATION, _stamp
 
     _stamp = _file_stamp()
     saved = read_json(SETTINGS_FILE, {})
@@ -115,11 +129,13 @@ def load():
     # Where the receiver's files are: a folder, or a web address ending in /data/.
     SOURCE = str(saved.get("source") or "/run/readsb")
     CODE = str(saved.get("code") or "")
+    # A new installation: every visit starts on the Settings page, until the owner has entered the code and saved.
+    WELCOME = saved.get("welcome") is True
 
-    HISTORY, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES = (
+    HISTORY, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, SHOW_STATION = (
         saved.get(name) is not False for name in SWITCHES)
-    # Days of history to keep, 1 to 7. The choice is remembered while the history is off.
-    HISTORY_DAYS = saved.get("days") if saved.get("days") in range(1, 8) else 7
+    # Days of history to keep. The choice is remembered while the history is off.
+    HISTORY_DAYS = saved.get("days") if saved.get("days") in range(1, MOST_DAYS + 1) else 7
     # When it was last switched on again. Nothing from before that is shown.
     HISTORY_SINCE = saved.get("history_since") if isinstance(saved.get("history_since"), (int, float)) else 0
     # Days that the range covers. Without a history these are today and yesterday, see records.py.

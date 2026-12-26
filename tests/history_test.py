@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Checks what stays when the history is switched off and on: python3 tests/history_test.py"""
 
+import atexit
 import json
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -54,7 +56,9 @@ def flights_on(conn, day):
         "SELECT COUNT(*) FROM flight_sessions WHERE last_seen >= ? AND first_seen < ?", (day, day + DAY)).fetchone()[0]
 
 
-settings.SETTINGS_FILE = Path(tempfile.mkdtemp()) / "settings.json"
+folder = Path(tempfile.mkdtemp())
+atexit.register(shutil.rmtree, folder, True)        # leave nothing behind
+settings.SETTINGS_FILE = folder / "settings.json"
 settings.SETTINGS_FILE.write_text(json.dumps({"history": True, "days": 7, "time_zone": "UTC"}))
 settings.load()
 conn = sqlite3.connect(":memory:")
@@ -102,6 +106,17 @@ same("secret" in left(conn, "flight_sessions"), False, "and deleted")
 settings.change(name="Other")
 settings.load()
 same(settings.oldest_flight(switched + 3 * DAY), switched + 2 * DAY, "later the chosen days count")
+for days, kept in ((30, 30), (31, 7), (0, 7), ("9", 7)):
+    settings.change(days=days)
+    settings.load()
+    same(settings.HISTORY_DAYS, kept, f"{days!r} days")
+settings.change(days=1)
+settings.load()
+for text, right in (("4827-1936", True), ("Kite 2026-sky", True), ("12345", False), ("123456", False), ("77777777", False), ("höher als alle", False)):
+    try:
+        same(settings.tidy_code(text) == text, right, f"the code {text}")
+    except ValueError:
+        same(False, right, f"the code {text}")
 
 bare = sqlite3.connect(":memory:")
 same((records.farthest_distances(bare), sum(records.deleted_flights(bare, today))), ([], 0), "a new database without these tables is no error")

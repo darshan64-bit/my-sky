@@ -13,10 +13,11 @@ import time
 from pathlib import Path
 
 import settings
-import web
 
 SOURCE = settings.SOURCE
 IS_WEB = SOURCE.startswith(("http://", "https://"))
+if IS_WEB:
+    import web          # only then: it needs 4 MB of memory
 WEB_TIMEOUT = 3
 REUSE_SECONDS = 0.8          # several pages open at once share one request
 FARTHEST_KM = 740            # farther away, an aircraft is below the horizon of the antenna

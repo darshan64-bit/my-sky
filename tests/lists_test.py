@@ -4,12 +4,14 @@
 GitHub is played by a small server on this computer. All aircraft and flights are made up.
 """
 
+import atexit
 import collections
 import contextlib
 import gzip
 import http.server
 import io
 import pickle
+import shutil
 import socket
 import sqlite3
 import ssl
@@ -111,6 +113,7 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 folder = Path(tempfile.mkdtemp(prefix="my-sky-lists-"))
+atexit.register(shutil.rmtree, folder, True)        # leave nothing behind
 for name in ("right", "false"):
     subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-days", "2", "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost",
                     "-keyout", folder / f"{name}.key", "-out", folder / f"{name}.crt"], check=True, capture_output=True)

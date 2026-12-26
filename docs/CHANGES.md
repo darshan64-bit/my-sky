@@ -4,9 +4,31 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
-## Not released yet
+## 0.9.31 (27 December 2026)
 
-- My Sky works with [Glint](https://github.com/darshan64-bit/glint), our own decoder for small
+- New button on the map: **Layers**. One menu for everything that lies over the map, so there are fewer
+  buttons on a phone. In it are the range, the labels, the weather, and two new ones:
+  - The **heatmap** shows where most flights passed in the last 7 days. "Altitude" shows how high they
+    fly there, and you can show or hide each altitude. The Pi draws it from the history and saves
+    nothing for it.
+  - **Circles** show the distance from your station.
+- Look up has a small dial. It shows the sky from above, with your station in the middle and the part
+  that you are looking at. Tap it to turn that way.
+- The card of an aircraft shows the flag of the country where it is registered. You can also type a
+  country into the filter.
+- Distances are in nautical miles now, as in aviation. One is 1.85 km.
+- The history can be 1 to 30 days long. 7 days are still recommended. The Settings page shows how much
+  of the card your choice needs.
+- A new switch on the Settings page hides the station on the map. You can choose your own settings
+  code there too. "Forget code" is now called "Close": it goes back to the map and locks the page.
+- The setup is much shorter. It asks for the place, the name and the decoder, then it shows a link and a
+  code. The rest is on the Settings page, which opens by itself at the first visits. Nothing is kept or
+  looked up before you have saved it there. If My Sky is already on your Pi, nothing changes.
+- Fixed: coming back to the page after a while could show old numbers at the top, mostly in Chrome on
+  a phone. The browser had kept them from your last visit. Now it always asks your Pi.
+- Fixed: in Safari the buttons on the map jumped a little whenever a number at the top changed.
+- It needs less memory: about 39 MB for the website and the history together. Before it was more than 40.
+- My Sky works with [Glint](https://github.com/darshan64-bit/glint), my own decoder for small
   computers and weak signals, and the Station page calls it by its name. The guide suggests it if you
   have no decoder yet. If you already have one, there is nothing to do.
 

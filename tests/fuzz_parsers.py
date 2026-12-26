@@ -105,7 +105,7 @@ def test_one_input(data):
         app.version_tuple(text)
         app.decoder_name({"version": text, "readsb": len(text) % 2 == 0})
     elif target == 5:
-        for check in (setup.settings.tidy_name, setup.location, setup.settings.tidy_zone, setup.days, setup.yes_no):
+        for check in (setup.settings.tidy_name, setup.location, setup.settings.tidy_zone, setup.settings.tidy_code, setup.yes_no):
             answer(check, text)
     else:
         setup.tidy_source(text)

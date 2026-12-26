@@ -25,7 +25,8 @@ READSB = Path("/run/readsb")
 SERVICES = ("my-sky-web", "my-sky-collector")
 SITE = "http://127.0.0.1:5000"
 PIP = Path(f"/usr/local/lib/python3.{sys.version_info.minor}/dist-packages")     # where "sudo pip" puts packages
-ANSWERS = ("51.50735, -0.12776", "Test Sky", "n", "", "")
+ANSWERS = ("51.50735, -0.12776", "Test Sky", "")
+OPTIONS = ("history", "trends", "aircraft_lookups", "route_lookups", "place_names")
 
 
 def run(*command, ok=True):
@@ -110,6 +111,12 @@ def status_of(path):
         return error.code
 
 
+def kept_by_browsers(path):
+    """What the site tells a browser about keeping an answer. Chrome once showed old numbers when it brought a tab back."""
+    with urllib.request.urlopen(SITE + path, timeout=20) as reply:
+        return reply.headers["Cache-Control"]
+
+
 def settings_page(code, change=None):
     """Read or change the settings like the Settings page does."""
     request = urllib.request.Request(SITE + "/api/settings", headers={"X-Settings-Code": code},
@@ -155,9 +162,17 @@ def main():
     check(not any(active(name) for name in SERVICES), "nothing starts before the setup")
 
     status, text, left = answer(["my-sky-setup"], ANSWERS)
-    check(status == 0 and not left and "Done. Open http://localhost:5000" in text, "the setup finishes")
+    check(status == 0 and not left and "Done. My Sky is running." in text, "the setup finishes")
     check(all(active(name) for name in SERVICES), "both services run")
     page = wait_for_site()[1]
+    code = json.loads((DATA / "settings.json").read_text())["code"]
+    check("Link   http://" in text and ":5000" in text and f"Code   {code}" in text, "it shows the link and the code")
+    check("const WELCOME = true" in page, "the first visit starts with the settings")
+    check(not any(settings_page(code)[1][name] for name in OPTIONS), "until then only the basics are on")
+    check("const WELCOME = true" in get("/")[1], "also after somebody only looked at them")
+    check(settings_page(code, dict.fromkeys(OPTIONS, True))[1]["history"] is True, "they can be turned on")
+    page = get("/")[1]
+    check("const WELCOME = false" in page and "const HISTORY = true" in page, "then it starts with the map")
     check("Test Sky" in page, "the page shows the station name")
     check("51.50735" in page and "-0.12776" in page, "the station is exactly where it was entered")
     check("TST1" in get("/api/live")[1], "the live map has the aircraft")
@@ -178,19 +193,27 @@ def main():
     quiet.clear()
 
     print("\n== settings page", flush=True)
-    code = json.loads((DATA / "settings.json").read_text())["code"]
-    check(code in text, "setup shows the settings code")
     check(settings_page("0000-000")[0] == 403, "a wrong code is refused")
     check(settings_page(code)[1]["name"] == "Test Sky", "the right code shows the settings")
+    page = get("/")[1]
+    check("<code>sudo my-sky-setup location</code>" in page and "setup.py" not in page, "it names the commands of the installed program")
     check(settings_page(code, {"time_zone": "Asia/Kolkata"})[1]["time_zone"] == "Asia/Kolkata", "the time zone can be changed")
     check(settings_page(code, {"history": False})[0] == 200, "the history can be switched off")
     check("const HISTORY = false" in get("/")[1], "the page follows at once")
     check(json.loads(get("/api/stats")[1])["tracked_today"] == 2, "without a history today's flights still count")
+    check(all(kept_by_browsers(path) == "no-store" for path in ("/", "/api/stats", "/api/live", "/api/coverage")), "browsers keep no old numbers")
     range_km = json.loads(get("/api/coverage")[1])["max_range_km"]
     check(range_km > 0, "and the range is known")
     check(abs(json.loads(get("/api/station-status")[1])["max_range_nm"] * 1.852 - range_km) < 1, "also on the Station page")
     check(sum(json.loads(get("/api/trends")[1])["flights"]["today"]) == 2, "and the flights of each hour")
-    check(settings_page(code, {"history": True, "days": 3})[1]["days"] == 3, "and on again, with 3 days")
+    check(settings_page(code, {"history": True, "days": 30})[1]["days"] == 30, "and on again, with 30 days")
+    check(settings_page(code, {"days": 31})[0] == 400, "but not with more")
+    check(settings_page(code, {"show_station": False})[0] == 200 and ", SHOW_STATION = false;" in get("/")[1], "the station on the map can be hidden")
+    check(settings_page(code, {"show_station": True, "days": 7})[0] == 200 and ", SHOW_STATION = true;" in get("/")[1], "and shown again")
+    check(settings_page(code, {"code": "12345678"})[0] == 400, "a code that is easy to guess is refused")
+    check(settings_page(code, {"code": "Kite 2026-sky"})[0] == 200 and settings_page("kite2026SKY")[0] == 200, "the owner can choose a code")
+    check(settings_page(code)[0] == 403, "then the first one is refused")
+    code = "Kite 2026-sky"
     check(settings_page(code, {"trends": False})[1]["trends"] is False and status_of("/api/trends") == 404, "Trends can be switched off")
     check(not (DATA / "readings.json").exists(), "and nothing is saved for them")
     check(settings_page(code, {"trends": True})[1]["trends"] is True and status_of("/api/trends") == 200, "and on again")
