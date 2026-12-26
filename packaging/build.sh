@@ -42,8 +42,8 @@ Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Homepage: https://github.com/darshan64-bit/my-sky
 Description: Your own aircraft radar website
  Shows the aircraft that your antenna receives on a live map and in 3D, and
- keeps up to 7 days for replay. It needs a working decoder: readsb, dump1090-fa,
- ultrafeeder or adsb.im.
+ keeps up to 7 days for replay. It needs a working decoder: Glint, readsb,
+ dump1090-fa, ultrafeeder or adsb.im.
  .
  Free and open source, under the MIT licence.
 CONTROL

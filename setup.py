@@ -90,7 +90,7 @@ def location(text):
 
 # Where receivers usually keep their files, in the order they are tried.
 RECEIVERS = (
-    ("readsb", "/run/readsb"),
+    ("Glint or readsb", "/run/readsb"),
     ("dump1090-fa (PiAware)", "/run/dump1090-fa"),
     ("ultrafeeder or adsb.im", "http://127.0.0.1:8080/data/"),
 )

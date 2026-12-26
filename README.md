@@ -73,9 +73,11 @@ want it simple. You can change your mind at any time on the Settings page.
 ## What you need
 
 - A Raspberry Pi with Raspberry Pi OS Bookworm or newer. [Will mine work?](docs/DEVICES.md)
-- A receiver that is already running with [readsb](https://github.com/wiedehopf/readsb),
-  dump1090-fa (PiAware), [ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder)
-  or [adsb.im](https://adsb.im). My Sky only reads from it. It does not change it.
+- A receiver that is already running with a decoder: [readsb](https://github.com/wiedehopf/readsb),
+  dump1090-fa (PiAware), [ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder),
+  [adsb.im](https://adsb.im) or [Glint](https://github.com/darshan64-bit/glint). My Sky only reads
+  from it. It does not change it. **You have no decoder yet?** Try Glint, our own one. It is made for
+  small computers and weak signals.
 - The location of your antenna, like `51.5074, -0.1278`. Right-click your home in
   [Google Maps](https://www.google.com/maps) and copy the two numbers. The map shows your station
   exactly there, to everyone who can open your website.

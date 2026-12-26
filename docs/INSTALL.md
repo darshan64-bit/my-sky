@@ -3,7 +3,7 @@
 You do not need any experience with Linux. Take the steps in order, and copy each
 command exactly.
 
-**Already feeding with readsb, PiAware (dump1090-fa), ultrafeeder or adsb.im?** Go
+**Already feeding with readsb, PiAware (dump1090-fa), ultrafeeder, adsb.im or Glint?** Go
 straight to [step 4](#step-4-optional-keys). My Sky finds your receiver by itself.
 
 ## What you need
@@ -50,17 +50,26 @@ A decoder is the program that turns the radio signals into aircraft. My Sky need
 but it does not matter which.
 
 > **Do you already have PiAware, ultrafeeder, adsb.im or readsb?** Then skip this step
-> and go to [step 4](#step-4-optional-keys). **Do not install readsb**: it
-> replaces the decoder you have, and your feeding may stop working.
+> and go to [step 4](#step-4-optional-keys). **Do not install another decoder**: only one
+> can use the stick, and your feeding may stop working.
 
-If you have none yet, install [readsb](https://github.com/wiedehopf/readsb). It is
-made by someone else and is free:
+If you have none yet, try [Glint](https://github.com/darshan64-bit/glint). It is our own
+decoder, made for small computers and weak signals. It is new, and it needs a Raspberry Pi 2
+or newer:
+
+```bash
+wget -q --show-progress -O /tmp/glint.deb "https://github.com/darshan64-bit/glint/releases/latest/download/glint-$(dpkg --print-architecture).deb" && sudo apt-get update -q && sudo apt install -y /tmp/glint.deb
+```
+
+Would you rather have one that has been in use for many years? Then take
+[readsb](https://github.com/wiedehopf/readsb) instead. It is made by someone else and is free
+too, and this can take several minutes:
 
 ```bash
 sudo bash -c "$(wget -O - https://github.com/wiedehopf/adsb-scripts/raw/master/readsb-install.sh)"
 ```
 
-This can take several minutes. Then restart the Pi:
+Then restart the Pi:
 
 ```bash
 sudo reboot
@@ -104,6 +113,21 @@ The first number is the latitude, the second is the longitude. The map shows you
 exactly there, to everyone who can open your website. If you do not want that, use a place
 nearby. Please do not post your numbers on the internet, because they show where you live.
 
+**Did you install Glint in step 3?** Then tell it the place too, so that it can work out
+distances. Open its settings:
+
+```bash
+sudo nano /etc/default/glint
+```
+
+Enter your two numbers in the line `DECODER_OPTIONS`, so that it looks like this:
+`DECODER_OPTIONS="--lat 51.5074 --lon -0.1278"`. Save with Ctrl + O and Enter, leave with
+Ctrl + X, and start Glint again:
+
+```bash
+sudo systemctl restart glint
+```
+
 ## Step 6: Install My Sky
 
 My Sky uses maps and data from other services. See
@@ -126,7 +150,7 @@ in [brackets], you can press Enter to accept it.
 | 1. Place of your antenna | The two numbers from step 5, with the comma |
 | 2. Name | Any name, for example `London Sky` |
 | 3. Where will you open the website? | **`y` if your Pi has no screen**, or if you want it on your phone. Only `n` if you use the Pi's own screen and keyboard |
-| 4. Receiver | Press Enter. My Sky finds readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
+| 4. Receiver | Press Enter. My Sky finds Glint, readsb, PiAware, ultrafeeder and adsb.im by itself. If it says "No receiver found", type the folder or address of yours |
 | 5. Recommended settings | Press Enter to accept, or `n` to choose the history, Trends, the flight info and your keys from step 4 |
 
 "Flight info" is the type and route of a plane, and town names in 3D. [Here is who gets asked for

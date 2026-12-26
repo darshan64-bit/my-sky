@@ -4,6 +4,12 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## Not released yet
+
+- My Sky works with [Glint](https://github.com/darshan64-bit/glint), our own decoder for small
+  computers and weak signals, and the Station page calls it by its name. The guide suggests it if you
+  have no decoder yet. If you already have one, there is nothing to do.
+
 ## 0.9.30 (25 December 2026)
 
 - A new 3D view. The ground is sharp from right in front of you to the horizon, and it needs much

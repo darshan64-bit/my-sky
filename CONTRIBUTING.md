@@ -8,8 +8,8 @@ small, clear contributions are the easiest to take in.
 [Open an issue](https://github.com/darshan64-bit/my-sky/issues). Please tell me:
 
 - what you did, what you expected and what happened instead
-- your Raspberry Pi model, Raspberry Pi OS version and decoder (readsb, PiAware,
-  ultrafeeder or adsb.im)
+- your Raspberry Pi model, Raspberry Pi OS version and decoder (Glint, readsb,
+  PiAware, ultrafeeder or adsb.im)
 - the My Sky version, shown at the bottom of the website
 
 Please do not include your keys, your exact location or your data folder.

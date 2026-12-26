@@ -23,7 +23,7 @@ DB_FILE = DATA / "flights.db"
 AGENT = {"User-Agent": "My-Sky-ADS-B/1.0"}     # how this program names itself to other services
 
 NO_LOCATION = "Your location is not set."
-NO_READSB = "There is no data from the receiver. Please check that it is connected and that readsb, dump1090-fa or ultrafeeder is running."
+NO_READSB = "There is no data from the receiver. Please check that it is connected and that your decoder, like Glint, readsb or ultrafeeder, is running."
 RUN_SETUP = "sudo my-sky-setup" if PACKAGED else "python3 setup.py"
 RUN_UPDATE = "sudo my-sky-update" if PACKAGED else "git pull, then python3 setup.py"
 LATEST_RELEASE = "https://github.com/darshan64-bit/my-sky/releases/latest"

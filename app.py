@@ -1196,7 +1196,9 @@ def look_for_places():
 
 
 def decoder_name(about):
-    """The program that decodes the signals. readsb says so in receiver.json."""
+    """The program that decodes the signals. Glint and readsb say so in receiver.json."""
+    if about.get("decoder") == "Glint":
+        return "Glint"
     if about.get("readsb") or "wiedehopf" in str(about.get("version", "")):
         return "readsb by wiedehopf"
     return "dump1090-fa by FlightAware" if about.get("version") else "Unknown"

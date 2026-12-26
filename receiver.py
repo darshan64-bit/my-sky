@@ -1,6 +1,6 @@
 """The receiver's data files, from a folder or from a web address.
 
-readsb writes them to /run/readsb and dump1090-fa to /run/dump1090-fa.
+Glint and readsb write them to /run/readsb, dump1090-fa to /run/dump1090-fa.
 ultrafeeder and adsb.im run readsb in Docker and serve the same files on their
 tar1090 page, for example http://127.0.0.1:8080/data/. setup.py finds the
 right one and saves it as "source".
