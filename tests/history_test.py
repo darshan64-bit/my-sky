@@ -219,4 +219,17 @@ with tempfile.TemporaryDirectory() as folder:
     conn.commit()
     same(len(found("sort=lowest")), 5, "it also works before the recorder has added the column")
     conn.close()
+
+# The Station page does not wait for the load of the processor when a page was open before
+app.processor_before = None
+app.note_processor()
+first = app.processor_before
+app.note_processor()
+same(app.processor_before is first, True, "the processor is not looked at more often than needed")
+app.processor_before = (first[0] - 30, 0, 0)
+began, status = time.monotonic(), app.app.test_client().get("/api/station-status").get_json()
+same((0 <= status["cpu"] <= 100, time.monotonic() - began < .5), (True, True), "the load of the processor is known at once")
+app.processor_before = (first[0] - 3000, 0, 0)
+began, status = time.monotonic(), app.app.test_client().get("/api/station-status").get_json()
+same((0 <= status["cpu"] <= 100, time.monotonic() - began >= .6), (True, True), "an old measurement is not used")
 print("All checks passed.")

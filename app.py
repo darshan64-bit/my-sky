@@ -964,6 +964,7 @@ def film_of_a_day():
 @app.route("/api/stats")
 def stats():
     """Flights in the last days, and the records. "Today" is the day at the station."""
+    note_processor()
     conn = db()
 
     try:
@@ -1168,6 +1169,26 @@ def decoder_name(about):
     return "dump1090-fa by FlightAware" if about.get("version") else "Unknown"
 
 
+def processor_times():
+    """When, and how long the processor had nothing to do and was counted in all, since the start."""
+    with open("/proc/stat") as f:
+        times = list(map(int, f.readline().split()[1:]))
+    return time.monotonic(), times[3] + (times[4] if len(times) > 4 else 0), sum(times)
+
+
+processor_before = None
+
+
+def note_processor():
+    """An open page asks for the numbers at the top every half minute. So the Station page has something to compare with at once."""
+    global processor_before
+    try:
+        if processor_before is None or time.monotonic() - processor_before[0] > 5:
+            processor_before = processor_times()
+    except (OSError, ValueError, IndexError):
+        pass
+
+
 @app.route("/api/station-status")
 def station_status():
     """Receiver and Raspberry Pi health for the Station page."""
@@ -1181,24 +1202,16 @@ def station_status():
 
     def read_cpu_percent():
         try:
-            with open("/proc/stat") as f:
-                v1 = list(map(int, f.readline().split()[1:]))
-            idle1 = v1[3] + (v1[4] if len(v1) > 4 else 0)
-            total1 = sum(v1)
-
-            # 0.08 s jumped between 0% and 50% on this Pi.
-            time.sleep(0.6)
-
-            with open("/proc/stat") as f:
-                v2 = list(map(int, f.readline().split()[1:]))
-            idle2 = v2[3] + (v2[4] if len(v2) > 4 else 0)
-            total2 = sum(v2)
-
-            td = total2 - total1
-            if td <= 0:
+            before = processor_before
+            if before is None or not 2 <= time.monotonic() - before[0] <= 120:
+                # Nobody had a page open: measure now. 0.08 s jumped between 0% and 50% on this Pi.
+                before = processor_times()
+                time.sleep(0.6)
+            _, idle1, total1 = before
+            _, idle2, total2 = processor_times()
+            if total2 <= total1:
                 return None
-
-            return round((1 - (idle2 - idle1) / td) * 100, 1)
+            return round((1 - (idle2 - idle1) / (total2 - total1)) * 100, 1)
         except Exception:
             return None
 

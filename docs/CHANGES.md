@@ -22,6 +22,8 @@ your settings and history stay.
 - "Day in 60 seconds" plays the date you have chosen in History. The calendar only offers days that are saved.
 - The automatic light and dark look follows the clock of your phone or laptop now. Before, it followed
   the time zone of the station, which was wrong for visitors from far away.
+- The Station page opens much faster. It waited more than half a second each time to measure the load of the
+  processor. While a page is open, that is known already.
 
 ## 0.9.31 (27 December 2026)
 
