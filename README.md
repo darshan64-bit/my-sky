@@ -241,3 +241,6 @@ and then developed it further with the help of AI. I run it on my own receiver.
 [MIT](LICENSE). Use it, change it and share it, but keep the copyright notice. The maps and
 flight data have their own terms, also in the screenshots. The [credits](docs/CREDITS.md) name
 them all.
+
+The 3D aircraft are my own drawings, made independently. Their colours only hint at the
+airlines. No airline has made, checked or endorsed them.

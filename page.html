@@ -1242,6 +1242,7 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
                 Aircraft: <a href="https://github.com/darshan64-bit/my-sky-aircraft" target="_blank" rel="noopener">my-sky-aircraft</a>, made from the <a href="https://github.com/Mictronics/aircraft-database" target="_blank" rel="noopener">Mictronics aircraft database</a> (ODC-By 1.0).
                 Routes: contains information from <a href="https://github.com/darshan64-bit/my-sky-routes" target="_blank" rel="noopener">my-sky-routes</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>, made from flight data of adsb.lol and overhead-routes and the standing data of Virtual Radar Server.
                 <a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>. Airline names belong to their owners.</p>
+            <p class="sub">The 3D aircraft are my own drawings, made independently. Their colours only hint at the airlines. No airline has made, checked or endorsed them.</p>
             <p class="sub">My Sky is free and open source, under the MIT licence.</p>
         </div>
         <div class="specs">
@@ -2232,6 +2233,7 @@ const silhouette = (() => {
                 rotors: found.map(([x, y, r, path], i) => `<i class="rotor${i ? ' other-way' : ''}" style="left:${share(x - view0)};top:${share(y - view1)};width:${share(2 * r)};height:${share(2 * r)}">` +
                     `<svg viewBox="${[-r, -r, 2 * r, 2 * r].map(short).join(' ')}"><circle r="${short(r)}"/><path class="edge" stroke-width="${short(long * .045)}" d="${path}"/><path stroke-width="${edge}" d="${path}"/></svg></i>`).join('') });
         }
+        shape.metres = [span, length];
         drawn.set(key, shape);
         return shape;
     };
@@ -3696,24 +3698,28 @@ const CURTAIN_FRAGMENT = `
 varying vec4 colour; varying float high; uniform float opaque;
 void main() { gl_FragColor = vec4(colour.rgb, (.10 + .34 * high * high) * (colour.a < .5 ? .3 : 1.) * opaque); }`;
 const PLANE_VERTEX = `
-attribute vec3 spot; attribute vec3 normal; attribute vec3 tint;
+attribute vec3 spot; attribute vec3 normal; attribute vec3 tint; attribute vec2 uv;
 uniform mat4 look; uniform vec3 place; uniform mat3 turn; uniform float size; uniform float grow;
-varying vec3 colour; varying vec3 facing; varying vec3 toward;
+varying vec3 colour; varying vec3 facing; varying vec3 toward; varying vec2 on;
 void main() {
-    facing = turn * normal;
+    on = uv; facing = turn * normal;
     vec3 p = place + turn * spot * size + normalize(facing) * grow;
     colour = tint; toward = -p; gl_Position = look * vec4(p, 1.);
 }`;
 const PLANE_FRAGMENT = `
-uniform vec3 sun; uniform float outline; uniform float grey; uniform float alarm; uniform float solid;
-varying vec3 colour; varying vec3 facing; varying vec3 toward;
+uniform vec3 sun; uniform float outline; uniform float grey; uniform float alarm; uniform float solid; uniform sampler2D skin;
+varying vec3 colour; varying vec3 facing; varying vec3 toward; varying vec2 on;
 void main() {
     if (outline > 0.) { gl_FragColor = vec4(.03, .05, .06, outline); return; }
     vec3 n = normalize(facing), eye = normalize(toward);
     if (dot(n, eye) < 0.) n = -n;
     float light = .52 + .58 * max(0., dot(n, sun)) + .1 * n.z, shine = pow(max(0., dot(n, normalize(sun + eye))), 40.);
-    vec3 paint = mix(colour, vec3(.95, .1, .08) * (.45 + .55 * dot(colour, vec3(.33))), alarm);       // an emergency code: red
+    vec3 own = on.x < -.5 ? colour : texture2D(skin, on).rgb;
+    vec3 paint = mix(own, vec3(.95, .1, .08) * (.45 + .55 * dot(own, vec3(.33))), alarm);       // an emergency code: red
     vec3 shown = mix(paint, vec3(dot(paint, vec3(.33))) * .6 + .2, grey) * light + shine * .35 * (1. - grey);
+    // The sky and the ground shine back a little at a flat angle, as on polished paint.
+    vec3 back = reflect(-eye, n);
+    shown = mix(shown, mix(vec3(.42, .42, .36), vec3(.74, .85, .96), smoothstep(-.15, .25, back.z)), (.05 + .38 * pow(1. - max(0., dot(n, eye)), 4.)) * (1. - grey) * (1. - alarm));
     gl_FragColor = vec4(shown, solid);
 }`;
 
@@ -3774,7 +3780,7 @@ function startLand() {
         flat: buffer(new Float32Array(spots.length / 2 * 3)), screen: buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])),
         ground: makeProgram(gl, ['spot', 'rise'], GROUND_VERTEX, GROUND_FRAGMENT), sky: makeProgram(gl, ['corner'], SKY_VERTEX, SKY_FRAGMENT),
         line: makeProgram(gl, ['from', 'to', 'tint', 'corner'], LINE_VERTEX, LINE_FRAGMENT), curtain: makeProgram(gl, ['from', 'to', 'tint', 'corner'], CURTAIN_VERTEX, CURTAIN_FRAGMENT),
-        plane: makeProgram(gl, ['spot', 'normal', 'tint'], PLANE_VERTEX, PLANE_FRAGMENT),
+        plane: makeProgram(gl, ['spot', 'normal', 'tint', 'uv'], PLANE_VERTEX, PLANE_FRAGMENT),
         sharper, sharpest: sharper ? Math.min(8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0,
         pen: sheet.getContext('2d', { willReadFrequently: true }), arrays: 0, strips: null,
         tiles: new Map(), hills: new Map(), arrived: [], wanted: [], list: [], round: 0, hillRound: 0, pictures: 0, heights: 0, coarse: 1
@@ -3792,10 +3798,10 @@ function startLand() {
 // Give all memory back when 3D closes.
 function dropLand() {
     if (!land) return;
-    const { gl, tiles, hills, earth, spots, corners, flat, screen, strips, ground, sky, line, curtain, plane } = land;
+    const { gl, tiles, hills, earth, skin, spots, corners, flat, screen, strips, ground, sky, line, curtain, plane } = land;
     [...tiles.values(), ...hills.values()].forEach(tile => tile.stop?.abort());
     land = null;
-    gl.deleteTexture(earth);
+    gl.deleteTexture(earth); if (skin) gl.deleteTexture(skin);
     [spots, corners, flat, screen, strips, three.body?.buffer].forEach(buffer => buffer && gl.deleteBuffer(buffer));
     [ground, sky, line, curtain, plane].forEach(({ program }) => gl.deleteProgram(program));
     tiles.forEach(tile => { [tile.picture, tile.older].forEach(picture => picture && gl.deleteTexture(picture)); if (tile.mesh) gl.deleteBuffer(tile.mesh); });
@@ -4376,27 +4382,101 @@ const SHAPES = (() => {
             const at = (k, side) => [f + size * Math.cos(k / 6 * Math.PI), r + side * wide / 2, u + size * Math.sin(k / 6 * Math.PI)];
             for (let k = 0; k < 12; k++) { flat('dark', [at(k, -1), at(k + 1, -1), at(k + 1, 1), at(k, 1)]); for (const side of [-1, 1]) flat('dark', [[f, r + side * wide / 2, u], at(k, side), at(k + 1, side)]); }
         };
-        return { faces, flat, tube, turned, box, wheel, body, engine, wing, pair, fin, blades };
+        return { faces, add, flat, tube, turned, box, wheel, body, engine, wing, pair, fin, blades };
     };
-    const narrow = () => {      // A320, 737
-        const m = start();
-        m.body(.053);
-        m.pair('wing', [[.155, -.11, .02, -.03, .035], [.06, -.105, .11, -.018, .026], [-.12, -.172, .45, .02, .009], [-.15, -.185, .468, .05, .005]]);
-        m.pair('wing', [[-.375, -.468, .015, .022, .014], [-.465, -.505, .175, .035, .005]]);
-        for (const side of [-1, 1]) m.engine(.125, .155 * side, -.058, .03);
-        m.fin([-.3, -.47, 0, .035, .02], [-.375, -.478, 0, .085, .015], [-.47, -.522, 0, .2, .007]);
-        return m.faces;
+    // An airliner or a large propeller plane in its true proportions: built from the numbers of its type, all in metres.
+    // "y" counts from the nose back, "x" outwards, "z" up from the middle of the fuselage.
+    const smooth = (table, q) => {          // a soft curve through [place, value]
+        const n = Math.max(1, table.findIndex(p => p[0] >= q)), at = i => table[between(0, i, table.length - 1)], [a, b, c, d] = [at(n - 2), at(n - 1), at(n), at(n + 1)];
+        const slope = (p, r) => (r[1] - p[1]) / (r[0] - p[0] || 1), wide = c[0] - b[0], t = (q - b[0]) / wide, m = slope(a, c) * wide, k = slope(b, d) * wide;
+        return (2 * t ** 3 - 3 * t * t + 1) * b[1] + (t ** 3 - 2 * t * t + t) * m + (3 * t * t - 2 * t ** 3) * c[1] + (t ** 3 - t * t) * k;
     };
-    const heavy = engines => () => {      // A330, 777, 787 with two engines, 747 and A380 with four
-        const m = start();
-        m.body(.058, [.38, -.32], -.17);
-        m.pair('wing', [[.185, -.115, .02, -.032, .042], [.07, -.105, .13, -.016, .03], [-.165, -.222, .47, .035, .009], [-.205, -.235, .5, .06, .004]]);
-        m.pair('wing', [[-.35, -.462, .015, .028, .015], [-.465, -.508, .195, .045, .005]]);
-        for (const side of [-1, 1]) {
-            if (engines === 2) m.engine(.15, .165 * side, -.068, .037, .15);
-            else { m.engine(.14, .15 * side, -.064, .029); m.engine(.035, .295 * side, -.036, .027); }
+    const FENCE = /^A3(18|19|20|21|00|10|0B|06)$|^A38/, SHARK = /^(A(19|20|21)N|C919|MC23)$/, BLEND = /^(B73[6789]|E737|P8|B75|B762|B763|B767|E1[79]|E7[05]|E29|E275|BCS|SU95|MRJ|CRJ|E135|E145)/, SPLIT = /^B3[789X]M/,
+        CANT = /^(A33[023]|A337|A34|MD11|B744|BLCF|IL96|C17)/, SWOOP = /^(A35|A33[89])/;
+    const liner = ({ type, kind, span, long: L, more }) => {
+        const m = start(), s = span / 2, W = more[0], k = more[1], turbo = kind === 'prop', rear = kind === 'rear';
+        const [d, n, bent, third] = turbo ? [0, 1, 0, 0] : rear ? [more[2], 1, 0, more[4] === 3] : [more[2], more[3] || 1, more[4], more[5]];
+        const F = y => .5 - y / L, U = v => v / L, spot = (y, x, z) => [F(y), U(x), U(z)], jumbo = /^(B74|BLCF)/.test(type), sleek = /^(B78|A35|A33[89]|BCS|A22)/.test(type);
+        const R = W / 2, tall = /^A38/.test(type) ? 1.18 : 1, noseLong = W * (sleek ? 1.6 : 1.45), cone = Math.min(W * 3.2, L * .4), humpEnd = L * (/^B74[48]|BLCF/.test(type) ? .35 : type === 'B74S' ? .33 : .25);
+        const TOP = sleek ? [[0, 0], [.05, .27], [.13, .43], [.25, .59], [.4, .755], [.58, .89], [.78, .97], [1, 1]] : [[0, 0], [.05, .24], [.13, .385], [.24, .52], [.38, .77], [.52, .9], [.72, .975], [1, 1]];
+        const LOW = [[0, 0], [.05, .3], [.13, .47], [.25, .64], [.4, .79], [.58, .9], [.78, .97], [1, 1]], SIDE_ = [[0, 0], [.05, .3], [.13, .47], [.25, .65], [.4, .81], [.58, .92], [.78, .98], [1, 1]];
+        const section = y => {              // half width, top without and with a hump, bottom
+            const q = between(0, y / noseLong, 1), tip = -.17 * W, c = between(0, (y - (L - cone)) / cone, 1);
+            const top = tip + (R * tall - tip) * smooth(TOP, q) - W * .19 * c ** 1.7, low = tip + (-R * tall - tip) * smooth(LOW, q) + W * .68 * tall * c ** 1.45;
+            const hump = jumbo ? W * .25 * ease(between(0, (y - W * .2) / (W * .95), 1)) * (1 - ease(between(0, (y - humpEnd + W * 1.3) / (W * 1.3), 1))) : 0;
+            return [Math.max(.001, R * smooth(SIDE_, q) * (1 - .92 * c ** 1.9)), top, top + hump, low];
+        };
+        const skin = (y, turn) => {         // the turn starts at the top and goes down the left side
+            const [wide, top, high, low] = section(y), c = Math.cos(turn), middle = (top + low) / 2;
+            return [y, -Math.sin(turn) * wide * (1 - (high - top) / W * .9 * Math.max(0, c)), c > 0 ? middle + (high - middle) * c : middle + (middle - low) * c];
+        };
+        const lean = (y, turn) => {
+            const e = L * .002, g = .02, a = skin(Math.max(0, y - e), turn), b = skin(Math.min(L, y + e), turn), p = skin(y, turn - g), q = skin(y, turn + g);
+            const u = a.map((v, i) => v - b[i]), w = q.map((v, i) => v - p[i]), N = [-(u[1] * w[2] - u[2] * w[1]), u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], out = skin(y, turn), way = N[1] * out[1] + N[2] * (out[2] - (section(y)[1] + section(y)[3]) / 2) < 0 ? -1 : 1, l = Math.hypot(...N) || 1;
+            return y < L * .001 ? [1, 0, 0] : [N[0] * way * (way * N[0] * (y < L / 2 ? 1 : -1) < 0 ? -1 : 1) / l, N[1] * way / l, N[2] * way / l];
+        };
+        const rings = [...Array.from({ length: 17 }, (_, i) => noseLong * (i / 16) ** 1.7), ...Array.from({ length: jumbo ? 16 : 6 }, (_, i) => noseLong + (L - cone - noseLong) * (i + 1) / (jumbo ? 17 : 7)), ...Array.from({ length: 15 }, (_, i) => L - cone + cone * i / 14)], sides = 32;
+        const grid = rings.map(y => Array.from({ length: sides + 1 }, (_, i) => { const t = i / sides * 2 * Math.PI, [a, b, c] = skin(y, t); return [spot(a, b, c), lean(y, t), [y / L, i / sides * .75]]; }));
+        for (let r = 1; r < grid.length; r++) for (let i = 0; i < sides; i++) {
+            const four = [grid[r - 1][i], grid[r - 1][i + 1], grid[r][i + 1], grid[r][i]];
+            m.add('body', four.map(c => c[0]), four.map(c => c[1])); m.faces.at(-1).uv = four.map(c => c[2]);
         }
-        m.fin([-.27, -.462, 0, .04, .022], [-.36, -.475, 0, .095, .016], [-.465, -.522, 0, .215, .007]);
+        const [, endTop, , endLow] = section(L), endZ = (endTop + endLow) / 2;
+        m.tube([[F(L), U((endTop - endLow) * .36), 0, U(endZ)], [F(L + .15), 0.0001, 0, U(endZ)]], 10, () => 'dark');
+
+        // The wing, in the place and with the sweep that it has on the map
+        const deep = s * (turbo ? .24 : rear ? .4 : n > 1 ? .46 : .43), tip = s * (turbo ? .11 : rear ? .1 : .085), kink = s * (rear ? .3 : turbo ? .33 : .37), y0 = L * (turbo ? .43 : rear ? .53 : .44) - s * (k * .42 + .06);
+        const above = turbo || /^(A124|A225|B52|SLCH|WHK2)/.test(type), height = above ? R * .93 : -R * (rear ? .62 : .56) * tall, rise = turbo ? .02 : above ? -.045 : .085, flex = sleek ? 1.6 : 0;
+        const front = x => y0 + k * x, up = x => height + rise * x + flex * (x / s) ** 3, back = x => x < kink ? y0 + deep + Math.max(0, k - .6) * .6 * x : y0 + deep + Math.max(0, k - .6) * .6 * kink + (front(s) + tip - y0 - deep - Math.max(0, k - .6) * .6 * kink) * (x - kink) / (s - kink);
+        const sheet = (part, list) => m.pair(part, list.map(([a, b, x, z, thick]) => [F(a), F(b), U(x), U(z), U(thick)]));
+        const along = x => [front(x), back(x), x, up(x), (back(x) - front(x)) * (x < R ? .14 : .115)], swoop = SWOOP.test(type), end = bent || swoop ? s * .9 : s;
+        sheet('wing', [above ? 0 : R * .3, kink, s * .62, end].map(along));
+        const chord = back(end) - front(end), fy = front(end), fz = up(end);
+        const winglet = (high, out, share = .35) => sheet('tip', [[fy, fy + chord, end, fz, chord * .1], [fy + high * .22, fy + chord * 1.02, end + out * .4, fz + high * .16, chord * .09], [fy + high * .95, fy + high * .95 + chord * share, end + out, fz + high, chord * .03]]);
+        if (swoop) winglet(1.9, s - end, .22);
+        else if (bent) sheet('wing', [[fy, fy + chord, end, fz, chord * .1], [fy + (k + .75) * (s - end), fy + (k + .75) * (s - end) + chord * .22, s, up(s) + .25, .03]]);
+        else if (FENCE.test(type)) sheet('tip', [[fy + chord * .75, fy + chord * 1.25, s, fz - .75, .04], [fy + chord * .1, fy + chord * 1.1, s + .04, fz, .09], [fy + chord * .85, fy + chord * 1.35, s, fz + .95, .04]]);
+        else if (SHARK.test(type)) winglet(2.4, .55);
+        else if (SPLIT.test(type)) { winglet(2.3, .7); sheet('tip', [[fy + chord * .2, fy + chord, end, fz, .08], [fy + chord * .95, fy + chord * 1.3, end + .45, fz - 1.1, .03]]); }
+        else if (BLEND.test(type)) winglet(Math.min(2.5, s * .15), .55);
+        else if (CANT.test(type)) winglet(Math.min(2.2, s * .075), .9, .45);
+        for (const x of turbo || rear ? [] : [.42, .56, .7]) sheet('wing', [[back(x * s) - tip * .9, back(x * s) + tip * .42, x * s, up(x * s) - tip * .16, tip * .2], [back(x * s) - tip * .9, back(x * s) + tip * .4, x * s + tip * .1, up(x * s) - tip * .16, tip * .16]]);      // the covers under the flaps
+
+        // Engines: a smooth case with a bright lip, the fan inside and the hot part behind
+        const engine = (y, x, z, wide, size) => {
+            const r = wide / 2, turnBody = (list, part) => m.tube(list.map(([t, share]) => [F(y + t * size), U(Math.max(.002, share * r)), U(x), U(z)]), 22, part);
+            turnBody([[.05, .84], [.0, .9], [.012, .97], [.05, 1.02]], () => 'lip'); turnBody([[.05, 1.02], [.2, 1.08], [.42, 1.07], [.66, .97], [.88, .8]], () => 'engine');
+            turnBody([[.05, .84], [.14, .8], [.16, .3]], () => 'fan'); turnBody([[.05, .02], [.08, .15], [.16, .3]], () => 'hub');
+            turnBody([[.88, .74], [.9, .58], [1.12, .42], [1.13, .3], [1.3, .02]], () => 'hot');
+        };
+        const pylon = (y, x, z, wide, size, below) => m.wing('wing', [[F(y + size * .22), F(y + size * .95), U(x), U(z + wide * .42), U(wide * .12)], [F(Math.max(y + size * .4, front(Math.abs(x)) + .2)), F(front(Math.abs(x)) + size * .75), U(x), U(below), U(wide * .1)]]);
+        for (const x of turbo || rear ? [] : [[.325], [.36, .64], [.25, .43, .61]][n - 1].map(v => v * s)) for (const side of [-1, 1]) {
+            const size = d * 1.75, y = front(x) - size * .74, z = up(x) - d * (/^(B73|B3|E737|P8)/.test(type) ? .54 : .68);
+            engine(y, x * side, z, d, size); pylon(y, x * side, z, d, size, up(x));
+        }
+        const over = y => section(y)[1];
+        if (rear) for (const side of [-1, 1]) {
+            const x = R + d * .62 + L * .006, y = L * .7;
+            engine(y, x * side, R * .32, d, d * 2.3); if (more[3] > 1.1) engine(y, (x + d * 1.02) * side, R * .32, d, d * 2.3);
+            m.wing('wing', [[F(y + d * .5), F(y + d * 1.9), U(R * .5 * side), U(R * .3), U(d * .16)], [F(y + d * .55), F(y + d * 1.8), U((x - d * .4) * side), U(R * .32), U(d * .14)]]);
+        }
+
+        // Tail: the fin carries the colours of the airline
+        const high = W * (/^A38/.test(type) ? 1.85 : rear ? 1.25 : turbo ? 1.55 : jumbo ? 1.6 : 1.5), foot = W * 1.62, head = W * (rear || turbo ? .88 : .6), t0 = L - W * (rear ? .1 : .3) - foot, t1 = t0 + high * (rear ? .72 : turbo ? .52 : .87), z0 = R * tall * .55, z1 = over(t0 + foot * .3) * .92 + high;
+        if (third) { engine(t0 - W * .2, 0, R * tall + d * .42, d, d * 2.6); }
+        const from = t0, wide = Math.max(t1 + head, t0 + foot) - t0;
+        const mark = m.faces.length;
+        m.wing('fin', [[F(t0), F(t0 + foot), 0, U(z0), U(foot * .1)], [F(t1), F(t1 + head), 0, U(z1), U(head * .09)]], 6);
+        if (/^(B73|B3|E737|P8|B75|AT|DH8|B46|RJ)/.test(type)) m.wing('fin', [[F(t0 - W * 1.1), F(t0 + foot * .4), 0, U(R * .8), U(.12)], [F(t0 + high * .22), F(t0 + foot * .5), 0, U(over(t0) + high * .27), U(.1)]]);
+        for (const face of m.faces.slice(mark)) face.normals = face.normals.map(([f, out, up]) => [f, out, up + .5]), face.uv = face.corners.map(([f, , z]) => [(4 + 504 * between(0, ((.5 - f) * L - from) / wide, 1)) / 2048, (1020 - 232 * between(0, (z * L - z0) / (z1 - z0), 1)) / 1024]);
+        const t = rear || turbo, w = s * (rear ? .37 : turbo ? .3 : .36), y2 = t ? t1 - head * .02 : L * .845, sweep = turbo ? .16 : k * .9 + .1, root = t ? head * 1.02 : s * .235, z2 = t ? z1 : R * .3;
+        sheet('wing', [[y2, y2 + root, t ? 0 : .1, z2, root * .1], [y2 + sweep * w, y2 + sweep * w + root * .42, w, z2 + (t ? -.02 : .1) * w, root * .035]]);
+
+        if (turbo) for (const side of [-1, 1]) {
+            const x = .31 * s, size = s * .52, y = front(x) - s * .2, r = more[3] / 2, z = up(x) - .25;
+            m.tube([[0, .02], [.05, .16], [.09, .24], [.1, .34], [.22, .42], [.55, .44], [.85, .3], [1.05, .06]].map(([a, b]) => [F(y + a * size), U(b * r * .85), U(x * side), U(z)]), 16, ring => ring < 3 ? 'hub' : 'engine');
+            m.blades('prop', [F(y + size * .06), U(x * side), U(z)], /^(AT[47]6|AT75|DH8D|SB20|D328)/.test(type) ? 6 : 4, U(r), U(r * .17), 'ru', .3, side);
+        }
         return m.faces;
     };
     const jet = () => {      // business jet: engines at the back, T-tail
@@ -4514,16 +4594,6 @@ const SHAPES = (() => {
         for (const side of [-1, 1]) for (const [f, y, up] of engines === 4 ? [[.125, .155, .012], [.02, .29, 0]] : [[.12, .17, .008]]) m.engine(f, y * side, up, engines === 4 ? .028 : .034, .13);
         m.fin([-.26, -.46, 0, .045, .022], [-.39, -.5, 0, .22, .012]);
         m.pair('wing', [[-.38, -.49, .002, .22, .013], [-.455, -.505, .18, .21, .004]]);
-        return m.faces;
-    };
-    const tri = () => {          // as the wide one, with a third engine in the tail
-        const m = start();
-        m.body(.058, [.38, -.32], -.17);
-        m.pair('wing', [[.185, -.115, .02, -.032, .042], [.07, -.105, .13, -.016, .03], [-.165, -.222, .47, .035, .009], [-.205, -.235, .5, .06, .004]]);
-        m.pair('wing', [[-.35, -.462, .015, .028, .015], [-.465, -.508, .195, .045, .005]]);
-        for (const side of [-1, 1]) m.engine(.15, .165 * side, -.068, .037, .15);
-        m.engine(-.27, 0, .098, .034, .2);
-        m.fin([-.29, -.462, 0, .12, .02], [-.465, -.522, 0, .235, .007]);
         return m.faces;
     };
     const twin = () => {         // two small propeller engines on a low wing
@@ -4649,19 +4719,31 @@ const SHAPES = (() => {
         m.turned([[.4, .005], [.5, .003]], 5, () => 'dark');
         return m.faces;
     };
-    return { narrow, wide: heavy(2), quad: heavy(4), tri, jet, prop, prop4, twin, avanti, light, biplane, boom, duck, glider, lift: lift(2), lift4: lift(4), fighter, stealth, helicopter, tandem, tilt, balloon, airship, chute, drone, car, tower };
+    return { liner, jet, prop, prop4, twin, avanti, light, biplane, boom, duck, glider, lift: lift(2), lift4: lift(4), fighter, stealth, helicopter, tandem, tilt, balloon, airship, chute, drone, car, tower };
 })();
 // The model that comes closest to a shape from silhouette(): its kind and its numbers decide.
-const MODEL_OF = { rear: 'jet', biz: 'jet', fight: 'fighter', wing: 'stealth', twin: 'twin', avanti: 'avanti', tilt: 'tilt', heli: 'helicopter', tandem: 'tandem', one: 'light', bi: 'biplane', duck: 'duck',
+const MODEL_OF = { biz: 'jet', fight: 'fighter', wing: 'stealth', twin: 'twin', avanti: 'avanti', tilt: 'tilt', heli: 'helicopter', tandem: 'tandem', one: 'light', bi: 'biplane', duck: 'duck',
     glide: 'glider', boom: 'boom', balloon: 'balloon', airship: 'airship', chute: 'chute', drone: 'drone', car: 'car', tower: 'tower' };
-const modelOf = ([, , , kind, [width, , each, engines, , third] = []]) => MODEL_OF[kind] || (kind === 'prop' ? each > 1 ? 'prop4' : 'prop' : kind === 'lift' ? engines > 1 ? 'lift4' : 'lift' :
-    third ? 'tri' : engines > 1 ? 'quad' : width > 4.6 ? 'wide' : 'narrow');
+const LINERS = new Map();      // name of the model -> the numbers of its type
+const modelOf = shape => {
+    const [, , type, kind, more] = shape, [, , each, engines, high] = more, own = kind === 'jet' || kind === 'rear' || kind === 'prop' && each === 1 && high;
+    if (!own) return MODEL_OF[kind] || (kind === 'prop' ? each > 1 ? 'prop4' : 'prop' : engines > 1 ? 'lift4' : 'lift');
+    const [span, long] = shape.metres, name = `liner ${type} ${span} ${long}`;
+    LINERS.set(name, { type, kind, span, long, more });
+    return name;
+};
 // These never lean or point up and down.
 const UPRIGHT = ['balloon', 'chute', 'drone', 'car', 'tower'];
 
 // Airline colours for the 3D aircraft: body, fin (one colour, or bands from the top down), belly, engines.
 // Simple likenesses without logos. Anything not listed is drawn white with a grey fin.
 const LIVERIES = {
+    GOA: ['#ffffff', '#046c94 #fcb404', '', '#046c94'], SDG: ['#ffffff', '#1b3f8b #f58220'], OMS: ['#ffffff', '#7ab800 #0072a8'], DQA: ['#ffffff', '#0a66b0 #ffffff'],
+    AAR: ['#f4f3ef', '#c8102e #f2b632 #1d3c8f #b9b2a5'], AEA: ['#ffffff', '#0a5fb0'], APJ: ['#ffffff', '#b5178c', '', '#b5178c'], BKP: ['#ffffff', '#00a3c7'], BRU: ['#ffffff', '#1d4fa0'], CAL: ['#ffffff', '#efe3ec #c5397e'],
+    CES: ['#ffffff', '#ffffff #1d3c8f #d7182a'], CKS: ['#ffffff', '#c8102e #d9a441'], CLX: ['#ffffff', '#c8102e #ffffff #1c3f94 #b5b9bd'], CSA: ['#ffffff', '#d7182a'], CSZ: ['#ffffff', '#c8102e #d9a441'], DAH: ['#ffffff', '#d7182a'],
+    EDW: ['#ffffff', '#d6001c'], FIN: ['#ffffff', '#ffffff #0b1560'], GTI: ['#ffffff', '#12264f #d9a441'], HKE: ['#ffffff', '#702b91'], JJA: ['#ffffff', '#ff5000', '', '#ff5000'], JZR: ['#ffffff', '#0a66b0'], KZR: ['#ffffff', '#00a0a0 #c9a24b'],
+    LGL: ['#ffffff', '#0094c8'], MAU: ['#ffffff', '#c8102e'], MAY: ['#ffffff', '#c8102e'], POE: ['#ffffff', '#12264f'], ROT: ['#ffffff', '#1d3c8f'], RWD: ['#ffffff', '#0a66b0 #f2c500 #1f8a3b'], RWZ: ['#ffffff', '#d7182a'], SBI: ['#c4d82e', '#c4d82e'],
+    SEH: ['#ffffff', '#0a3d91'], TAR: ['#ffffff', '#c8102e'], TSC: ['#ffffff', '#0a5fb0'], UZB: ['#ffffff', '#0a66b0 #ffffff #1f8a3b'], VDA: ['#ffffff', '#1d3c8f'], VIV: ['#ffffff', '#00a04a'], VJT: ['#c3c8ce', '#c3c8ce'], VOI: ['#ffffff', '#a1277c #6a2c91'],
     IGO: ['#ffffff', '#1f2f8f', '#1f2f8f', '#1f2f8f'], AIC: ['#ffffff', '#8c1233 #c8102e #d9a441', '#c8102e', '#c8102e'],
     AXB: ['#ffffff', '#f26a21', '#f26a21', '#12a5a0'], AKJ: ['#ffffff', '#ff6a13 #5b2b82', '', '#5b2b82'],
     SEJ: ['#ffffff', '#d7182a', '', '#d7182a'], LLR: ['#ffffff', '#d9431e'], BDA: ['#ffffff', '#1b2f7a', '#1b2f7a'],
@@ -4699,29 +4781,138 @@ const LIVERIES = {
     LNI: ['#ffffff', '#e31e24'], CTV: ['#ffffff', '#5da12e'], TGW: ['#ffffff', '#ffdd00'], PIA: ['#ffffff', '#00653b'],
     BCS: ['#ffcc00', '#ffcc00 #d40511'], DHK: ['#ffcc00', '#ffcc00 #d40511']
 };
+// My own simple paint, inspired by the colours of the airlines: no names, no logos, no symbols, no copied patterns. In LIVERIES
+// stand the colours: body, fin (from the top down), belly, engines. Here stands the rest, where it differs from plain:
+// belly = how far up it goes (degrees below the middle), sweep = the colour of
+// the tail runs down over the end of the fuselage: [colour, start on top, start below], stripe = [colour, degrees, metres].
+const PAINT = {
+    ABY: { sweep: ['#c8102e', .86, .8] }, ACA: { belly: -52 },
+    ADY: { sweep: ['#c8102e', .86, .8] }, AEA: { sweep: ['#0a5fb0', .87, .8] }, AFL: { belly: -40, stripe: ['#e4662a', -40, .12] }, 
+    AIC: { belly: -45, sweep: ['#8c1233', .85, .74] }, AIQ: { belly: 8, sweep: ['#d71920', .7, .5] }, AKJ: { sweep: ['#ff6a13', .8, .62] },
+    AMX: { belly: -48 }, ANA: { stripe: ['#13448f', -16, .55], sweep: ['#13448f', .84, .8] }, ANZ: { sweep: ['#1a1a1a', .8, .68] },
+    ARG: { belly: -38 }, ASA: { sweep: ['#01426a', .84, .7] }, AUA: { belly: -45 }, AVA: { sweep: ['#da291c', .78, .66] },
+    AXB: { belly: -48, sweep: ['#f26a21', .84, .7] }, AXM: { belly: 8, sweep: ['#d71920', .7, .5] }, BAW: { belly: -28 }, BCS: { sweep: ['#ffcc00', .5, .5] },
+    BDA: { belly: -40, sweep: ['#1b2f7a', .82, .72] }, BTK: { sweep: ['#8b1a2b', .84, .76] }, CAL: { stripe: ['#6a5aa8', -34, .3] }, CCA: { stripe: ['#1d3c8f', -30, .35] },
+    CEB: { belly: -45, sweep: ['#ffcb05', .84, .72] }, CHH: { sweep: ['#c8102e', .82, .7] }, CMP: { belly: -35 },
+    CPA: { sweep: ['#006564', .88, .84] }, CSN: { stripe: ['#00539b', -34, .5] }, DAL: { belly: -52 }, DLH: { sweep: ['#0a1d57', .85, .8] }, DHK: { sweep: ['#ffcc00', .5, .5] },
+    EVA: { belly: -36, stripe: ['#f58220', -36, .16] },
+    EZY: { sweep: ['#ff6600', .82, .68] }, FDX: { sweep: ['#4d148c', .86, .8] }, FFT: { sweep: ['#006643', .87, .82] }, 
+    GEC: { sweep: ['#0a1d57', .85, .8] }, GFA: { belly: -40, sweep: ['#b08d57', .85, .76] }, GLO: { sweep: ['#ff6a13', .86, .8] }, HAL: { sweep: ['#413691', .83, .74] },
+    HVN: { belly: -20, sweep: ['#0f5c78', .3, .1] }, IBE: { sweep: ['#d7182a', .86, .8] }, ICE: { belly: -38 }, IGO: { belly: -38, sweep: ['#1f2f8f', .86, .72] }, ITY: { sweep: ['#0b4ea2', .0, .0] },
+    JBU: { belly: -42 }, JJA: { sweep: ['#ff5000', .84, .76] }, JST: { sweep: ['#ff5115', .87, .82] }, KAC: { belly: -46 }, KAL: { belly: -8 },
+    KLC: { belly: -14, stripe: ['#0b3b8c', -14, .2] }, KLM: { belly: -14, stripe: ['#0b3b8c', -14, .2] }, LAN: { sweep: ['#1b0088', .84, .74] }, LNI: { sweep: ['#e31e24', .87, .82] }, LOT: { stripe: ['#11397e', -20, .25] },
+    MXD: { sweep: ['#8b1a2b', .84, .76] }, NAX: { nose: '#d81939' }, NOZ: { nose: '#d81939' }, NKS: { belly: -89, sweep: ['#ffec00', 0, 0] },
+    OMA: { stripe: ['#b9975b', -32, .16] }, PGT: { belly: -42 }, QFA: { sweep: ['#e0001b', .84, .76] }, QTR: { belly: -18 }, RJA: { belly: -10 },
+    RYR: { belly: -40, stripe: ['#f1c933', -40, .14] }, SBI: { sweep: ['#c4d82e', 0, 0] }, SEJ: { sweep: ['#d7182a', .82, .68] }, SIA: { stripe: ['#12264f', -17, .3] }, SQC: { stripe: ['#12264f', -17, .3] },
+    SVA: { belly: -45 }, SWA: { sweep: ['#304cb2', 0, 0], belly: -56 }, TAM: { sweep: ['#1b0088', .84, .74] }, TGW: { belly: -30, sweep: ['#ffdd00', .8, .62] }, THA: { stripe: ['#d9a441', -24, .22] },
+    TOM: { sweep: ['#70cbf4', .72, .6] }, UAL: { belly: -30, stripe: ['#005daa', -30, .16] }, 
+    UPS: { belly: -34, sweep: ['#4a2a16', .84, .74], stripe: ['#f2b632', -34, .16] }, VJC: { sweep: ['#d71920', .82, .7] }, VJT: { stripe: ['#d7182a', -12, .3] }, VLG: { sweep: ['#ffcc00', .84, .76] }, 
+    WZZ: { sweep: ['#c6007e', .84, .74] }, XAX: { belly: 8, sweep: ['#d71920', .7, .5] }
+};
+// Airlines that only fly freight: no windows in the cabin.
+const FREIGHT = /^(ABX|AZG|BCS|BDA|BOX|CKS|CLX|CSS|DHK|FDX|FQA|GEC|GTI|HYT|OAH|PRX|SQC|UPS|VDA|YZR)$/;
+
+/* The paint of an airliner: one picture for the whole plane. The upper three quarters are the skin of the fuselage, cut open along
+   its top and laid flat: nose on the left, first the left side from the top down, then the right side from the belly up. Below
+   it lies the fin. Everything is drawn in metres. */
+function paintSkin(plane, paint) {
+    const { type, kind, long: L, more: [W] } = plane, look = PAINT[paint.code] || {}, small = three.saving < 1 ? .5 : 1, X = 2048 * small, half = Math.PI * W / 2;
+    const sheet = document.createElement('canvas'), pen = sheet.getContext('2d'), css = colour => `rgb(${colour.map(v => Math.round(v * 255)).join(' ')})`;
+    sheet.width = X; sheet.height = X / 2;
+    const body = css(paint.body), jumbo = /^(B74|BLCF)/.test(type), giant = /^A38/.test(type), freight = FREIGHT.test(paint.code) || /^(BLCF|A3ST|A337|A225|A124|K35|KE3|[CRW]135|B52|WB57|CNBR|IL28|SLCH|P8|P1$|E[367]|MYA4|VMT)/.test(type), high = degrees => -degrees / 90 * half / 2;
+    pen.fillStyle = body; pen.fillRect(0, 0, X, X);
+    const size = W < 4.6 ? 1 : W < 6 ? 1.25 : 1.4, wing = L * (kind === 'rear' ? .53 : .44);
+    for (const right of [false, true]) {
+        pen.save(); pen.beginPath(); pen.rect(0, right ? 384 * small : 0, X, 384 * small); pen.clip();
+        const a = X / L, b = 384 * small / half;
+        right ? pen.setTransform(-a, 0, 0, -b, X, 576 * small) : pen.setTransform(a, 0, 0, b, 0, 192 * small);
+        const at = y => right ? L - y : y, area = (colour, points) => { pen.fillStyle = colour; pen.beginPath(); points.forEach(([y, z]) => pen.lineTo(at(y), z)); pen.fill(); };
+        // Belly, tail and stripes
+        const belly = look.belly ?? (paint.hasBelly ? -45 : null);
+        if (belly != null) {
+            const z = high(belly), under = paint.hasBelly ? css(paint.belly) : '#c3c8cd';
+            area(under, [[W * .5, half / 2], [W * 1.1, z + half * .12], [W * 2, z], [L * .8, z], [L, high(Math.min(60, belly + 40))], [L, half / 2]]);
+        }
+        if (look.sweep) {
+            const [colour, top, low] = look.sweep, z = half / 2, soft = [];
+            for (let i = 0; i <= 14; i++) { const t = i / 14; soft.push([L * (top + (low - top) * t ** 1.6), -z + 2 * z * t]); }
+            area(colour, [...soft, [L, z], [L, -z]]);
+            if (top === 0 && look.belly != null) area(css(paint.belly), [[0, z], [W * 1.5, high(look.belly)], [L * .85, high(look.belly)], [L, z]]);
+        }
+        if (look.stripe) { const [colour, degrees, tall] = look.stripe, z = high(degrees); area(colour, [[W * .7, z + tall * .3], [W * 1.6, z], [L * .82, z], [L, z - half * .16], [L, z - half * .16 + tall], [L * .82, z + tall], [W * 1.6, z + tall], [W * .7, z + tall * .6]]); }
+        if (look.nose) area(look.nose, [[0, -half / 2], [L * .17, -half / 2], [L * .13, half / 2], [0, half / 2]]);
+        // The joint of the radar nose, faint lines between the plates, and the doors
+        pen.strokeStyle = 'rgba(40,50,60,.16)'; pen.lineWidth = .05;
+        for (let y = W * .42; y < L * .97; y += y < W ? W * .8 : L * .092) { pen.beginPath(); pen.moveTo(at(y), -half / 2); pen.lineTo(at(y), half / 2); pen.stroke(); }
+        const doors = L < 24 ? [.2, .8] : L < 50 ? [.135, .86] : [.115, .3, .62, .855], tall = 1.85, row = giant ? 1.1 : jumbo ? .35 : -.28;
+        const door = (y, z, wide = .95, up = tall) => { pen.strokeStyle = 'rgba(30,40,50,.6)'; pen.lineWidth = .07; pen.beginPath(); pen.roundRect?.(at(y) - wide / 2, z - up * .62, wide, up, .16); pen.stroke(); };
+        for (const share of doors) door(L * share, row);
+        if (giant) for (const share of [.24, .5, .72]) door(L * share, -1.75);
+        if (freight) door(L * .22, row - .1, 3.4, 2.7);
+        // Cabin windows
+        const glass = (y, z, wide = .27, up = .4) => {
+            pen.fillStyle = 'rgba(255,255,255,.55)'; pen.fillRect(at(y) - wide * .68, z - up * .62, wide * 1.36, up * 1.24);
+            pen.fillStyle = '#27323b'; pen.beginPath(); pen.roundRect ? pen.roundRect(at(y) - wide / 2, z - up / 2, wide, up, .12) : pen.rect(at(y) - wide / 2, z - up / 2, wide, up); pen.fill();
+        };
+        const line = (from, to, z) => { for (let y = from; y < to; y += .53) if (!doors.some(share => Math.abs(y - L * share) < .75)) glass(y, z); };
+        if (!freight) { line(L * .155, L * (kind === 'rear' ? .7 : .83), row - .25); if (giant) line(L * .13, L * .78, -2.05); }
+        if (jumbo && type !== 'BLCF') line(W * 1.05, L * (/^B74[48]/.test(type) ? .3 : .19), high(50));
+        // The cockpit: three panes on each side, in a dark frame
+        const q = Math.sqrt(W / 4) * (jumbo ? 1.35 : 1), u = degrees => high(giant ? degrees * .72 - 6 : degrees + (jumbo ? 8 : 0)), panes = [[[1.42, 86], [2.02, 86], [2.32, 52], [1.72, 44]], [[1.8, 42], [2.4, 50], [2.92, 48], [2.55, 20]], [[2.68, 20], [3.02, 47], [3.5, 40], [3.4, 21]]];
+        if (/^(A35|A33[89]|B78|BCS)/.test(type)) area('#14191d', [[1.3, 89], [2.1, 89], [2.5, 55], [3.1, 52], [3.75, 42], [3.65, 15], [2.45, 13], [1.6, 40]].map(([y, z]) => [y * q, u(z)]));
+        for (const pane of panes) {
+            pen.strokeStyle = 'rgba(120,130,138,.9)'; pen.lineWidth = .1; pen.lineJoin = 'round';
+            area('#1a232b', pane.map(([y, z]) => [y * q, u(z)])); pen.closePath(); pen.stroke();
+        }
+        pen.restore();
+    }
+    // The fin, 504 x 232 points: leading edge on the left, foot below
+    pen.save(); pen.scale(small, small); pen.beginPath(); pen.rect(0, 772, 520, 252); pen.clip(); pen.translate(4, 788);
+    const colours = paint.bands.map(css), [first, second = first, ...others] = colours, fill = (colour, draw) => { pen.fillStyle = colour; pen.beginPath(); draw(); pen.fill(); };
+    // The same slanted bands for every airline, only in its own colours.
+    fill(first, () => pen.rect(-10, -20, 540, 280));
+    const slant = (colour, y) => fill(colour, () => { pen.moveTo(-10, y + 75); pen.lineTo(520, y - 75); pen.lineTo(520, 280 + y); pen.lineTo(-10, 280 + y); });
+    if (colours.length > 1) [second, ...others].forEach((colour, i) => slant(colour, 232 * (i + 1) / colours.length));
+    else { slant('rgb(255 255 255 / .16)', 150); slant('rgb(0 0 0 / .1)', 185); }
+    pen.restore();
+    return sheet;
+}
+
 // The colour of every part of the aircraft, as [red, green, blue] from 0 to 1.
 function paintOf(callsign) {
-    const [body, fin, belly, engine] = LIVERIES[airlineOf(callsign).code] || ['#ffffff', '#8d989f'];
+    const airline = airlineOf(callsign), [body, fin, belly, engine] = LIVERIES[airline.code] || ['#ffffff', '#8d989f'];
     const bands = fin.split(' ').map(hexColour), white = hexColour(body), dark = hexColour('#1b2024');
-    return { body: white, belly: belly ? hexColour(belly) : white.map(v => v * .9), engine: hexColour(engine || '#dfe3e6'), wing: hexColour('#c9d0d5'), glass: hexColour('#1f2b33'), window: hexColour('#3a4a55'),
+    return { code: airline.code, bands, hasBelly: Boolean(belly), tip: hexColour(LIVERIES[airline.code] ? fin.split(' ').find(colour => colour !== '#ffffff') || body : '#dfe3e6'),
+        lip: hexColour('#d5d9dc'), fan: hexColour('#30363b'), hub: hexColour('#8f979d'), hot: hexColour('#6d6a66'),
+        body: white, belly: belly ? hexColour(belly) : white.map(v => v * .9), engine: hexColour(engine || '#dfe3e6'), wing: hexColour('#c9d0d5'), glass: hexColour('#1f2b33'), window: hexColour('#3a4a55'),
         dark, prop: dark, rotor: dark, grey: hexColour('#8b959d'), white: hexColour('#f2f4f5'), red: hexColour('#d23b2f'), yellow: hexColour('#f2b632'), brown: hexColour('#7a5230'), fin: i => bands[Math.floor(i * bands.length / FIN_BANDS)] };
 }
 // Triangles of the aircraft in its colours: place, direction and colour of every corner.
 function buildBody() {
-    const { gl } = land, faces = MODELS[three.model] ||= (SHAPES[three.model] || SHAPES.narrow)(), values = [];
+    const { gl } = land, plane = LINERS.get(three.model), faces = MODELS[three.model] ||= plane ? SHAPES.liner(plane) : (SHAPES[three.model] || SHAPES.jet)(), values = [];
     // One part of the drawing: where its corners start in the list, and how many there are.
     const put = some => {
-        const from = values.length / 9;
-        for (const { part, band, corners, normals } of some) {
+        const from = values.length / 11;
+        for (const { part, band, corners, normals, uv } of some) {
             const colour = part === 'fin' ? three.paint.fin(band) : three.paint[part];
-            for (const k of corners.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) values.push(...corners[k], ...normals[k], ...colour);
+            for (const k of corners.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) values.push(...corners[k], ...normals[k], ...colour, ...(uv ? uv[k] : [-1, -1]));
         }
-        return [from, values.length / 9 - from];
+        return [from, values.length / 11 - from];
     };
     const body = three.body ||= { buffer: gl.createBuffer() };
     Object.assign(body, { model: three.model, paint: three.paint, all: put(faces), spins: faces.spins.map(spin => ({ ...spin, blades: put(spin.blades), veil: put(spin.veil) })) });
     gl.bindBuffer(gl.ARRAY_BUFFER, body.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
+    if (!plane) return;
+    // Unit 2 belongs to the paint alone.
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, land.skin ||= gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, paintSkin(plane, three.paint));
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    if (land.sharper) gl.texParameteri(gl.TEXTURE_2D, land.sharper.TEXTURE_MAX_ANISOTROPY_EXT, land.sharpest);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(side => gl.texParameteri(gl.TEXTURE_2D, side, gl.CLAMP_TO_EDGE));
+    gl.activeTexture(gl.TEXTURE0);
 }
 // Do the rotors and propellers turn? Not on the ground at rest, not in a paused replay, not after the last message.
 function turns() {
@@ -4740,7 +4931,8 @@ function drawPlane(dt = 0) {
     const flat = [Math.cos(turn), Math.sin(turn), 0], top = [-Math.sin(turn) * Math.sin(climb), Math.cos(turn) * Math.sin(climb), Math.cos(climb)];
     const right = flat.map((v, i) => v * Math.cos(bank) - top[i] * Math.sin(bank)), up = flat.map((v, i) => v * Math.sin(bank) + top[i] * Math.cos(bank));
     const sun = cam.right.map((v, i) => -.4 * v - .75 * cam.down[i] - .55 * cam.ahead[i]), long = Math.hypot(...sun);
-    useProgram(at, three.body.buffer, [3, 3, 3]);
+    useProgram(at, three.body.buffer, [3, 3, 3, 2]);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, land.skin || land.earth); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(at.skin, 2);
     gl.uniformMatrix4fv(at.look, false, cam.look);
     const size = three.span * three.grown * point, spinning = turns();
     if (spinning) three.spun = ((three.spun || 0) + dt / 1000) % 1000;
@@ -4794,7 +4986,7 @@ function placeNames(moving) {
     // Names stay clear of the title, the buttons, the aircraft and each other.
     three.boxes ||= boxes();
     const seen = onScreen(raised(three.tip)), taken = [...three.boxes];
-    if (seen) taken.push([seen[0], seen[1], three.span * .8, 60]);
+    if (seen) taken.push([seen[0], seen[1], three.span * three.grown * .6, three.mode === 'chase' ? three.span * three.grown * .4 : 60]);
     for (const name of three.names) {
         if (name.hills !== land.hillRound) { name.up = groundAt(name.x, name.y); name.hills = land.hillRound; }
         // x and y are the middle of the name and its dot together, 26 pixels high.
@@ -4869,7 +5061,8 @@ function stretch(dt) {
     // What was touched last stays where it is on the screen.
     if (moved && three.mode === 'free') cam.z += placeNow(three.held || three.tip)[2] * (next - cam.tall);
     cam.tall = next;
-    const grow = (three.mode === 'chase' ? 1.6 : 1) - three.grown;
+    const usual = LINERS.has(three.model) ? 2.3 : 1.8, close = between(1, three.from / three.depth || 1, Math.max(1, cam.wide * 1.5 / (three.span * usual)));
+    const grow = (three.mode === 'chase' ? usual * close : 1) - three.grown;
     three.grown += Math.abs(grow) < .005 ? grow : grow * (1 - Math.exp(-dt / 300));
     return moved || grow !== 0;
 }
@@ -4929,7 +5122,7 @@ function showAll(ms) { setMode('all'); const view = overview(); flyTo(() => view
 function showChase() {
     three.heading = three.turn;
     const depth = chaseDepth();
-    Object.assign(three, { side: 0, tilt: 70, depth, depthGoal: depth, place: chasePlace() });
+    Object.assign(three, { side: 32, tilt: 74, depth, depthGoal: depth, from: depth, place: chasePlace() });
     setMode('chase');
     flyTo(chaseView, 1500);
 }

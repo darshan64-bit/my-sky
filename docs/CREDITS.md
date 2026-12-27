@@ -38,6 +38,10 @@ and the weather need your own free key.
 
 Airline names belong to the airlines. This project is not connected with any of them.
 
+The 3D aircraft are my own drawings, made independently. Their colours only hint at the airlines:
+there are no names, no logos and no copied patterns on them. No airline has made, checked or
+endorsed them.
+
 ## How often My Sky asks
 
 Map, satellite, hill and weather pictures are loaded by your browser as you look around. For

@@ -50,7 +50,11 @@ your settings and history stay.
   processor. While a page is open, that is known already.
 - The rotors of helicopters turn on the map, and in 3D the rotors and propellers turn. They stand still when the
   aircraft is parked, and for people whose device is set to less movement.
-- **3D has 27 models now, not 7.** Fighters, balloons, airships, paragliders, gliders, drones, helicopters with two
+- **Airliners look almost real in 3D.** Every type has its own shape: an A320 has other wing tips than a 737,
+  a 747 has its hump and an A380 its two decks, in all 183 airliner types. They have doors, windows and a cockpit,
+  and colours inspired by the airline, for more than 170 airlines around the world.
+- "Follow" in 3D shows the aircraft larger and a little from the side. Zoom in to go right up to it.
+- **3D has many more models.** Fighters, balloons, airships, paragliders, gliders, drones, helicopters with two
   rotors, tiltrotors, planes with four propellers and others look like what they are. Before, a balloon was
   shown as an airliner.
 
