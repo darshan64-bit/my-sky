@@ -199,7 +199,7 @@ def fill_lowest(conn, flights):
     conn.executemany(
         """
         UPDATE flight_sessions SET min_altitude_ft = (
-            SELECT MIN(altitude_ft) FROM positions
+            SELECT CASE WHEN MAX(altitude_ft = 0) THEN 0 ELSE MIN(altitude_ft) END FROM positions
             WHERE positions.icao = flight_sessions.icao
               AND timestamp BETWEEN first_seen AND last_seen
               AND typeof(altitude_ft) != 'text'
@@ -426,7 +426,8 @@ def record_flight_session(
                 max_distance_nm = MAX(max_distance_nm, ?),
                 max_altitude_ft = MAX(max_altitude_ft, ?),
                 max_speed_kt = MAX(max_speed_kt, ?),
-                min_altitude_ft = MIN(COALESCE(min_altitude_ft, ?), COALESCE(?, min_altitude_ft)),
+                min_altitude_ft = CASE WHEN min_altitude_ft = 0 OR ? = 0 THEN 0
+                    ELSE MIN(COALESCE(min_altitude_ft, ?), COALESCE(?, min_altitude_ft)) END,
                 total_positions = total_positions + 1
             WHERE id = ?
             """,
@@ -440,9 +441,26 @@ def record_flight_session(
                 speed or 0,
                 altitude,
                 altitude,
+                altitude,
                 row[0],
             ),
         )
+
+
+def save_landing(conn, icao, timestamp):
+    """This aircraft says that it is on the ground. Its flight keeps that as the lowest altitude, 0, also when no new position came with it."""
+    conn.execute(
+        """
+        UPDATE flight_sessions SET min_altitude_ft = 0
+        WHERE id = (SELECT id FROM flight_sessions WHERE icao = ? ORDER BY last_seen DESC LIMIT 1) AND last_seen >= ?
+        """,
+        (icao, timestamp - SESSION_GAP_SECONDS),
+    )
+
+
+def on_ground(a):
+    """The decoder knows it from the aircraft itself. Nothing that fast is on the ground, whatever its transponder says."""
+    return a.get("alt_baro") == "ground" and (a.get("gs") or 0) < 250
 
 
 def main():
@@ -581,6 +599,7 @@ def collect(conn, best):
     # Last stored position of each aircraft in range: icao -> (time, lat, lon)
     last_positions = {}
     doubtful = {}
+    landed = {}                 # aircraft -> how many looks in a row it was on the ground
 
     while True:
         lowest.step()
@@ -601,9 +620,15 @@ def collect(conn, best):
             if icao in in_range
         }
         doubtful = {icao: held for icao, held in doubtful.items() if icao in in_range}
+        landed = {icao: looks for icao, looks in landed.items() if icao in in_range}
         best.forget_except(in_range)
 
         for a in aircraft:
+            # A message about the ground often brings no position. Two looks in a row must agree.
+            landed[a.get("hex")] = landed.get(a.get("hex"), 0) + 1 if on_ground(a) else 0
+            if landed[a.get("hex")] == 2:
+                save_landing(conn, a["hex"], timestamp)
+
             lat = a.get("lat")
             lon = a.get("lon")
 
@@ -633,6 +658,8 @@ def collect(conn, best):
                 # SQLite ranks text above every number, so the word would win
                 # each "highest altitude" comparison.
                 altitude = 0
+            elif altitude == 0:
+                altitude = 1            # in the air, by the air pressure. 0 means on the ground. The page shows 1 as 0.
             speed = a.get("gs")
             track = a.get("track")
             vertical_rate = a.get("vert_rate")

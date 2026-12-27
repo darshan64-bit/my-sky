@@ -217,6 +217,19 @@ with tempfile.TemporaryDirectory() as folder:
     same(found("find=9X12,TST12"), [two, one, one], "two ways to write it")
     same([len(found("find=" + text)) for text in ("QQ77", "%25%25", "a'b", "")], [0, 5, 5, 5], "nothing found, and strange signs are left out")
     same([flight["min_altitude_ft"] for flight in ask("sort=lowest")], [0, 300, 900, 5000, None], "the lowest first, unknown last")
+    def way(lowest, *feet):
+        moment = time.time() - 600
+        conn.execute("DELETE FROM flight_sessions WHERE icao = 'way'")
+        conn.execute("DELETE FROM positions WHERE icao = 'way'")
+        conn.execute("INSERT INTO flight_sessions (icao, callsign, first_seen, last_seen, min_altitude_ft) VALUES ('way', 'WAY1', ?, ?, ?)", (moment, moment + 60, lowest))
+        conn.executemany("INSERT INTO positions (timestamp, icao, latitude, longitude, altitude_ft) VALUES (?, 'way', 1, 1, ?)", [(moment + n, height) for n, height in enumerate(feet)])
+        conn.commit()
+        return ask("find=WAY1")[0]["came_down"]
+
+    same([way(300, 12000, 5000, 300), way(300, 300, 12000), way(300, None, 12000, 300, None), way(0, 0, 9000), way(0, 5000, 300), way(0, 300), way(0, 0), way(None)],
+         [True, False, True, False, True, True, False, False], "whether a flight came down or went up")
+    conn.execute("DELETE FROM flight_sessions WHERE icao = 'way'")
+    conn.commit()
     conn.execute("ALTER TABLE flight_sessions DROP COLUMN min_altitude_ft")
     conn.commit()
     same(len(found("sort=lowest")), 5, "it also works before the recorder has added the column")
@@ -277,6 +290,34 @@ flight = conn.execute("SELECT first_seen, last_seen, total_positions FROM flight
 same(([round(began - moment) for moment, _ in saved], [feet for _, feet in saved]), ([5, 2], [9000, 0]), "each position with its own time, and once")
 same(flight, [(saved[0][0], saved[1][0], 2)], "the flight begins and ends with its positions")
 same(conn.execute("SELECT COUNT(*) FROM aircraft").fetchone(), (0,), "nothing goes into the table that nobody reads")
+
+# On the ground: the message that says so often brings no new position
+def flights_after(*looks):
+    """Lowest altitude and positions of the flight after these looks."""
+    conn = sqlite3.connect(":memory:")
+    conn.executescript(SCHEMA)
+    collector.create_session_table(conn)
+    collector.add_lowest(conn, time.time())
+    record(conn, [([look], 1) for look in looks])
+    return conn.execute("SELECT min_altitude_ft, total_positions FROM flight_sessions").fetchone()
+
+
+ground, gone = {"alt_baro": "ground", "gs": 12}, {"hex": "abc123", "alt_baro": "ground"}
+same(flights_after(heard(2, alt_baro=300), heard(7, **ground), heard(12, **ground)), (0, 1), "landed: the flight is kept with the ground, also without a new position")
+same(flights_after(heard(2, alt_baro=300), gone, gone), (0, 1), "also when the decoder has dropped the old position")
+same(flights_after(heard(2, alt_baro=300), heard(7, **ground), heard(12, alt_baro=300)), (300, 1), "one look alone is not believed")
+same(flights_after(heard(2, alt_baro=36000), *[heard(7, alt_baro="ground", gs=450)] * 4), (36000, 1), "nor a transponder that says so at 450 knots")
+same(flights_after(heard(4, **ground), heard(1, .001, alt_baro=-75, gs=150)), (0, 2), "the ground stays the lowest, also where aircraft fly below 0 ft")
+same(flights_after(heard(4, alt_baro=0), heard(1, .001, alt_baro=50)), (1, 2), "0 ft in the air is not the ground")
+same(flights_after(heard(1, alt_baro=5400), heard(6, **ground), heard(11, **ground)), (0, 1), "the same at an airport 5,400 ft up")
+conn = sqlite3.connect(":memory:")
+conn.executescript(SCHEMA)
+collector.create_session_table(conn)
+collector.add_lowest(conn, time.time())
+conn.executemany("INSERT INTO positions (timestamp, icao, latitude, longitude, altitude_ft) VALUES (?, 'x', 1, 1, ?)", [(100, 500), (105, 0), (110, -50)])
+conn.execute("INSERT INTO flight_sessions (icao, first_seen, last_seen) VALUES ('x', 100, 110)")
+collector.fill_lowest(conn, [(1,)])
+same(conn.execute("SELECT min_altitude_ft FROM flight_sessions").fetchone(), (0,), "older flights are filled in the same way")
 
 # A full card: what is too old makes room, and the recorder goes on
 conn = sqlite3.connect(":memory:")

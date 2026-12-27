@@ -132,7 +132,7 @@ have set it.
 | What | File | How long it stays |
 |---|---|---|
 | Every position of each aircraft, every 5 seconds: time, aircraft code, flight number, place, altitude, speed, direction, climb, signal, distance and squawk | `flights.db` | As many days as your history has, 1 to 30. With the history off, about 15 minutes after the last signal |
-| One line for each flight: when and where it was first and last heard, and its farthest, highest, lowest and fastest | `flights.db` | The same |
+| One line for each flight: when and where it was first and last heard, and its farthest, highest, lowest (or that it was on the ground) and fastest | `flights.db` | The same |
 | Your records: farthest, highest and fastest with flight number and time, and the busiest day | `flights.db` | Until you reset them |
 | The farthest distance in each of 72 directions, without saying which aircraft it was | `flights.db` | Today and yesterday |
 | How many flights there were in each hour, only the number. Saved when flights are deleted before the next day is over: with the history off, or with 1 day | `flights.db` | Today and yesterday |
@@ -156,7 +156,7 @@ farthest distances above, and "Flights today" and the busiest day from the numbe
 saves space, but it does not write much less: the path of an aircraft in range is still saved for
 as long as you can see it.
 
-**In your browser:** the light or dark look, the order of the list, whether Technical data is open,
+**In your browser:** the light or dark look, the units, the order of the list, whether Technical data is open,
 what you chose in the Layers menu, the Map and Labels buttons of "Day in 60 seconds", the ground you chose in 3D, whether you closed the settings at
 your first visit, the last aircraft on the map until you close the tab, and your settings code if
 you entered it. "Close" on the Settings page deletes the code from the browser.

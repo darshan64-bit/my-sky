@@ -477,6 +477,17 @@ def oldest_shown():
     return settings.oldest_flight(time.time())
 
 
+def came_down(conn, flight):
+    """Whether a flight was lower at its end than at its beginning: then the page shows the higher altitude first."""
+    first, last = (conn.execute(
+        f"SELECT altitude_ft FROM positions WHERE icao = ? AND timestamp BETWEEN ? AND ? AND typeof(altitude_ft) != 'text' AND altitude_ft IS NOT NULL ORDER BY timestamp {way} LIMIT 1",
+        (flight["icao"], flight["first_seen"], flight["last_seen"])).fetchone() for way in ("ASC", "DESC"))
+    if not first:
+        return False
+    # The last word of an aircraft that has landed may come without a position.
+    return last[0] < first[0] or last[0] == first[0] != 0 and flight["min_altitude_ft"] == 0
+
+
 @app.route("/api/history")
 def history():
     """Stored positions, for one flight or filtered by aircraft or callsign."""
@@ -771,8 +782,8 @@ def aircraft_list():
         direction = "ASC" if sort_order == "asc" else "DESC"
         order_sql = f"max_distance_nm {direction}, id {direction}"
     elif sort_name == "lowest":
-        # 0 is an aircraft on the ground. Without any altitude it comes last.
-        order_sql = "min_altitude_ft IS NULL, min_altitude_ft, id DESC"
+        # 0 is an aircraft on the ground: first, also where others flew below sea level. Without any altitude it comes last.
+        order_sql = "min_altitude_ft IS NULL, min_altitude_ft <> 0, min_altitude_ft, id DESC"
     else:
         order_sql = "last_seen DESC, id DESC"
 
@@ -809,7 +820,7 @@ def aircraft_list():
         # Right after an update the recorder may not have added this column yet.
         lowest = "min_altitude_ft"
         if not any(column[1] == lowest for column in conn.execute("PRAGMA table_info(flight_sessions)")):
-            lowest, order_sql = "NULL AS min_altitude_ft", order_sql.replace("min_altitude_ft IS NULL, min_altitude_ft", "last_seen DESC")
+            lowest, order_sql = "NULL AS min_altitude_ft", order_sql.replace("min_altitude_ft IS NULL, min_altitude_ft <> 0, min_altitude_ft", "last_seen DESC")
 
         rows = conn.execute(
             f"""
@@ -833,7 +844,7 @@ def aircraft_list():
         ).fetchall()
 
         return jsonify({
-            "items": [dict(r) for r in rows],
+            "items": [{**r, "came_down": came_down(conn, r)} for r in map(dict, rows)],
             "total": total,
             "limit": limit,
             "offset": offset,

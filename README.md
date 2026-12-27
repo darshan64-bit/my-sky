@@ -70,7 +70,12 @@ on the Settings page. The ones I recommend are marked with a star.
   satellite pictures from 2025, and one button switches to 2016.
 - The 3D view is there to show how high a plane is above the hills around you. The free satellite
   pictures show mountains, rivers and cities, but no single buildings.
-- Distances are in nautical miles (NM), as in aviation. One is 1.85 km.
+- Distances, altitudes and speeds are in NM, ft and kt, as in aviation. At the top of Settings you
+  can switch to km, m and km/h. That is only for your own browser and needs no code.
+- An aircraft that sends 7500 (hijack), 7600 (radio failure) or 7700 (emergency) turns red on the
+  map and in the list, with the word next to it.
+- Aircraft on the ground are grey. My Sky takes that from the decoder, so it works at every
+  airport, however high it is.
 - The Station page shows how your receiver and your Pi are doing. Press Trends there to see
   your flights by the hour, your reception and the temperature of the Pi.
 - In History you can pick one airline or one day, search for a flight number or an ICAO code, or sort by the farthest or the lowest flight.
@@ -79,6 +84,10 @@ on the Settings page. The ones I recommend are marked with a star.
 - Click a record at the top, like Farthest, to see which flight it was.
 - It has a light and a dark look, and it changes by itself in the evening, by the clock of your phone
   or laptop.
+
+**Very busy stations:** with about 300 or more planes in the sky at the same time, the map can
+stutter on slower phones, and in "Day in 60 seconds" very weak planes show more gaps in their
+trails. All planes are still there.
 
 ## What you need
 

@@ -202,6 +202,8 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .row:hover { background: var(--raised); }
 .row:focus-visible { outline-offset: -3px; }
 .is-picked .row { background: var(--blue-wash); }
+.is-alarm .row { --alt: var(--bad) !important; background: color-mix(in srgb, var(--bad) 13%, transparent); }
+.alarm.alarm { font-style: normal; font-weight: 700; color: var(--bad); }
 .row > span { min-width: 0; }
 .row b, .row i { display: block; font-style: normal; white-space: nowrap; }
 .row b { font-size: 14px; letter-spacing: -.01em; }
@@ -319,6 +321,9 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .plane .shape { width: 100%; height: 100%; background: currentColor; -webkit-mask: var(--m) center/contain no-repeat; mask: var(--m) center/contain no-repeat; }
 /* On the ground: the same shapes, but grey, smaller and underneath */
 .plane.on-ground { --alt: var(--parked) !important; --own: .72; }
+/* An emergency code: red, and always with its name */
+.plane.is-alarm { --alt: var(--bad) !important; --own: 1.15; }
+.plane.is-alarm .tag { color: var(--bad); }
 /* Names stand only where they can be read (see tidyMap) */
 .plane .tag { position: absolute; top: calc(50% + 50% * var(--zoom-scale, 1)); left: 50%; transform: translateX(-50%); padding: 0 3px; font: 700 11px/1.2 var(--mono); color: var(--ink); white-space: nowrap; pointer-events: none; text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 4px var(--halo); transition: opacity .15s; }
 .plane.tag-up .tag { top: auto; bottom: calc(50% + 50% * var(--zoom-scale, 1)); }
@@ -462,6 +467,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .seg button:hover { color: var(--ink); }
 .seg button[aria-pressed="true"] { background: var(--raised); box-shadow: var(--shade); font-weight: 700; color: var(--ink); }
 .seg button:focus-visible { outline-offset: -2px; }
+#units { flex: none; background: var(--ground); }
+#units button { padding: 9px 13px; white-space: nowrap; }
 .pb-scale { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-bottom: 4px; }
 .pb-profile { display: block; width: 100%; height: 72px; }
 .pb-profile path { fill: var(--blue-wash); stroke: var(--blue); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -1084,7 +1091,7 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
                     <span></span><span>Callsign<br>ICAO</span><span>Altitude<br>Track</span><span>Speed<br>Squawk</span><span>Distance<br>Signal</span>
                 </div>
                 <ul id="aircraft-list"><li class="empty">Waiting for aircraft…</li></ul>
-                <div class="legend" aria-label="Aircraft colour shows altitude in thousands of feet">
+                <div class="legend" id="legend" aria-label="Aircraft colour shows altitude">
                     <span style="--c:var(--alt-1)">&lt;10k</span><span style="--c:var(--alt-2)">10–25k</span><span style="--c:var(--alt-3)">25–35k</span><span style="--c:var(--alt-4)">35k+ ft</span><span style="--c:var(--parked)">Ground, lost</span>
                 </div>
             </div>
@@ -1246,7 +1253,10 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
     </section>
 
     <section class="view page" id="view-settings" hidden>
-        <div class="page-head"><div><h1 id="set-title">Settings</h1><p class="sub" id="set-sub">For the owner of this station.</p></div></div>
+        <div class="page-head"><div><h1 id="set-title">Settings</h1><p class="sub" id="set-sub">The units are for everyone, the rest is for the owner of this station.</p></div></div>
+        <div class="set-form"><fieldset><legend>On this device</legend>
+            <div class="set-row"><span><b>Units</b><small>Aviation: NM, ft and kt. Metric: km, m and km/h. Only for you, in this browser.</small></span><div class="seg" id="units" role="group" aria-label="Units"><button type="button" data-units="aviation" title="Nautical miles, feet and knots">Aviation</button><button type="button" data-units="metric" title="Kilometres, metres and kilometres per hour">Metric</button></div></div>
+        </fieldset></div>
         <p class="set-note" id="set-note" role="status" hidden></p>
         <form class="set-lock" id="set-lock">
             <label for="set-code">Settings code</label>
@@ -1356,7 +1366,11 @@ const LOCALE = /^en\b/.test(navigator.language || '') ? navigator.language : 'en
 const WELCOME = @@WELCOME@@, SHOW_STATION = @@SHOW_STATION@@;
 // Days of history the owner chose to keep, 1 to 30.
 const HISTORY = @@HISTORY@@, TRENDS = @@TRENDS@@, LOOKUPS = @@LOOKUPS@@, ROUTES = @@ROUTES@@;
-const UNIT = 'NM', UNIT_KM = 1.852;       // distances are shown in nautical miles, as speeds are in knots
+// The units of this browser, chosen at the top of Settings: as in aviation, or metric. Everything is calculated and sent in
+// feet and knots, only the numbers on the page change. A change loads the page again.
+const METRIC = (() => { try { return localStorage.getItem('units') === 'metric'; } catch (_) { return false; } })();
+const [UNIT, UNIT_KM] = METRIC ? ['km', 1] : ['NM', 1.852], FOOT = METRIC ? .3048 : 1;
+const BANDS = METRIC ? ['<3', '3–7.6', '7.6–10.7', '10.7+'] : ['<10k', '10–25k', '25–35k', '35k+'];       // of the altitude, by colour
 const KEEP_DAYS = @@DAYS@@, DAYS_TEXT = KEEP_DAYS === 1 ? '1 day' : `${KEEP_DAYS} days`;
 // ICAO code -> [name, IATA code]
 const AIRLINES = @@AIRLINES@@;
@@ -1375,7 +1389,10 @@ const num = (v, unit = '', digits = 0) => v == null || v === '' || !Number.isFin
     ? 'N/A'
     : (numbers[digits] ??= new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits })).format(v) + unit;
 const away = (km, digits = 0) => num(km == null ? km : km / UNIT_KM, ' ' + UNIT, digits);
-const feet = v => v === 'ground' ? 'Ground' : num(v, ' ft');
+const times = (v, by) => v == null || v === '' ? v : v * by;
+// 1 is an aircraft in the air at 0 ft by the air pressure, see collector.py.
+const feet = v => v === 'ground' ? 'Ground' : num(v === 1 ? 0 : times(v, FOOT), METRIC ? ' m' : ' ft');
+const speed = (v, digits = 0) => num(times(v, METRIC ? 1.852 : 1), METRIC ? ' km/h' : ' kt', digits);
 const setText = (id, text) => {
     const el = $(id);
     if (!el || el.textContent === text) return;
@@ -1583,8 +1600,19 @@ const ageOf = plane => (Date.now() - plane.at) / 1000 + Number(plane.a.seen_pos 
 const agoText = seconds => seconds < 90 ? `${Math.round(seconds)} s` : seconds < 5400 ? `${Math.round(seconds / 60)} min` : `${Math.round(seconds / 3600)} h`;
 
 // Colour band for an altitude. The map legend uses the same bands.
+// The three codes with which a crew calls for help. A pilot who turns to another code may pass one of them for a moment,
+// so it has to stay for a few seconds first.
+const ALARMS = { 7500: 'Hijack', 7600: 'Radio failure', 7700: 'Emergency' }, ALARM_AFTER = 5000;
+const squawkHtml = code => ALARMS[code] ? `<span class="alarm">${esc(code)} ${ALARMS[code]}</span>` : esc(code || 'N/A');
+function alarmOf(plane) {
+    const code = ALARMS[plane.a.squawk] ? plane.a.squawk : '';
+    if (plane.code !== code) { plane.code = code; plane.codeSince = Date.now(); }
+    return code && Date.now() - plane.codeSince >= ALARM_AFTER ? ALARMS[code] : '';
+}
+
 function altitudeColor(a) {
-    const alt = a.alt_baro === 'ground' ? 0 : a.alt_baro;
+    const alt = a.alt_baro;
+    if (alt === 'ground') return 'var(--parked)';
     if (alt == null) return 'var(--ink-2)';
     return alt < 10000 ? 'var(--alt-1)' : alt < 25000 ? 'var(--alt-2)' : alt < 35000 ? 'var(--alt-3)' : 'var(--alt-4)';
 }
@@ -1841,7 +1869,7 @@ const HEAT_COLOURS = {
     night: [[122, 50, 12, 0], [150, 66, 16, .34], [212, 98, 26, .66], [255, 152, 56, .86], [255, 210, 132, .95], [255, 249, 234, 1]],
     day: [[250, 186, 84, 0], [247, 160, 62, .44], [233, 96, 38, .72], [196, 38, 54, .86], [128, 16, 62, .93], [62, 8, 52, .97]]
 };
-const HEAT_BANDS = [['--alt-1', '<10k'], ['--alt-2', '10–25k'], ['--alt-3', '25–35k'], ['--alt-4', '35k+']];
+const HEAT_BANDS = BANDS.map((name, i) => [`--alt-${i + 1}`, name]);
 // Every number becomes the mean of its neighbours, along the rows and then along the columns.
 function soften(field, wide, high, reach, rounds) {
     let from = field, to;
@@ -2312,8 +2340,8 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     const locked = (!ROUTES && !a.origin && !a.destination) || (!LOOKUPS && !(a.t && a.r));
     const { name: country, flag } = countryOf(a);
     const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
-    const stats = live ? `<dl class="gauges">${dial('Altitude', feet(a.alt_baro), Number(a.alt_baro) / 45000, altitudeColor(a))}${dial('Speed', num(a.gs, ' kt'), a.gs / 600, 'var(--blue)')}${dial('Track', num(a.track, '°'), a.track / 360, '', true)}</dl><dl>${
-        item('Distance', away(distanceKm(a.lat, a.lon), 1))}${item('Squawk', esc(a.squawk || 'N/A'))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
+    const stats = live ? `<dl class="gauges">${dial('Altitude', feet(a.alt_baro), Number(a.alt_baro) / 45000, altitudeColor(a))}${dial('Speed', speed(a.gs), a.gs / 600, 'var(--blue)')}${dial('Track', num(a.track, '°'), a.track / 360, '', true)}</dl><dl>${
+        item('Distance', away(distanceKm(a.lat, a.lon), 1))}${item('Squawk', squawkHtml(a.squawk))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
     const position = live ? item('Latitude', Number(a.lat).toFixed(4)) + item('Longitude', Number(a.lon).toFixed(4)) : '';
     return `<div class="card"><header>${logo}<div><b>${esc(flight || hex)}</b>${esc(airline.name)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${stats}<dl class="two">${
         item('Aircraft', lookedUp(model || typeOf(a)))}${item('Registration', (flag && `<span class="flag" role="img" title="Registered in ${esc(country)}" aria-label="${esc(country)}">${flag}</span> `) + lookedUp(a.r))}${
@@ -2453,7 +2481,7 @@ $('sheet-more').addEventListener('click', () => showDetails(!$('sheet').classLis
 /* Technical data: what the aircraft sends besides the basics, for people who want to know everything. The page
    remembers whether it is open. A dash means that this aircraft does not send it, or not right now. */
 const SOURCES = [['adsb', 'ADS-B'], ['adsr', 'ADS-R'], ['tisb', 'TIS-B'], ['adsc', 'ADS-C'], ['mlat', 'MLAT'], ['mode_s', 'Mode S'], ['mode_ac', 'Mode A/C']];
-const ACCURACY = [null, '10 NM', '4 NM', '2 NM', '1 NM', '930 m', '560 m', '185 m', '93 m', '30 m', '10 m', '3 m'];     // by NACp
+const ACCURACY = [null, ...(METRIC ? ['18.5 km', '7.4 km', '3.7 km', '1.9 km'] : ['10 NM', '4 NM', '2 NM', '1 NM']), '930 m', '560 m', '185 m', '93 m', '30 m', '10 m', '3 m'];     // by NACp
 const NAV_MODES = { autopilot: 'Autopilot', vnav: 'VNAV', lnav: 'LNAV', althold: 'Altitude hold', approach: 'Approach', tcas: 'TCAS' };
 function nerdHtml(plane) {
     const { a, marks } = plane, has = v => v != null && v !== '' && Number.isFinite(Number(v));
@@ -2464,10 +2492,10 @@ function nerdHtml(plane) {
     const set = Math.round((a.nav_altitude_mcp ?? a.nav_altitude_fms) / 100) * 100;      // set in hundreds, sent in steps of 16 or 32 feet
     const source = SOURCES.find(([key]) => String(a.type).startsWith(key))?.[1], item = (label, text, title = '') => `<div${title && ` title="${title}"`}><dt>${label}</dt><dd>${text}</dd></div>`;
     const rows = [
-        [['GPS altitude', value(a.alt_geom, ' ft'), 'Height above the sea by satellite'], ['Selected alt.', value(set, ' ft'), 'The altitude the pilots have set in the autopilot'], ['Climb rate', (climb > 0 ? '+' : '') + value(climb, ' ft/min')]],
-        [['True airspeed', value(a.tas, ' kt'), 'Speed through the air'], ['Indicated', value(a.ias, ' kt'), 'Speed as the pilots see it'], ['Mach', value(a.mach, '', 3), 'Compared with the speed of sound']],
+        [['GPS altitude', has(a.alt_geom) ? feet(a.alt_geom) : '–', 'Height above the sea by satellite'], ['Selected alt.', has(set) ? feet(set) : '–', 'The altitude the pilots have set in the autopilot'], ['Climb rate', (climb > 0 ? '+' : '') + (METRIC ? value(times(climb, .00508), ' m/s', 1) : value(climb, ' ft/min'))]],
+        [['True airspeed', has(a.tas) ? speed(a.tas) : '–', 'Speed through the air'], ['Indicated', has(a.ias) ? speed(a.ias) : '–', 'Speed as the pilots see it'], ['Mach', value(a.mach, '', 3), 'Compared with the speed of sound']],
         [['Heading', value(a.true_heading, '°'), 'Where the nose points. The track is where it really goes'], ['Bank', sided(a.roll, '°', 0)], ['Turn rate', sided(a.track_rate, '°/s', 1)]],
-        [['Outside air', value(a.oat, ' °C')], ['Pressure', has(a.nav_qnh) ? Number(a.nav_qnh).toFixed(0) + ' hPa' : '–', 'The air pressure set in the altimeter (QNH)'], ['Wind', has(a.ws) && has(a.wd) ? `${num(a.ws, ' kt')} from ${num(a.wd, '°')}` : '–', 'Worked out from its speeds and directions']],
+        [['Outside air', value(a.oat, ' °C')], ['Pressure', has(a.nav_qnh) ? Number(a.nav_qnh).toFixed(0) + ' hPa' : '–', 'The air pressure set in the altimeter (QNH)'], ['Wind', has(a.ws) && has(a.wd) ? `${speed(a.ws)} from ${num(a.wd, '°')}` : '–', 'Worked out from its speeds and directions']],
         [['Messages', value(a.messages), 'Received from this aircraft so far'], ['Per second', value(pace, '', 1)], ['Last position', value(ageOf(plane), ' s ago', 1)]],
         [['Accuracy', ACCURACY[a.nac_p] ? `under ${ACCURACY[a.nac_p]}` : '–', 'How exact its own position is (NACp)'], ['Integrity', a.rc > 0 ? a.rc < 1000 ? num(a.rc, ' m') : away(a.rc / 1000, 1) : '–', 'It is certainly not farther away than this (Rc)'], ['Source', source ? source + (source === 'ADS-B' && has(a.version) ? `, version ${esc(a.version)}` : '') : '–']]
     ];
@@ -3241,7 +3269,7 @@ const ORDERS = {
 const flies = (p, from, to) => p.a.alt_baro !== 'ground' && p.a.alt_baro >= from && p.a.alt_baro < to;
 // Of a group one is enough. An aircraft must fit every group that is in use.
 const SIFTS = [
-    ['Altitude', { a1: ['<10k', p => flies(p, -9e9, 1e4), 'var(--alt-1)'], a2: ['10–25k', p => flies(p, 1e4, 25e3), 'var(--alt-2)'], a3: ['25–35k', p => flies(p, 25e3, 35e3), 'var(--alt-3)'], a4: ['35k+', p => flies(p, 35e3, 9e9), 'var(--alt-4)'], a0: ['Ground', p => p.a.alt_baro === 'ground', 'var(--parked)'] }],
+    ['Altitude', { a1: [BANDS[0], p => flies(p, -9e9, 1e4), 'var(--alt-1)'], a2: [BANDS[1], p => flies(p, 1e4, 25e3), 'var(--alt-2)'], a3: [BANDS[2], p => flies(p, 25e3, 35e3), 'var(--alt-3)'], a4: [BANDS[3], p => flies(p, 35e3, 9e9), 'var(--alt-4)'], a0: ['Ground', p => p.a.alt_baro === 'ground', 'var(--parked)'] }],
     ['Movement', { up: ['Climbing', p => climbOf(p.a) > 250], level: ['Level', p => p.a.alt_baro !== 'ground' && Math.abs(climbOf(p.a)) <= 250], down: ['Descending', p => climbOf(p.a) < -250] }],
     ['Kind', { airline: ['Airlines', p => kindOf(p) === 'airline'], jet: ['Private jets', p => kindOf(p) === 'jet'], heli: ['Helicopters', p => kindOf(p) === 'heli'], other: ['Others', p => kindOf(p) === 'other'] }]
 ];
@@ -3323,11 +3351,11 @@ function tidyMap() {
         if (!el || plane.out) continue;
         const { x, y } = map.latLngToContainerPoint(plane.marker.getLatLng());
         if (x < -40 || y < -40 || x > size.x + 40 || y > size.y + 40) { if (!layer.labels) el.classList.add('no-tag'); continue; }
-        const feetUp = Number(plane.a.alt_baro), ground = plane.a.alt_baro === 'ground' || (feetUp < 3000 && Number(plane.a.gs) < 60);
+        const feetUp = Number(plane.a.alt_baro), ground = plane.a.alt_baro === 'ground';
         const half = Math.max(8, plane.size * scale / 2);
         // The opened plane first, then higher ones. One that has its name keeps it, so nothing flickers.
-        const rank = (hex === picked ? 1e6 : 0) + (ground ? -5e4 : feetUp || 0) + (plane.tagged ? 6000 : 0) - (ageOf(plane) > FADE_AFTER ? 3e4 : 0);
-        all.push({ hex, plane, el, x, y, half, ground, rank, tag: (flightOf(plane.a) || hex).length * 6.7 + 14 });
+        const rank = (hex === picked ? 1e6 : 0) + (plane.alarm ? 5e5 : 0) + (ground ? -5e4 : feetUp || 0) + (plane.tagged ? 6000 : 0) - (ageOf(plane) > FADE_AFTER ? 3e4 : 0);
+        all.push({ hex, plane, el, x, y, half, ground, rank, alarm: Boolean(plane.alarm), tag: ((flightOf(plane.a) || hex).length + (plane.alarm ? plane.alarm.length + 1 : 0)) * 6.7 + 14 });
     }
     all.sort((a, b) => b.rank - a.rank);
     const names = [];
@@ -3335,19 +3363,19 @@ function tidyMap() {
         all.every(p => p === own || Math.abs((box[0] + box[2]) / 2 - p.x) > (box[2] - box[0]) / 2 + p.half * .55 || Math.abs((box[1] + box[3]) / 2 - p.y) > 7 + p.half * .55);
     for (const p of all) {
         let side = -1;
-        if (p.hex === picked || layer.labels && (!p.ground || map.getZoom() >= 13)) {
+        if (p.hex === picked || p.alarm || layer.labels && (!p.ground || map.getZoom() >= 13)) {
             const { x, y, half, tag } = p, w = tag / 2;
             const places = [[x - w, y + half, x + w, y + half + 14], [x - w, y - half - 14, x + w, y - half],
                 [x + half * .9, y - 7, x + half * .9 + tag, y + 7], [x - half * .9 - tag, y - 7, x - half * .9, y + 7]];
             // First where it was, so that names do not jump around.
             const order = p.plane.side > 0 ? [p.plane.side, 0, 1, 2, 3] : [0, 1, 2, 3];
-            side = order.find(k => free(places[k], p)) ?? (p.hex === picked ? 0 : -1);
+            side = order.find(k => free(places[k], p)) ?? (p.hex === picked || p.alarm ? 0 : -1);
             if (side >= 0) names.push(places[side]);
         }
         p.plane.tagged = side >= 0;
         p.plane.side = side;
         p.el.classList.toggle('on-ground', p.ground);
-        const offset = p.hex === picked ? 1000 : p.ground ? -3000 : 0;
+        const offset = p.hex === picked ? 1000 : p.alarm ? 900 : p.ground ? -3000 : 0;
         if (p.plane.marker.options.zIndexOffset !== offset) p.plane.marker.setZIndexOffset(offset);
         p.el.classList.toggle('no-tag', side < 0);
         TAG_SIDES.forEach((name, k) => { if (name) p.el.classList.toggle(name, k === side); });
@@ -3407,7 +3435,7 @@ function aim(plane) {
 function paintPlane(plane) {
     // Counted on past 360°, so that a plane that crosses north does not spin all the way around.
     const heading = aim(plane), turn = plane.angle = Math.round(plane.angle == null ? heading : plane.angle + turnBy(heading, plane.angle));
-    const a = plane.a, hex = keyOf(a), label = flightOf(a) || hex;
+    const a = plane.a, hex = keyOf(a), alarm = plane.alarm = alarmOf(plane), label = (flightOf(a) || hex) + (alarm && ` ${alarm}`);
     const [url, size] = shapeOf(a);
     const iconKey = url + size + label;
     const age = ageOf(plane), fading = age > FADE_AFTER;
@@ -3418,7 +3446,7 @@ function paintPlane(plane) {
         const icon = L.divIcon({ className: 'plane', iconSize: [size, size], html: planeHtml(url, turn, label) }), old = plane.marker.getElement();
         if (old) {
             // Change the picture inside the same element: replacing it would lose a click that is under way.
-            const keep = [...old.classList].filter(name => /^(leaflet-zoom-|leaflet-interactive|tag-|no-tag|on-ground)/.test(name));
+            const keep = [...old.classList].filter(name => /^(leaflet-zoom-|leaflet-interactive|tag-|no-tag|on-ground|is-alarm)/.test(name));
             plane.marker.options.icon = icon;
             icon.createIcon(old);
             old.classList.add(...keep);
@@ -3436,6 +3464,7 @@ function paintPlane(plane) {
             plane.button.style.setProperty('--alt', colour);
         }
         el.classList.toggle('is-picked', picked === hex);
+        if (el.classList.contains('is-alarm') !== Boolean(alarm)) { el.classList.toggle('is-alarm', Boolean(alarm)); plane.side = -1; }
         el.classList.toggle('is-out', Boolean(plane.out));
     }
     const seen = fading ? Math.max(.35, .75 - (age - FADE_AFTER) / 120) : 1;
@@ -3446,9 +3475,10 @@ function paintPlane(plane) {
     const way = el?.querySelector('.way'), arrow = fading ? '' : rate > 250 ? '▲' : rate < -250 ? '▼' : '';
     if (way && way.textContent !== arrow) way.textContent = arrow;
     plane.li.classList.toggle('is-picked', picked === hex);
-    const html = logoHtml(airlineOf(flightOf(a)), isJet(a)) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b><i class="mono">${esc(hex)}</i></span>` +
+    plane.li.classList.toggle('is-alarm', Boolean(alarm));
+    const html = logoHtml(airlineOf(flightOf(a)), isJet(a)) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b>${alarm ? `<i class="alarm">${alarm}</i>` : `<i class="mono">${esc(hex)}</i>`}</span>` +
         `<span><b>${feet(a.alt_baro)}</b><i>${num(a.track, '°')} ${trend}</i></span>` +
-        `<span><b>${num(a.gs, ' kt')}</b><i>${esc(a.squawk || 'N/A')}</i></span>` +
+        `<span><b>${speed(a.gs)}</b><i${alarm ? ' class="alarm"' : ''}>${esc(a.squawk || 'N/A')}</i></span>` +
         `<span><b>${away(plane.km, 1)}</b><i>${fading ? `<span class="lost">Lost ${agoText(age)}</span>` : signalHtml(a.rssi)}</i></span>`;
     if (plane.html !== html) { plane.html = html; if (!plane.drawn || inSight.has(plane.li)) paintRow(plane); }
 }
@@ -4810,7 +4840,7 @@ function updateThree() {
     three.bank = lost ? 0 : between(-35, Number(a.roll ?? Math.atan((Number(a.track_rate) || 0) * RAD * speed / 9.81) / RAD) || 0, 35);
     setText('three-name', name || three.hex);
     showAbout(known, name, three.hex, lookingUp(detailEntry(a)));
-    $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', num(a.gs, ' kt')], ['Distance', away(plane.km, 1)]]
+    $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', speed(a.gs)], ['Distance', away(plane.km, 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     if (!three.base) { startScene(); three.soon ||= three.again; three.again = false; }
     else if (three.mode === 'all' && three.placed && !three.motion && !grip) {
@@ -4870,7 +4900,7 @@ function updateReplay3d(pb) {
     const rate = (after[3] - before[3]) / Math.max(1, after[0] - before[0]) * 60;
     const way = rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
     $('three-facts').innerHTML = [['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
-        ['Altitude', pb.three.anyHeight ? feet(points[pb.index][3] || 'ground') + way : 'N/A'], ['Speed', num(p.speed_kt, ' kt')],
+        ['Altitude', pb.three.anyHeight ? feet(points[pb.index][3] || 'ground') + way : 'N/A'], ['Speed', speed(p.speed_kt)],
         ['Distance', away(distanceKm(points[pb.index][1], points[pb.index][2]), 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     $('three-slider').value = pb.index;
@@ -5452,7 +5482,7 @@ const RECORD_NAMES = { distance: 'Farthest', altitude: 'Highest', speed: 'Fastes
 function recordText(name) {
     const v = best.records[name]?.value;
     return v == null ? '' : name === 'distance' ? away(v * 1.852, 1) : name === 'altitude' ? feet(Math.round(v))
-        : name === 'speed' ? num(v, ' kt') : num(v, ' flights');
+        : name === 'speed' ? speed(v) : num(v, ' flights');
 }
 function showRecords() {
     const day = time => new Date(time * 1000).toLocaleDateString(LOCALE, { timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' });
@@ -5590,8 +5620,11 @@ async function loadAirlines() {
 }
 
 const plainRow = text => `<tr class="plain"><td colspan="8" class="empty">${text}</td></tr>`;
-// The lowest and the highest altitude of a flight in one: 300–8,000 ft. 0 is an aircraft on the ground.
-const heights = (low, high) => low == null || low === high ? num(high, ' ft') : `${low === 0 ? 'Ground' : num(low)}–\u200b${num(high, ' ft')}`;
+// The lowest and the highest altitude of a flight in one, in the order in which it flew them: 300–8,000 ft after a start,
+// 8,000–300 ft before a landing. 0 is an aircraft on the ground.
+const heights = (low, high, down) => low == null || low === high ? low === 0 ? 'Ground' : feet(high)
+    : !down ? `${low === 0 ? 'Ground' : num(low === 1 ? 0 : low * FOOT)}–\u200b${feet(high)}`
+    : low === 0 ? `${feet(high)}–\u200bGround` : `${num(high * FOOT)}–\u200b${feet(low)}`;
 // One row of the History table.
 function flightRow(f) {
     const id = Number(f.session_id), icao = esc(f.icao || ''), flight = esc(f.callsign || '');
@@ -5603,8 +5636,8 @@ function flightRow(f) {
         <td class="c-flight"><button type="button" class="link" ${data}><span class="who">${logoHtml(airline)}<span><b>${flight || icao || '–'}</b><span class="sub">${esc(airline.name)}</span></span></span></button></td>
         <td class="c-icao"><button type="button" class="link mono" ${data}>${icao || '-'}</button></td>
         <td class="c-seen">${esc(seen)}</td>
-        <td class="n" data-l="Altitude">${heights(f.min_altitude_ft, f.max_altitude_ft || 0)}</td>
-        <td class="n" data-l="Max speed">${num(f.max_speed_kt || 0, ' kt', 1)}</td>
+        <td class="n" data-l="Altitude">${heights(f.min_altitude_ft, f.max_altitude_ft || 0, f.came_down)}</td>
+        <td class="n" data-l="Max speed">${speed(f.max_speed_kt || 0, 1)}</td>
         <td class="n" data-l="Max dist">${away((f.max_distance_nm || 0) * 1.852, 1)}</td>
         <td class="n" data-l="Positions">${num(f.total_positions || 0)}</td>
         <td class="c-play"><button type="button" class="play" data-play="${id}" data-icao="${icao}" aria-label="Replay ${flight || icao}">${PLAY_ICON}Play</button></td>
@@ -6134,9 +6167,9 @@ async function playHistory(id, icao) {
         cursor.setAttribute('x1', x(pb.index)); cursor.setAttribute('x2', x(pb.index));
         info.innerHTML = [
             ['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
-            ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : 'N/A'], ['Speed', num(p.speed_kt, ' kt', 1)],
+            ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : 'N/A'], ['Speed', speed(p.speed_kt, 1)],
             ['Distance', away(distanceKm(...path[pb.index]), 1)], ['Heading', num(p.heading_deg, '°')],
-            ['Signal', signalHtml(p.rssi)], ['Squawk', esc(p.squawk || 'N/A')], ['Position', path[pb.index].map(v => v.toFixed(5)).join(', ')]
+            ['Signal', signalHtml(p.rssi)], ['Squawk', squawkHtml(p.squawk)], ['Position', path[pb.index].map(v => v.toFixed(5)).join(', ')]
         ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
         updateReplay3d(pb);
     };
@@ -6197,7 +6230,7 @@ async function loadStation() {
                 ${figure('Messages per second', num(d.messages_per_sec || 0, '', 1), '', sub('Last 60 seconds'))}
                 ${figure('Aircraft', num(d.aircraft), '', sub(num(d.aircraft_with_position) + ' with position'))}
                 ${figure('Positions per minute', num(d.positions_per_min || 0), '', sub('Decoded position reports'))}
-                ${figure(`Max range, ${DAYS_TEXT}`, num(nm, '', 1), 'NM', sub(num(nm * 1.852, ' km', 1)))}
+                ${figure(`Max range, ${DAYS_TEXT}`, num(times(nm, 1.852 / UNIT_KM), '', 1), UNIT, sub(METRIC ? num(nm, ' NM', 1) : num(nm * 1.852, ' km', 1)))}
             </dl>
             <h2>Raspberry Pi</h2>
             <dl class="figures">
@@ -6431,6 +6464,14 @@ function route() {
 }
 
 /* ---------- Settings ---------- */
+document.querySelectorAll('#units button').forEach(button => {
+    const own = (button.dataset.units === 'metric') === METRIC;
+    button.setAttribute('aria-pressed', String(own));
+    if (!own) button.addEventListener('click', () => {
+        try { localStorage.setItem('units', button.dataset.units); location.reload(); } catch (_) { /* private mode */ }
+    });
+});
+if (METRIC) $('legend').querySelectorAll('span').forEach((span, i) => { if (BANDS[i]) span.textContent = BANDS[i] + (i === 3 ? ' km' : ''); });
 const setForm = $('set-form');
 let saved = null;                       // what the Pi has now
 const SWITCHES = ['history', 'trends', 'aircraft_lookups', 'route_lookups', 'place_names', 'show_station'];

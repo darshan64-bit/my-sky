@@ -13,7 +13,8 @@ your settings and history stay.
   are filled in little by little after the update.
 - The airline search in History also finds a flight number or an ICAO code, and then shows that flight on
   all saved days. The start is enough, and "LH 400" works as well as "DLH400".
-- History shows the lowest and the highest altitude of a flight together.
+- History shows the lowest and the highest altitude of a flight together, in the order it flew them:
+  300–12,000 ft after a start, 12,000–300 ft before a landing.
 - The record for the fastest aircraft is checked now. Some aircraft send a wrong speed for a minute or
   longer, so a speed only counts when it fits how far the aircraft really flew. History still shows every
   speed as it was sent. To clear an old record, use Reset records in Settings.
@@ -37,6 +38,14 @@ your settings and history stay.
   for a while, in memory only.
 - Stations with very many aircraft: the replay and the heatmap read only as many positions as they need.
   No aircraft is left out, and at other stations nothing changes.
+- **Emergency codes:** an aircraft that sends 7500 (hijack), 7600 (radio failure) or 7700 (emergency) is red
+  on the map and in the list, and the word stands next to it. The code has to stay for 5 seconds, because
+  pilots can pass one of these codes for a moment while they set another.
+- **Units:** choose NM, ft and kt or km, m and km/h at the top of Settings, for your own browser.
+- **On the ground:** My Sky takes this only from the decoder now. Before, it also used a fixed altitude and
+  speed, which was wrong at high airports and for slow helicopters.
+- History shows "Ground" for flights that landed or started within your range, also when the aircraft said
+  so without a new position. Before, such a flight kept the last altitude from the air.
 - The Station page opens much faster. It waited more than half a second each time to measure the load of the
   processor. While a page is open, that is known already.
 
