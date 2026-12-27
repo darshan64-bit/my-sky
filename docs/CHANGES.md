@@ -33,6 +33,10 @@ your settings and history stay.
 - Too many wrong settings codes lock out only the device that tried them, not everyone.
 - Fixed: very old saved positions could keep the heatmap empty.
 - The install line for Glint checks the download, as the one for My Sky does.
+- "Day in 60 seconds" of yesterday is ready before anybody opens it, and days that were opened stay ready
+  for a while, in memory only.
+- Stations with very many aircraft: the replay and the heatmap read only as many positions as they need.
+  No aircraft is left out, and at other stations nothing changes.
 - The Station page opens much faster. It waited more than half a second each time to measure the load of the
   processor. While a page is open, that is known already.
 

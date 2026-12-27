@@ -83,9 +83,7 @@ HEAT_FIRST = 40               # seconds after the start: opening the website goe
 HEAT_OFTEN, HEAT_RARELY = 10 * 60, 3 * 3600
 heat = {"answer": None, "for": None}
 heat_wanted = threading.Event()     # the owner changed the history: draw it now
-FILM_FRESH = 5 * 60           # seconds, for a day that is not over
-films = {"answer": None, "for": None, "until": 0.0}     # the last film that somebody watched
-film_lock = threading.Lock()
+films = film.Films()
 AIRLINES_CACHE_TTL = 60
 AIRLINES_CACHE_MAX = 10
 airlines_cache = {}  # (start, end) of a day, or (None, None) for all days -> counts
@@ -913,6 +911,13 @@ def draw_heatmap():
     heat.update({"answer": answer, "for": wanted})
 
 
+def prepare_yesterday():
+    """The film of yesterday is the first one that visitors see: it is made before anybody asks."""
+    now = time.time()
+    start, end = (int(trends.midnight_before(now, days)) for days in (1, 0))
+    films.get(db, start, end, oldest_shown(), history_settings())
+
+
 def _heatmap_loop():
     """Keep the heatmap ready, so that nobody has to wait for it. The longer it takes, the more rarely it is drawn."""
     heat_wanted.wait(HEAT_FIRST)
@@ -921,6 +926,8 @@ def _heatmap_loop():
         began = time.time()
         try:
             draw_heatmap()
+            if settings.HISTORY:
+                prepare_yesterday()
         except Exception as exc:
             app.logger.debug("Heatmap failed: %s", exc)
         heat_wanted.wait(max(HEAT_OFTEN, min(HEAT_RARELY, (time.time() - began) * 200)))
@@ -947,18 +954,7 @@ def film_of_a_day():
         return jsonify({"available": False}), 400
     if not 0 < end - start <= film.LONGEST:
         return jsonify({"available": False}), 400
-    # One at a time. Whoever asks for the same day meanwhile gets the same answer.
-    with film_lock:
-        now, wanted = time.time(), (start, end, history_settings())
-        if films["for"] != wanted or now > films["until"]:
-            films.update({"answer": None, "for": None})
-            conn = db()
-            try:
-                answer = film.make(conn, max(start, int(oldest_shown())), end)
-            finally:
-                conn.close()
-            films.update({"answer": answer, "for": wanted, "until": now + (FILM_FRESH if end > now - 60 else 3600)})
-        answer = films["answer"]
+    answer = films.get(db, start, end, oldest_shown(), history_settings())
     if not answer:
         return jsonify({"available": False})
     return Response(answer, mimetype="application/octet-stream", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})

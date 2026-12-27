@@ -22,6 +22,9 @@ CLOSE = 10                      # seconds: positions that follow sooner make no 
 GAP = 150                       # seconds without a position: nobody knows what the aircraft did
 FASTEST = .4                    # kilometres a second
 PART = 8                        # a line between two squares counts for both, in eighths
+BUSY = 1_000_000                # positions: up to here every one is read
+WINDOW = 5                      # seconds: with more, only so many seconds of each round are read, one position of each aircraft
+LONGEST_ROUND = 60              # seconds
 AT_ONCE = 500                   # positions, then the website gets a turn
 SHORT = 1 << 10                 # aircraft to remember before the ones that are gone are forgotten
 
@@ -148,6 +151,13 @@ def make(conn, lat, lon, since, rest=.002):
     # Near the date line one flight ends at 179 and the next one at -179: then the box is of no use.
     box = None if south is None or east - west > 180 else (south, west, north, east)
     place = frame(lat, lon, min(740, reach * 1.852 + 5), box)
-    rows = conn.execute("SELECT icao, timestamp, latitude, longitude, altitude_ft FROM positions WHERE timestamp >= ? ORDER BY timestamp", (since,))
+    # The lines between the positions are straight, and in a minute an aircraft hardly turns. So a very busy station needs only
+    # some of them, and the index knows which: the others are never read.
+    query, some = "SELECT icao, timestamp, latitude, longitude, altitude_ft FROM positions WHERE timestamp >= ?{} ORDER BY timestamp", (since,)
+    count_all = conn.execute("SELECT COUNT(*) FROM positions WHERE timestamp >= ?", (since,)).fetchone()[0]
+    busy = count_all > BUSY
+    if busy:
+        some = since, since, max(CLOSE, min(LONGEST_ROUND, int(WINDOW * count_all / BUSY))), WINDOW
+    rows = conn.execute(query.format(" AND (timestamp - ?) % ? < ?" if busy else ""), some)
     squares, first = count(rows, place, lat, lon, rest)
     return pack(squares, place, {"since": round(first or since), "flights": flights})

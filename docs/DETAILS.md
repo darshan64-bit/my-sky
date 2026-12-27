@@ -145,7 +145,8 @@ Errors and a line for each start go to the system log of the Pi. Such a line can
 aircraft code or a flight number, when something about that flight could not be looked up.
 How long the log stays depends on your Pi.
 
-**Not saved:** the heatmap and the film of a day. The Pi makes them from the history and keeps the last one in memory. Also not saved
+**Not saved:** the heatmap and the films of the days ("Day in 60 seconds"). The Pi makes them from the history and
+keeps them in memory, at most 2 MB of films. Yesterday's is ready before anybody asks. Also not saved
 are aircraft types and routes. My Sky reads them from its own lists on GitHub and only
 remembers a few lines, about the aircraft on the map and the flights you opened last. They are gone
 after a restart. My Sky does not save who opens your website either.

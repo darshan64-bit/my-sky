@@ -5,6 +5,7 @@ import json
 import math
 import sqlite3
 import sys
+import time
 import zlib
 from array import array
 from pathlib import Path
@@ -171,6 +172,41 @@ conn.executemany("INSERT INTO flight_sessions (icao, first_seen, last_seen) VALU
 check(shown(conn, *day)[0]["begins"] == about["begins"] + [0, 50, 2500], "every flight that was heard that day counts once, also over midnight")
 check(columns[4][-1] == film.UNKNOWN, "an unknown altitude is said to be unknown")
 check(film.make(conn, START - 86400, START, 0) is None, "a day without flights has no film")
-few, film.MANY = film.MANY, 61
-check(shown(conn, *day)[0]["places"] < 25, "a very busy day has fewer places for each aircraft")
-film.MANY = few
+
+# A very busy day: only some seconds of each round are read. Nobody may be missing for that, and no flight may get shorter.
+conn = sky(straight(47, 11, 47.5, 11, 38000, every=5), straight(46.5, 12, 46.5, 12.5, 3000, every=5), [(27, 48, 11, 9000), (31, 48.01, 11, 9000)])
+conn.execute("UPDATE flight_sessions SET total_positions = 121")
+calm = film.BUSY, film.ENOUGH
+all_of_it, _ = shown(conn, *day)
+film.BUSY, film.ENOUGH = 100, 25        # rounds of 48 seconds
+about, (lats, lons, times, whose, heights) = shown(conn, *day)
+film.BUSY, film.ENOUGH = calm
+check((about["positions"], about["aircraft"], about["begins"]) == (244, 3, all_of_it["begins"]), "a very busy day has all aircraft and flights, also the briefest")
+check(about["places"] < 34 < all_of_it["places"], "but fewer places")
+mine = [i for i in range(len(times)) if about["flights"][whose[i]][1] == about["flights"][whose[0]][1]]
+check([(times[i] * 2, lats[i]) for i in (mine[0], mine[-1])] == [(0, 470000), (600, 475000)], "each flight begins and ends where it did")
+conn = sky(straight(47, 11, 47.5, 11, 38000, every=5), [(t, 46.5, 12 + t / 5000, 9000) for t in range(12, 600, 73)])
+conn.execute("UPDATE flight_sessions SET total_positions = CASE icao WHEN '000001' THEN 9 ELSE 121 END")
+film.BUSY, film.ENOUGH = 100, 25
+weak = shown(conn, *day)[1]
+film.BUSY, film.ENOUGH = calm
+check([t * 2 for t, lat in zip(weak[2], weak[0]) if lat == 465000 and t * 2 not in (12, 596)] == [t // 2 * 2 for t in range(85, 590, 73)], "a flight that is heard only now and then keeps all its places")
+check(list(times) == sorted(times) and heights[0] == 190, "in the right order, and the first place has its altitude")
+
+# The days that are kept ready
+made, real = [], film.make
+film.make = lambda conn, start, end: made.append((start, end)) or b"x" * 900_000
+opened = lambda: sqlite3.connect(":memory:")        # noqa: E731
+now, days = int(time.time()), film.Films()
+yesterday, today = (now - 100_000, now - 13_600), (now - 13_600, now + 72_800)
+for _ in range(3):
+    days.get(opened, *yesterday, now - 7 * 86400)
+    days.get(opened, *today, now - 7 * 86400)
+check(made == [yesterday, today], "a day is made once, and two days are ready at the same time")
+days.get(opened, *yesterday, now - 7 * 86400, "the history was deleted")
+check(len(made) == 3, "with other history settings it is made again")
+check(sum(len(answer) for answer, _ in days.ready.values()) <= film.ROOM, "they never need more memory than allowed")
+later, time.time = time.time, lambda: now + film.FRESH + 5
+days.get(opened, *today, now - 7 * 86400)
+check(made[-1] == today and len(made) == 4, "today is made again after five minutes")
+time.time, film.make = later, real

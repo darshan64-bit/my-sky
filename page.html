@@ -5962,8 +5962,9 @@ async function loadFilm(back, either) {
     if (back < 0) return filmSays('This day is still to come.');
     if (back > KEEP_DAYS) return filmSays(`The history goes back ${DAYS_TEXT}, so this day is not saved any more.`);
     filmSays('Loading the day…');
+    const long = setTimeout(() => { if (request === film.request) filmSays('Many flights that day. A moment longer…'); }, 6000);
     try {
-        const response = await fetch(anew(`/api/film?start=${day / 1000}&end=${next / 1000}`), { cache: 'no-store', signal: AbortSignal.timeout?.(60000) });
+        const response = await fetch(anew(`/api/film?start=${day / 1000}&end=${next / 1000}`), { cache: 'no-store', signal: AbortSignal.timeout?.(180000) });
         if (!response.ok) throw new Error('HTTP ' + response.status);
         const bytes = new Uint8Array(await response.arrayBuffer()), line = bytes.indexOf(10), end = line < 0 ? bytes.length : line;      // one line of JSON, then the columns
         if (request !== film.request) return;
@@ -5980,6 +5981,8 @@ async function loadFilm(back, either) {
     } catch (error) {
         console.debug('Film failed:', error);
         if (request === film.request) filmSays('It could not be loaded. Please try again.');
+    } finally {
+        clearTimeout(long);
     }
 }
 // How many days back the chosen date is. Without one it is yesterday, the last whole day.
