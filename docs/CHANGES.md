@@ -48,6 +48,11 @@ your settings and history stay.
   so without a new position. Before, such a flight kept the last altitude from the air.
 - The Station page opens much faster. It waited more than half a second each time to measure the load of the
   processor. While a page is open, that is known already.
+- The rotors of helicopters turn on the map, and in 3D the rotors and propellers turn. They stand still when the
+  aircraft is parked, and for people whose device is set to less movement.
+- **3D has 27 models now, not 7.** Fighters, balloons, airships, paragliders, gliders, drones, helicopters with two
+  rotors, tiltrotors, planes with four propellers and others look like what they are. Before, a balloon was
+  shown as an airliner.
 
 ## 0.9.31 (27 December 2026)
 

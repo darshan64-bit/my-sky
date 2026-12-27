@@ -318,6 +318,16 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .leaflet-marker-icon.plane { transition: opacity .8s; }
 .plane .turn { width: 100%; height: 100%; scale: calc(var(--zoom-scale, 1) * var(--own, 1)); transition: transform .6s ease-out, scale .25s; }
 .plane .rim { width: 100%; height: 100%; filter: drop-shadow(0 0 .6px var(--edge)) drop-shadow(0 0 .6px var(--edge)) drop-shadow(0 1px 1.5px rgba(0,0,0,.3)); }
+/* The rotor of a helicopter turns over it, as an element of its own: the graphics chip turns it without drawing it again */
+.plane .rotor { position: absolute; transform: translate(-50%, -50%); }
+.plane .rotor svg { display: block; width: 100%; height: 100%; overflow: visible; fill: currentColor; stroke: currentColor; stroke-linejoin: round; }
+.plane .rotor .edge { stroke: var(--edge); }
+.plane .rotor circle { stroke: none; opacity: .16; }
+.plane .rotor svg { animation: rotor 1.1s linear infinite; }
+.plane .rotor.other-way svg { animation-direction: reverse; }
+.plane.is-still .rotor svg { animation-play-state: paused; }
+.plane.is-still .rotor circle { opacity: 0; }
+@keyframes rotor { to { transform: rotate(-360deg); } }
 .plane .shape { width: 100%; height: 100%; background: currentColor; -webkit-mask: var(--m) center/contain no-repeat; mask: var(--m) center/contain no-repeat; }
 /* On the ground: the same shapes, but grey, smaller and underneath */
 .plane.on-ground { --alt: var(--parked) !important; --own: .72; }
@@ -1022,6 +1032,7 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) {
     .view.page, .leaflet-popup, .plane .turn, .plane::before, .plane::after, .station-pin::after, .row, .weather-cloud-layer, .weather-precip-layer, #theme button::before,
     .sheet-card, .sheet-card > *, .sheet-card .two, .sift[open], .traffic > *, .stats, .trip svg, .trip .ahead::before, .beaten .lane::after { animation: none !important; }
+    .plane .rotor svg { animation: none !important; }
     .plane .turn, .tabs::before, .tabs svg, .traffic, .leaflet-bottom, .lane, .lane i { transition: none !important; }
 }
 
@@ -2055,8 +2066,10 @@ const silhouette = (() => {
     };
     const pod = (x, y, d, l) => outline([x - d * .38, y], [x + d * .38, y], [x + d / 2, y + l * .25], [x + d * .34, y + l], [x - d * .34, y + l], [x - d / 2, y + l * .25]);
     const bar = (x, y, r, thick) => outline([Math.max(0, x - r), y], [x + r, y], [x + r, y + thick], [Math.max(0, x - r), y + thick]);
-    // Rotor blades around a centre.
-    const rotor = (x, y, r, count, wide, first = 0) => Array.from({ length: count }, (_, i) => {
+    // Rotor blades around a centre. While "spins" is a list, they are noted there instead of drawn.
+    let spins = null;
+    const rotor = (x, y, r, count, wide, first = 0) => spins ? (spins.push([x, y, r, blades(0, 0, r, count, wide, first)]), '') : blades(x, y, r, count, wide, first);
+    const blades = (x, y, r, count, wide, first) => Array.from({ length: count }, (_, i) => {
         const turn = (first + i / count) * 2 * Math.PI, c = Math.sin(turn), s = -Math.cos(turn), w = wide / 2;
         return outline([x - s * w, y + c * w], [x + c * r - s * w, y + s * r + c * w], [x + c * r + s * w, y + s * r - c * w], [x + s * w, y - c * w]);
     }).join('');
@@ -2204,9 +2217,21 @@ const silhouette = (() => {
         if (category === 'A7' && !ROTORS.includes(plane.kind)) plane = FLEET.get('EC35');
         const [span, length, ...more] = [...plane.own, ...plane.usual.slice(plane.own.length)];
         const [half, whole = '', top = 0, bottom = length, wide = span] = DRAWN[plane.kind](span / 2, length, ...more);
-        const long = Math.max(wide, bottom - top), edge = short(long * .024), box = long * 1.024, view = [-box / 2, (top + bottom - box) / 2, box, box].map(short).join(' ');
+        const long = Math.max(wide, bottom - top), edge = short(long * .024), box = long * 1.024, view0 = -box / 2, view1 = (top + bottom - box) / 2, view = [view0, view1, box, box].map(short).join(' ');
         const picture = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='${view}' stroke='red' stroke-width='${edge}' stroke-linejoin='round'><path d='${half}'/><path d='${half}' transform='scale(-1 1)'/><path d='${whole}'/></svg>`;
-        const shape = ['data:image/svg+xml,' + picture.replace(/[<>#]/g, encodeURIComponent), Math.min(62, Math.round(22 + .43 * long)), raw, plane.kind, more];
+        const address = svg => 'data:image/svg+xml,' + svg.replace(/[<>#]/g, encodeURIComponent);
+        const shape = [address(picture), Math.min(62, Math.round(22 + .43 * long)), raw, plane.kind, more];
+        // On the map the rotors turn: the picture without them, and each rotor for itself.
+        if (ROTORS.includes(plane.kind)) {
+            spins = [];
+            const [side, middle = ''] = DRAWN[plane.kind](span / 2, length, ...more), found = spins;
+            spins = null;
+            if (plane.kind === 'tilt') found.push([-found[0][0], ...found[0].slice(1)]);
+            const share = v => short(v / box * 100) + '%';
+            shape.push({ body: address(picture.replaceAll(half, side).replace(`<path d='${whole}'/>`, `<path d='${middle}'/>`)),
+                rotors: found.map(([x, y, r, path], i) => `<i class="rotor${i ? ' other-way' : ''}" style="left:${share(x - view0)};top:${share(y - view1)};width:${share(2 * r)};height:${share(2 * r)}">` +
+                    `<svg viewBox="${[-r, -r, 2 * r, 2 * r].map(short).join(' ')}"><circle r="${short(r)}"/><path class="edge" stroke-width="${short(long * .045)}" d="${path}"/><path stroke-width="${edge}" d="${path}"/></svg></i>`).join('') });
+        }
         drawn.set(key, shape);
         return shape;
     };
@@ -2217,8 +2242,8 @@ const isJet = a => shapeOf(a)[3] === 'biz';
 document.documentElement.style.setProperty('--jet', `url("${silhouette('GLF5')[0]}")`);        // for logos and the compass of a card
 document.documentElement.style.setProperty('--liner', `url("${silhouette('A320')[0]}")`);      // for the sign of waiting
 // Markup of an aircraft marker.
-function planeHtml(url, track, label) {
-    return `<div class="turn" style="transform:rotate(${Number(track) || 0}deg)"><div class="rim"><div class="shape" style="--m:url(&quot;${url}&quot;)"></div></div></div>` +
+function planeHtml([url, , , , , spin], track, label) {
+    return `<div class="turn" style="transform:rotate(${Number(track) || 0}deg)"><div class="rim"><div class="shape" style="--m:url(&quot;${spin?.body || url}&quot;)"></div></div>${spin?.rotors || ''}</div>` +
         (label ? `<span class="tag">${esc(label)}<i class="way"></i></span>` : '');
 }
 
@@ -3437,14 +3462,14 @@ function paintPlane(plane) {
     // Counted on past 360°, so that a plane that crosses north does not spin all the way around.
     const heading = aim(plane), turn = plane.angle = Math.round(plane.angle == null ? heading : plane.angle + turnBy(heading, plane.angle));
     const a = plane.a, hex = keyOf(a), alarm = plane.alarm = alarmOf(plane), label = (flightOf(a) || hex) + (alarm && ` ${alarm}`);
-    const [url, size] = shapeOf(a);
+    const shape = shapeOf(a), [url, size] = shape;
     const iconKey = url + size + label;
     const age = ageOf(plane), fading = age > FADE_AFTER;
     const colour = fading ? 'var(--ink-2)' : altitudeColor(a);
     plane.marker.setLatLng([a.lat, a.lon]);
     if (plane.iconKey !== iconKey) {
         plane.iconKey = iconKey;
-        const icon = L.divIcon({ className: 'plane', iconSize: [size, size], html: planeHtml(url, turn, label) }), old = plane.marker.getElement();
+        const icon = L.divIcon({ className: 'plane', iconSize: [size, size], html: planeHtml(shape, turn, label) }), old = plane.marker.getElement();
         if (old) {
             // Change the picture inside the same element: replacing it would lose a click that is under way.
             const keep = [...old.classList].filter(name => /^(leaflet-zoom-|leaflet-interactive|tag-|no-tag|on-ground|is-alarm)/.test(name));
@@ -3467,6 +3492,7 @@ function paintPlane(plane) {
         el.classList.toggle('is-picked', picked === hex);
         if (el.classList.contains('is-alarm') !== Boolean(alarm)) { el.classList.toggle('is-alarm', Boolean(alarm)); plane.side = -1; }
         el.classList.toggle('is-out', Boolean(plane.out));
+        if (shape[5]) el.classList.toggle('is-still', fading || a.alt_baro === 'ground' && !(a.gs > 0));
     }
     const seen = fading ? Math.max(.35, .75 - (age - FADE_AFTER) / 120) : 1;
     if (plane.marker.options.opacity !== seen) plane.marker.setOpacity(seen);
@@ -3679,7 +3705,7 @@ void main() {
     colour = tint; toward = -p; gl_Position = look * vec4(p, 1.);
 }`;
 const PLANE_FRAGMENT = `
-uniform vec3 sun; uniform float outline; uniform float grey; uniform float alarm;
+uniform vec3 sun; uniform float outline; uniform float grey; uniform float alarm; uniform float solid;
 varying vec3 colour; varying vec3 facing; varying vec3 toward;
 void main() {
     if (outline > 0.) { gl_FragColor = vec4(.03, .05, .06, outline); return; }
@@ -3688,7 +3714,7 @@ void main() {
     float light = .52 + .58 * max(0., dot(n, sun)) + .1 * n.z, shine = pow(max(0., dot(n, normalize(sun + eye))), 40.);
     vec3 paint = mix(colour, vec3(.95, .1, .08) * (.45 + .55 * dot(colour, vec3(.33))), alarm);       // an emergency code: red
     vec3 shown = mix(paint, vec3(dot(paint, vec3(.33))) * .6 + .2, grey) * light + shine * .35 * (1. - grey);
-    gl_FragColor = vec4(shown, 1.);
+    gl_FragColor = vec4(shown, solid);
 }`;
 
 const PICTURE_LEVEL = 14;    // the free satellite pictures are not sharper than this: 10 m a point
@@ -4251,13 +4277,14 @@ function drawPath() {
 }
 
 /* ---------- The aircraft ---------- */
-// Simple likenesses of seven aircraft families, one unit long, matching the map shapes. Drawn in code,
+// Simple likenesses of all families of aircraft, one unit long, matching the map shapes. Drawn in code,
 // no outside models. Every face has a part, corners as [forward, right, up] and a direction per corner.
 const FIN_BANDS = 12;
 const MODELS = {};
 const SHAPES = (() => {
     const start = () => {
         const faces = [], add = (part, corners, normals, band = 0) => faces.push({ part, corners, normals, band });
+        faces.spins = [];        // what turns: its centre, its plane, and its own faces around that centre
         const mid = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
         const flat = (part, [a, b, c, d]) => {
             const p = b.map((v, i) => v - a[i]), q = c.map((v, i) => v - a[i]), n = [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
@@ -4312,7 +4339,9 @@ const SHAPES = (() => {
             tube([[f - long, r * .62, right, up], [f - long * 1.18, r * .12, right, up]], 10, () => 'dark');
         };
         // Rotor or propeller blades around a centre: across the aircraft ('ru'), flat ('fr') or upright along it ('fu').
-        const blades = (part, [f, r, u], count, length, width, plane, first = 0) => {
+        // They turn, and the disc that they sweep is a faint veil.
+        const blades = (part, centre, count, length, width, plane, first = 0, way = 1) => {
+            const all = faces.splice(0), [f, r, u] = [0, 0, 0], rim = 40;
             for (let n = 0; n < count; n++) {
                 const turn = first + n / count * 2 * Math.PI, c = Math.cos(turn), s = Math.sin(turn);
                 const at = (along, across) => {
@@ -4321,8 +4350,33 @@ const SHAPES = (() => {
                 };
                 flat(part, [at(.01, -width / 2), at(length, -width / 3), at(length, width / 3), at(.01, width / 2)]);
             }
+            const own = faces.splice(0), spot = k => {
+                const x = length * Math.cos(k / rim * 2 * Math.PI), y = length * Math.sin(k / rim * 2 * Math.PI);
+                return plane === 'ru' ? [0, x, y] : plane === 'fr' ? [x, y, 0] : [x, 0, y];
+            };
+            for (let k = 0; k < rim; k++) flat(part, [[0, 0, 0], spot(k), spot(k + 1)]);
+            const veil = faces.splice(0);
+            faces.push(...all);
+            faces.spins.push({ centre, plane, way, blades: own, veil });
         };
-        return { faces, flat, tube, body, engine, wing, pair, fin, blades };
+        // A round body standing upright, from rings of [up, radius].
+        const turned = (rings, sides, partAt, f = 0, r = 0) => {
+            const spot = ([up, wide], k) => [f + wide * Math.cos(k / sides * 2 * Math.PI), r + wide * Math.sin(k / sides * 2 * Math.PI), up];
+            for (let i = 1; i < rings.length; i++) for (let k = 0; k < sides; k++) {
+                const [a, b] = [rings[i - 1], rings[i]], slope = between(-3, (a[1] - b[1]) / Math.max(.001, b[0] - a[0]), 3), n = at => [Math.cos(at / sides * 2 * Math.PI), Math.sin(at / sides * 2 * Math.PI), slope];
+                add(partAt(i, k), [spot(a, k), spot(a, k + 1), spot(b, k + 1), spot(b, k)], [n(k), n(k + 1), n(k + 1), n(k)]);
+            }
+        };
+        const box = (part, front, back, half, low, high) => {
+            for (const s of [-half, half]) flat(part, [[front, s, low], [back, s, low], [back, s, high], [front, s, high]]);
+            for (const f of [front, back]) flat(part, [[f, -half, low], [f, half, low], [f, half, high], [f, -half, high]]);
+            for (const u of [low, high]) flat(part, [[front, -half, u], [back, -half, u], [back, half, u], [front, half, u]]);
+        };
+        const wheel = (f, r, u, size, wide) => {
+            const at = (k, side) => [f + size * Math.cos(k / 6 * Math.PI), r + side * wide / 2, u + size * Math.sin(k / 6 * Math.PI)];
+            for (let k = 0; k < 12; k++) { flat('dark', [at(k, -1), at(k + 1, -1), at(k + 1, 1), at(k, 1)]); for (const side of [-1, 1]) flat('dark', [[f, r + side * wide / 2, u], at(k, side), at(k + 1, side)]); }
+        };
+        return { faces, flat, tube, turned, box, wheel, body, engine, wing, pair, fin, blades };
     };
     const narrow = () => {      // A320, 737
         const m = start();
@@ -4401,12 +4455,209 @@ const SHAPES = (() => {
         }
         return m.faces;
     };
-    return { narrow, wide: heavy(2), quad: heavy(4), jet, prop, light, helicopter };
+    const fighter = () => {      // single tail, wing far back, bubble canopy
+        const m = start();
+        m.tube([[.5, .003], [.42, .018], [.33, .034], [.2, .044], [0, .05], [-.25, .05], [-.42, .042], [-.47, .034]].map(ring => [...ring, 0, 0]), 14, () => 'grey');
+        m.tube([[-.47, .034, 0, 0], [-.505, .027, 0, 0], [-.48, .002, 0, 0]], 12, () => 'dark');
+        m.tube([[.35, .003, 0, .03], [.3, .02, 0, .036], [.22, .027, 0, .04], [.12, .015, 0, .042], [.05, .003, 0, .044]], 10, () => 'glass');
+        m.pair('grey', [[.17, -.27, .03, 0, .022], [-.18, -.29, .31, 0, .005]]);
+        m.pair('grey', [[-.32, -.46, .03, 0, .012], [-.46, -.53, .17, -.004, .004]]);
+        m.wing('grey', [[-.22, -.44, 0, .04, .015], [-.43, -.52, 0, .2, .005]]);
+        for (const side of [-1, 1]) m.tube([[-.1, .001, .315 * side, 0], [-.13, .007, .315 * side, 0], [-.31, .007, .315 * side, 0], [-.32, .001, .315 * side, 0]], 7, () => 'dark');
+        return m.faces;
+    };
+    const stealth = () => {      // flying wing
+        const m = start();
+        m.pair('grey', [[.2, -.2, 0, 0, .07], [.122, -.11, .12, 0, .05], [.037, -.2, .25, 0, .026], [-.073, -.135, .42, 0, .012], [-.125, -.165, .5, 0, .004]]);
+        m.tube([[.15, .003, 0, .02], [.1, .032, 0, .024], [0, .042, 0, .024], [-.1, .026, 0, .02], [-.16, .003, 0, .015]], 12, (ring, height) => ring === 1 && height > .3 ? 'glass' : 'grey');
+        return m.faces;
+    };
+    const tandem = () => {       // two rotors behind each other, turning against each other
+        const m = start();
+        m.tube([[.42, .008, 0, -.03], [.4, .042, 0, -.025], [.34, .064, 0, -.01], [.26, .07, 0, 0], [-.28, .07, 0, 0], [-.38, .052, 0, .015], [-.44, .01, 0, .03]], 14, (ring, height) => ring === 2 && height > -.2 ? 'glass' : height < -.6 ? 'belly' : 'body');
+        m.wing('body', [[.36, .16, 0, .05, .05], [.32, .22, 0, .105, .03]]);
+        m.wing('body', [[-.2, -.43, 0, .05, .06], [-.29, -.41, 0, .175, .035]]);
+        m.blades('rotor', [.27, 0, .118], 3, .36, .028, 'fr', .4);
+        m.blades('rotor', [-.35, 0, .188], 3, .36, .028, 'fr', .9, -1);
+        for (const [f, side] of [[.2, 1], [.2, -1], [-.26, 1], [-.26, -1]]) m.tube([[f + .02, .003, .07 * side, -.075], [f + .015, .02, .07 * side, -.075], [f - .015, .02, .07 * side, -.075], [f - .02, .003, .07 * side, -.075]], 8, () => 'dark');
+        return m.faces;
+    };
+    const tilt = () => {         // tiltrotor in forward flight: a large rotor at each wing tip, two fins
+        const m = start();
+        m.body(.06, [.3, -.12], -.12);
+        m.pair('wing', [[.09, -.05, 0, .06, .034], [.1, -.03, .41, .075, .026]]);
+        for (const side of [-1, 1]) {
+            const y = .42 * side;
+            m.tube([[.225, .004, y, .075], [.2, .02, y, .075], [.13, .036, y, .075], [-.04, .034, y, .075], [-.1, .006, y, .075]], 12, () => 'engine');
+            m.blades('prop', [.205, y, .075], 3, .29, .03, 'ru', .4, side);
+            m.wing('fin', [[-.36, -.48, .17 * side, -.01, .012], [-.4, -.5, .17 * side, .13, .007]], FIN_BANDS);
+        }
+        m.pair('wing', [[-.38, -.48, 0, .035, .014], [-.38, -.48, .17, .035, .01]]);
+        return m.faces;
+    };
+    const prop4 = () => {        // four propellers under a high straight wing, tail low
+        const m = start();
+        m.body(.062, [.4, .3], -.1);
+        m.pair('wing', [[.1, -.05, 0, .062, .03], [.085, -.04, .25, .066, .022], [.045, -.015, .6, .074, .008]]);
+        for (const y of [-.34, -.175, .175, .34]) {
+            m.tube([[.19, .004, y, .05], [.175, .013, y, .05], [.15, .024, y, .048], [.02, .026, y, .046], [-.06, .005, y, .056]], 12, () => 'engine');
+            m.blades('prop', [.18, y, .05], 4, .078, .018, 'ru', .3);
+        }
+        m.fin([-.25, -.47, 0, .045, .02], [-.4, -.49, 0, .24, .01]);
+        m.pair('wing', [[-.37, -.48, .01, .05, .014], [-.41, -.48, .22, .055, .005]]);
+        return m.faces;
+    };
+    const lift = engines => () => {      // transport aircraft: high swept wing, jet engines below it, T-tail
+        const m = start();
+        m.body(.066, [.4, .3], -.1);
+        m.pair('wing', [[.16, -.1, 0, .064, .036], [.05, -.11, .16, .062, .028], [-.15, -.205, .48, .046, .008]]);
+        for (const side of [-1, 1]) for (const [f, y, up] of engines === 4 ? [[.125, .155, .012], [.02, .29, 0]] : [[.12, .17, .008]]) m.engine(f, y * side, up, engines === 4 ? .028 : .034, .13);
+        m.fin([-.26, -.46, 0, .045, .022], [-.39, -.5, 0, .22, .012]);
+        m.pair('wing', [[-.38, -.49, .002, .22, .013], [-.455, -.505, .18, .21, .004]]);
+        return m.faces;
+    };
+    const tri = () => {          // as the wide one, with a third engine in the tail
+        const m = start();
+        m.body(.058, [.38, -.32], -.17);
+        m.pair('wing', [[.185, -.115, .02, -.032, .042], [.07, -.105, .13, -.016, .03], [-.165, -.222, .47, .035, .009], [-.205, -.235, .5, .06, .004]]);
+        m.pair('wing', [[-.35, -.462, .015, .028, .015], [-.465, -.508, .195, .045, .005]]);
+        for (const side of [-1, 1]) m.engine(.15, .165 * side, -.068, .037, .15);
+        m.engine(-.27, 0, .098, .034, .2);
+        m.fin([-.29, -.462, 0, .12, .02], [-.465, -.522, 0, .235, .007]);
+        return m.faces;
+    };
+    const twin = () => {         // two small propeller engines on a low wing
+        const m = start();
+        m.body(.052, [.27, .0], -.06);
+        m.pair('wing', [[.11, -.07, .01, -.03, .03], [.1, -.06, .2, -.018, .024], [.04, -.03, .58, .02, .008]]);
+        for (const side of [-1, 1]) {
+            const y = .185 * side;
+            m.tube([[.235, .004, y, -.006], [.22, .013, y, -.006], [.19, .028, y, -.006], [.05, .03, y, -.006], [-.09, .005, y, -.012]], 12, () => 'engine');
+            m.blades('prop', [.224, y, -.006], 3, .095, .02, 'ru', .3);
+        }
+        m.fin([-.29, -.47, 0, .035, .016], [-.41, -.5, 0, .19, .008]);
+        m.pair('wing', [[-.38, -.48, .005, .03, .013], [-.42, -.48, .2, .035, .005]]);
+        return m.faces;
+    };
+    const avanti = () => {       // small wing at the nose, propellers behind the main wing, T-tail
+        const m = start();
+        m.body(.05, [.3, .05], -.14);
+        m.pair('wing', [[.4, .35, .0, -.02, .01], [.385, .35, .13, -.02, .004]]);
+        m.pair('wing', [[-.02, -.13, 0, .01, .026], [-.05, -.11, .48, .02, .006]]);
+        for (const side of [-1, 1]) {
+            const y = .165 * side;
+            m.tube([[.07, .004, y, .016], [.04, .024, y, .016], [-.12, .026, y, .016], [-.19, .012, y, .016], [-.205, .003, y, .016]], 12, () => 'engine');
+            m.blades('prop', [-.185, y, .016], 5, .085, .018, 'ru', .3);
+        }
+        m.fin([-.28, -.45, 0, .035, .018], [-.41, -.49, 0, .19, .009]);
+        m.pair('wing', [[-.4, -.49, .002, .19, .012], [-.45, -.5, .165, .185, .004]]);
+        return m.faces;
+    };
+    const glider = () => {       // long thin wing, no engine
+        const m = start();
+        m.tube([[.3, .003, 0, -.004], [.27, .02, 0, 0], [.19, .032, 0, .002], [.08, .029, 0, .004], [-.03, .013, 0, .008], [-.31, .007, 0, .012]], 12, (ring, height) => ring > 1 && ring < 4 && height > .3 ? 'glass' : 'body');
+        m.pair('wing', [[.1, .035, 0, .026, .012], [.092, .04, .4, .036, .008], [.078, .05, .68, .058, .003]]);
+        m.fin([-.23, -.31, 0, .01, .01], [-.265, -.325, 0, .105, .006]);
+        m.pair('wing', [[-.255, -.315, 0, .105, .007], [-.275, -.31, .115, .106, .003]]);
+        return m.faces;
+    };
+    const biplane = () => {      // two wings above each other
+        const m = start();
+        m.tube([[.42, .02, 0, 0], [.41, .062, 0, 0], [.3, .068, 0, 0], [.05, .06, 0, 0], [-.2, .038, 0, .008], [-.48, .01, 0, .018]], 14, () => 'body');
+        m.tube([[.05, .003, 0, .056], [.03, .024, 0, .058], [-.06, .024, 0, .054], [-.1, .003, 0, .05]], 9, () => 'glass');
+        m.pair('wing', [[.27, .1, 0, .16, .016], [.26, .1, .53, .165, .01]]);
+        m.pair('wing', [[.2, .03, 0, -.045, .016], [.19, .03, .5, -.03, .01]]);
+        for (const y of [-.4, -.06, .06, .4]) for (const f of [.23, .12]) m.flat('dark', [[f + .006, y, .16], [f - .006, y, .16], [f - .05, y, -.035], [f - .038, y, -.035]]);
+        m.fin([-.34, -.49, 0, .02, .012], [-.42, -.51, 0, .15, .006]);
+        m.pair('wing', [[-.35, -.47, 0, .02, .01], [-.39, -.47, .19, .02, .005]]);
+        m.blades('prop', [.435, 0, 0], 2, .14, .024, 'ru', .5);
+        for (const side of [-1, 1]) {
+            m.flat('dark', [[.27, side * .03, -.05], [.245, side * .03, -.05], [.25, side * .1, -.135], [.265, side * .1, -.135]]);
+            m.tube([[.29, .003, .1 * side, -.14], [.28, .02, .1 * side, -.14], [.235, .02, .1 * side, -.14], [.225, .003, .1 * side, -.14]], 8, () => 'dark');
+        }
+        return m.faces;
+    };
+    const boom = () => {         // short fuselage with a propeller at each end, two booms to the tail
+        const m = start();
+        m.tube([[.4, .015, 0, 0], [.38, .045, 0, 0], [.27, .072, 0, .008], [.05, .076, 0, .012], [-.08, .05, 0, .012], [-.13, .015, 0, .012]], 14, (ring, height) => ring === 3 && height > .3 ? 'glass' : 'body');
+        m.pair('wing', [[.15, -.01, 0, .082, .024], [.15, -.01, .17, .082, .022], [.12, .0, .6, .095, .008]]);
+        for (const side of [-1, 1]) {
+            const y = .16 * side;
+            m.tube([[.11, .003, y, .066], [.07, .018, y, .066], [-.2, .013, y, .055], [-.47, .008, y, .04]], 9, () => 'body');
+            m.wing('fin', [[-.36, -.48, y, .035, .012], [-.42, -.49, y, .15, .006]], FIN_BANDS);
+        }
+        m.pair('wing', [[-.38, -.475, 0, .05, .012], [-.38, -.475, .16, .05, .01]]);
+        m.blades('prop', [.408, 0, 0], 2, .115, .022, 'ru', .5);
+        m.blades('prop', [-.14, 0, .012], 2, .115, .022, 'ru', 1.6, -1);
+        return m.faces;
+    };
+    const duck = () => {         // tail first: small wing at the nose, main wing with upright tips, propeller at the back
+        const m = start();
+        m.tube([[.5, .004, 0, -.01], [.44, .025, 0, -.006], [.25, .055, 0, 0], [.05, .068, 0, .006], [-.18, .056, 0, .006], [-.3, .022, 0, .004]], 14, (ring, height) => ring === 3 && height > .2 ? 'glass' : 'body');
+        m.pair('wing', [[.41, .35, 0, .004, .012], [.4, .35, .24, .01, .006]]);
+        m.pair('wing', [[.1, -.24, .02, -.015, .026], [-.1, -.25, .17, -.012, .018], [-.27, -.35, .56, .0, .007]]);
+        for (const side of [-1, 1]) m.wing('fin', [[-.25, -.36, .56 * side, -.03, .008], [-.33, -.39, .565 * side, .13, .005]], FIN_BANDS);
+        m.blades('prop', [-.312, 0, .004], 2, .13, .024, 'ru', .5);
+        return m.faces;
+    };
+    const balloon = () => {
+        const m = start(), top = [[-.13, .06], [-.06, .12], [.03, .2], [.14, .27], [.25, .295], [.35, .27], [.43, .19], [.48, .09], [.495, .001]];
+        m.turned(top, 24, (ring, k) => ['red', 'yellow'][k >> 1 & 1]);
+        m.turned([[-.34, .001], [-.34, .05], [-.27, .056]], 4, () => 'brown');
+        for (const [f, r] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) m.flat('dark', [[f * .054 + r * .003, r * .054 + f * .003, -.27], [f * .054 - r * .003, r * .054 - f * .003, -.27], [f * .062 - r * .003, r * .062 - f * .003, -.125], [f * .062 + r * .003, r * .062 + f * .003, -.125]]);
+        return m.faces;
+    };
+    const airship = () => {
+        const m = start();
+        m.tube([[.5, .002], [.48, .035], [.43, .07], [.33, .108], [.18, .13], [0, .134], [-.18, .118], [-.34, .08], [-.45, .035], [-.5, .002]].map(ring => [...ring, 0, 0]), 22, () => 'body');
+        m.tube([[.16, .004, 0, -.142], [.14, .024, 0, -.142], [-.02, .024, 0, -.142], [-.05, .004, 0, -.138]], 10, (ring, height) => ring === 1 || height > .1 ? 'glass' : 'dark');
+        for (const [r, u] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) m.wing('red', [[-.3, -.46, r * .06, u * .06, .01], [-.38, -.48, r * .19, u * .19, .006]]);
+        return m.faces;
+    };
+    const chute = () => {        // paraglider: the canopy, the lines and the pilot
+        const m = start(), arc = [[.09, -.09, 0, .27, .03], [.085, -.085, .17, .25, .028], [.07, -.075, .31, .19, .022], [.04, -.05, .41, .09, .01]];
+        m.pair('red', arc.slice(0, 2)); m.pair('yellow', arc.slice(1, 3)); m.pair('red', arc.slice(2));
+        for (const side of [-1, 1]) for (const [, , r, u] of arc.slice(1)) m.flat('dark', [[.002, r * side, u], [-.002, r * side, u], [-.002, .02 * side, -.2], [.002, .02 * side, -.2]]);
+        m.turned([[-.34, .001], [-.33, .02], [-.24, .034], [-.19, .02], [-.185, .018]], 8, () => 'dark');
+        m.turned([[-.19, .008], [-.175, .021], [-.155, .021], [-.14, .001]], 8, () => 'white');
+        return m.faces;
+    };
+    const drone = () => {
+        const m = start();
+        m.tube([[.15, .01, 0, 0], [.13, .045, 0, 0], [-.13, .045, 0, 0], [-.15, .01, 0, 0]], 8, () => 'grey');
+        for (const [f, r] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+            const F = .25 * f, R = .25 * r;
+            m.flat('dark', [[.08 * f + .014, .02 * r, .012], [.08 * f - .014, .02 * r, .012], [F - .012, R, .012], [F + .012, R, .012]]);
+            m.turned([[-.02, .001], [-.02, .024], [.04, .024], [.045, .001]], 9, () => 'grey', F, R);
+            m.blades('rotor', [F, R, .052], 2, .17, .024, 'fr', .4 + r, f * r);
+        }
+        return m.faces;
+    };
+    const car = () => {          // vehicle on the ground: driver's cab in front
+        const m = start();
+        m.box('dark', .42, -.42, .16, -.13, -.09); m.box('yellow', .43, .17, .17, -.09, .03); m.box('glass', .4, .18, .155, .03, .13); m.box('yellow', .39, .19, .16, .13, .145);
+        m.box('white', .13, -.43, .18, -.09, .17); m.box('red', .33, .26, .09, .145, .17);
+        for (const f of [.29, -.27]) for (const side of [-1, 1]) m.wheel(f, .17 * side, -.125, .062, .04);
+        return m.faces;
+    };
+    const tower = () => {
+        const m = start();
+        m.turned([[-.4, .11], [-.1, .075], [.17, .075]], 12, () => 'white');
+        m.turned([[.17, .075], [.2, .15], [.23, .15]], 12, () => 'grey');
+        m.turned([[.23, .135], [.35, .17]], 12, () => 'glass');
+        m.turned([[.35, .18], [.38, .18], [.41, .001]], 12, () => 'red');
+        m.turned([[.4, .005], [.5, .003]], 5, () => 'dark');
+        return m.faces;
+    };
+    return { narrow, wide: heavy(2), quad: heavy(4), tri, jet, prop, prop4, twin, avanti, light, biplane, boom, duck, glider, lift: lift(2), lift4: lift(4), fighter, stealth, helicopter, tandem, tilt, balloon, airship, chute, drone, car, tower };
 })();
 // The model that comes closest to a shape from silhouette(): its kind and its numbers decide.
-const MODEL_OF = { rear: 'jet', biz: 'jet', fight: 'jet', prop: 'prop', twin: 'prop', avanti: 'prop', tilt: 'prop', heli: 'helicopter', tandem: 'helicopter',
-    one: 'light', bi: 'light', duck: 'light', glide: 'light', boom: 'light' };
-const modelOf = ([, , , kind, [width, , , engines] = []]) => MODEL_OF[kind] || (engines > 1 ? 'quad' : width > 4.6 ? 'wide' : 'narrow');
+const MODEL_OF = { rear: 'jet', biz: 'jet', fight: 'fighter', wing: 'stealth', twin: 'twin', avanti: 'avanti', tilt: 'tilt', heli: 'helicopter', tandem: 'tandem', one: 'light', bi: 'biplane', duck: 'duck',
+    glide: 'glider', boom: 'boom', balloon: 'balloon', airship: 'airship', chute: 'chute', drone: 'drone', car: 'car', tower: 'tower' };
+const modelOf = ([, , , kind, [width, , each, engines, , third] = []]) => MODEL_OF[kind] || (kind === 'prop' ? each > 1 ? 'prop4' : 'prop' : kind === 'lift' ? engines > 1 ? 'lift4' : 'lift' :
+    third ? 'tri' : engines > 1 ? 'quad' : width > 4.6 ? 'wide' : 'narrow');
+// These never lean or point up and down.
+const UPRIGHT = ['balloon', 'chute', 'drone', 'car', 'tower'];
 
 // Airline colours for the 3D aircraft: body, fin (one colour, or bands from the top down), belly, engines.
 // Simple likenesses without logos. Anything not listed is drawn white with a grey fin.
@@ -4453,36 +4704,59 @@ function paintOf(callsign) {
     const [body, fin, belly, engine] = LIVERIES[airlineOf(callsign).code] || ['#ffffff', '#8d989f'];
     const bands = fin.split(' ').map(hexColour), white = hexColour(body), dark = hexColour('#1b2024');
     return { body: white, belly: belly ? hexColour(belly) : white.map(v => v * .9), engine: hexColour(engine || '#dfe3e6'), wing: hexColour('#c9d0d5'), glass: hexColour('#1f2b33'), window: hexColour('#3a4a55'),
-        dark, prop: dark, rotor: dark, fin: i => bands[Math.floor(i * bands.length / FIN_BANDS)] };
+        dark, prop: dark, rotor: dark, grey: hexColour('#8b959d'), white: hexColour('#f2f4f5'), red: hexColour('#d23b2f'), yellow: hexColour('#f2b632'), brown: hexColour('#7a5230'), fin: i => bands[Math.floor(i * bands.length / FIN_BANDS)] };
 }
 // Triangles of the aircraft in its colours: place, direction and colour of every corner.
 function buildBody() {
     const { gl } = land, faces = MODELS[three.model] ||= (SHAPES[three.model] || SHAPES.narrow)(), values = [];
-    for (const { part, band, corners, normals } of faces) {
-        const colour = part === 'fin' ? three.paint.fin(band) : three.paint[part];
-        for (const k of corners.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) values.push(...corners[k], ...normals[k], ...colour);
-    }
+    // One part of the drawing: where its corners start in the list, and how many there are.
+    const put = some => {
+        const from = values.length / 9;
+        for (const { part, band, corners, normals } of some) {
+            const colour = part === 'fin' ? three.paint.fin(band) : three.paint[part];
+            for (const k of corners.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) values.push(...corners[k], ...normals[k], ...colour);
+        }
+        return [from, values.length / 9 - from];
+    };
     const body = three.body ||= { buffer: gl.createBuffer() };
-    Object.assign(body, { model: three.model, paint: three.paint, count: values.length / 9 });
+    Object.assign(body, { model: three.model, paint: three.paint, all: put(faces), spins: faces.spins.map(spin => ({ ...spin, blades: put(spin.blades), veil: put(spin.veil) })) });
     gl.bindBuffer(gl.ARRAY_BUFFER, body.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
 }
+// Do the rotors and propellers turn? Not on the ground at rest, not in a paused replay, not after the last message.
+function turns() {
+    if (calm.matches || three.lost || !three.body?.spins.length) return false;
+    const a = three.pb ? null : planes.get(three.hex)?.a;
+    return three.pb ? Boolean(three.pb.timer) : !(a?.alt_baro === 'ground' && !(a.gs > 0));
+}
 // The aircraft at its place, with its real direction, climb and bank. Always the same size on the screen.
-function drawPlane() {
+function drawPlane(dt = 0) {
     const { gl, plane: at } = land, tip = raised(three.tip), seen = onScreen(tip);
     three.paint ||= paintOf('');
     if (!seen) return;
     if (three.body?.model !== three.model || three.body.paint !== three.paint) buildBody();
-    const point = seen[2] / cam.lens, turn = three.turn * RAD, climb = Math.atan(Math.tan(three.climb) * cam.tall), bank = three.bank * RAD;
+    const point = seen[2] / cam.lens, turn = three.turn * RAD, level = UPRIGHT.includes(three.model), climb = level ? 0 : Math.atan(Math.tan(three.climb) * cam.tall), bank = level ? 0 : three.bank * RAD;
     const forward = [Math.sin(turn) * Math.cos(climb), -Math.cos(turn) * Math.cos(climb), Math.sin(climb)];
     const flat = [Math.cos(turn), Math.sin(turn), 0], top = [-Math.sin(turn) * Math.sin(climb), Math.cos(turn) * Math.sin(climb), Math.cos(climb)];
     const right = flat.map((v, i) => v * Math.cos(bank) - top[i] * Math.sin(bank)), up = flat.map((v, i) => v * Math.sin(bank) + top[i] * Math.cos(bank));
     const sun = cam.right.map((v, i) => -.4 * v - .75 * cam.down[i] - .55 * cam.ahead[i]), long = Math.hypot(...sun);
     useProgram(at, three.body.buffer, [3, 3, 3]);
     gl.uniformMatrix4fv(at.look, false, cam.look);
-    gl.uniform3f(at.place, tip[0] - cam.x, tip[1] - cam.y, tip[2] - cam.z);
-    gl.uniformMatrix3fv(at.turn, false, new Float32Array([...forward, ...right, ...up]));
-    gl.uniform1f(at.size, three.span * three.grown * point);
+    const size = three.span * three.grown * point, spinning = turns();
+    if (spinning) three.spun = ((three.spun || 0) + dt / 1000) % 1000;
+    // Everything that turns has its own place and direction: [corners, veil, place, direction].
+    const spins = three.body.spins.map(({ centre, plane, way, blades, veil }) => {
+        // Slower than real ones: at their true speed a screen would show them standing still or turning backwards.
+        const by = way * (three.spun || 0) * (plane === 'ru' ? 11 : plane === 'fr' ? 7 : 16), c = Math.cos(by), s = Math.sin(by);
+        const mix = (p, q) => [p.map((v, i) => v * c + q[i] * s), q.map((v, i) => v * c - p[i] * s)];
+        const [f, r, u] = plane === 'ru' ? [forward, ...mix(right, up)] : plane === 'fr' ? [...mix(right, forward).reverse(), up] : (([a, b]) => [a, right, b])(mix(forward, up));
+        return [blades, veil, tip.map((v, i) => v - [cam.x, cam.y, cam.z][i] + size * (forward[i] * centre[0] + right[i] * centre[1] + up[i] * centre[2])), [...f, ...r, ...u]];
+    });
+    const show = ([from, count], place, way) => {
+        gl.uniform3f(at.place, ...place); gl.uniformMatrix3fv(at.turn, false, new Float32Array(way));
+        gl.drawArrays(gl.TRIANGLES, from, count);
+    };
+    gl.uniform1f(at.size, size); gl.uniform1f(at.solid, 1);
     gl.uniform3f(at.sun, ...sun.map(v => v / long));
     gl.uniform1f(at.grey, three.lost ? .8 : 0); gl.uniform1f(at.alarm, !three.pb && planes.get(three.hex)?.alarm ? 1 : 0);
     // First a slightly larger dark one, as an outline, then the aircraft over it.
@@ -4490,7 +4764,13 @@ function drawPlane() {
         gl.depthRange(outline ? .05 : 0, outline ? .1 : .05);
         if (outline) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
         gl.uniform1f(at.outline, outline); gl.uniform1f(at.grow, grow * point);
-        gl.drawArrays(gl.TRIANGLES, 0, three.body.count);
+        show(three.body.all, [tip[0] - cam.x, tip[1] - cam.y, tip[2] - cam.z], [...forward, ...right, ...up]);
+        for (const [blades, , place, way] of spins) show(blades, place, way);
+    }
+    if (spinning) {
+        gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1f(at.solid, .2);
+        for (const [, veil, place, way] of spins) show(veil, place, way);
+        gl.depthMask(true); gl.disable(gl.BLEND);
     }
     gl.depthRange(.1, 1);
 }
@@ -4754,9 +5034,12 @@ function drawThree() {
     lookMatrix(cam.near, cam.reach * 2.3);
     if (drawLand(now)) busy = true;
     drawPath();
-    drawPlane();
+    drawPlane(dt);
     // The aircraft moves on: the next picture when that can be seen, at most as fast as the screen can.
-    const wait = pace > 0 ? 300 / pace : Infinity;
+    // Rotors and propellers need 30 pictures a second. A device that is too slow for that shows them only while something moves.
+    const spinning = turns() && three.saving === 1 && !(three.toil > 60);
+    if (spinning && !three.moving) three.toil = (three.toil ?? 33) * .95 + dt * .05;
+    const wait = Math.min(pace > 0 ? 300 / pace : Infinity, spinning ? 25 : Infinity);
     three.moving = busy || wait < 20;
     resolve(three.moving || !!grip);
     placeNames(three.moving || !!grip);
@@ -6126,9 +6409,9 @@ async function playHistory(id, icao) {
     L.polyline(path, { color: '#ffffff', weight: 7, opacity: .75, interactive: false }).addTo(pb.map);
     L.polyline(path, { color: '#5b7fa8', weight: 3.5, interactive: false }).addTo(pb.map);
     const flown = L.polyline([path[0]], { color: '#d1307f', weight: 4, interactive: false }).addTo(pb.map);
-    const planeIcon = ([url, size]) => {
+    const planeIcon = look => {
         const heading = points.slice(0, pb.index + 1).findLast?.(p => p.heading_deg != null) || points.find(p => p.heading_deg != null);
-        return L.divIcon({ className: 'plane', iconSize: [size, size], html: planeHtml(url, heading?.heading_deg, '') });
+        return L.divIcon({ className: 'plane', iconSize: [look[1], look[1]], html: planeHtml(look, heading?.heading_deg, '') });
     };
     const marker = L.marker(path[0], { interactive: false, icon: planeIcon(shape || silhouette('')) }).addTo(pb.map);
     // Only when the lookup was slow: change the plain shape once it arrives.
@@ -6177,6 +6460,7 @@ async function playHistory(id, icao) {
     };
     const paintControls = () => {
         toggle.innerHTML = pb.timer ? PAUSE_ICON + 'Pause' : PLAY_ICON + 'Play';
+        marker.getElement()?.classList.toggle('is-still', !pb.timer);
         row.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === pb.speed)));
         updateReplay3d(pb);
     };
