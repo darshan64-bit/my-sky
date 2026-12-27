@@ -66,8 +66,9 @@ on the Settings page. The ones I recommend are marked with a star.
 - "Technical data" on the card of a plane shows everything else it sends, like the Mach number, the
   wind up there and how exact its position is. [What it all means](docs/DETAILS.md#technical-data)
 - In 3D, drag with the mouse to go around the flight and scroll to zoom. On a phone, drag to move,
-  pinch to zoom and twist to turn. Press Follow to fly right behind a plane. It starts with
-  satellite pictures from 2025, and one button switches to 2016.
+  pinch to zoom and twist to turn. Zoom in on the plane to go right up to it, or press Follow to
+  fly close behind it. It starts with satellite pictures from 2025, and one button switches to
+  2016.
 - The 3D view is there to show how high a plane is above the hills around you. The free satellite
   pictures show mountains, rivers and cities, but no single buildings.
 - Distances, altitudes and speeds are in NM, ft and kt, as in aviation. At the top of Settings you

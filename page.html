@@ -3520,7 +3520,7 @@ function paintPlane(plane) {
 const EARTH_M = 40075016.7, FOOT_M = .3048, RAD = Math.PI / 180;
 const three = {
     hex: null, pb: null, points: [], spots: [], starts: [], shades: [], built: null, base: null, tip: null, held: null, paint: null, lost: false, year: '2025',
-    mode: 'all', side: 0, tilt: 70, motion: null, frame: 0, drawnAt: 0, quality: 1, saving: 1, grown: 1, rush: 1, ahead: null, going: [0, 0], moving: false, soon: false, lean: 58, fit: null, extra: 0, pull: 0, back: 0, deadAt: 0
+    mode: 'all', side: 0, tilt: 70, motion: null, frame: 0, drawnAt: 0, quality: 1, saving: 1, metres: 38, long: 38, rush: 1, ahead: null, going: [0, 0], moving: false, soon: false, lean: 58, fit: null, extra: 0, pull: 0, back: 0, deadAt: 0
 };
 const between = (low, v, high) => Math.max(low, Math.min(high, v));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -3578,7 +3578,7 @@ const through = (x, y) => cam.ahead.map((v, i) => v + (cam.right[i] * (x - cam.m
 // Where a point of the scene lands on the screen, and how deep it lies. Null behind the camera.
 function onScreen([x, y, up]) {
     const p = [x - cam.x, y - cam.y, up - cam.z], depth = dot(p, cam.ahead);
-    return depth < 50 ? null : [cam.midX + dot(p, cam.right) * cam.lens / depth, cam.midY + dot(p, cam.down) * cam.lens / depth, depth];
+    return depth < 1 ? null : [cam.midX + dot(p, cam.right) * cam.lens / depth, cam.midY + dot(p, cam.down) * cam.lens / depth, depth];
 }
 // Move the camera so that a point of the scene shows up at this place of the screen, this deep.
 function holdAt([x, y, up], [sx, sy], depth) {
@@ -3658,7 +3658,7 @@ void main() {
 const LINE_VERTEX = `
 attribute vec3 from; attribute vec3 to; attribute vec4 tint; attribute vec2 corner;
 uniform mat4 look; uniform vec3 eye; uniform float tall; uniform vec2 half_; uniform float width; uniform float cap; uniform float lift;
-varying vec4 colour; varying vec3 along;
+varying vec4 colour; varying vec3 along; varying float fade;
 void main() {
     vec4 a = look * vec4(from.xy - eye.xy, from.z * tall - eye.z, 1.), b = look * vec4(to.xy - eye.xy, to.z * tall - eye.z, 1.);
     float near = 60.;
@@ -3670,20 +3670,23 @@ void main() {
     way = size > .001 ? way / size : vec2(1., 0.);
     vec2 side = vec2(-way.y, way.x) * edge * corner.y;
     vec4 end = corner.x < .5 ? a : b;
+    fade = clamp((end.w - near) / 60., 0., 1.);
     vec2 at = corner.x < .5 ? p - way * past + side : q + way * past + side;
     gl_Position = vec4(at / half_, end.z / end.w - lift / end.w, 1.);
     along = vec3(corner.x < .5 ? -past : size + past, edge * corner.y, size);
 }`;
 const LINE_FRAGMENT = `
 uniform float width; uniform float dash; uniform vec4 paint; uniform float opaque; uniform float cap;
-varying vec4 colour; varying vec3 along;
+varying vec4 colour; varying vec3 along; varying float fade;
 void main() {
     float off = cap > .5 ? length(vec2(along.x - clamp(along.x, 0., along.z), along.y)) : abs(along.y);
     float alpha = 1. - smoothstep(width * .5 - .6, width * .5 + .6, off);
     // Pieces without signal are dashed.
-    if ((dash > 0. || colour.a < .5) && fract(along.x / max(dash, 11.)) > .45) alpha = 0.;
+    // In Follow dashes would creep along, so there these pieces are a faint line.
+    if (dash < 0.) alpha *= colour.a < .5 ? .5 : 1.;
+    else if ((dash > 0. || colour.a < .5) && fract(along.x / max(dash, 11.)) > .45) alpha = 0.;
     vec3 shown = mix(colour.rgb, paint.rgb, paint.a);
-    gl_FragColor = vec4(shown, alpha * opaque);
+    gl_FragColor = vec4(shown, alpha * opaque * fade);
 }`;
 // The see-through curtain from the path down into the ground.
 const CURTAIN_VERTEX = `
@@ -4263,22 +4266,24 @@ function drawPath() {
             const { ratio } = three;
             gl.uniform2f(at.half_, cam.wide * ratio / 2, cam.high * ratio / 2);
             gl.uniform1f(at.width, values.width * ratio); gl.uniform1f(at.cap, values.cap ?? 0); gl.uniform1f(at.lift, cam.near * (values.lift ?? .004));
-            gl.uniform1f(at.dash, (values.dash || 0) * ratio); gl.uniform4f(at.paint, ...(values.paint || [0, 0, 0, 0]));
+            gl.uniform1f(at.dash, (values.dash || (three.mode === 'chase' ? -1 : 0)) * ratio); gl.uniform4f(at.paint, ...(values.paint || [0, 0, 0, 0]));
         }
         gl.drawElements(gl.TRIANGLES, count * 6, gl.UNSIGNED_SHORT, from * 12);
     };
+    // Close to the aircraft the lines step back, so that it can be seen.
+    const seen = onScreen(raised(three.tip)), away = seen ? .12 + .88 * ease(between(0, Math.log(seen[2] / chaseDepth() / 1.5) / 3, 1)) : 1;
     // From the ground up: the line and the spot on the ground, the curtain, then the path itself.
     strip(line, 'shade', 0, three.shades[last] || 0, { width: 2, opaque: .45, lift: .02 });
     strip(line, 'tip', 3, 4, { width: 13, cap: 1, opaque: .35, lift: .02, paint: [0, 0, 0, 1] });
-    strip(curtain, 'path', 0, flown);
-    strip(curtain, 'tip', 1, 2);
-    strip(line, 'tip', 0, 1, { width: 1.6, opaque: .85, dash: 8, paint: [1, 1, 1, 1] });
+    strip(curtain, 'path', 0, flown, { opaque: away });
+    strip(curtain, 'tip', 1, 2, { opaque: away });
+    strip(line, 'tip', 0, 1, { width: 1.6, opaque: .85 * away, dash: 8, paint: [1, 1, 1, 1] });
     const pass = (width, values) => { strip(line, 'path', 0, flown, { width, ...values }); strip(line, 'tip', 1, 2, { width, ...values }); };
     // Behind a hill the path stays visible, but faint.
     gl.depthFunc(gl.GREATER); pass(2.5, { opaque: .3 }); gl.depthFunc(gl.LEQUAL);
     if (pb) { strip(line, 'path', flown + 1, 1e9, { width: 2, opaque: .6 }); strip(line, 'tip', 2, 3, { width: 2, opaque: .6 }); }
-    pass(6, { opaque: .5, paint: halo });
-    pass(3.4, { cap: 1 });
+    pass(3 + 3 * away, { opaque: .5 * away, paint: halo });
+    pass(1.8 + 1.6 * away, { cap: 1 });
     gl.depthMask(true); gl.disable(gl.BLEND);
 }
 
@@ -4724,6 +4729,8 @@ const SHAPES = (() => {
 // The model that comes closest to a shape from silhouette(): its kind and its numbers decide.
 const MODEL_OF = { biz: 'jet', fight: 'fighter', wing: 'stealth', twin: 'twin', avanti: 'avanti', tilt: 'tilt', heli: 'helicopter', tandem: 'tandem', one: 'light', bi: 'biplane', duck: 'duck',
     glide: 'glider', boom: 'boom', balloon: 'balloon', airship: 'airship', chute: 'chute', drone: 'drone', car: 'car', tower: 'tower' };
+// Its true size: the longer side, and the length of its model, which is one unit long.
+const sizeOf = ({ metres: [span, long] = [38, 38] }) => ({ metres: Math.max(span, long), long: Math.max(4, long) });
 const LINERS = new Map();      // name of the model -> the numbers of its type
 const modelOf = shape => {
     const [, , type, kind, more] = shape, [, , each, engines, high] = more, own = kind === 'jet' || kind === 'rear' || kind === 'prop' && each === 1 && high;
@@ -4816,7 +4823,7 @@ const FREIGHT = /^(ABX|AZG|BCS|BDA|BOX|CKS|CLX|CSS|DHK|FDX|FQA|GEC|GTI|HYT|OAH|P
    its top and laid flat: nose on the left, first the left side from the top down, then the right side from the belly up. Below
    it lies the fin. Everything is drawn in metres. */
 function paintSkin(plane, paint) {
-    const { type, kind, long: L, more: [W] } = plane, look = PAINT[paint.code] || {}, small = three.saving < 1 ? .5 : 1, X = 2048 * small, half = Math.PI * W / 2;
+    const { type, kind, long: L, more: [W] } = plane, look = PAINT[paint.code] || {}, small = three.saving < .7 ? .5 : 1, X = 2048 * small, half = Math.PI * W / 2;
     const sheet = document.createElement('canvas'), pen = sheet.getContext('2d'), css = colour => `rgb(${colour.map(v => Math.round(v * 255)).join(' ')})`;
     sheet.width = X; sheet.height = X / 2;
     const body = css(paint.body), jumbo = /^(B74|BLCF)/.test(type), giant = /^A38/.test(type), freight = FREIGHT.test(paint.code) || /^(BLCF|A3ST|A337|A225|A124|K35|KE3|[CRW]135|B52|WB57|CNBR|IL28|SLCH|P8|P1$|E[367]|MYA4|VMT)/.test(type), high = degrees => -degrees / 90 * half / 2;
@@ -4934,7 +4941,7 @@ function drawPlane(dt = 0) {
     useProgram(at, three.body.buffer, [3, 3, 3, 2]);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, land.skin || land.earth); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(at.skin, 2);
     gl.uniformMatrix4fv(at.look, false, cam.look);
-    const size = three.span * three.grown * point, spinning = turns();
+    const size = lengthAt(seen[2]) * point, spinning = turns();
     if (spinning) three.spun = ((three.spun || 0) + dt / 1000) % 1000;
     // Everything that turns has its own place and direction: [corners, veil, place, direction].
     const spins = three.body.spins.map(({ centre, plane, way, blades, veil }) => {
@@ -4986,7 +4993,7 @@ function placeNames(moving) {
     // Names stay clear of the title, the buttons, the aircraft and each other.
     three.boxes ||= boxes();
     const seen = onScreen(raised(three.tip)), taken = [...three.boxes];
-    if (seen) taken.push([seen[0], seen[1], three.span * three.grown * .6, three.mode === 'chase' ? three.span * three.grown * .4 : 60]);
+    if (seen) taken.push([seen[0], seen[1], lengthAt(seen[2]) * .8, Math.max(60, lengthAt(seen[2]) * .5)]);
     for (const name of three.names) {
         if (name.hills !== land.hillRound) { name.up = groundAt(name.x, name.y); name.hills = land.hillRound; }
         // x and y are the middle of the name and its dot together, 26 pixels high.
@@ -5055,16 +5062,13 @@ function reframe(dt) {
 }
 // How much taller heights are drawn, gliding to the value for this view.
 function stretch(dt) {
-    const near = between(0, (Math.log2(Math.max(1, cam.z) / three.wideAt) + 3) / 2.4, 1);
-    const goal = three.mode === 'chase' ? 1 : three.mode === 'all' ? three.most : 1 + (three.most - 1) * ease(near);
+    const chase = three.mode === 'chase', near = between(0, (Math.log2(chase ? three.depth / (three.wideDepth || 4e4) : Math.max(1, cam.z) / three.wideAt) + 3) / 2.4, 1);
+    const goal = three.mode === 'all' ? three.most : 1 + (three.most - 1) * ease(near);
     const next = Math.abs(goal - cam.tall) < .004 ? goal : cam.tall + (goal - cam.tall) * (1 - Math.exp(-dt / 220)), moved = next !== cam.tall;
     // What was touched last stays where it is on the screen.
     if (moved && three.mode === 'free') cam.z += placeNow(three.held || three.tip)[2] * (next - cam.tall);
     cam.tall = next;
-    const usual = LINERS.has(three.model) ? 2.3 : 1.8, close = between(1, three.from / three.depth || 1, Math.max(1, cam.wide * 1.5 / (three.span * usual)));
-    const grow = (three.mode === 'chase' ? usual * close : 1) - three.grown;
-    three.grown += Math.abs(grow) < .005 ? grow : grow * (1 - Math.exp(-dt / 300));
-    return moved || grow !== 0;
+    return moved;
 }
 // Glide to another view. The camera swings around a point of the scene, usually the aircraft, so that this stays in sight.
 function flyTo(goal, ms = 900, pivot = () => goal().point) {
@@ -5080,7 +5084,7 @@ function flyTo(goal, ms = 900, pivot = () => goal().point) {
     Object.assign(cam, keep);
     if (calm.matches) ms = 1;
     three.fit = null;
-    three.motion = dt => {
+    three.flight = three.motion = dt => {
         spent += dt;
         set(goal());
         if (spent >= ms) return false;
@@ -5098,8 +5102,17 @@ function flyTo(goal, ms = 900, pivot = () => goal().point) {
 // Behind the aircraft, a little above it, turning with it. The side can be changed by hand.
 const chasePlace = () => [cam.midX, cam.midY + (cam.high - cam.foot - cam.top) * .1];
 function chaseView() {
-    const low = (groundAt(three.tip[0], three.tip[1]) * cam.tall + lowest() - three.tip[2] * cam.tall) / three.depth;
-    return { point: three.tip, at: three.place, depth: three.depth, yaw: three.side - three.heading, pitch: Math.min(three.tilt, Math.acos(between(0, low, 1)) / RAD) };
+    const low = (groundAt(three.tip[0], three.tip[1]) * cam.tall + leastHeight() - three.tip[2] * cam.tall) / three.depth, yaw = three.side - three.heading, was = { ...cam };
+    let pitch = Math.min(three.tilt, Math.acos(between(0, low, 1)) / RAD);
+    // A hill between here and there: look down more steeply, so that the camera is above it and the aircraft keeps its place.
+    for (let k = 0; k < 4; k++) {
+        turnCam(yaw, pitch); holdAt(raised(three.tip), three.place, three.depth);
+        const short = groundAt(cam.x, cam.y) * cam.tall + leastHeight() - cam.z;
+        if (short <= 0) break;
+        pitch = Math.min(pitch, Math.acos(between(0, Math.cos(pitch * RAD) + short / three.depth, 1)) / RAD);
+    }
+    turnCam(was.yaw, was.pitch); Object.assign(cam, { x: was.x, y: was.y, z: was.z });
+    return { point: three.tip, at: three.place, depth: three.depth, yaw, pitch };
 }
 function follow(dt) {
     const rest = chasePlace(), slow = 1 - Math.exp(-dt / 250);
@@ -5109,8 +5122,31 @@ function follow(dt) {
     turnCam(view.yaw, view.pitch); holdAt(raised(view.point), view.at, view.depth);
     return Math.abs(Math.log(three.depthGoal / three.depth)) > .001 || Math.hypot(rest[0] - three.place[0], rest[1] - three.place[1]) > .3;
 }
-// Metres between the camera and the aircraft in Follow: a little more on phones, where the ground would get blurred.
-const chaseDepth = () => between(9000, 5.2 * cam.lens * three.dots, 13000);
+/* The aircraft has its true size in the world, so it grows and shrinks together with the ground. From far away it would be a
+   dot: there it is drawn larger, and the closer the camera comes, the smaller that help gets, until nothing of it is left. */
+// Metres between the camera and the aircraft in Follow. Large aircraft fill more of the screen than small ones.
+const chaseDepth = () => three.metres ** .7 * 45 ** .3 * cam.lens / between(150, Math.min(cam.wide, cam.high) * .5, 400);
+// As close as it gets: the camera never goes into the aircraft.
+const closest = () => Math.max(three.metres * .85, three.metres * cam.lens / (2.2 * Math.min(cam.wide, cam.high)));
+// Its length on the screen at this distance, in pixels.
+function lengthAt(depth) {
+    const real = three.long * cam.lens / depth, small = three.span * .8, near = chaseDepth(), far = Math.max(three.wideDepth || 4e4, near * 8);
+    const rise = between(0, Math.log(.6 * three.long * cam.lens / near / small) / Math.log(far / near), 1), help = Math.max(small * .7, small * (far / depth) ** rise);
+    return (real ** 6 + (depth < near ? help * (depth / near) ** 2 : help) ** 6) ** (1 / 6);
+}
+// Zooming towards it by a factor. The long way between the wide view and the aircraft goes faster.
+function closer(depth, factor) {
+    const knee = chaseDepth() * 4, fast = 2.6, way = Math.log(depth / knee), goal = (way > 0 ? way / fast : way) - Math.log(factor) * 1.3;
+    return between(closest(), knee * Math.exp(goal > 0 ? goal * fast : goal), farthest());
+}
+// Zooming in on the aircraft takes the camera along with it, from exactly where it is now.
+function board([x, y]) {
+    const seen = three.mode !== 'chase' && three.tip && onScreen(raised(three.tip));
+    if (!seen || Math.hypot(seen[0] - x, seen[1] - y) > (three.mode === 'all' ? Math.min(cam.wide, cam.high) * .35 : Math.max(60, lengthAt(seen[2]) * .7))) return;
+    three.motion = null; three.heading = three.turn;
+    Object.assign(three, { side: cam.yaw + three.heading, tilt: cam.pitch, depth: seen[2], depthGoal: seen[2], place: [seen[0], seen[1]] });
+    setMode('chase');
+}
 function setMode(mode) {
     three.mode = mode; three.fit = null;
     $('three-all').setAttribute('aria-pressed', String(mode === 'all'));
@@ -5121,10 +5157,11 @@ function setMode(mode) {
 function showAll(ms) { setMode('all'); const view = overview(); flyTo(() => view, ms, () => three.tip); }
 function showChase() {
     three.heading = three.turn;
-    const depth = chaseDepth();
-    Object.assign(three, { side: 32, tilt: 74, depth, depthGoal: depth, from: depth, place: chasePlace() });
+    // The faster a replay runs, the farther back the camera: the ground then passes as calmly as in real time.
+    const depth = chaseDepth() * (three.pb?.speed || 1);
+    Object.assign(three, { side: 0, tilt: 74, depth, depthGoal: depth, place: chasePlace() });
     setMode('chase');
-    flyTo(chaseView, 1500);
+    flyTo(chaseView, 2200);
 }
 $('three-all').addEventListener('click', () => {
     three.soon = false;
@@ -5144,7 +5181,7 @@ $('three-north').addEventListener('click', () => {
 });
 // Never inside the ground, and never far away from the flight.
 function stayInside() {
-    cam.z = Math.max(cam.z, groundAt(cam.x, cam.y) * cam.tall + lowest() * .6);
+    cam.z = Math.max(cam.z, groundAt(cam.x, cam.y) * cam.tall + leastHeight() * .6);
     if (three.mode !== 'free' || !three.middle) return;
     const [x, y] = under(cam.midX, cam.midY), dx = x - three.middle[0], dy = y - three.middle[1];
     const off = Math.hypot(dx, dy), most = three.radius * 1.5 + 150000;
@@ -5163,8 +5200,9 @@ function moveTip(dt) {
         three.going = old && three.pb.timer ? [(three.tip[0] - old[0]) / dt, (three.tip[1] - old[1]) / dt] : [0, 0];
         three.speed = three.pb.timer ? Math.max(100, Math.hypot(...three.going) * 1000) : 0;
     } else {
-        const last = three.points[three.points.length - 1], a = planes.get(three.hex)?.a, [x, y] = spotOf(last[1], last[2]);
-        const age = between(0, Date.now() / 1000 - last[0], 5), flying = a && !three.lost && a.alt_baro !== 'ground';
+        const last = three.points[three.points.length - 1], a = planes.get(three.hex)?.a || (three.heard && keyOf(three.heard) === three.hex ? three.heard : null), [x, y] = spotOf(last[1], last[2]);
+        three.heard = a;
+        const age = between(0, Date.now() / 1000 - last[0], 5), flying = a && a.alt_baro !== 'ground';
         const metres = flying ? (Number(a.gs) || 0) * .5144 * age : 0, way = (Number(a?.track ?? three.turn) || 0) * RAD;
         const feetUp = last[3] + (flying ? (Number(a.baro_rate ?? a.geom_rate) || 0) / 60 * age : 0);
         goal = [x + Math.sin(way) * metres, y - Math.cos(way) * metres, Math.max(feetUp * FOOT_M, groundAt(x, y) + 12)];
@@ -5212,6 +5250,7 @@ function drawThree() {
     if (three.motion) {
         const run = three.motion;
         if (!run(dt) && three.motion === run) three.motion = null;
+        if (three.mode === 'chase' && run !== three.flight) follow(dt);
         busy = true;
     } else if (three.mode === 'chase' && !grip) busy = follow(dt) || busy;
     else if (three.mode === 'chase') follow(dt);
@@ -5219,10 +5258,10 @@ function drawThree() {
     stayInside();
     const tipSeen = onScreen(raised(three.tip)), above = cam.z - groundAt(cam.x, cam.y) * cam.tall;
     cam.reach = sight(cam);
-    cam.near = Math.max(60, Math.min(above, tipSeen ? tipSeen[2] : above) * .3);
+    cam.near = Math.max(1.5, Math.min(above * .3, tipSeen ? tipSeen[2] * .25 : Infinity));
     // A fast replay: a little less detail, and the pictures for what comes into view in a moment.
-    const riding = three.mode === 'chase' || three.mode === 'free' && three.held?.rides, pace = tipSeen ? three.speed * cam.lens / tipSeen[2] : 0;      // pixels a second
-    three.rush = riding ? 1 + Math.min(1.5, pace / 500) : 1;
+    const riding = three.mode === 'chase' || three.mode === 'free' && three.held?.rides, pace = tipSeen ? three.speed * cam.lens / (riding ? Math.max(tipSeen[2], above) : tipSeen[2]) : 0;      // pixels a second
+    three.rush = riding ? 1 + Math.min(.4, pace / 1500) : 1;
     if (riding && three.pb?.timer && !three.motion) three.ahead = { ...cam, x: cam.x + three.going[0] * 1500, y: cam.y + three.going[1] * 1500 };
     lookMatrix(cam.near, cam.reach * 2.3);
     if (drawLand(now)) busy = true;
@@ -5244,8 +5283,15 @@ function drawThree() {
 function redrawThree() { if (!three.frame) three.frame = requestAnimationFrame(drawThree); }
 // A device that cannot keep up draws fewer points, but only while something moves: at rest the picture is always sharp.
 function watchPace(dt) {
-    three.pace = (three.pace ?? 16) * .96 + dt * .04;
-    if (three.pace > 30 && three.saving > .6) { three.saving *= .8; three.pace = 16; }
+    // The share of late pictures. A short hitch, like pictures being loaded, does not count.
+    const now = performance.now();
+    three.late = (three.late ?? 0) * .97 + (dt > 30 ? .03 : 0);
+    if (three.late > .5 && three.saving > .7) {
+        three.saving = Number((three.saving * .8).toFixed(3)); three.late = 0;
+        three.savedAt = now; three.patience = Math.min(120000, (three.patience || 3000) * 2);
+    } else if (three.saving < 1 && three.late < .1 && now - three.savedAt > three.patience) {      // fast enough again: back to sharp
+        three.saving = Math.min(1, Number((three.saving / .8).toFixed(3))); three.savedAt = now;
+    }
 }
 function resolve(moving) {
     const quality = moving ? three.saving : 1;
@@ -5311,7 +5357,7 @@ function updateThree() {
     three.turn = Number(a.track ?? plane.turn) || plane.turn || 0;
     const rate = Number(a.baro_rate ?? a.geom_rate ?? 0), way = lost ? '' : rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '', speed = Math.max(60, Number(a.gs) || 0) * .5144;
     three.span = size * 2.1;
-    three.model = modelOf(shape);
+    three.model = modelOf(shape); Object.assign(three, sizeOf(shape));
     if (three.paintFor !== name) { three.paint = paintOf(name); three.paintFor = name; }
     three.climb = way ? between(-.35, Math.atan(rate * FOOT_M / 60 / speed), .35) : 0;
     // Its real bank if it sends one, else what its turn needs at this speed.
@@ -5378,7 +5424,7 @@ function updateReplay3d(pb) {
     const rate = (after[3] - before[3]) / Math.max(1, after[0] - before[0]) * 60;
     const way = rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
     $('three-facts').innerHTML = [['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
-        ['Altitude', pb.three.anyHeight ? feet(points[pb.index][3] || 'ground') + way : 'N/A'], ['Speed', speedText(p.speed_kt)],
+        ['Altitude', pb.three.anyHeight ? feet(pb.three.feet[pb.index] || 'ground') + way : 'N/A'], ['Speed', speedText(p.speed_kt)],
         ['Distance', away(distanceKm(points[pb.index][1], points[pb.index][2]), 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     $('three-slider').value = pb.index;
@@ -5388,11 +5434,53 @@ function updateReplay3d(pb) {
     redrawThree();
 }
 // Open the 3D view of the replay that is open in History.
+/* Recorded times are only right to a second or three, and some positions carry no altitude. Drawn as they are, the aircraft
+   would surge and brake, and the line would have kinks. So the way flown gets an even pace, and position and altitude a smooth
+   curve along it. For the 3D view only: nothing recorded changes. */
+function evenFlight(points, known) {
+    // The value at x of a line (power 1) or a curve (power 2) laid through the values around it. Near ones count more.
+    const fit = (from, to, x, reach, power, along, value, counts) => {
+        const m = Array(5).fill(0), v = Array(3).fill(0);
+        for (let i = from; i <= to; i++) {
+            if (counts && !counts[i]) continue;
+            const u = (along[i] - x) / reach, w = Math.exp(-u * u / 2);
+            for (let k = 0, uk = w; k < 5; k++, uk *= u) { m[k] += uk; if (k < 3) v[k] += uk * value[i]; }
+        }
+        const line = m[0] * m[2] - m[1] * m[1];
+        if (power > 1) {
+            const a = m[2] * m[4] - m[3] * m[3], b = m[1] * m[4] - m[2] * m[3], c = m[1] * m[3] - m[2] * m[2], all = m[0] * a - m[1] * b + m[2] * c;
+            if (all > 1e-6 * m[0] ** 3) return (v[0] * a - v[1] * b + v[2] * c) / all;
+        }
+        return line > 1e-6 * m[0] ** 2 ? (v[0] * m[2] - v[1] * m[1]) / line : m[0] > 0 ? v[0] / m[0] : null;
+    };
+    const even = points.map(p => [...p]), last = points.length - 1, columns = [0, 1, 2, 3].map(k => points.map(p => p[k])), times = columns[0], way = [0];
+    for (let i = 1; i <= last; i++) way.push(way[i - 1] + distanceBetween(points[i - 1], points[i]));
+    for (let start = 0, end; start <= last; start = end + 1) {
+        for (end = start; end < last && times[end + 1] - times[end] <= 90;) end++;
+        if (end - start < 5) continue;
+        for (let i = start, before = way[start]; i <= end; i++) {
+            const from = Math.max(start, i - 12), to = Math.min(end, i + 12), a = Math.max(start, i - 2), b = Math.min(end, i + 2);
+            const at = before = between(before, fit(from, to, times[i], Math.max(15, (times[b] - times[a]) / 3), 1, times, way), way[end]);
+            const reach = Math.max(300, (way[b] - way[a]) / 3);
+            for (let k = 1; k < 4; k++) even[i][k] = fit(from, to, at, k < 3 ? reach : reach * 1.5, 2, way, columns[k], k === 3 ? known : null) ?? points[i][k];
+            if (!points[i][3]) even[i][3] = 0;
+        }
+    }
+    return even;
+}
 function openReplay3d(pb) {
+    if (!pb.three.feet) { pb.three.feet = pb.three.points.map(p => p[3]); pb.three.points = evenFlight(pb.three.points, pb.three.known);
+        // The direction of flight is the direction of this line, so the way ahead does not sway from side to side.
+        const line = pb.three.points, apart = (i, k) => !line[k] || Math.abs(line[k][0] - line[i][0]) > 90;
+        pb.three.headings = line.map((p, i) => {
+            const a = apart(i, i - 1) ? p : line[i - 1], b = apart(i, i + 1) ? p : line[i + 1];
+            return distanceBetween(a, b) < 60 ? pb.three.headings[i] : (Math.atan2((b[2] - a[2]) * Math.cos(p[1] * RAD), b[1] - a[1]) / RAD + 360) % 360;
+        });
+    }
     const { points } = pb.three;
     // A long flight has thousands of positions: draw about 700 of them.
     pb.skip = Math.ceil(points.length / 700);
-    Object.assign(three, { hex: null, pb, base: null, lost: false, span: pb.size * 2.1, model: pb.model, paint: paintOf(pb.callsign), paintFor: null,
+    Object.assign(three, { hex: null, pb, base: null, lost: false, span: pb.size * 2.1, model: pb.model, ...pb.metres, paint: paintOf(pb.callsign), paintFor: null,
         points: points.filter((_, i) => i % pb.skip === 0 || i === points.length - 1) });
     pb.three.at = 0;
     $('three-replay').hidden = false;
@@ -5458,8 +5546,8 @@ $('three').addEventListener('close', () => {
    up or down tilt it. What was touched stays under the finger. Who zooms in on the aircraft travels with it.
    In Follow, one finger looks around the aircraft instead. */
 const HELP = canHover
-    ? ['Drag to go around, scroll to zoom. Hold Shift or the right button to move the ground.', 'Drag to go around the aircraft, scroll to zoom.']
-    : ['Drag to move, pinch to zoom, twist to turn, two fingers up or down to tilt.', 'Drag to look around the aircraft, pinch to zoom.'];
+    ? ['Drag to go around, scroll to zoom. Scroll on the aircraft to go right up to it. Hold Shift or the right button to move the ground.', 'Drag to go around the aircraft, scroll to zoom.']
+    : ['Drag to move, pinch to zoom, on the aircraft to go right up to it. Twist to turn, two fingers up or down to tilt.', 'Drag to look around the aircraft, pinch to zoom.'];
 const fingers = new Map();       // [x, y] of every finger on the screen
 let grip = null, lastTap = null; // what they hold
 // The point of the scene at a place of the screen: as far away as the aircraft or its path there, else on the ground.
@@ -5467,7 +5555,7 @@ function under(x, y, things = false) {
     const way = through(x, y), at = depth => [cam.x + way[0] * depth, cam.y + way[1] * depth, (cam.z + way[2] * depth) / cam.tall];
     if (things) {
         const tip = onScreen(raised(three.tip));
-        if (tip && Math.hypot(tip[0] - x, tip[1] - y) < Math.max(44, three.span * .6)) return Object.assign(at(tip[2]), { rides: three.tip });
+        if (tip && Math.hypot(tip[0] - x, tip[1] - y) < Math.max(44, lengthAt(tip[2]) * .5)) return Object.assign(at(tip[2]), { rides: three.tip });
         let least = 24, depth = 0, a = null;
         for (const spot of three.spots) {
             const b = onScreen(raised(spot));
@@ -5505,7 +5593,7 @@ function aroundWhat(at = []) {
     return grabbed || near ? Object.assign([...three.tip], { rides: three.tip }) : middle();
 }
 // Closer than this, the satellite pictures would only get blurred: metres above the ground, and to what is held.
-const lowest = () => 1.6 * cam.lens * three.dots, nearest = () => 2.9 * cam.lens;
+const lowest = () => 1.6 * cam.lens * three.dots, leastHeight = () => three.mode === 'chase' ? Math.min(lowest(), 25 + three.depth * .35) : lowest(), nearest = () => 2.9 * cam.lens;
 const farthest = () => (three.wideDepth || 1e5) * 2;
 // The distance to a held point that comes closest to the wanted one.
 function mayBe(depth, point, at) {
@@ -5523,6 +5611,7 @@ function takeHold(kind) {
         if (seen) Object.assign(three, { side: cam.yaw + three.heading, tilt: cam.pitch, depth: seen[2], depthGoal: seen[2], place: [seen[0], seen[1]] });
     }
     three.motion = null;
+    if (kind === 'zoom') board(at);
     grip = { kind: list.length > 1 ? 'two' : kind || (three.mode === 'chase' ? 'turn' : 'move'), at, from: at, first: list, since: performance.now(), moved: false, track: [] };
     if (grip.kind === 'turn' || list.length > 1) grip.pivot = middle();
     if (grip.kind === 'zoom') holdOn(at);
@@ -5569,6 +5658,7 @@ function pinch(list) {
         if (alike && Math.abs(spread - grip.spread) < 14) grip.kind = 'tilt';
         else if (Math.abs(spread - grip.spread) > 7 || Math.abs(shortest(angle - grip.angle)) > 7 || Math.hypot(at[0] - grip.from[0], at[1] - grip.from[1]) > 12) grip.kind = 'pinch';
         else return;
+        if (grip.kind === 'pinch' && spread > grip.spread) board(at);
         takeOver();
         // Everything counts from here on, so that nothing jumps.
         Object.assign(grip, { moved: true, spread, angle, yaw: cam.yaw, side: three.side });
@@ -5579,9 +5669,9 @@ function pinch(list) {
         // A twist counts from ten degrees on, so that a plain pinch does not turn the view.
         let turned = shortest(angle - grip.angle);
         if (!grip.twisted && Math.abs(turned) > 10) { grip.twisted = true; grip.angle += Math.sign(turned) * 10; turned = shortest(angle - grip.angle); }
-        const yaw = grip.twisted ? turned : 0, depth = grip.depth * grip.spread / spread;
-        if (three.mode === 'chase') { three.side = grip.side + yaw; three.depth = three.depthGoal = between(nearest(), depth, farthest()); }
-        else { turnCam(grip.yaw + yaw, cam.pitch); holdAt(raised(placeNow(grip.point)), at, mayBe(depth, grip.point, at)); }
+        const yaw = grip.twisted ? turned : 0;
+        if (three.mode === 'chase') { three.side = grip.side + yaw; three.depth = three.depthGoal = closer(grip.depth, spread / grip.spread); }
+        else { turnCam(grip.yaw + yaw, cam.pitch); holdAt(raised(placeNow(grip.point)), at, mayBe(grip.depth * grip.spread / spread, grip.point, at)); }
         grip.zoom = Math.log(spread);
     }
     grip.at = at;
@@ -5607,12 +5697,13 @@ function letGo() {
 }
 // Closer to a held point by this factor. It stays where it is on the screen.
 function comeCloser(point, at, factor) {
-    if (three.mode === 'chase') three.depthGoal = between(nearest(), three.depthGoal / factor, farthest());
+    if (three.mode === 'chase') three.depthGoal = closer(three.depthGoal, factor);
     else holdAt(raised(placeNow(point)), at, mayBe(depthOf(point) / factor, point, at));
 }
 // Zoom smoothly by a factor at a place of the screen: mouse wheel, double tap and keys.
 let zoomGoal = null;
 function zoomAt(factor, x, y) {
+    if (factor > 1) board([x, y]);
     takeOver();
     if (three.mode !== 'chase') {
         let z = zoomGoal;
@@ -6625,14 +6716,14 @@ async function playHistory(id, icao) {
 
     // The same flight for the 3D view: [time, latitude, longitude, feet] and a heading for every position.
     let turn = Number(points.find(p => p.heading_deg != null)?.heading_deg) || 0;
-    pb.three = { points: points.map((p, i) => [Number(p.timestamp), ...path[i], altitudes[i]]), headings: points.map(p => turn = Number(p.heading_deg ?? turn)), anyHeight };
+    pb.three = { points: points.map((p, i) => [Number(p.timestamp), ...path[i], altitudes[i]]), headings: points.map(p => turn = Number(p.heading_deg ?? turn)), known: points.map(p => p.altitude_ft != null), anyHeight };
     pb.callsign = (points.find(p => p.callsign)?.callsign || '').trim();
     pb.icao = first.icao || icao;
     pb.size = (shape || silhouette(''))[1];
-    pb.model = modelOf(shape || silhouette(''));
+    pb.model = modelOf(shape || silhouette('')); pb.metres = sizeOf(shape || silhouette(''));
     if (!shape) shapeJob.then(late => {
-        pb.size = late[1]; pb.model = modelOf(late);
-        if (three.pb === pb) Object.assign(three, { span: pb.size * 2.1, model: pb.model });
+        pb.size = late[1]; pb.model = modelOf(late); pb.metres = sizeOf(late);
+        if (three.pb === pb) Object.assign(three, { span: pb.size * 2.1, model: pb.model, ...pb.metres });
     });
     find('[data-three]').onclick = () => openReplay3d(pb);
 
@@ -6658,17 +6749,21 @@ async function playHistory(id, icao) {
         updateReplay3d(pb);
     };
     const pause = () => { clearTimeout(pb.timer); pb.timer = null; paintControls(); };
-    const schedule = () => {
+    const schedule = on => {
         if (pb.index >= last) { pause(); return; }
         const gap = Math.max(.2, points[pb.index + 1].timestamp - points[pb.index].timestamp);
-        pb.stepAt = performance.now();
-        pb.stepFor = Math.max(40, Math.min(2000, gap * 1000 / pb.speed));
-        pb.timer = setTimeout(() => { pb.index++; paint(); schedule(); }, pb.stepFor);
+        // A step begins where the last one ended, so that small delays do not add up to a stutter.
+        const now = performance.now(), due = pb.stepAt + pb.stepFor;
+        pb.stepAt = on === true && now - due < 100 ? due : now;
+        // On the map a long wait is cut short. In 3D that would look like a sudden rush, so only times without signal are.
+        pb.stepFor = Math.max(40, Math.min(three.pb === pb && gap <= 90 ? Infinity : 2000, gap * 1000 / pb.speed));
+        pb.timer = setTimeout(() => { pb.index++; paint(); schedule(true); }, pb.stepFor - (now - pb.stepAt));
     };
     const start = () => { if (pb.index >= last) { pb.index = 0; paint(); } schedule(); paintControls(); };
     pb.toggle = () => pb.timer ? pause() : start();
     pb.seek = index => { pb.index = index; paint(); if (pb.timer) { clearTimeout(pb.timer); schedule(); } };
     pb.setSpeed = speed => {
+        if (three.pb === pb && three.mode === 'chase') three.depthGoal = between(closest(), three.depthGoal * speed / pb.speed, farthest());
         pb.speed = speed;
         if (pb.timer) { clearTimeout(pb.timer); schedule(); }
         paintControls();

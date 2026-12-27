@@ -53,7 +53,14 @@ your settings and history stay.
 - **Airliners look almost real in 3D.** Every type has its own shape: an A320 has other wing tips than a 737,
   a 747 has its hump and an A380 its two decks, in all 183 airliner types. They have doors, windows and a cockpit,
   and colours inspired by the airline, for more than 170 airlines around the world.
-- "Follow" in 3D shows the aircraft larger and a little from the side. Zoom in to go right up to it.
+- **The aircraft has its true size in 3D.** Zoom in on it, in the overview too, and you come right up to it, with the
+  ground at its true distance below. It grows and shrinks together with the ground. Only from far away is it drawn
+  larger, so that you can still see it. "Follow" flies along close behind it.
+- Fixed: when the signal was lost, an aircraft in 3D slid back a few hundred metres. Now it stops where it is.
+- **Replays in 3D run evenly.** Recorded times are only right to a second or three, so the aircraft seemed to speed up
+  and brake, and its line had kinks. The 3D view now evens this out. What is saved does not change.
+- **3D stays sharp.** After a short hitch it used to draw fewer points until you loaded the page again. Now only a device
+  that is slow all the time does, and it gets sharp again as soon as it can.
 - **3D has many more models.** Fighters, balloons, airships, paragliders, gliders, drones, helicopters with two
   rotors, tiltrotors, planes with four propellers and others look like what they are. Before, a balloon was
   shown as an airliner.
