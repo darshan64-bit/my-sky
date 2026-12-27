@@ -41,7 +41,7 @@ document.documentElement.dataset.theme = window.isNightNow() ? 'night' : 'day';
     /* Colours that mean something */
     --accent: #87601a; --blue: #1b4f93; --blue-wash: #e8f0f8; --magenta: #a21f68; --good: #25703a; --warn: #a3480b; --bad: #b3261e;
     /* Aircraft by altitude, and grey on the ground. Halo and edge keep names and shapes readable on the map. */
-    --alt-1: #b04a08; --alt-2: #25703a; --alt-3: #1a5cab; --alt-4: #6b35a8; --parked: #6b777d; --halo: #ffffff; --edge: rgba(255,255,255,.95);
+    --alt-1: #b04a08; --alt-2: #25703a; --alt-3: #1a5cab; --alt-4: #6b35a8; --parked: #6b777d; --alarm: #d0101c; --halo: #ffffff; --edge: rgba(255,255,255,.95);
     /* The numbers at the top, and the small plane above them */
     --metal: linear-gradient(180deg, var(--ink) 34%, color-mix(in srgb, var(--ink) 48%, var(--accent)) 92%);
     --gold: linear-gradient(180deg, color-mix(in srgb, var(--accent) 52%, var(--ink)) 12%, var(--accent) 78%);
@@ -58,7 +58,7 @@ document.documentElement.dataset.theme = window.isNightNow() ? 'night' : 'day';
     color-scheme: dark;
     --ground: #0a1014; --surface: #121a1f; --raised: #1b262c; --line: #26323a; --ink: #eff4f5; --ink-2: #9cabb3;
     --accent: #e5c084; --blue: #8dbaf0; --blue-wash: #18293b; --magenta: #f48abd; --good: #7ed08c; --warn: #ffad70; --bad: #ff8f86;
-    --alt-1: #ff9c57; --alt-2: #7ed08c; --alt-3: #74b3ff; --alt-4: #c79fff; --parked: #8a979e; --halo: #0b1013; --edge: rgba(0,0,0,.95);
+    --alt-1: #ff9c57; --alt-2: #7ed08c; --alt-3: #74b3ff; --alt-4: #c79fff; --parked: #8a979e; --alarm: #ff3b30; --halo: #0b1013; --edge: rgba(0,0,0,.95);
     --shade: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.45);
     --float: 0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.42);
 }
@@ -202,8 +202,8 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .row:hover { background: var(--raised); }
 .row:focus-visible { outline-offset: -3px; }
 .is-picked .row { background: var(--blue-wash); }
-.is-alarm .row { --alt: var(--bad) !important; background: color-mix(in srgb, var(--bad) 13%, transparent); }
-.alarm.alarm { font-style: normal; font-weight: 700; color: var(--bad); }
+.is-alarm .row { --alt: var(--alarm) !important; background: color-mix(in srgb, var(--alarm) 15%, transparent); }
+.alarm.alarm { font-style: normal; font-weight: 700; color: var(--alarm); }
 .row > span { min-width: 0; }
 .row b, .row i { display: block; font-style: normal; white-space: nowrap; }
 .row b { font-size: 14px; letter-spacing: -.01em; }
@@ -322,8 +322,8 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 /* On the ground: the same shapes, but grey, smaller and underneath */
 .plane.on-ground { --alt: var(--parked) !important; --own: .72; }
 /* An emergency code: red, and always with its name */
-.plane.is-alarm { --alt: var(--bad) !important; --own: 1.15; }
-.plane.is-alarm .tag { color: var(--bad); }
+.plane.is-alarm { --alt: var(--alarm) !important; --own: 1.15; }
+.plane.is-alarm .tag { color: var(--alarm); }
 /* Names stand only where they can be read (see tidyMap) */
 .plane .tag { position: absolute; top: calc(50% + 50% * var(--zoom-scale, 1)); left: 50%; transform: translateX(-50%); padding: 0 3px; font: 700 11px/1.2 var(--mono); color: var(--ink); white-space: nowrap; pointer-events: none; text-shadow: 0 0 2px var(--halo), 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 4px var(--halo); transition: opacity .15s; }
 .plane.tag-up .tag { top: auto; bottom: calc(50% + 50% * var(--zoom-scale, 1)); }
@@ -1389,10 +1389,10 @@ const num = (v, unit = '', digits = 0) => v == null || v === '' || !Number.isFin
     ? 'N/A'
     : (numbers[digits] ??= new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits })).format(v) + unit;
 const away = (km, digits = 0) => num(km == null ? km : km / UNIT_KM, ' ' + UNIT, digits);
-const times = (v, by) => v == null || v === '' ? v : v * by;
+const scaledBy = (v, by) => v == null || v === '' ? v : v * by;
 // 1 is an aircraft in the air at 0 ft by the air pressure, see collector.py.
-const feet = v => v === 'ground' ? 'Ground' : num(v === 1 ? 0 : times(v, FOOT), METRIC ? ' m' : ' ft');
-const speed = (v, digits = 0) => num(times(v, METRIC ? 1.852 : 1), METRIC ? ' km/h' : ' kt', digits);
+const feet = v => v === 'ground' ? 'Ground' : num(v === 1 ? 0 : scaledBy(v, FOOT), METRIC ? ' m' : ' ft');
+const speedText = (v, digits = 0) => num(scaledBy(v, METRIC ? 1.852 : 1), METRIC ? ' km/h' : ' kt', digits);
 const setText = (id, text) => {
     const el = $(id);
     if (!el || el.textContent === text) return;
@@ -2340,7 +2340,7 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     const locked = (!ROUTES && !a.origin && !a.destination) || (!LOOKUPS && !(a.t && a.r));
     const { name: country, flag } = countryOf(a);
     const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
-    const stats = live ? `<dl class="gauges">${dial('Altitude', feet(a.alt_baro), Number(a.alt_baro) / 45000, altitudeColor(a))}${dial('Speed', speed(a.gs), a.gs / 600, 'var(--blue)')}${dial('Track', num(a.track, '°'), a.track / 360, '', true)}</dl><dl>${
+    const stats = live ? `<dl class="gauges">${dial('Altitude', feet(a.alt_baro), Number(a.alt_baro) / 45000, altitudeColor(a))}${dial('Speed', speedText(a.gs), a.gs / 600, 'var(--blue)')}${dial('Track', num(a.track, '°'), a.track / 360, '', true)}</dl><dl>${
         item('Distance', away(distanceKm(a.lat, a.lon), 1))}${item('Squawk', squawkHtml(a.squawk))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
     const position = live ? item('Latitude', Number(a.lat).toFixed(4)) + item('Longitude', Number(a.lon).toFixed(4)) : '';
     return `<div class="card"><header>${logo}<div><b>${esc(flight || hex)}</b>${esc(airline.name)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${stats}<dl class="two">${
@@ -2492,10 +2492,10 @@ function nerdHtml(plane) {
     const set = Math.round((a.nav_altitude_mcp ?? a.nav_altitude_fms) / 100) * 100;      // set in hundreds, sent in steps of 16 or 32 feet
     const source = SOURCES.find(([key]) => String(a.type).startsWith(key))?.[1], item = (label, text, title = '') => `<div${title && ` title="${title}"`}><dt>${label}</dt><dd>${text}</dd></div>`;
     const rows = [
-        [['GPS altitude', has(a.alt_geom) ? feet(a.alt_geom) : '–', 'Height above the sea by satellite'], ['Selected alt.', has(set) ? feet(set) : '–', 'The altitude the pilots have set in the autopilot'], ['Climb rate', (climb > 0 ? '+' : '') + (METRIC ? value(times(climb, .00508), ' m/s', 1) : value(climb, ' ft/min'))]],
-        [['True airspeed', has(a.tas) ? speed(a.tas) : '–', 'Speed through the air'], ['Indicated', has(a.ias) ? speed(a.ias) : '–', 'Speed as the pilots see it'], ['Mach', value(a.mach, '', 3), 'Compared with the speed of sound']],
+        [['GPS altitude', has(a.alt_geom) ? feet(a.alt_geom) : '–', 'Height above the sea by satellite'], ['Selected alt.', has(set) ? feet(set) : '–', 'The altitude the pilots have set in the autopilot'], ['Climb rate', (climb > 0 ? '+' : '') + (METRIC ? value(scaledBy(climb, .00508), ' m/s', 1) : value(climb, ' ft/min'))]],
+        [['True airspeed', has(a.tas) ? speedText(a.tas) : '–', 'Speed through the air'], ['Indicated', has(a.ias) ? speedText(a.ias) : '–', 'Speed as the pilots see it'], ['Mach', value(a.mach, '', 3), 'Compared with the speed of sound']],
         [['Heading', value(a.true_heading, '°'), 'Where the nose points. The track is where it really goes'], ['Bank', sided(a.roll, '°', 0)], ['Turn rate', sided(a.track_rate, '°/s', 1)]],
-        [['Outside air', value(a.oat, ' °C')], ['Pressure', has(a.nav_qnh) ? Number(a.nav_qnh).toFixed(0) + ' hPa' : '–', 'The air pressure set in the altimeter (QNH)'], ['Wind', has(a.ws) && has(a.wd) ? `${speed(a.ws)} from ${num(a.wd, '°')}` : '–', 'Worked out from its speeds and directions']],
+        [['Outside air', value(a.oat, ' °C')], ['Pressure', has(a.nav_qnh) ? Number(a.nav_qnh).toFixed(0) + ' hPa' : '–', 'The air pressure set in the altimeter (QNH)'], ['Wind', has(a.ws) && has(a.wd) ? `${speedText(a.ws)} from ${num(a.wd, '°')}` : '–', 'Worked out from its speeds and directions']],
         [['Messages', value(a.messages), 'Received from this aircraft so far'], ['Per second', value(pace, '', 1)], ['Last position', value(ageOf(plane), ' s ago', 1)]],
         [['Accuracy', ACCURACY[a.nac_p] ? `under ${ACCURACY[a.nac_p]}` : '–', 'How exact its own position is (NACp)'], ['Integrity', a.rc > 0 ? a.rc < 1000 ? num(a.rc, ' m') : away(a.rc / 1000, 1) : '–', 'It is certainly not farther away than this (Rc)'], ['Source', source ? source + (source === 'ADS-B' && has(a.version) ? `, version ${esc(a.version)}` : '') : '–']]
     ];
@@ -2774,7 +2774,7 @@ function drawSky(now) {
         const across = p.moving ? Math.abs((p.x * p.vy - p.y * p.vx) / (p.far * Math.hypot(p.vx, p.vy) || 1)) : 1;
         const tilt = Math.hypot(dx, dy) > .02 ? Math.max(-.5, Math.min(.5, Math.atan2(dy, Math.abs(dx)))) : 0, shape = p.a.category === 'A7' ? ROTOR : SIDE;
         pen.save(); pen.globalAlpha = dim; pen.translate(x, y); pen.scale(dx < 0 ? -1 : 1, 1); pen.rotate(tilt); pen.scale(size * Math.max(.5, across), size * 1.1);
-        pen.fillStyle = p.ground || p.faded ? '#aab4ba' : cssNight(altitudeColor(p.a)); pen.strokeStyle = 'rgba(6,14,24,.45)'; pen.lineWidth = 1.6 / size;
+        pen.fillStyle = skyColour(p); pen.strokeStyle = 'rgba(6,14,24,.45)'; pen.lineWidth = 1.6 / size;
         if (shape.far) pen.fill(shape.far);
         pen.stroke(shape.body); pen.fill(shape.body); pen.stroke(shape.near); pen.fill(shape.near);
         pen.fillStyle = 'rgba(6,14,24,.22)'; pen.fill(shape.near);
@@ -2855,7 +2855,7 @@ function drawSky(now) {
             const [x, y] = glide(p, `${right}${i}${more > 0}${aside}`, end + inward * (p.half + 6 + 16 * p.out), p.to), tip = x - inward * (p.half - 3 + 16 * p.out);
             skyView.hits.push({ hex: p.hex, x, y: y + 6, size: p.half - 12, turn: true });
             pen.globalAlpha = p.dim * p.out; pen.beginPath(); pen.moveTo(tip + inward * 6, y); pen.lineTo(tip, y + 6); pen.lineTo(tip + inward * 6, y + 12);
-            pen.strokeStyle = 'rgba(6,16,26,.5)'; pen.lineWidth = 5; pen.stroke(); pen.strokeStyle = cssNight(altitudeColor(p.a)); pen.lineWidth = 2.4; pen.stroke();
+            pen.strokeStyle = 'rgba(6,16,26,.5)'; pen.lineWidth = 5; pen.stroke(); pen.strokeStyle = skyColour(p); pen.lineWidth = 2.4; pen.stroke();
             write(p, x, y, !i && more);        // the lowest one also tells how many more there are
         });
     });
@@ -2885,7 +2885,7 @@ function drawDial(pen, all, box, w, perDegree, place, ratio) {
     ring(size / 2, 'rgba(255,255,255,.14)'); ring(size, 'rgba(255,255,255,.34)');
     for (const p of all) {
         const far = Math.min(1, p.far / reach / UNIT_KM) * (size - 4), px = x + far * Math.cos(way(p.az)), py = y + far * Math.sin(way(p.az)), own = p.hex === picked;
-        pen.globalAlpha = p.faded ? .4 : 1; pen.fillStyle = p.ground || p.faded ? '#aab4ba' : cssNight(altitudeColor(p.a));
+        pen.globalAlpha = p.faded ? .4 : 1; pen.fillStyle = skyColour(p);
         pen.beginPath(); pen.arc(px, py, own ? 3 : 1.7, 0, 7); pen.fill();
         if (own) { pen.strokeStyle = '#e5c084'; pen.beginPath(); pen.arc(px, py, 5.5, 0, 7); pen.stroke(); }
     }
@@ -2929,6 +2929,7 @@ function sign(lines, ratio) {
 }
 // The colours of the dark theme are used on the sky by day too: they stand out better.
 const NIGHT_ALTITUDES = { '--alt-1': '#ff9c57', '--alt-2': '#7ed08c', '--alt-3': '#74b3ff', '--alt-4': '#c79fff' };
+const skyColour = p => planes.get(p.hex)?.alarm ? '#ff3b30' : p.ground || p.faded ? '#aab4ba' : cssNight(altitudeColor(p.a));
 const cssNight = colour => NIGHT_ALTITUDES[colour.slice(4, -1)] || '#dfe7ea';
 function wakeSky() { if (skyView.on && !skyView.frame) { skyView.last = performance.now() - 50; skyView.moving = true; skyView.frame = requestAnimationFrame(drawSky); } }
 function faceSky(hex) {
@@ -3478,7 +3479,7 @@ function paintPlane(plane) {
     plane.li.classList.toggle('is-alarm', Boolean(alarm));
     const html = logoHtml(airlineOf(flightOf(a)), isJet(a)) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b>${alarm ? `<i class="alarm">${alarm}</i>` : `<i class="mono">${esc(hex)}</i>`}</span>` +
         `<span><b>${feet(a.alt_baro)}</b><i>${num(a.track, '°')} ${trend}</i></span>` +
-        `<span><b>${speed(a.gs)}</b><i${alarm ? ' class="alarm"' : ''}>${esc(a.squawk || 'N/A')}</i></span>` +
+        `<span><b>${speedText(a.gs)}</b><i${alarm ? ' class="alarm"' : ''}>${esc(a.squawk || 'N/A')}</i></span>` +
         `<span><b>${away(plane.km, 1)}</b><i>${fading ? `<span class="lost">Lost ${agoText(age)}</span>` : signalHtml(a.rssi)}</i></span>`;
     if (plane.html !== html) { plane.html = html; if (!plane.drawn || inSight.has(plane.li)) paintRow(plane); }
 }
@@ -3678,14 +3679,15 @@ void main() {
     colour = tint; toward = -p; gl_Position = look * vec4(p, 1.);
 }`;
 const PLANE_FRAGMENT = `
-uniform vec3 sun; uniform float outline; uniform float grey;
+uniform vec3 sun; uniform float outline; uniform float grey; uniform float alarm;
 varying vec3 colour; varying vec3 facing; varying vec3 toward;
 void main() {
     if (outline > 0.) { gl_FragColor = vec4(.03, .05, .06, outline); return; }
     vec3 n = normalize(facing), eye = normalize(toward);
     if (dot(n, eye) < 0.) n = -n;
     float light = .52 + .58 * max(0., dot(n, sun)) + .1 * n.z, shine = pow(max(0., dot(n, normalize(sun + eye))), 40.);
-    vec3 shown = mix(colour, vec3(dot(colour, vec3(.33))) * .6 + .2, grey) * light + shine * .35 * (1. - grey);
+    vec3 paint = mix(colour, vec3(.95, .1, .08) * (.45 + .55 * dot(colour, vec3(.33))), alarm);       // an emergency code: red
+    vec3 shown = mix(paint, vec3(dot(paint, vec3(.33))) * .6 + .2, grey) * light + shine * .35 * (1. - grey);
     gl_FragColor = vec4(shown, 1.);
 }`;
 
@@ -4482,7 +4484,7 @@ function drawPlane() {
     gl.uniformMatrix3fv(at.turn, false, new Float32Array([...forward, ...right, ...up]));
     gl.uniform1f(at.size, three.span * three.grown * point);
     gl.uniform3f(at.sun, ...sun.map(v => v / long));
-    gl.uniform1f(at.grey, three.lost ? .8 : 0);
+    gl.uniform1f(at.grey, three.lost ? .8 : 0); gl.uniform1f(at.alarm, !three.pb && planes.get(three.hex)?.alarm ? 1 : 0);
     // First a slightly larger dark one, as an outline, then the aircraft over it.
     for (const [outline, grow] of [[.6, 1.5], [0, 0]]) {
         gl.depthRange(outline ? .05 : 0, outline ? .1 : .05);
@@ -4840,7 +4842,7 @@ function updateThree() {
     three.bank = lost ? 0 : between(-35, Number(a.roll ?? Math.atan((Number(a.track_rate) || 0) * RAD * speed / 9.81) / RAD) || 0, 35);
     setText('three-name', name || three.hex);
     showAbout(known, name, three.hex, lookingUp(detailEntry(a)));
-    $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', speed(a.gs)], ['Distance', away(plane.km, 1)]]
+    $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', speedText(a.gs)], ['Distance', away(plane.km, 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     if (!three.base) { startScene(); three.soon ||= three.again; three.again = false; }
     else if (three.mode === 'all' && three.placed && !three.motion && !grip) {
@@ -4900,7 +4902,7 @@ function updateReplay3d(pb) {
     const rate = (after[3] - before[3]) / Math.max(1, after[0] - before[0]) * 60;
     const way = rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
     $('three-facts').innerHTML = [['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
-        ['Altitude', pb.three.anyHeight ? feet(points[pb.index][3] || 'ground') + way : 'N/A'], ['Speed', speed(p.speed_kt)],
+        ['Altitude', pb.three.anyHeight ? feet(points[pb.index][3] || 'ground') + way : 'N/A'], ['Speed', speedText(p.speed_kt)],
         ['Distance', away(distanceKm(points[pb.index][1], points[pb.index][2]), 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
     $('three-slider').value = pb.index;
@@ -5482,7 +5484,7 @@ const RECORD_NAMES = { distance: 'Farthest', altitude: 'Highest', speed: 'Fastes
 function recordText(name) {
     const v = best.records[name]?.value;
     return v == null ? '' : name === 'distance' ? away(v * 1.852, 1) : name === 'altitude' ? feet(Math.round(v))
-        : name === 'speed' ? speed(v) : num(v, ' flights');
+        : name === 'speed' ? speedText(v) : num(v, ' flights');
 }
 function showRecords() {
     const day = time => new Date(time * 1000).toLocaleDateString(LOCALE, { timeZone: TIME_ZONE, day: 'numeric', month: 'long', year: 'numeric' });
@@ -5637,7 +5639,7 @@ function flightRow(f) {
         <td class="c-icao"><button type="button" class="link mono" ${data}>${icao || '-'}</button></td>
         <td class="c-seen">${esc(seen)}</td>
         <td class="n" data-l="Altitude">${heights(f.min_altitude_ft, f.max_altitude_ft || 0, f.came_down)}</td>
-        <td class="n" data-l="Max speed">${speed(f.max_speed_kt || 0, 1)}</td>
+        <td class="n" data-l="Max speed">${speedText(f.max_speed_kt || 0, 1)}</td>
         <td class="n" data-l="Max dist">${away((f.max_distance_nm || 0) * 1.852, 1)}</td>
         <td class="n" data-l="Positions">${num(f.total_positions || 0)}</td>
         <td class="c-play"><button type="button" class="play" data-play="${id}" data-icao="${icao}" aria-label="Replay ${flight || icao}">${PLAY_ICON}Play</button></td>
@@ -6167,7 +6169,7 @@ async function playHistory(id, icao) {
         cursor.setAttribute('x1', x(pb.index)); cursor.setAttribute('x2', x(pb.index));
         info.innerHTML = [
             ['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
-            ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : 'N/A'], ['Speed', speed(p.speed_kt, 1)],
+            ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : 'N/A'], ['Speed', speedText(p.speed_kt, 1)],
             ['Distance', away(distanceKm(...path[pb.index]), 1)], ['Heading', num(p.heading_deg, '°')],
             ['Signal', signalHtml(p.rssi)], ['Squawk', squawkHtml(p.squawk)], ['Position', path[pb.index].map(v => v.toFixed(5)).join(', ')]
         ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
@@ -6230,7 +6232,7 @@ async function loadStation() {
                 ${figure('Messages per second', num(d.messages_per_sec || 0, '', 1), '', sub('Last 60 seconds'))}
                 ${figure('Aircraft', num(d.aircraft), '', sub(num(d.aircraft_with_position) + ' with position'))}
                 ${figure('Positions per minute', num(d.positions_per_min || 0), '', sub('Decoded position reports'))}
-                ${figure(`Max range, ${DAYS_TEXT}`, num(times(nm, 1.852 / UNIT_KM), '', 1), UNIT, sub(METRIC ? num(nm, ' NM', 1) : num(nm * 1.852, ' km', 1)))}
+                ${figure(`Max range, ${DAYS_TEXT}`, num(scaledBy(nm, 1.852 / UNIT_KM), '', 1), UNIT, sub(METRIC ? num(nm, ' NM', 1) : num(nm * 1.852, ' km', 1)))}
             </dl>
             <h2>Raspberry Pi</h2>
             <dl class="figures">
