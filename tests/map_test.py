@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Checks what the map shows of the last days, the heatmap and the range: python3 tests/map_test.py"""
+"""Checks what the page shows of the last days, the heatmap, the range and the film of a day: python3 tests/map_test.py"""
 
 import json
 import math
 import sqlite3
 import sys
 import zlib
+from array import array
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import film         # noqa: E402
 import heatmap      # noqa: E402
 import reach        # noqa: E402
 
@@ -136,3 +138,34 @@ found.read(conn, START + 3700, 0)
 check(found.points == 1 and round(max(found.farthest())) == 150, "hours that are over are let go")
 found.read(conn, START + 90000, 0)
 check(found.points == 0 and max(found.farthest()) == 0 and len(found.farthest()) == 72, "and at the end nothing is left")
+
+
+# The film of a day
+def shown(conn, start, end):
+    """The answer of film.make, unpacked the way the page does it: what it is about, and its five columns."""
+    data = zlib.decompress(film.make(conn, start, end, 0), 31)
+    cut = data.index(b"\n")
+    about, rest, columns = json.loads(data[:cut]), data[cut + 1:], []
+    for kind in "iiHHB":
+        size = about["places"] * array(kind).itemsize
+        columns.append(array(kind, rest[:size]))
+        rest = rest[size:]
+    check(not rest, "the film has nothing but its five columns")
+    return about, columns
+
+
+day = START, START + 86400
+conn = sky(straight(47, 11, 47.5, 11, 38000, every=5), straight(46.5, -179.99, 46.5, -179.5, 3000, every=5))
+about, (lats, lons, times, whose, heights) = shown(conn, *day)
+check((about["positions"], about["aircraft"], about["places"]) == (242, 2, 62), "one place every 20 seconds for each aircraft")
+check([times[i] * about["step"] for i in range(len(times)) if whose[i] == 0] == list(range(0, 601, 20)), "at the right times")
+check((lats[0], lons[0], heights[0], heights[1]) == (470000, 110000, 190, 15), "at the right places and altitudes")
+conn.execute("INSERT INTO positions (timestamp, icao, callsign, latitude, longitude, altitude_ft) VALUES (?, '000000', ' DLH1 ', 47, 11, NULL)", (START + 3600,))
+conn.execute("INSERT INTO positions (timestamp, icao, latitude, longitude, altitude_ft) VALUES (?, 'later', 47, 11, 100)", (START + 86400,))
+about, columns = shown(conn, *day)
+check(about["aircraft"] == 2 and about["flights"][-1] == ["DLH1", 0], "a new flight number is not another aircraft, and the next day stays out")
+check(columns[4][-1] == film.UNKNOWN, "an unknown altitude is said to be unknown")
+check(film.make(conn, START - 86400, START, 0) is None, "a day without flights has no film")
+few, film.MANY = film.MANY, 61
+check(shown(conn, *day)[0]["places"] < 25, "a very busy day has fewer places for each aircraft")
+film.MANY = few

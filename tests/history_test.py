@@ -13,6 +13,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import app          # noqa: E402
 import collector    # noqa: E402
 import records      # noqa: E402
 import settings     # noqa: E402
@@ -155,4 +156,67 @@ same(len(trends.readings), 1, "Trends on: the first reading comes at once")
 same(switch_trends(True), (1, True), "and the readings are saved")
 same(switch_trends(False), (0, False), "Trends off: the readings and their file are deleted")
 same(switch_trends(True), (1, True), "on again: it begins at once")
+
+
+# The lowest altitude of a flight, also in a database from before it was kept
+conn = sqlite3.connect(":memory:")
+conn.executescript((settings.FOLDER / "schema.sql").read_text(encoding="utf-8"))
+conn.execute("ALTER TABLE flight_sessions DROP COLUMN min_altitude_ft")
+for icao, first, heights in (("old", 1000, (9000, 300, 5000)), ("none", 5000, (None, None)), ("now", 90000, (2000, 1500))):
+    fly(conn, icao, first, first + 60 * (len(heights) - 1))
+    conn.executemany("UPDATE positions SET altitude_ft = ? WHERE icao = ? AND timestamp = ?", [(feet, icao, first + 60 * n) for n, feet in enumerate(heights)])
+
+
+def lowest_of(icao):
+    return conn.execute("SELECT min_altitude_ft FROM flight_sessions WHERE icao = ? ORDER BY id DESC", (icao,)).fetchone()[0]
+
+
+collector.add_lowest(conn, 90100)
+same((lowest_of("now"), lowest_of("old")), (1500, None), "the flights in the air come first")
+older = collector.Lowest(conn)
+older.step()
+same((lowest_of("old"), lowest_of("none"), older.below), (300, None, 0), "then the older ones, and it ends")
+collector.add_lowest(conn, 90100)
+for seconds, feet in ((120, None), (125, 1800), (130, 900), (135, 0)):
+    collector.record_flight_session(conn, "now", None, 90000 + seconds, 0, 0, feet, None, None)
+    if seconds == 130:
+        same(lowest_of("now"), 900, "a flight in the air gets lower, and an unknown altitude changes nothing")
+same(lowest_of("now"), 0, "on the ground it is 0")
+collector.record_flight_session(conn, "new", None, 95000, 0, 0, None, None, None)
+collector.record_flight_session(conn, "new", None, 95005, 0, 0, 700, None, None)
+same(lowest_of("new"), 700, "a new flight has it from its first altitude")
+conn.close()
+
+
+# The search for a flight number or an ICAO code, and the lowest flights first
+with tempfile.TemporaryDirectory() as folder:
+    app.DB_FILE = Path(folder) / "flights.db"
+    settings.HISTORY, settings.HISTORY_SINCE, settings.HISTORY_DAYS = True, 0, 7
+    settings.HAS_LOCATION, settings.LATITUDE, settings.LONGITUDE = True, 51.47, -0.45
+    conn = sqlite3.connect(app.DB_FILE)
+    conn.executescript((settings.FOLDER / "schema.sql").read_text(encoding="utf-8"))
+    for icao, callsign, ago, low in (("440001", "TST12", 90000, 900), ("440001", "TST12", 3600, None), ("440002", "TST123", 3000, 0),
+                                     ("4400ab", "XYZ9", 2000, 300), ("440003", None, 1000, 5000)):
+        conn.execute("INSERT INTO flight_sessions (icao, callsign, first_seen, last_seen, min_altitude_ft) VALUES (?, ?, ?, ?, ?)",
+                     (icao, callsign, time.time() - ago - 60, time.time() - ago, low))
+    conn.commit()
+    browser = app.app.test_client()
+
+    def ask(question):
+        return browser.get("/api/aircraft?" + question).get_json()["items"]
+
+    def found(question):
+        return [(flight["icao"], flight["callsign"]) for flight in ask(question)]
+
+    one, two, three = ("440001", "TST12"), ("440002", "TST123"), ("4400ab", "XYZ9")
+    same(found("find=tst12"), [two, one, one], "a flight number, on all days")
+    same(found("find=TST123"), [two], "one flight")
+    same(found("find=4400AB"), [three], "an ICAO code")
+    same(found("find=9X12,TST12"), [two, one, one], "two ways to write it")
+    same([len(found("find=" + text)) for text in ("QQ77", "%25%25", "a'b", "")], [0, 5, 5, 5], "nothing found, and strange signs are left out")
+    same([flight["min_altitude_ft"] for flight in ask("sort=lowest")], [0, 300, 900, 5000, None], "the lowest first, unknown last")
+    conn.execute("ALTER TABLE flight_sessions DROP COLUMN min_altitude_ft")
+    conn.commit()
+    same(len(found("sort=lowest")), 5, "it also works before the recorder has added the column")
+    conn.close()
 print("All checks passed.")

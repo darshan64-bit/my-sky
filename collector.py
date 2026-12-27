@@ -48,6 +48,7 @@ CLEANUP_REST = 10              # times as long as the step took
 # keeps seeing the same ICAO. A gap longer than this starts a new
 # flight session. Callsigns are not used as the identity because
 # callsigns can be reused on the same day or on another day.
+LOWEST_SECONDS = 0.1           # of each round, while older flights have no lowest altitude yet
 SESSION_GAP_SECONDS = settings.FLIGHT_OVER
 
 
@@ -154,7 +155,8 @@ def create_session_table(conn):
             max_distance_nm REAL DEFAULT 0,
             max_altitude_ft INTEGER DEFAULT 0,
             max_speed_kt INTEGER DEFAULT 0,
-            total_positions INTEGER DEFAULT 0
+            total_positions INTEGER DEFAULT 0,
+            min_altitude_ft INTEGER
         )
         """
     )
@@ -172,6 +174,47 @@ def create_session_table(conn):
         ON flight_sessions(icao, first_seen, last_seen)
         """
     )
+
+
+def add_lowest(conn, now):
+    """The lowest altitude of each flight, for a database from before it was kept."""
+    if any(column[1] == "min_altitude_ft" for column in conn.execute("PRAGMA table_info(flight_sessions)")):
+        return
+    conn.execute("ALTER TABLE flight_sessions ADD COLUMN min_altitude_ft INTEGER")
+    # The flights in the air first: from now on they only get lower.
+    fill_lowest(conn, conn.execute("SELECT id FROM flight_sessions WHERE last_seen >= ?", (now - SESSION_GAP_SECONDS,)).fetchall())
+    conn.commit()
+
+
+def fill_lowest(conn, flights):
+    """Look up the lowest altitude of these flights in their positions."""
+    conn.executemany(
+        """
+        UPDATE flight_sessions SET min_altitude_ft = (
+            SELECT MIN(altitude_ft) FROM positions
+            WHERE positions.icao = flight_sessions.icao
+              AND timestamp BETWEEN first_seen AND last_seen
+              AND typeof(altitude_ft) != 'text'
+        ) WHERE id = ?
+        """,
+        flights,
+    )
+
+
+class Lowest:
+    """Fills in the older flights, the newest first, a few in each round. So the recording never waits for it."""
+
+    def __init__(self, conn):
+        self.conn = conn
+        self.below = conn.execute("SELECT COALESCE(MAX(id), 0) + 1 FROM flight_sessions").fetchone()[0]
+
+    def step(self):
+        started = time.monotonic()
+        while self.below and time.monotonic() - started < LOWEST_SECONDS:
+            flights = self.conn.execute(
+                "SELECT id FROM flight_sessions WHERE id < ? AND min_altitude_ft IS NULL ORDER BY id DESC LIMIT 5", (self.below,)).fetchall()
+            fill_lowest(self.conn, flights)
+            self.below = flights[-1][0] if flights else 0
 
 
 def backfill_sessions(conn):
@@ -342,9 +385,10 @@ def record_flight_session(
                 max_distance_nm,
                 max_altitude_ft,
                 max_speed_kt,
-                total_positions
+                total_positions,
+                min_altitude_ft
             )
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
             """,
             (
                 icao,
@@ -358,6 +402,7 @@ def record_flight_session(
                 distance or 0,
                 altitude or 0,
                 speed or 0,
+                altitude,
             ),
         )
 
@@ -373,6 +418,7 @@ def record_flight_session(
                 max_distance_nm = MAX(max_distance_nm, ?),
                 max_altitude_ft = MAX(max_altitude_ft, ?),
                 max_speed_kt = MAX(max_speed_kt, ?),
+                min_altitude_ft = MIN(COALESCE(min_altitude_ft, ?), COALESCE(?, min_altitude_ft)),
                 total_positions = total_positions + 1
             WHERE id = ?
             """,
@@ -384,6 +430,8 @@ def record_flight_session(
                 distance or 0,
                 altitude or 0,
                 speed or 0,
+                altitude,
+                altitude,
                 row[0],
             ),
         )
@@ -405,6 +453,7 @@ def main():
 
     conn.executescript((settings.FOLDER / "schema.sql").read_text(encoding="utf-8"))
     create_session_table(conn)
+    add_lowest(conn, time.time())
     backfill_sessions(conn)
 
     # Save what is still in memory when the Pi or the service is stopped.
@@ -521,6 +570,7 @@ def collect(conn, best):
     last_save = time.time()
     last_cleanup = 0
     old_positions = OldPositions(conn)
+    lowest = Lowest(conn)
     best.reset_if_asked()
     reach = records.Reach(conn)
 
@@ -529,6 +579,7 @@ def collect(conn, best):
     doubtful = {}
 
     while True:
+        lowest.step()
         kept = settings.HISTORY, settings.HISTORY_DAYS
         if settings.refresh():               # changed on the Settings page
             best.reset_if_asked()
@@ -686,7 +737,7 @@ def collect(conn, best):
                 speed,
                 distance,
             )
-            best.add(icao, callsign, timestamp, distance=distance, altitude=altitude, speed=speed)
+            best.add(icao, callsign, timestamp, (lat, lon), distance=distance, altitude=altitude, speed=speed)
 
         current_time = time.time()
         if current_time - last_save >= SAVE_INTERVAL:

@@ -25,6 +25,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from flask import Flask, Response, jsonify, request
 
+import film
 import heatmap
 import keys
 import lists
@@ -81,6 +82,9 @@ HEAT_FIRST = 40               # seconds after the start: opening the website goe
 HEAT_OFTEN, HEAT_RARELY = 10 * 60, 3 * 3600
 heat = {"answer": None, "for": None}
 heat_wanted = threading.Event()     # the owner changed the history: draw it now
+FILM_FRESH = 5 * 60           # seconds, for a day that is not over
+films = {"answer": None, "for": None, "until": 0.0}     # the last film that somebody watched
+film_lock = threading.Lock()
 AIRLINES_CACHE_TTL = 60
 AIRLINES_CACHE_MAX = 10
 airlines_cache = {}  # (start, end) of a day, or (None, None) for all days -> counts
@@ -756,12 +760,18 @@ def aircraft_list():
     if airline_code and not re.fullmatch(r"[A-Z0-9]{3}", airline_code):
         airline_code = ""
 
+    # Optional search: the start of a flight number or of an ICAO code, or two of them with a comma.
+    wanted = [word for word in request.args.get("find", "").strip().upper().split(",")[:2] if re.fullmatch(r"~?[A-Z0-9]{2,8}", word)]
+
     sort_name = request.args.get("sort", "").strip().lower()
     sort_order = request.args.get("order", "").strip().lower()
     if sort_name == "distance" and sort_order in ("asc", "desc"):
         # Only these two fixed words ever reach the SQL text.
         direction = "ASC" if sort_order == "asc" else "DESC"
         order_sql = f"max_distance_nm {direction}, id {direction}"
+    elif sort_name == "lowest":
+        # 0 is an aircraft on the ground. Without any altitude it comes last.
+        order_sql = "min_altitude_ft IS NULL, min_altitude_ft, id DESC"
     else:
         order_sql = "last_seen DESC, id DESC"
 
@@ -780,6 +790,10 @@ def aircraft_list():
             ])
             where_params.extend([date_start_ts, date_end_ts])
 
+        if wanted:
+            where_parts.append("(" + " OR ".join(["UPPER(TRIM(callsign)) LIKE ? OR UPPER(icao) LIKE ?"] * len(wanted)) + ")")
+            where_params.extend(f"{word}%" for word in wanted for _ in range(2))
+
         if airline_code:
             where_parts.append("UPPER(SUBSTR(TRIM(callsign), 1, 3)) = ?")
             where_params.append(airline_code)
@@ -790,6 +804,11 @@ def aircraft_list():
             f"SELECT COUNT(*) FROM flight_sessions{where_sql}",
             where_params
         ).fetchone()[0]
+
+        # Right after an update the recorder may not have added this column yet.
+        lowest = "min_altitude_ft"
+        if not any(column[1] == lowest for column in conn.execute("PRAGMA table_info(flight_sessions)")):
+            lowest, order_sql = "NULL AS min_altitude_ft", order_sql.replace("min_altitude_ft IS NULL, min_altitude_ft", "last_seen DESC")
 
         rows = conn.execute(
             f"""
@@ -803,7 +822,7 @@ def aircraft_list():
                          AND timestamp BETWEEN first_seen AND last_seen
                          AND typeof(altitude_ft) != 'text'
                    ) ELSE max_altitude_ft END AS max_altitude_ft,
-                   max_speed_kt, total_positions
+                   max_speed_kt, total_positions, {lowest}
             FROM flight_sessions
             {where_sql}
             ORDER BY {order_sql}
@@ -912,6 +931,34 @@ def heatmap_squares():
     if heat["for"] != history_settings() or not heat["answer"]:
         return jsonify({"available": False, "why": "soon" if heat["for"] != history_settings() else "empty"})
     return Response(heat["answer"], mimetype="application/octet-stream", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
+
+
+@app.route("/api/film")
+def film_of_a_day():
+    """All flights between two moments, for the film of a day, see film.py."""
+    if not settings.HISTORY:
+        return jsonify({"available": False}), 404
+    try:
+        start, end = int(request.args["start"]), int(request.args["end"])
+    except (KeyError, ValueError):
+        return jsonify({"available": False}), 400
+    if not 0 < end - start <= film.LONGEST:
+        return jsonify({"available": False}), 400
+    # One at a time. Whoever asks for the same day meanwhile gets the same answer.
+    with film_lock:
+        now, wanted = time.time(), (start, end, history_settings())
+        if films["for"] != wanted or now > films["until"]:
+            films.update({"answer": None, "for": None})
+            conn = db()
+            try:
+                answer = film.make(conn, max(start, int(oldest_shown())), end)
+            finally:
+                conn.close()
+            films.update({"answer": answer, "for": wanted, "until": now + (FILM_FRESH if end > now - 60 else 3600)})
+        answer = films["answer"]
+    if not answer:
+        return jsonify({"available": False})
+    return Response(answer, mimetype="application/octet-stream", headers={"Content-Encoding": "gzip", "Cache-Control": "no-store"})
 
 
 @app.route("/api/stats")

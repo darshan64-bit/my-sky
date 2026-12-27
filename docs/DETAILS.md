@@ -132,7 +132,7 @@ have set it.
 | What | File | How long it stays |
 |---|---|---|
 | Every position of each aircraft, every 5 seconds: time, aircraft code, flight number, place, altitude, speed, direction, climb, signal, distance and squawk | `flights.db` | As many days as your history has, 1 to 30. With the history off, about 15 minutes after the last signal |
-| One line for each flight and each aircraft: when and where it was first and last heard, and its farthest, highest and fastest | `flights.db` | The same |
+| One line for each flight and each aircraft: when and where it was first and last heard, and its farthest, highest, lowest and fastest | `flights.db` | The same |
 | Your records: farthest, highest and fastest with flight number and time, and the busiest day | `flights.db` | Until you reset them |
 | The farthest distance in each of 72 directions, without saying which aircraft it was | `flights.db` | Today and yesterday |
 | How many flights there were in each hour, only the number. Saved when flights are deleted before the next day is over: with the history off, or with 1 day | `flights.db` | Today and yesterday |
@@ -145,7 +145,7 @@ Errors and a line for each start go to the system log of the Pi. Such a line can
 aircraft code or a flight number, when something about that flight could not be looked up.
 How long the log stays depends on your Pi.
 
-**Not saved:** the heatmap. The Pi draws it from the history and keeps it in memory. Also not saved
+**Not saved:** the heatmap and the film of a day. The Pi makes them from the history and keeps the last one in memory. Also not saved
 are aircraft types and routes. My Sky reads them from its own lists on GitHub and only
 remembers a few lines, about the aircraft on the map and the flights you opened last. They are gone
 after a restart. My Sky does not save who opens your website either.

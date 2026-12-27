@@ -10,9 +10,14 @@ row agree. For height and speed the smallest of the three is taken: the aircraft
 reached at least that. At the edge of the range an aircraft is heard only now and
 then, so distances agree when an aircraft can fly from one to the next in the time.
 
+Some aircraft send a wrong speed for a minute or longer. So a speed also has to fit how
+far the aircraft really flew in the last minute. Without enough positions to check it, it
+is no record. The history keeps every speed as it was sent.
+
 Only collector.py writes here. The website reads.
 """
 
+import math
 import sqlite3
 import time
 from collections import deque
@@ -29,6 +34,8 @@ KINDS = {
     "speed": (900, 40),             # knots
 }
 FASTEST = 700 / 3600                # nautical miles a second, with a strong tailwind
+CHECK_SECONDS = 60                  # a speed is compared with the way flown in this time
+SLACK = 1.1                         # positions can be some seconds old: 99 of 100 right speeds are within 8 %
 
 TABLE = """
 CREATE TABLE IF NOT EXISTS records (
@@ -70,21 +77,61 @@ def confirmed(kind, readings):
     return None
 
 
+class Track:
+    """The way an aircraft flew in the last minute."""
+
+    def __init__(self):
+        self.places = deque()           # (time, latitude, longitude, nautical miles since the first)
+        self.row = 0                    # positions in a row that an aircraft can really fly
+
+    def add(self, moment, lat, lon):
+        flown = 0
+        if self.places:
+            before, lat1, lon1, flown = self.places[-1]
+            east = math.radians((lon - lon1 + 180) % 360 - 180) * math.cos(math.radians((lat + lat1) / 2))
+            step = math.hypot(math.radians(lat - lat1), east) * 3440.065
+            if step > KINDS["distance"][1] + FASTEST * abs(moment - before):
+                self.places.clear()     # a jump: one of the two is wrong, so it begins again
+                self.row = flown = 0
+            else:
+                flown += step
+        self.places.append((moment, lat, lon, flown))
+        self.row += 1
+        while len(self.places) > 2 and moment - self.places[1][0] >= CHECK_SECONDS:
+            self.places.popleft()
+
+    def speed(self):
+        """Knots over the last minute, or None without enough positions."""
+        first, last = self.places[0], self.places[-1]
+        seconds = last[0] - first[0]
+        return (last[3] - first[3]) / seconds * 3600 if CHECK_SECONDS <= seconds <= 2 * CHECK_SECONDS else None
+
+    def supports(self, kind, value):
+        if kind == "altitude":
+            return True                 # three readings in a row are enough for the height
+        if not self.places or self.row < READINGS:
+            return False
+        flown = self.speed() if kind == "speed" else None
+        return kind == "distance" or flown is not None and value <= flown * SLACK
+
+
 class Flight:
     """The newest readings of one aircraft in range, and its best so far."""
 
     def __init__(self):
         self.positions = 0
+        self.track = Track()
         self.last = {kind: deque(maxlen=READINGS) for kind in KINDS}
         self.best = {}                  # kind -> (value, time)
 
-    def add(self, moment, values):
+    def add(self, moment, values, place):
         """Take one position. Returns the best values once there are enough positions."""
         self.positions += 1
+        self.track.add(moment, *place)
         for kind in KINDS:
             self.last[kind].append((moment, values.get(kind)))
             value = confirmed(kind, self.last[kind])
-            if value is not None and value > self.best.get(kind, (0, 0))[0]:
+            if value is not None and value > self.best.get(kind, (0, 0))[0] and self.track.supports(kind, value):
                 self.best[kind] = (value, moment)
         return self.best if self.positions >= ENOUGH_POSITIONS else {}
 
@@ -196,14 +243,14 @@ class Records:
         for icao, callsign, start, end, highest in flights:
             if (highest or 0) <= self.best.get(kind, 0):
                 break
-            last = deque(maxlen=READINGS)
-            for moment, value in self.conn.execute(
-                    f"SELECT timestamp, {column} FROM positions "
+            flight = Flight()
+            for moment, lat, lon, *values in self.conn.execute(
+                    "SELECT timestamp, latitude, longitude, distance_nm, altitude_ft, speed_kt FROM positions "
                     "WHERE icao = ? AND timestamp BETWEEN ? AND ? ORDER BY timestamp", (icao, start, end)):
-                last.append((moment, value))
-                sure = confirmed(kind, last)
-                if sure is not None and sure > self.best.get(kind, 0):
-                    self.put(kind, sure, moment, callsign)
+                flight.add(moment, dict(zip(KINDS, values)), (lat, lon))
+            value, moment = flight.best.get(kind, (0, 0))
+            if value > self.best.get(kind, 0):
+                self.put(kind, value, moment, callsign)
 
     def reset_if_asked(self):
         """Start again when the owner pressed Reset after these records began."""
@@ -220,10 +267,10 @@ class Records:
     def forget_except(self, in_range):
         self.flights = {icao: flight for icao, flight in self.flights.items() if icao in in_range}
 
-    def add(self, icao, callsign, moment, **values):
+    def add(self, icao, callsign, moment, place, **values):
         """One new position of an aircraft."""
         flight = self.flights.setdefault(icao, Flight())
-        for kind, (value, when) in flight.add(moment, values).items():
+        for kind, (value, when) in flight.add(moment, values, place).items():
             if value > self.best.get(kind, 0):
                 self.put(kind, value, when, callsign)
 

@@ -73,9 +73,11 @@ on the Settings page. The ones I recommend are marked with a star.
 - Distances are in nautical miles (NM), as in aviation. One is 1.85 km.
 - The Station page shows how your receiver and your Pi are doing. Press Trends there to see
   your flights by the hour, your reception and the temperature of the Pi.
-- In History you can pick one airline or one day, or sort by the farthest flight.
+- In History you can pick one airline or one day, search for a flight number or an ICAO code, or sort by the farthest or the lowest flight.
+- Press "Day in 60 seconds" in History to watch all flights of a day in one minute.
 - Click a record at the top, like Farthest, to see which flight it was.
-- It has a light and a dark look, and it changes by itself in the evening.
+- It has a light and a dark look, and it changes by itself in the evening, by the clock of your phone
+  or laptop.
 
 ## What you need
 

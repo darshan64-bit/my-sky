@@ -4,6 +4,23 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## Not released yet
+
+- New in History: **Day in 60 seconds**. All flights of a day fly past in one minute, each with a glowing
+  trail, and at the end you see the whole day at once. Drag the slider to any time, or go to another day
+  with the arrows. The Pi makes it from the history and saves nothing for it.
+- New in History: sort by **Lowest first**, to see how low aircraft came. Flights that are already saved
+  are filled in little by little after the update.
+- The airline search in History also finds a flight number or an ICAO code, and then shows that flight on
+  all saved days. The start is enough, and "LH 400" works as well as "DLH400".
+- History shows the lowest and the highest altitude of a flight together.
+- The record for the fastest aircraft is checked now. Some aircraft send a wrong speed for a minute or
+  longer, so a speed only counts when it fits how far the aircraft really flew. History still shows every
+  speed as it was sent. To clear an old record, use Reset records in Settings.
+- "Day in 60 seconds" plays the date you have chosen in History. The calendar only offers days that are saved.
+- The automatic light and dark look follows the clock of your phone or laptop now. Before, it followed
+  the time zone of the station, which was wrong for visitors from far away.
+
 ## 0.9.31 (27 December 2026)
 
 - New button on the map: **Layers**. One menu for everything that lies over the map, so there are fewer

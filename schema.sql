@@ -40,7 +40,8 @@ CREATE TABLE IF NOT EXISTS flight_sessions (
     max_distance_nm REAL DEFAULT 0,
     max_altitude_ft INTEGER DEFAULT 0,
     max_speed_kt INTEGER DEFAULT 0,
-    total_positions INTEGER DEFAULT 0
+    total_positions INTEGER DEFAULT 0,
+    min_altitude_ft INTEGER
 );
 
 CREATE INDEX IF NOT EXISTS idx_positions_icao_time ON positions(icao,timestamp);

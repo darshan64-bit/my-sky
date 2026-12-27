@@ -21,9 +21,11 @@ def fresh():
     return records.Records(conn)
 
 
-def fly(best, icao, readings, start=1000.0):
+def fly(best, icao, readings, start=1000.0, knots=400):
+    """A flight to the east on the equator, with a position every 5 seconds."""
     for step, (distance, altitude, speed) in enumerate(readings):
-        best.add(icao, "TST1", start + step * 5, distance=distance, altitude=altitude, speed=speed)
+        moment = start + step * 5
+        best.add(icao, "TST1", moment, (0, (moment - 1000) * knots / 3600 / 60), distance=distance, altitude=altitude, speed=speed)
 
 
 def same(found, expected, what):
@@ -36,7 +38,9 @@ best = fresh()
 fly(best, "a", [(50, 30000, 400)] * 9)
 same("altitude" in best.best, False, "9 positions are not enough")
 fly(best, "a", [(50, 30000, 400)], 1045)
-same([best.best[k] for k in records.KINDS], [50, 30000, 400], "10 positions are")
+same([best.best.get(k) for k in records.KINDS], [50, 30000, None], "10 positions are, but not yet for the speed")
+fly(best, "a", [(50, 30000, 400)] * 3, 1050)
+same(best.best["speed"], 400, "after a minute it can be compared with the way flown")
 
 fly(best, "b", [(60, 31000, 410)] * 12 + [(390, 59000, 890)] + [(60, 31000, 410)] * 12)
 same([best.best[k] for k in records.KINDS], [60, 31000, 410], "one wrong signal is no record")
@@ -46,8 +50,39 @@ fly(best, "d", [(100 - n * 0.5, "ground", None) for n in range(20)])
 same(best.best["distance"], 100, "the farthest point may be the first one")
 same(best.best["altitude"], 31000, "ground and missing values do no harm")
 for moment, distance in [(5000 + n * 5, 90 + n * 0.5) for n in range(12)] + [(5300, 125)]:
-    best.add("e", "TST2", moment, distance=distance)
+    best.add("e", "TST2", moment, (0, distance / 60), distance=distance)
 same(best.best["distance"], 125, "a gap at the edge of the range is fine")
+
+
+# A speed that the aircraft sends wrong for more than a minute, as seen on a real one: 612 instead of 480 knots
+wave = [480] * 20 + [500, 530, 560, 590, 600, 610, 612, 612, 611, 600, 590, 560, 530, 500] + [480] * 20
+best = fresh()
+fly(best, "f", [(50, 39000, speed) for speed in wave], knots=480)
+same(480 <= best.best["speed"] <= 528, True, "a wrong speed does not count, also when it is sent many times")
+fly(best, "g", [(50, 39000, 600)] * 20, knots=590)
+same(best.best["speed"], 600, "a really fast aircraft does")
+best = fresh()
+for step in range(12):
+    best.add("h", "TST3", 1000 + step * 50, (0, step * 5.5 / 60), distance=50, altitude=39000, speed=400)
+same(best.best["speed"], 400, "a position now and then is enough")
+best = fresh()
+for step in range(12):
+    best.add("i", "TST4", 1000 + step * 150, (0, step * 16.5 / 60), distance=50, altitude=39000, speed=400)
+same([best.best.get(k) for k in records.KINDS], [50, 39000, None], "with too few positions the speed is left out")
+best = fresh()
+for step in range(30):          # every tenth position is far away, twice in a row
+    away = 3 if step % 10 in (8, 9) else 0
+    best.add("j", "TST5", 1000 + step * 5, (away, step * 0.55 / 60), distance=50 + 180 * bool(away), altitude=39000, speed=400)
+same(best.best["distance"], 50, "a wrong position is no farthest distance")
+
+# The first start of the records looks at the stored flights by the same rules
+conn = best.conn
+conn.execute("DELETE FROM records")
+conn.execute("INSERT INTO flight_sessions (icao, callsign, first_seen, last_seen, max_speed_kt, max_distance_nm, max_altitude_ft, total_positions) VALUES ('f', 'TST1', 1000, 2000, 612, 50, 39000, 54)")
+conn.executemany("INSERT INTO positions (timestamp, icao, latitude, longitude, altitude_ft, speed_kt, distance_nm) VALUES (?, 'f', 0, ?, 39000, ?, 50)",
+                 [(1000 + n * 5, n * 5 * 480 / 3600 / 60, speed) for n, speed in enumerate(wave)])
+best = records.Records(conn)
+same((480 <= best.best["speed"] <= 528, best.best["distance"], best.best["altitude"]), (True, 50, 39000), "also for flights that are already stored")
 
 settings.RECORDS_RESET = 10 ** 10
 best.reset_if_asked()
