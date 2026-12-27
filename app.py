@@ -925,9 +925,12 @@ def _heatmap_loop():
         heat_wanted.clear()
         began = time.time()
         try:
-            draw_heatmap()
             if settings.HISTORY:
-                prepare_yesterday()
+                prepare_yesterday()     # it is quick
+        except Exception as exc:
+            app.logger.debug("Film of yesterday failed: %s", exc)
+        try:
+            draw_heatmap()
         except Exception as exc:
             app.logger.debug("Heatmap failed: %s", exc)
         heat_wanted.wait(max(HEAT_OFTEN, min(HEAT_RARELY, (time.time() - began) * 200)))
