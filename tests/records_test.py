@@ -36,7 +36,7 @@ def same(found, expected, what):
 
 best = fresh()
 fly(best, "a", [(50, 30000, 400)] * 9)
-same("altitude" in best.best, False, "9 positions are not enough")
+same([best.best.get(k) for k in records.KINDS], [50, None, None], "9 positions are only enough for the distance")
 fly(best, "a", [(50, 30000, 400)], 1045)
 same([best.best.get(k) for k in records.KINDS], [50, 30000, None], "10 positions are, but not yet for the speed")
 fly(best, "a", [(50, 30000, 400)] * 3, 1050)
@@ -83,6 +83,10 @@ conn.executemany("INSERT INTO positions (timestamp, icao, latitude, longitude, a
                  [(1000 + n * 5, n * 5 * 480 / 3600 / 60, speed) for n, speed in enumerate(wave)])
 best = records.Records(conn)
 same((480 <= best.best["speed"] <= 528, best.best["distance"], best.best["altitude"]), (True, 50, 39000), "also for flights that are already stored")
+
+for heard, expected in ((2, 50), (3, 145)):
+    fly(best, f"k{heard}", [(145, 39000, 480)] * heard)
+    same(best.best["distance"], expected, f"far away and heard {heard} times")
 
 settings.RECORDS_RESET = 10 ** 10
 best.reset_if_asked()

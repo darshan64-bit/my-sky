@@ -17,6 +17,8 @@ your settings and history stay.
 - The record for the fastest aircraft is checked now. Some aircraft send a wrong speed for a minute or
   longer, so a speed only counts when it fits how far the aircraft really flew. History still shows every
   speed as it was sent. To clear an old record, use Reset records in Settings.
+- The record for the farthest aircraft needs only 3 positions that fit together now, not 10. Aircraft at the
+  edge of the range are often heard only for a moment.
 - "Day in 60 seconds" plays the date you have chosen in History. The calendar only offers days that are saved.
 - The automatic light and dark look follows the clock of your phone or laptop now. Before, it followed
   the time zone of the station, which was wrong for visitors from far away.

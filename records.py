@@ -25,8 +25,9 @@ from datetime import datetime, timedelta
 
 import settings
 
-ENOUGH_POSITIONS = 10
 READINGS = 3
+# So many positions a flight needs. The farthest aircraft are often heard only for a moment.
+ENOUGH_POSITIONS = {"distance": READINGS, "altitude": 10, "speed": 10}
 # name -> (largest value that is possible, how far three readings may differ)
 KINDS = {
     "distance": (400, 2),           # nautical miles
@@ -125,7 +126,7 @@ class Flight:
         self.best = {}                  # kind -> (value, time)
 
     def add(self, moment, values, place):
-        """Take one position. Returns the best values once there are enough positions."""
+        """Take one position. Returns the best values that have enough positions."""
         self.positions += 1
         self.track.add(moment, *place)
         for kind in KINDS:
@@ -133,7 +134,7 @@ class Flight:
             value = confirmed(kind, self.last[kind])
             if value is not None and value > self.best.get(kind, (0, 0))[0] and self.track.supports(kind, value):
                 self.best[kind] = (value, moment)
-        return self.best if self.positions >= ENOUGH_POSITIONS else {}
+        return {kind: best for kind, best in self.best.items() if self.positions >= ENOUGH_POSITIONS[kind]}
 
 
 def midnight(moment, days=0):
@@ -239,7 +240,7 @@ class Records:
             WHERE total_positions >= ? AND typeof(max_{column}) != 'text'
             ORDER BY max_{column} DESC
             LIMIT 50
-            """, (ENOUGH_POSITIONS,)).fetchall()
+            """, (ENOUGH_POSITIONS[kind],)).fetchall()
         for icao, callsign, start, end, highest in flights:
             if (highest or 0) <= self.best.get(kind, 0):
                 break
