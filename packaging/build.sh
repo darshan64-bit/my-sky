@@ -35,14 +35,14 @@ Package: my-sky
 Version: $version
 Architecture: all
 Maintainer: darshan64-bit <371379300+darshan64-bit@users.noreply.github.com>
-Section: non-free/hamradio
+Section: hamradio
 Priority: optional
 Depends: python3 (>= 3.9), python3-flask, adduser, ca-certificates, tzdata
 Installed-Size: $(du -sk "$root/usr" | cut -f1)
 Homepage: https://github.com/darshan64-bit/my-sky
 Description: Your own aircraft radar website
  Shows the aircraft that your antenna receives on a live map and in 3D, and
- keeps up to 7 days for replay. It needs a working decoder: Glint, readsb,
+ keeps up to 30 days for replay. It needs a working decoder: Glint, readsb,
  dump1090-fa, ultrafeeder or adsb.im.
  .
  Free and open source, under the MIT licence.

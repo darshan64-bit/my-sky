@@ -58,7 +58,7 @@ decoder, made for small computers and weak signals. It is new, and it needs a Ra
 or newer:
 
 ```bash
-wget -q --show-progress -O /tmp/glint.deb "https://github.com/darshan64-bit/glint/releases/latest/download/glint-$(dpkg --print-architecture).deb" && sudo apt-get update -q && sudo apt install -y /tmp/glint.deb
+cd /tmp && F=glint-$(dpkg --print-architecture).deb && U=https://github.com/darshan64-bit/glint/releases/latest/download && wget -q --show-progress -O $F $U/$F && wget -q -O glint.sums $U/SHA256SUMS && grep " $F" glint.sums | sha256sum -c && sudo apt-get update -q && sudo apt install -y ./$F
 ```
 
 Would you rather have one that has been in use for many years? Then take

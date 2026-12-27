@@ -132,7 +132,7 @@ have set it.
 | What | File | How long it stays |
 |---|---|---|
 | Every position of each aircraft, every 5 seconds: time, aircraft code, flight number, place, altitude, speed, direction, climb, signal, distance and squawk | `flights.db` | As many days as your history has, 1 to 30. With the history off, about 15 minutes after the last signal |
-| One line for each flight and each aircraft: when and where it was first and last heard, and its farthest, highest, lowest and fastest | `flights.db` | The same |
+| One line for each flight: when and where it was first and last heard, and its farthest, highest, lowest and fastest | `flights.db` | The same |
 | Your records: farthest, highest and fastest with flight number and time, and the busiest day | `flights.db` | Until you reset them |
 | The farthest distance in each of 72 directions, without saying which aircraft it was | `flights.db` | Today and yesterday |
 | How many flights there were in each hour, only the number. Saved when flights are deleted before the next day is over: with the history off, or with 1 day | `flights.db` | Today and yesterday |

@@ -76,6 +76,8 @@ def count(rows, place, lat, lon, rest=.002):
         last[icao] = moment, x, y
         if before is None or feet is None:
             continue
+        if isinstance(feet, str):       # very old rows hold the word "ground"
+            feet = 0
         since, x0, y0 = before
         passed, right, down_by = moment - since, x - x0, y - y0
         # Farther than an aircraft can fly in this time: one of the two positions is wrong.

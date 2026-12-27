@@ -11,6 +11,7 @@ import functools
 import gzip
 import hmac
 import html
+import ipaddress
 import json
 import logging
 import math
@@ -228,6 +229,8 @@ def problems():
     found = []
     if not receiver.fresh():
         found.append(settings.NO_READSB)
+    if settings.free_space() < settings.LITTLE_SPACE:
+        found.append(settings.CARD_FULL)
     return found
 
 
@@ -995,11 +998,21 @@ def stats():
 
 # ---------- Settings ----------
 
-# After this many wrong codes in the window nobody gets in until it is over.
+# After this many wrong codes in the window nobody gets in from that address until it is over. Others still do: a stranger
+# cannot lock the owner out. Behind a tunnel all visitors have the same address, and then it holds for all.
 WRONG_CODES = 10
 WRONG_WINDOW = 5 * 60
-wrong_codes = []
+wrong_codes = {}                  # address -> when
 settings_lock = threading.Lock()
+
+
+def visitor():
+    """The address of whoever asks. A computer can have a great many of the new, long ones: these count by their network."""
+    address = (request.remote_addr or "").removeprefix("::ffff:")
+    try:
+        return str(ipaddress.ip_network(address + "/64", strict=False)) if ":" in address else address
+    except ValueError:
+        return address
 
 
 def code_problem():
@@ -1009,14 +1022,18 @@ def code_problem():
     """
     with settings_lock:
         now = time.time()
-        wrong_codes[:] = [moment for moment in wrong_codes if now - WRONG_WINDOW < moment <= now]
-        if len(wrong_codes) >= WRONG_CODES:
+        for address, moments in list(wrong_codes.items()):
+            wrong_codes[address] = [moment for moment in moments if now - WRONG_WINDOW < moment <= now]
+            if not wrong_codes[address]:
+                del wrong_codes[address]
+        address = visitor()
+        if len(wrong_codes.get(address, ())) >= WRONG_CODES:
             return jsonify({"error": "Too many wrong codes. Please wait 5 minutes."}), 429
         given, right = (re.sub(r"[^a-z0-9]", "", code.lower()) for code in (request.headers.get("X-Settings-Code", ""), settings.CODE))
         if right and hmac.compare_digest(given, right):
             return None
         if given:
-            wrong_codes.append(now)
+            wrong_codes.setdefault(address, []).append(now)
         return jsonify({"error": "This code is not right."}), 403
 
 

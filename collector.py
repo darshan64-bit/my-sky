@@ -31,6 +31,9 @@ CLEANUP_NO_HISTORY = 60        # without a history, flights that are over go qui
 # Position times closer together than this are the same position. readsb rounds
 # the age it reports, so they are never exactly equal.
 SAME_POSITION_SECONDS = 0.5
+
+# A position that claims to be older than this is saved with the time of now: the clock of the decoder is wrong.
+OLDEST_NEWS = 120
 # An aircraft can send a wrong position for a moment, for example when it loses GPS.
 # A jump that needs more than this speed is held back until the next one confirms it.
 FASTEST_KT = 1000
@@ -95,6 +98,11 @@ def position_time(aircraft, snapshot_time):
         return snapshot_time - float(aircraft["seen_pos"])
     except (KeyError, TypeError, ValueError):
         return None
+
+
+def time_to_save(moment, now):
+    """When the aircraft was where it says: a position can be some seconds old. Without a sensible time it is now."""
+    return moment if moment is not None and now - OLDEST_NEWS < moment <= now else now
 
 
 def is_repeat(current, previous):
@@ -412,7 +420,7 @@ def record_flight_session(
             UPDATE flight_sessions
             SET
                 callsign = COALESCE(?, callsign),
-                last_seen = ?,
+                last_seen = MAX(last_seen, ?),
                 last_latitude = ?,
                 last_longitude = ?,
                 max_distance_nm = MAX(max_distance_nm, ?),
@@ -459,10 +467,38 @@ def main():
     # Save what is still in memory when the Pi or the service is stopped.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     try:
-        collect(conn, records.Records(conn))
+        while True:
+            try:
+                collect(conn, records.Records(conn))
+            except sqlite3.OperationalError as error:
+                if not card_is_full(error):
+                    raise
+                print("The card is full. My Sky tries again every minute.", flush=True)
+                make_room(conn)
+                time.sleep(60)
     finally:
         conn.commit()
         conn.close()
+
+
+def card_is_full(error):
+    """Whether the database could not write because there is no room left on the card."""
+    return "full" in str(error) or ("I/O" in str(error) and settings.free_space() < settings.LITTLE_SPACE)
+
+
+def make_room(conn):
+    """Forget what could not be saved, and delete what is too old: its place in the database is used again."""
+    try:
+        conn.rollback()
+        now = time.time()
+        cutoff = settings.oldest_flight(now)
+        conn.execute("DELETE FROM positions WHERE timestamp < ?", (oldest_position(conn, cutoff, now),))
+        conn.commit()
+        while not delete_flights(conn, cutoff, now):
+            pass
+        delete_details(conn, cutoff)
+    except sqlite3.OperationalError:        # not even that
+        conn.rollback()
 
 
 class OldPositions:
@@ -514,43 +550,11 @@ def delete_flights(conn, cutoff, now):
 
 
 def delete_details(conn, cutoff):
-    """Delete the summaries of aircraft that have no flight any more, and shorten those of the others."""
+    """Delete old rows of the table aircraft. Nothing reads or fills it any more, and a later version removes it."""
     conn.execute(
         """
         DELETE FROM aircraft
         WHERE last_seen < ?
-        """,
-        (cutoff,),
-    )
-
-    # An aircraft that keeps returning keeps its row, so its summary is
-    # rebuilt from the flights still inside the window. Only rows
-    # reaching back past the window are touched.
-    conn.execute(
-        """
-        UPDATE aircraft
-        SET (
-            first_seen,
-            max_distance_nm,
-            max_altitude_ft,
-            max_speed_kt,
-            total_positions
-        ) = (
-            SELECT
-                MIN(s.first_seen),
-                MAX(s.max_distance_nm),
-                MAX(s.max_altitude_ft),
-                MAX(s.max_speed_kt),
-                SUM(s.total_positions)
-            FROM flight_sessions AS s
-            WHERE s.icao = aircraft.icao
-        )
-        WHERE first_seen < ?
-          AND EXISTS (
-            SELECT 1
-            FROM flight_sessions AS s
-            WHERE s.icao = aircraft.icao
-          )
         """,
         (cutoff,),
     )
@@ -648,6 +652,10 @@ def collect(conn, best):
             if distance is not None:
                 reach.add(timestamp, bearing(RECEIVER_LAT, RECEIVER_LON, lat, lon), distance * 1.852)
 
+            # Everything about this position is saved with its own time. The range goes by the clock: its day begins at
+            # midnight, and the times of two aircraft may lie on both sides of it.
+            moment = time_to_save(position[0], timestamp)
+
             # 1. The raw position.
             conn.execute(
                 """
@@ -668,7 +676,7 @@ def collect(conn, best):
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
-                    timestamp,
+                    moment,
                     icao,
                     callsign,
                     lat,
@@ -683,61 +691,19 @@ def collect(conn, best):
                 ),
             )
 
-            # 2. The summary row for this aircraft.
-            conn.execute(
-                """
-                INSERT INTO aircraft (
-                    icao,
-                    callsign,
-                    first_seen,
-                    last_seen,
-                    max_distance_nm,
-                    max_altitude_ft,
-                    max_speed_kt,
-                    total_positions
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?, 1)
-                ON CONFLICT(icao) DO UPDATE SET
-                    callsign = COALESCE(excluded.callsign, aircraft.callsign),
-                    last_seen = excluded.last_seen,
-                    max_distance_nm = MAX(
-                        aircraft.max_distance_nm,
-                        COALESCE(excluded.max_distance_nm, 0)
-                    ),
-                    max_altitude_ft = MAX(
-                        aircraft.max_altitude_ft,
-                        COALESCE(excluded.max_altitude_ft, 0)
-                    ),
-                    max_speed_kt = MAX(
-                        aircraft.max_speed_kt,
-                        COALESCE(excluded.max_speed_kt, 0)
-                    ),
-                    total_positions = aircraft.total_positions + 1
-                """,
-                (
-                    icao,
-                    callsign,
-                    timestamp,
-                    timestamp,
-                    distance or 0,
-                    altitude or 0,
-                    speed or 0,
-                ),
-            )
-
-            # 3. The flight this position belongs to.
+            # 2. The flight this position belongs to.
             record_flight_session(
                 conn,
                 icao,
                 callsign,
-                timestamp,
+                moment,
                 lat,
                 lon,
                 altitude,
                 speed,
                 distance,
             )
-            best.add(icao, callsign, timestamp, (lat, lon), distance=distance, altitude=altitude, speed=speed)
+            best.add(icao, callsign, moment, (lat, lon), distance=distance, altitude=altitude, speed=speed)
 
         current_time = time.time()
         if current_time - last_save >= SAVE_INTERVAL:

@@ -23,11 +23,22 @@ DB_FILE = DATA / "flights.db"
 AGENT = {"User-Agent": "My-Sky-ADS-B/1.0"}     # how this program names itself to other services
 
 NO_LOCATION = "Your location is not set."
+LITTLE_SPACE = 20_000_000        # bytes: with less than this nothing can be saved for long
+CARD_FULL = "The memory card is full, so new flights may not be saved. Please make some room on it."
 NO_READSB = "There is no data from the receiver. Please check that it is connected and that your decoder, like Glint, readsb or ultrafeeder, is running."
 RUN_SETUP = "sudo my-sky-setup" if PACKAGED else "python3 setup.py"
 RUN_UPDATE = "sudo my-sky-update" if PACKAGED else "git pull, then python3 setup.py"
 LATEST_RELEASE = "https://github.com/darshan64-bit/my-sky/releases/latest"
 CHANGES_FILE = "https://raw.githubusercontent.com/darshan64-bit/my-sky/v{version}/docs/CHANGES.md"
+
+
+def free_space():
+    """How many bytes the card has left for My Sky."""
+    try:
+        disk = os.statvfs(DATA)
+        return disk.f_bavail * disk.f_frsize
+    except OSError:
+        return LITTLE_SPACE         # nobody knows
 
 
 def read_json(path, default):

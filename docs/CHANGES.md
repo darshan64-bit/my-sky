@@ -25,6 +25,14 @@ your settings and history stay.
 - "Day in 60 seconds" shows a faint map under the flights, so you see where the coast and the towns are. Its
   button in History says which day it plays. Two new buttons: "Map" turns the map off, and "Labels" shows
   flight numbers beside the aircraft. With a hidden station there is no map, as its middle would show where you are.
+- Positions are saved with the time at which the aircraft was there, not with the time they were read. They
+  were up to 5 seconds late before, so replays are more exact now.
+- When the memory card is full, the recorder does not stop any more. It deletes what is too old, tries again
+  every minute, and the page says that the card is full.
+- Each position is written once now, not twice. The second place, a list of aircraft, was not read by anything.
+- Too many wrong settings codes lock out only the device that tried them, not everyone.
+- Fixed: very old saved positions could keep the heatmap empty.
+- The install line for Glint checks the download, as the one for My Sky does.
 - The Station page opens much faster. It waited more than half a second each time to measure the load of the
   processor. While a page is open, that is known already.
 

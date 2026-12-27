@@ -15,11 +15,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import app          # noqa: E402
 import collector    # noqa: E402
+import receiver     # noqa: E402
 import records      # noqa: E402
 import settings     # noqa: E402
 import trends       # noqa: E402
 
 DAY = 86400
+SCHEMA = (settings.FOLDER / "schema.sql").read_text(encoding="utf-8")
 
 
 def same(found, expected, what):
@@ -232,4 +234,88 @@ same((0 <= status["cpu"] <= 100, time.monotonic() - began < .5), (True, True), "
 app.processor_before = (first[0] - 3000, 0, 0)
 began, status = time.monotonic(), app.app.test_client().get("/api/station-status").get_json()
 same((0 <= status["cpu"] <= 100, time.monotonic() - began >= .6), (True, True), "an old measurement is not used")
+
+# A position is saved with the time at which the aircraft was there, also for its flight, and never with nonsense
+same([collector.time_to_save(moment, 1000) for moment in (997.5, 1000, None, 1001, 800)], [997.5, 1000, 1000, 1000, 1000], "the time of a position")
+
+
+class Enough(Exception):
+    """Ends the recorder, which would go on for ever."""
+
+
+def record(conn, looks):
+    """Let the recorder see these lists of aircraft, one after the other. Each is (aircraft, how old the list is)."""
+    looks, usual = iter(looks), (receiver.aircraft, time.sleep)
+
+    def look():
+        heard = next(looks, None)
+        if heard is None:
+            raise Enough
+        return heard[0], time.time() - heard[1]
+    receiver.aircraft, collector.time.sleep = look, lambda seconds: None
+    try:
+        collector.collect(conn, records.Records(conn))
+    except Enough:
+        conn.commit()
+    finally:
+        receiver.aircraft, collector.time.sleep = usual
+
+
+def heard(seen, lat=None, **more):
+    return {"hex": "abc123", "flight": "TST1", "lat": settings.LATITUDE + (lat or 0), "lon": settings.LONGITUDE, "alt_baro": 9000, "gs": 300, "seen_pos": seen, **more}
+
+
+settings.HISTORY, settings.refresh = True, lambda: False
+conn = sqlite3.connect(":memory:")
+conn.executescript(SCHEMA)
+collector.create_session_table(conn)
+collector.add_lowest(conn, time.time())
+began = time.time()
+record(conn, [([heard(4)], 1), ([heard(1, .001, alt_baro="ground")], 1), ([heard(1, .001, alt_baro="ground")], 1)])
+saved = conn.execute("SELECT timestamp, altitude_ft FROM positions ORDER BY id").fetchall()
+flight = conn.execute("SELECT first_seen, last_seen, total_positions FROM flight_sessions").fetchall()
+same(([round(began - moment) for moment, _ in saved], [feet for _, feet in saved]), ([5, 2], [9000, 0]), "each position with its own time, and once")
+same(flight, [(saved[0][0], saved[1][0], 2)], "the flight begins and ends with its positions")
+same(conn.execute("SELECT COUNT(*) FROM aircraft").fetchone(), (0,), "nothing goes into the table that nobody reads")
+
+# A full card: what is too old makes room, and the recorder goes on
+conn = sqlite3.connect(":memory:")
+conn.executescript(SCHEMA)
+collector.create_session_table(conn)
+collector.add_lowest(conn, time.time())
+long_ago = time.time() - 90 * 86400
+conn.executemany("INSERT INTO positions (timestamp, icao, latitude, longitude) VALUES (?, 'old', 1, 1)", [(long_ago + n,) for n in range(3000)])
+conn.commit()
+conn.execute(f"PRAGMA max_page_count = {conn.execute('PRAGMA page_count').fetchone()[0]}")
+many = [([dict(heard(1), hex=f"{n:06x}") for n in range(400)], 0)]
+try:
+    record(conn, many)
+    full = None
+except sqlite3.OperationalError as error:
+    full = error
+same((full is not None, collector.card_is_full(full), collector.card_is_full(sqlite3.OperationalError("no such table"))), (True, True, False), "a full card is noticed, and nothing else is taken for one")
+collector.make_room(conn)
+record(conn, many)
+same([conn.execute(f"SELECT COUNT(*) FROM positions WHERE icao {how} 'old'").fetchone()[0] for how in ("=", "<>")], [0, 400], "the oldest go, and the new ones are saved")
+usual, settings.free_space = settings.free_space, lambda: 5_000_000
+same(settings.CARD_FULL in app.problems(), True, "the page says that the card is full")
+settings.free_space = lambda: 50_000_000
+same(settings.CARD_FULL in app.problems(), False, "and it does not say so before")
+settings.free_space = usual
+
+# Too many wrong codes lock out only the one who tried them
+settings.CODE = "right123"
+
+
+def ask(code, address):
+    with app.app.test_request_context(headers={"X-Settings-Code": code}, environ_base={"REMOTE_ADDR": address}):
+        problem = app.code_problem()
+        return problem[1] if problem else 200
+
+
+same([ask("wrong", "192.0.2.7") for _ in range(11)], [403] * 10 + [429], "ten wrong codes are enough")
+same((ask("right123", "192.0.2.7"), ask("right123", "::ffff:192.0.2.7"), ask("right123", "192.0.2.8")), (429, 429, 200), "others still get in")
+same([ask("wrong", f"2001:db8::{n}") for n in range(11)][-1], 429, "a computer with many addresses counts once")
+same(ask("right123", "2001:db8:0:1::1"), 200, "the next network does not")
+app.wrong_codes.clear()
 print("All checks passed.")

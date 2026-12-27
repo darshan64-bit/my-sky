@@ -101,6 +101,8 @@ gap = straight(47, 10.9, 47, 11.2, 38000, 100) + [(t + 400, *rest) for t, *rest 
 columns = Drawn(sky(gap), 47, 11.4).columns(3)
 check(columns.count(0) > 10, "five minutes without a signal stay empty")
 check(heatmap.make(sky(), 47, 11.4, START) is None, "without flights there is nothing to show")
+mixed = [(t, lat, lon, "ground" if n % 5 == 0 else feet) for n, (t, lat, lon, feet) in enumerate(straight(47, 11, 47.3, 11.6, 5000))]
+check(heatmap.make(sky(mixed), 47, 11.4, START - 1, 0) == heatmap.make(sky(straight(47, 11, 47.3, 11.6, 5000)), 47, 11.4, START - 1, 0), "very old rows with the word ground count as low")
 check(heatmap.make(sky([(0, 47, 11, 38000)]), 47, 11.4, START - 1, 0) is None, "nor with a single position")
 conn = sky(straight(47, 10.6, 47, 12.2, 38000), [(t + 5000, *rest) for t, *rest in straight(46.8, 10.6, 46.8, 12.2, 38000)])
 check(abs(Drawn(conn, 47, 11.4, START + 3000).middle(3)[0] - 46.8) < .01, "older flights are left out")
