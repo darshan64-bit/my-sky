@@ -639,6 +639,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .film-from .btn { flex: none; display: inline-flex; align-items: center; gap: 8px; }
 .film { width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: #e8edf7; background: #04060c; user-select: none; -webkit-user-select: none; }
 .film canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#film-map { opacity: .9; }
+#film-map.osm { opacity: .4; }
 .film-head { position: absolute; inset: 0 0 auto; display: flex; align-items: flex-start; gap: 14px; padding: calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left)); font-size: 13px; line-height: 1.45; color: #9aa7bf; pointer-events: none; }
 .film-head > div:first-child { min-width: 0; margin-right: auto; }
 .film-head b { font-variant-numeric: tabular-nums; color: #e8edf7; }
@@ -656,16 +658,23 @@ tbody tr:last-child td { border-bottom: 0; }
 .film-foot { position: absolute; inset: auto 0 0; max-width: 760px; margin: 0 auto; padding: 0 calc(16px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left)); }
 .film-play, .film-days { display: flex; align-items: center; gap: 14px; }
 .film-play input { flex: 1; min-width: 0; height: 32px; margin: 0; accent-color: #5fd4ff; }
-.film-days { justify-content: space-between; margin-top: 8px; font-size: 12px; color: #9aa7bf; }
-.film-key { display: flex; align-items: center; gap: 8px; }
-.film-key i { width: 110px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, hsl(25 100% 62%), hsl(110 100% 62%), hsl(195 100% 62%), hsl(280 100% 62%)); }
+.film-days { gap: 6px; margin-top: 8px; font-size: 12px; color: #9aa7bf; }
+#film-short { min-width: 74px; text-align: center; white-space: nowrap; color: #e8edf7; }
+.film-shows { display: flex; gap: 6px; margin-left: auto; }
+.film .film-shows button { width: auto; padding: 0 13px; font-size: 13px; }
+.film .film-shows button[aria-pressed="true"] { border-color: #5fd4ff; background: #12324a; color: #bfeaff; }
+#film-credit { margin: 6px 0 -6px; font-size: 10px; text-align: right; color: #7685a3; }
+#film-credit a { color: inherit; }
+@media (max-width: 350px) { .film .film-shows button { padding: 0 8px; font-size: 12px; } .film-shows, .film-days { gap: 4px; } #film-short { min-width: 62px; } }
+.film-head .film-key { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; }
+.film-key i { width: 64px; height: 5px; border-radius: 3px; background: linear-gradient(90deg, hsl(25 100% 62%), hsl(110 100% 62%), hsl(195 100% 62%), hsl(280 100% 62%)); }
 
 /* A phone held sideways: one line below, so that the picture gets the height */
 @media (max-height: 480px) {
     .film-foot { display: flex; gap: 18px; max-width: none; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
     .film-play { flex: 1; }
     .film-days { margin: 0; }
-    .film-key i { width: 60px; }
+    #film-credit { position: absolute; right: 16px; bottom: 100%; margin: 0; }
     #film-says { bottom: calc(62px + env(safe-area-inset-bottom)); }
 }
 
@@ -1131,7 +1140,7 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
     <section class="view page" id="view-history" hidden>
         <div class="page-head">
             <div class="film-from"><div><h1>Flight history</h1><p class="sub" id="history-count" role="status">Loading latest flights…</p></div>
-                <button class="btn" id="film-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>Day in 60 seconds</button></div>
+                <button class="btn" id="film-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span id="film-name">Day in 60 seconds</span></button></div>
             <div class="filters">
                 <label>Airline or flight<button type="button" class="pick" id="history-airline" value="" aria-haspopup="dialog"><span>All airlines</span></button></label>
                 <label>Date<input id="history-date" type="date"></label>
@@ -1297,16 +1306,18 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
 </dialog>
 
 <dialog class="film" id="film" aria-labelledby="film-day">
-    <canvas id="film-ground"></canvas><canvas id="film-sky"></canvas>
+    <canvas id="film-map"></canvas><canvas id="film-ground"></canvas><canvas id="film-sky"></canvas>
     <div class="film-head">
-        <div><b id="film-clock"></b><span id="film-day"></span></div>
+        <div><b id="film-clock"></b><span id="film-day"></span><span class="film-key">low<i></i>high</span></div>
         <div class="film-numbers"><span><b id="film-now"></b> in the air</span><span><b id="film-all"></b> flights so far</span><span id="film-far-line"><b id="film-far"></b> farthest</span></div>
         <button type="button" id="film-close" aria-label="Close">×</button>
     </div>
     <p id="film-says" role="status"></p>
     <div class="film-foot">
         <div class="film-play"><button type="button" id="film-toggle"></button><input type="range" id="film-slider" min="0" value="0" step="60" aria-label="Time of day"></div>
-        <div class="film-days"><button type="button" id="film-before" aria-label="The day before">‹</button><span class="film-key">low<i></i>high</span><button type="button" id="film-after" aria-label="The next day">›</button></div>
+        <div class="film-days"><button type="button" id="film-before" aria-label="The day before">‹</button><b id="film-short"></b><button type="button" id="film-after" aria-label="The next day">›</button>
+            <span class="film-shows"><button type="button" id="film-map-on" title="A faint map under the flights">Map</button><button type="button" id="film-names-on" title="Flight numbers beside the aircraft">Labels</button></span></div>
+        <p id="film-credit"></p>
     </div>
 </dialog>
 
@@ -5602,6 +5613,7 @@ function flightRow(f) {
 // Load History from the start, or the next page.
 async function loadHistory(reset) {
     const request = ++history_.request;                 // a newer filter choice wins over a slow older one
+    nameFilm();
     const airline = $('history-airline').value, date = $('history-date').value, order = $('history-sort').value;
     if (reset) {
         closePlayback(); closePlacard();
@@ -5718,9 +5730,15 @@ addEventListener('scroll', () => { if (placard) closePlacard(); }, { passive: tr
 // the rest. On the lower canvas every flight leaves a faint line for good, on the upper one fly the aircraft with their trails.
 const FILM_PACE = 86400 / 60, FILM_TRAIL = 1100, FILM_GAP = 300;     // seconds of the day: in one second, behind an aircraft, without a signal
 const FILM_COLOURS = Array.from({ length: 32 }, (_, i) => `hsl(${25 + i * 255 / 31}, 100%, 62%)`);
-const film = { day: null, request: 0, lines: null, at: 0, last: 0, playing: false, frame: 0, timer: 0, held: false, told: 0 };
+const film = { day: null, request: 0, lines: null, at: 0, last: 0, playing: false, frame: 0, timer: 0, held: false, told: 0, map: true, names: false, mapped: null, mapping: 0 };
+try { film.map = localStorage.getItem('filmMap') !== '0'; film.names = localStorage.getItem('filmNames') === '1'; } catch (_) { /* private mode */ }
+// Without a CARTO key it is the map of OpenStreetMap, as on the Live page.
+const FILM_TILES = CARTO_KEY ? `https://basemaps.cartocdn.com/rastertiles/dark_nolabels/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_KEY)}` : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+$('film-map').classList.toggle('osm', !CARTO_KEY);
+$('film-credit').innerHTML = 'Map: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' + (CARTO_KEY ? ' © <a href="https://carto.com/attribution" target="_blank" rel="noopener">CARTO</a>' : '');
 const filmClock = new Intl.DateTimeFormat(LOCALE, { hour: 'numeric', minute: '2-digit' });
 const filmDay = back => { const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() - back); return day; };
+const filmDayName = (back, short) => back === 0 ? 'Today' : back === 1 ? 'Yesterday' : filmDay(back).toLocaleDateString(LOCALE, { weekday: short ? 'short' : undefined, day: 'numeric', month: 'short' });
 function filmSays(text, seconds) {
     clearTimeout(film.timer);
     if (text) $('film-says').textContent = text;
@@ -5734,22 +5752,28 @@ function filmPlays(on) {
     cancelAnimationFrame(film.frame);
     if (on) { film.last = performance.now(); film.frame = requestAnimationFrame(filmStep); }
 }
+// Where a place lies in the film: kilometres east and north of the middle, and how far away.
+function filmFrom(lat0, lon0) {
+    const rad = Math.PI / 180, sin0 = Math.sin(lat0 * rad), cos0 = Math.cos(lat0 * rad);
+    return (lat, lon) => {
+        const north = lat * rad, east = (((lon - lon0 + 540) % 360 + 360) % 360 - 180) * rad, sin = Math.sin(north), cos = Math.cos(north), turn = Math.cos(east);
+        const x = cos * Math.sin(east), y = cos0 * sin - sin0 * cos * turn, side = Math.hypot(x, y), km = Math.atan2(side, sin0 * sin + cos0 * cos * turn) * 6371, k = side ? km / side : 0;
+        return [x * k, y * k, km];
+    };
+}
 // The places of all aircraft, as kilometres east and north of the middle, in one line for each time an aircraft was heard.
 function filmLines(about, bytes) {
     const n = about.places, own = (Kind, from, count) => new Kind(bytes.slice(from, from + count * Kind.BYTES_PER_ELEMENT).buffer);
     const lats = own(Int32Array, 0, n), lons = own(Int32Array, 4 * n, n), times = own(Uint16Array, 8 * n, n), whose = own(Uint16Array, 10 * n, n), heights = own(Uint8Array, 12 * n, n);
-    const rad = Math.PI / 180, turn = v => ((v + 540) % 360 + 360) % 360 - 180;
     let lat0 = receiverLat, lon0 = receiverLon;
     if (!SHOW_STATION) {        // then nothing in the film may tell where it is
         const some = values => values.slice().sort()[n >> 1] / 10000;
         lat0 = some(lats); lon0 = some(lons);
     }
-    const open = new Map(), lines = [], sin0 = Math.sin(lat0 * rad), cos0 = Math.cos(lat0 * rad);
+    const open = new Map(), lines = [], place = filmFrom(lat0, lon0);
     film.reach = 0;
     for (let i = 0; i < n; i++) {
-        const [name, aircraft] = about.flights[whose[i]], t = times[i] * about.step, lat = lats[i] / 10000 * rad, east = turn(lons[i] / 10000 - lon0) * rad;
-        const x0 = Math.cos(lat) * Math.sin(east), y0 = cos0 * Math.sin(lat) - sin0 * Math.cos(lat) * Math.cos(east), z = sin0 * Math.sin(lat) + cos0 * Math.cos(lat) * Math.cos(east);
-        const side = Math.hypot(x0, y0), km = Math.atan2(side, z) * 6371, k = side ? km / side : 0, x = x0 * k, y = y0 * k;
+        const [name, aircraft] = about.flights[whose[i]], t = times[i] * about.step, [x, y, km] = place(lats[i] / 10000, lons[i] / 10000);
         let line = open.get(aircraft), before = line && line.t.length - 1;
         // Too long without a signal, or farther than an aircraft can fly: a new line.
         if (!line || t - line.t[before] > FILM_GAP || Math.hypot(x - line.x[before], y - line.y[before]) > .45 * (t - line.t[before]) + 3) {
@@ -5774,13 +5798,50 @@ function filmSize() {
     });
     Object.assign(film, { wide, high, midX: wide / 2, midY: free / 2, scale: Math.min(wide / 2 - 8, free / 2 - 12) / Math.max(20, film.reach) });
     filmTo(film.at);
+    clearTimeout(film.mapping);
+    film.mapping = setTimeout(filmMap, film.mapped ? 200 : 0);      // not at every step while a window is pulled
+}
+// The usual map is light and colourful: here its picture becomes grey and dark.
+function filmNight(picture) {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }), pen = canvas.getContext('2d');
+    pen.drawImage(picture, 0, 0, 256, 256);
+    for (const [how, colour] of [['saturation', '#808080'], ['difference', '#fff']]) { pen.globalCompositeOperation = how; pen.fillStyle = colour; pen.fillRect(0, 0, 256, 256); }
+    return canvas;
+}
+// The faint map under it all. Map pictures are stretched towards the poles, the film shows true distances from the station.
+// So every picture is cut into small squares, and each one is put where it belongs: then the rings fit the coast.
+function filmMap() {
+    const canvas = $('film-map'), on = film.map && SHOW_STATION && Boolean(film.lines), call = film.mapped = on ? {} : null;
+    $('film-credit').style.visibility = on ? '' : 'hidden';         // it keeps its place, so that nothing jumps
+    if (!on) { canvas.width = 1; return; }
+    const { wide, high, midX, midY, scale } = film, sharp = Math.min(devicePixelRatio || 1, 2), place = filmFrom(receiverLat, receiverLon), pen = canvas.getContext('2d');
+    canvas.width = wide * sharp; canvas.height = high * sharp;
+    const zoom = between(2, Math.round(Math.log2(40075 * Math.cos(receiverLat * Math.PI / 180) * scale * 1.25 / 256)), 10), all = 2 ** zoom, SIDE = 256, CUT = 32;
+    const latOf = y => Math.atan(Math.sinh(Math.PI * (1 - 2 * y / all))) * 180 / Math.PI, lonOf = x => x / all * 360 - 180;
+    const rowOf = lat => { const v = between(-84, lat, 84) * Math.PI / 180; return (1 - Math.asinh(Math.tan(v)) / Math.PI) / 2 * all; };
+    const top = receiverLat + midY / scale / 111, low = receiverLat - (high - midY) / scale / 111, side = midX / scale / 111 / Math.max(.15, Math.cos(Math.min(84, Math.max(Math.abs(top), Math.abs(low))) * Math.PI / 180));
+    const at = (x, y) => { const [east, north] = place(latOf(y), lonOf(x)); return [(midX + east * scale) * sharp, (midY - north * scale) * sharp]; };
+    const [left, right] = [receiverLon - side, receiverLon + side].map(lon => Math.floor((lon + 180) / 360 * all));
+    for (let row = Math.max(0, Math.floor(rowOf(top))); row <= Math.min(all - 1, Math.floor(rowOf(low))); row++) for (let column = left; column <= Math.min(right, left + all - 1); column++) {
+        const picture = new Image();
+        picture.onload = () => {
+            if (film.mapped !== call) return;
+            const part = CUT / SIDE, from = CARTO_KEY ? picture : filmNight(picture);
+            for (let y = 0; y < SIDE; y += CUT) for (let x = 0; x < SIDE; x += CUT) {
+                const px = column + x / SIDE, py = row + y / SIDE, [ax, ay] = at(px, py), [bx, by] = at(px + part, py), [cx, cy] = at(px, py + part);
+                pen.setTransform((bx - ax) / CUT, (by - ay) / CUT, (cx - ax) / CUT, (cy - ay) / CUT, ax, ay);
+                pen.drawImage(from, x, y, CUT, CUT, 0, 0, CUT + .7, CUT + .7);        // a little over the edge, or thin gaps show
+            }
+        };
+        picture.src = FILM_TILES.replace('{z}', zoom).replace('{x}', (column % all + all) % all).replace('{y}', row);
+    }
 }
 function filmTo(at) {
     const [ground] = film.pens, { midX, midY, scale } = film;
     ground.clearRect(0, 0, film.wide, film.high);
     if (SHOW_STATION) {
         const step = CIRCLE_STEPS.find(step => film.reach / UNIT_KM / step < 3.5) || 500;
-        Object.assign(ground, { globalCompositeOperation: 'source-over', globalAlpha: 1, strokeStyle: '#1e2b46', fillStyle: '#7685a3', lineWidth: 1, font: '11px system-ui, sans-serif', textAlign: 'center' });
+        Object.assign(ground, { globalCompositeOperation: 'source-over', globalAlpha: 1, strokeStyle: '#3b5079', fillStyle: '#a3b2cf', lineWidth: 1, font: '11px system-ui, sans-serif', textAlign: 'center' });
         for (let n = 1; n * step * UNIT_KM < film.reach; n++) {
             const r = n * step * UNIT_KM * scale;
             ground.beginPath(); ground.arc(midX, midY, r, 0, 7); ground.stroke(); ground.fillText(`${n * step} ${UNIT}`, midX, midY - r - 4);
@@ -5822,6 +5883,7 @@ function filmForward(quiet) {
 function filmDraw() {
     const sky = film.pens[1], { midX, midY, scale, at } = film;
     let flying = 0;
+    const taken = [];
     sky.clearRect(0, 0, film.wide, film.high);
     sky.globalCompositeOperation = 'lighter';
     for (const line of film.lines) {
@@ -5852,8 +5914,10 @@ function filmDraw() {
         if (!up) continue;
         sky.fillStyle = FILM_COLOURS[c[line.at - 1]]; sky.globalAlpha = .3; sky.beginPath(); sky.arc(headX, headY, 7, 0, 7); sky.fill();
         sky.fillStyle = '#fff'; sky.globalAlpha = 1; sky.beginPath(); sky.arc(headX, headY, 2, 0, 7); sky.fill();
+        if (film.names && line.name) taken.push([line, headX, headY]);
     }
     sky.globalAlpha = 1;
+    if (taken.length) filmNames(sky, taken);
     if (SHOW_STATION) { sky.fillStyle = '#fff'; sky.beginPath(); sky.arc(midX, midY, 3, 0, 7); sky.fill(); }
     // The numbers change ten times a second, which is as quick as anybody can read
     if (film.playing && performance.now() - film.told < 100) return;
@@ -5861,6 +5925,17 @@ function filmDraw() {
     setText('film-clock', filmClock.format((film.start + Math.min(at, film.end - 60)) * 1000));
     setText('film-now', String(flying)); setText('film-all', num(film.begun)); setText('film-far', away(film.far));
     if (!film.held) $('film-slider').value = at;
+}
+// Flight numbers, only where they do not cover another one. Who has one keeps it, so that they do not flicker.
+function filmNames(sky, flying) {
+    const boxes = [];
+    Object.assign(sky, { globalCompositeOperation: 'source-over', font: '600 11px system-ui, sans-serif', textAlign: 'left', fillStyle: '#dfe7f5', strokeStyle: '#04060c', lineWidth: 3, lineJoin: 'round' });
+    for (const [line, x, y] of flying.sort((a, b) => (b[0].named || 0) - (a[0].named || 0))) {
+        const long = line.long ||= sky.measureText(line.name).width, left = x + 9 + long > film.wide - 4 ? x - 9 - long : x + 9;
+        if (boxes.some(([bx, by, end]) => left < end + 4 && left + long + 4 > bx && Math.abs(y - by) < 13)) { line.named = 0; continue; }
+        boxes.push([left, y, left + long]); line.named = 1;
+        sky.strokeText(line.name, left, y + 4); sky.fillText(line.name, left, y + 4);
+    }
 }
 function filmStep(now) {
     film.at = Math.min(film.end, film.at + Math.min(50, now - film.last) / 1000 * FILM_PACE);
@@ -5877,9 +5952,11 @@ async function loadFilm(back, either) {
     filmPlays(false);
     Object.assign(film, { day: back, lines: null, at: 0 });
     ['film-ground', 'film-sky'].forEach(id => { $(id).width = 1; });
+    filmMap();
     ['film-clock', 'film-now', 'film-all', 'film-far'].forEach(id => { $(id).textContent = '–'; });
     $('film-far-line').hidden = !SHOW_STATION;
-    $('film-day').textContent = day.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+    $('film-day').textContent = day.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'short' });
+    $('film-short').textContent = filmDayName(back, true);
     $('film-before').disabled = back >= KEEP_DAYS; $('film-after').disabled = back <= 0;
     $('film-toggle').disabled = $('film-slider').disabled = true;
     if (back < 0) return filmSays('This day is still to come.');
@@ -5905,13 +5982,26 @@ async function loadFilm(back, either) {
         if (request === film.request) filmSays('It could not be loaded. Please try again.');
     }
 }
+// How many days back the chosen date is. Without one it is yesterday, the last whole day.
+const filmChosen = () => { const date = $('history-date').value; return date ? Math.round((filmDay(0) - new Date(date + 'T00:00:00')) / 86400000) : 1; };
+const nameFilm = () => setText('film-name', `${filmDayName(filmChosen())} in 60 seconds`);
+for (const [id, what, key] of [['film-map-on', 'map', 'filmMap'], ['film-names-on', 'names', 'filmNames']]) {
+    $(id).setAttribute('aria-pressed', String(film[what]));
+    $(id).addEventListener('click', () => {
+        film[what] = !film[what];
+        $(id).setAttribute('aria-pressed', String(film[what]));
+        try { localStorage.setItem(key, film[what] ? '1' : '0'); } catch (_) { /* private mode */ }
+        if (what === 'map') filmMap(); else if (film.lines) filmDraw();
+    });
+}
+$('film-map-on').hidden = $('film-credit').hidden = !SHOW_STATION;        // the middle of a map would tell where the station is
 $('film-open').addEventListener('click', () => {
-    const date = $('history-date').value, chosen = date ? Math.round((filmDay(0) - new Date(date + 'T00:00:00')) / 86400000) : 1;
+    const date = $('history-date').value, chosen = filmChosen();
     $('film').showModal();
     loadFilm(chosen, !date);
 });
 $('film-close').addEventListener('click', () => $('film').close());
-$('film').addEventListener('close', () => { film.request++; filmPlays(false); filmSays(''); Object.assign(film, { lines: null, pens: null, about: null }); ['film-ground', 'film-sky'].forEach(id => { $(id).width = 1; }); });
+$('film').addEventListener('close', () => { film.request++; filmPlays(false); filmSays(''); Object.assign(film, { lines: null, pens: null, about: null }); filmMap(); ['film-ground', 'film-sky'].forEach(id => { $(id).width = 1; }); });
 $('film-toggle').addEventListener('click', () => { if (!film.lines) return; if (film.at >= film.end) { filmSays(''); filmTo(Number($('film-slider').min)); } filmPlays(!film.playing); });
 $('film-slider').addEventListener('input', () => { if (film.lines) { film.held = true; filmTo(Number($('film-slider').value)); film.held = false; } });
 // From a day outside the history they lead back into it.

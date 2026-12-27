@@ -74,7 +74,8 @@ on the Settings page. The ones I recommend are marked with a star.
 - The Station page shows how your receiver and your Pi are doing. Press Trends there to see
   your flights by the hour, your reception and the temperature of the Pi.
 - In History you can pick one airline or one day, search for a flight number or an ICAO code, or sort by the farthest or the lowest flight.
-- Press "Day in 60 seconds" in History to watch all flights of a day in one minute.
+- Press "Yesterday in 60 seconds" in History to watch all flights of a day in one minute, on a faint map.
+  Choose a date first to see another day.
 - Click a record at the top, like Farthest, to see which flight it was.
 - It has a light and a dark look, and it changes by itself in the evening, by the clock of your phone
   or laptop.

@@ -156,7 +156,7 @@ saves space, but it does not write much less: the path of an aircraft in range i
 as long as you can see it.
 
 **In your browser:** the light or dark look, the order of the list, whether Technical data is open,
-what you chose in the Layers menu, the ground you chose in 3D, whether you closed the settings at
+what you chose in the Layers menu, the Map and Labels buttons of "Day in 60 seconds", the ground you chose in 3D, whether you closed the settings at
 your first visit, the last aircraft on the map until you close the tab, and your settings code if
 you entered it. "Close" on the Settings page deletes the code from the browser.
 
@@ -179,7 +179,7 @@ This is what they get:
 |---|---|
 | The first three characters of the codes of aircraft on your map, and of past flights that you look at | GitHub, where My Sky reads its [list of aircraft](https://github.com/darshan64-bit/my-sky-aircraft) |
 | The three letters of the airline when you open a flight, or the first letter when only its name is missing | GitHub, where My Sky reads its [list of routes](https://github.com/darshan64-bit/my-sky-routes) |
-| The map area you are looking at | The map, satellite, hill and weather services, from your browser |
+| The map area you are looking at, also in "Day in 60 seconds" | The map, satellite, hill and weather services, from your browser |
 | Your location, rounded to about 10 km | OpenStreetMap servers (for town names), until one of them answers |
 | That a My Sky is running, once a day while the website is open | GitHub, to see if there is a newer version |
 | Your map and weather keys, if you use them | CARTO and OpenWeather, who gave them to you |
