@@ -164,6 +164,9 @@ conn.execute("INSERT INTO positions (timestamp, icao, callsign, latitude, longit
 conn.execute("INSERT INTO positions (timestamp, icao, latitude, longitude, altitude_ft) VALUES (?, 'later', 47, 11, 100)", (START + 86400,))
 about, columns = shown(conn, *day)
 check(about["aircraft"] == 2 and about["flights"][-1] == ["DLH1", 0], "a new flight number is not another aircraft, and the next day stays out")
+conn.executemany("INSERT INTO flight_sessions (icao, first_seen, last_seen) VALUES ('x', ?, ?)",
+                 [(START + a, START + b) for a, b in ((-900, -1), (-900, 60), (100, 200), (5000, 90000), (86400, 86500))])
+check(shown(conn, *day)[0]["begins"] == about["begins"] + [0, 50, 2500], "every flight that was heard that day counts once, also over midnight")
 check(columns[4][-1] == film.UNKNOWN, "an unknown altitude is said to be unknown")
 check(film.make(conn, START - 86400, START, 0) is None, "a day without flights has no film")
 few, film.MANY = film.MANY, 61

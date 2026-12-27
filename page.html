@@ -1300,7 +1300,7 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
     <canvas id="film-ground"></canvas><canvas id="film-sky"></canvas>
     <div class="film-head">
         <div><b id="film-clock"></b><span id="film-day"></span></div>
-        <div class="film-numbers"><span><b id="film-now"></b> in the air</span><span><b id="film-all"></b> aircraft so far</span><span id="film-far-line"><b id="film-far"></b> farthest</span></div>
+        <div class="film-numbers"><span><b id="film-now"></b> in the air</span><span><b id="film-all"></b> flights so far</span><span id="film-far-line"><b id="film-far"></b> farthest</span></div>
         <button type="button" id="film-close" aria-label="Close">×</button>
     </div>
     <p id="film-says" role="status"></p>
@@ -5753,7 +5753,7 @@ function filmLines(about, bytes) {
         let line = open.get(aircraft), before = line && line.t.length - 1;
         // Too long without a signal, or farther than an aircraft can fly: a new line.
         if (!line || t - line.t[before] > FILM_GAP || Math.hypot(x - line.x[before], y - line.y[before]) > .45 * (t - line.t[before]) + 3) {
-            line = { aircraft, name, t: [], x: [], y: [], c: [], at: 0 };
+            line = { name, t: [], x: [], y: [], c: [], at: 0 };
             open.set(aircraft, line); lines.push(line); before = -1;
         }
         line.name = name || line.name;
@@ -5788,17 +5788,18 @@ function filmTo(at) {
     }
     Object.assign(ground, { globalCompositeOperation: 'lighter', globalAlpha: .16, lineWidth: 1.1 });
     film.lines.forEach(line => { line.at = 0; });
-    Object.assign(film, { at, far: 0, heard: new Set() });
+    Object.assign(film, { at, far: 0, begun: 0 });
     filmForward(true);
     filmDraw();
 }
 // Every flight moves on to the time of the film, and its faint line grows.
 function filmForward(quiet) {
+    const { begins, step } = film.about;
+    while (film.begun < begins.length && begins[film.begun] * step <= film.at) film.begun++;
     const [ground] = film.pens, { midX, midY, scale } = film;
     for (const line of film.lines) {
         const { t, x, y, c } = line;
         if (line.at >= t.length || t[line.at] > film.at) continue;
-        film.heard.add(line.aircraft);
         let colour = -1;        // one stroke for as long as the colour stays the same
         for (; line.at < t.length && t[line.at] <= film.at; line.at++) {
             const i = line.at;
@@ -5858,7 +5859,7 @@ function filmDraw() {
     if (film.playing && performance.now() - film.told < 100) return;
     film.told = performance.now();
     setText('film-clock', filmClock.format((film.start + Math.min(at, film.end - 60)) * 1000));
-    setText('film-now', String(flying)); setText('film-all', num(film.heard.size)); setText('film-far', away(film.far));
+    setText('film-now', String(flying)); setText('film-all', num(film.begun)); setText('film-far', away(film.far));
     if (!film.held) $('film-slider').value = at;
 }
 function filmStep(now) {
@@ -5867,7 +5868,7 @@ function filmStep(now) {
     filmForward(); filmDraw();
     if (film.at < film.end) { film.frame = requestAnimationFrame(filmStep); return; }
     filmPlays(false); filmDraw();
-    filmSays(`${num(film.about.aircraft)} aircraft, ${num(film.about.positions)} positions, one antenna`, 8);
+    filmSays(`${num(film.about.begins.length)} flights, ${num(film.about.positions)} positions, one antenna`, 8);
 }
 // The film of the day that lies so many days back. "Either" is for the first one: today, if there was no yesterday yet.
 async function loadFilm(back, either) {
@@ -5910,7 +5911,7 @@ $('film-open').addEventListener('click', () => {
     loadFilm(chosen, !date);
 });
 $('film-close').addEventListener('click', () => $('film').close());
-$('film').addEventListener('close', () => { film.request++; filmPlays(false); filmSays(''); Object.assign(film, { lines: null, pens: null, heard: null, about: null }); ['film-ground', 'film-sky'].forEach(id => { $(id).width = 1; }); });
+$('film').addEventListener('close', () => { film.request++; filmPlays(false); filmSays(''); Object.assign(film, { lines: null, pens: null, about: null }); ['film-ground', 'film-sky'].forEach(id => { $(id).width = 1; }); });
 $('film-toggle').addEventListener('click', () => { if (!film.lines) return; if (film.at >= film.end) { filmSays(''); filmTo(Number($('film-slider').min)); } filmPlays(!film.playing); });
 $('film-slider').addEventListener('input', () => { if (film.lines) { film.held = true; filmTo(Number($('film-slider').value)); film.held = false; } });
 // From a day outside the history they lead back into it.

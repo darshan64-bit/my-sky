@@ -47,7 +47,10 @@ def make(conn, start, end, rest=.002):
         times.append(int((moment - start) / STEP))
         whose.append(flights.setdefault(flight, len(flights)))
         heights.append(max(0, min(UNKNOWN - 1, round(feet / 200))) if isinstance(feet, (int, float)) else 0 if feet == "ground" else UNKNOWN)
-    about = {"available": True, "start": start, "step": STEP, "places": len(times), "positions": count, "aircraft": len(aircraft), "flights": list(flights)}
+    # When each flight was first heard that day, counted as Trends counts them: an aircraft can fly several times a day.
+    begins = [max(0, int((first - start) / STEP)) for first, in conn.execute(
+        "SELECT first_seen FROM flight_sessions WHERE last_seen >= ? AND first_seen < ? ORDER BY first_seen", (start, end))]
+    about = {"available": True, "start": start, "step": STEP, "places": len(times), "positions": count, "aircraft": len(aircraft), "flights": list(flights), "begins": begins}
     packer = zlib.compressobj(6, zlib.DEFLATED, 31)
     parts = [packer.compress(json.dumps(about, separators=(",", ":")).encode() + b"\n")]
     for column in (lats, lons, times, whose, heights):
