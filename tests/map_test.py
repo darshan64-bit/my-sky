@@ -209,4 +209,9 @@ check(sum(len(answer) for answer, _ in days.ready.values()) <= film.ROOM, "they 
 later, time.time = time.time, lambda: now + film.FRESH + 5
 days.get(opened, *today, now - 7 * 86400)
 check(made[-1] == today and len(made) == 4, "today is made again after five minutes")
+midnight = now - 60, now + film.FRESH - 30         # over for 35 seconds
+days.get(opened, *midnight, now - 7 * 86400)
+time.time = lambda: now + 2 * film.FRESH + 20
+days.get(opened, *midnight, now - 7 * 86400)
+check(made[-2:] == [midnight, midnight], "a day that has just ended is made again: its last positions come a little later")
 time.time, film.make = later, real

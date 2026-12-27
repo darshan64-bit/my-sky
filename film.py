@@ -124,8 +124,9 @@ class Films:
             finally:
                 conn.close()
             now = time.time()
-            # A day that is not over grows, and one at the end of the history shrinks.
-            good_for = FRESH if end > now - 60 else 3600 if start < oldest + 86400 else 86400
+            # A day that is not over grows, also in the first minutes after it: the last positions are saved a little later.
+            # And a day at the end of the history shrinks.
+            good_for = FRESH if end > now - FRESH else 3600 if start < oldest + 86400 else 86400
             ready = {key: kept for key, kept in self.ready.items() if key != wanted and now < kept[1]}
             ready[wanted] = answer, now + good_for
             while len(ready) > 1 and sum(len(kept[0] or b"") for kept in ready.values()) > ROOM:
