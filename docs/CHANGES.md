@@ -4,6 +4,15 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## Next version
+
+- 3D follows the real sun. In the evening the sun goes down, and at night the ground is dark, with stars and moonlight. In a
+  replay the time of the flight counts: a flight at 2 in the morning is dark, also when you watch it at noon.
+- At night the towns light up. Where they are and how bright they are comes from a night picture by NASA from 2016. The single
+  small lights are drawn. The pictures are loaded only at night, about half a megabyte.
+- Planes have lights at night: red on the left, green on the right, white flashes, lit windows, and landing lights below 10,000 feet.
+- 3D: high mountains at the edge of the view no longer have holes.
+
 ## 0.9.33 (28 December 2026)
 
 - 3D: the ground is clearer from every height. Roads, fields and rivers stand out more, also from 40,000 feet. Close to the
