@@ -204,7 +204,9 @@ def main():
     check(all(kept_by_browsers(path) == "no-store" for path in ("/", "/api/stats", "/api/live", "/api/coverage")), "browsers keep no old numbers")
     range_km = json.loads(get("/api/coverage")[1])["max_range_km"]
     check(range_km > 0, "and the range is known")
-    check(abs(json.loads(get("/api/station-status")[1])["max_range_nm"] * 1.852 - range_km) < 1, "also on the Station page")
+    # The made-up aircraft fly on, and new positions may be saved between the two questions: then it is a little farther.
+    on_station = json.loads(get("/api/station-status")[1])["max_range_nm"] * 1.852
+    check(-1 < on_station - range_km < 8, f"also on the Station page ({range_km}, {on_station:.1f})")
     check(sum(json.loads(get("/api/trends")[1])["flights"]["today"]) == 2, "and the flights of each hour")
     check(settings_page(code, {"history": True, "days": 30})[1]["days"] == 30, "and on again, with 30 days")
     check(settings_page(code, {"days": 31})[0] == 400, "but not with more")
