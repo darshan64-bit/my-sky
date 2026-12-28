@@ -1107,6 +1107,18 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
     .three-key span::before { width: 8px; height: 8px; border-radius: 50%; }
     .three-key .no-signal::before { width: 21px; height: 7px; border-radius: 4px; }
 }
+/* A translator puts its words into <font>. They can be much longer, so they may not push anything out of its place. */
+.feed > font { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.three-foot dt, .three-foot dd { white-space: nowrap; }
+.tabs a { overflow: hidden; }
+.tabs a > font { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gauge:has(font), .card dl > div:has(> dt > font), .card dt:has(font) { min-width: 0; }
+.card dt > font { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-head, .pb-head { overflow-wrap: anywhere; }
+.page-head > div, .film-from > div, .pb-head > div { min-width: 0; }
+.film-from .btn { flex: 0 0 auto; max-width: 66%; }
+.film-from .btn span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.three-foot .three-key:has(font) { flex-wrap: wrap; justify-content: flex-start; gap: 3px 10px; }
 </style>
 </head>
 <body class="on-live">
@@ -1115,7 +1127,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
     <div class="brand">
         <img src="/static/icon.svg" alt="" width="40" height="40">
         <div>
-            <b>@@NAME@@</b>
+            <b translate="no">@@NAME@@</b>
             <span class="feed" id="feed" role="status">Connecting…</span>
         </div>
     </div>
@@ -1127,7 +1139,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
         <a href="#settings" data-view="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>Settings</a>
     </nav>
     <dl class="hero">
-        <div><dt>Live<span class="rest"> aircraft</span></dt><dd><span id="live-count">–</span> <small id="lost-count"></small></dd></div>
+        <div><dt>Live<span class="rest"> aircraft</span></dt><dd translate="no"><span id="live-count">–</span> <small id="lost-count"></small></dd></div>
     </dl>
     <div id="theme" role="group" aria-label="Colour theme">
         <button type="button" data-mode="auto" title="Light by day, dark by night at the station">Auto</button>
@@ -1136,12 +1148,12 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
     </div>
     <button type="button" class="kiosk-close" id="kiosk-close" aria-label="Leave kiosk mode" title="Leave kiosk mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <dl class="stats">
-        <div><dt><span class="rest">Flights </span><span class="cap">today</span></dt><dd id="tracked-today">–</dd></div>
-        <div id="kept-card"><dt><span class="rest">Flights </span>@@DAYS@@d</dt><dd id="tracked-days">–</dd></div>
-        <div id="day-card" hidden><dt>Busiest<span class="rest"> day</span></dt><dd><button type="button" class="record" data-record="day">–</button></dd></div>
-        <div><dt>Farthest</dt><dd><button type="button" class="record" data-record="distance">–</button></dd></div>
-        <div><dt>Highest</dt><dd><button type="button" class="record" data-record="altitude">–</button></dd></div>
-        <div><dt>Fastest</dt><dd><button type="button" class="record" data-record="speed">–</button></dd></div>
+        <div><dt><span class="rest">Flights </span><span class="cap">today</span></dt><dd translate="no" id="tracked-today">–</dd></div>
+        <div id="kept-card"><dt><span class="rest">Flights </span>@@DAYS@@d</dt><dd translate="no" id="tracked-days">–</dd></div>
+        <div id="day-card" hidden><dt>Busiest<span class="rest"> day</span></dt><dd translate="no"><button type="button" class="record" data-record="day">–</button></dd></div>
+        <div><dt>Farthest</dt><dd translate="no"><button type="button" class="record" data-record="distance">–</button></dd></div>
+        <div><dt>Highest</dt><dd translate="no"><button type="button" class="record" data-record="altitude">–</button></dd></div>
+        <div><dt>Fastest</dt><dd translate="no"><button type="button" class="record" data-record="speed">–</button></dd></div>
     </dl>
 </header>
 <div class="problems" id="problems" role="status" hidden></div>
@@ -1160,7 +1172,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
                 </div>
             </div>
             <div class="map-wrap" id="map-wrap">
-                <div id="map"></div>
+                <div id="map" translate="no"></div>
                 <div id="sky-view" hidden><i id="sky-air"></i><i id="sky-land"></i><canvas id="sky-canvas" tabindex="0" role="img" aria-label="The sky around the station, with every aircraft in its true direction. Drag, swipe with two fingers or use the arrow keys to turn around. The list has the same aircraft."></canvas></div>
                 <div class="layers">
                     <button class="switch" id="sky-toggle" type="button" aria-pressed="false" title="Look up: the sky around the station">Look up</button>
@@ -1370,9 +1382,9 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
 <dialog class="three" id="three" aria-labelledby="three-name">
     <div class="three-stage" id="three-stage">
         <canvas id="three-canvas"></canvas>
-        <div class="three-names" id="three-names" aria-hidden="true"></div>
+        <div class="three-names" translate="no" id="three-names" aria-hidden="true"></div>
     </div>
-    <div class="three-head"><div><b class="mono" id="three-name"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-close" aria-label="Close 3D view">×</button></div></div>
+    <div class="three-head"><div><b class="mono" id="three-name" translate="no"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-close" aria-label="Close 3D view">×</button></div></div>
     <div class="three-foot" id="three-foot">
         <div class="three-views">
             <button type="button" id="three-north" title="Turn north to the top" aria-label="Turn north to the top"><svg viewBox="0 0 24 24" id="three-needle" aria-hidden="true"><path d="M12 2 16 12H8Z" fill="#e0492f"/><path d="M12 22 8 12H16Z" fill="currentColor" opacity=".55"/></svg></button>
@@ -1387,8 +1399,8 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
 <dialog class="film" id="film" aria-labelledby="film-day">
     <canvas id="film-map"></canvas><canvas id="film-ground"></canvas><canvas id="film-sky"></canvas>
     <div class="film-head">
-        <div><b id="film-clock"></b><span id="film-day"></span><span class="film-key">low<i></i>high</span></div>
-        <div class="film-numbers"><span><b id="film-now"></b> in the air</span><span><b id="film-all"></b> flights so far</span><span id="film-far-line"><b id="film-far"></b> farthest</span></div>
+        <div><b id="film-clock" translate="no"></b><span id="film-day"></span><span class="film-key">low<i></i>high</span></div>
+        <div class="film-numbers"><span><b id="film-now" translate="no"></b> in the air</span><span><b id="film-all" translate="no"></b> flights so far</span><span id="film-far-line"><b id="film-far" translate="no"></b> farthest</span></div>
         <button type="button" id="film-close" aria-label="Close">×</button>
     </div>
     <p id="film-says" role="status"></p>
@@ -1462,9 +1474,13 @@ const scaledBy = (v, by) => v == null || v === '' ? v : v * by;
 // 1 is an aircraft in the air at 0 ft by the air pressure, see collector.py.
 const feet = v => v === 'ground' ? 'Ground' : num(v === 1 ? 0 : scaledBy(v, FOOT), METRIC ? ' m' : ' ft');
 const speedText = (v, digits = 0) => num(scaledBy(v, METRIC ? 1.852 : 1), METRIC ? ' km/h' : ' kt', digits);
+// Somebody may read this page through the translator of a browser, which puts its own words in the place of these. So what was
+// written last is remembered here, not read back from the page: words that stay the same are written, and translated, only once.
+const wrote = new WeakMap();
+const isNew = (el, text) => (wrote.get(el) ?? el.textContent) !== text && Boolean(wrote.set(el, text));
 const setText = (id, text) => {
     const el = $(id);
-    if (!el || el.textContent === text) return;
+    if (!el || !isNew(el, text)) return;
     if (el.closest('.stats, .hero') && id !== 'lost-count') setFigure(el, text); else el.textContent = text;
 };
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1593,7 +1609,7 @@ function brightness(hex) {
 // Letter badge of an airline, in the colours of its tail fin when they are known.
 function badge(code) {
     const el = document.createElement('span');
-    el.className = 'badge'; el.textContent = code; el.setAttribute('aria-hidden', 'true');
+    el.className = 'badge'; el.translate = false; el.textContent = code; el.setAttribute('aria-hidden', 'true');
     const [body, fin] = LIVERIES[code] || [];
     const colours = `${fin || ''} ${body || ''}`.split(' ').filter(colour => colour && colour !== '#ffffff');
     if (colours.length) {
@@ -2391,7 +2407,7 @@ function toGoHtml(a) {
     const minutes = knots >= 150 ? Math.max(5, Math.round(km / (knots * 1.852) * 12) * 5) : 0;
     const hours = Math.floor(minutes / 60), rest = minutes % 60;
     const time = minutes ? `, about ${hours ? hours + ' h ' : ''}${rest || !hours ? rest + ' min' : ''}`.trimEnd() : '';
-    return `<div class="to-go" title="Straight line at the current speed">${away(km)} to go${time}</div>`;
+    return `<div class="to-go" translate="no" title="Straight line at the current speed">${away(km)} to go${time}</div>`;
 }
 // Share of the trip flown, as a small plane on a track. A plain arrow when it is unknown.
 function tripHtml(a, moving) {
@@ -2414,7 +2430,7 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     const logo = logoHtml(airline, isJet(a));
     const place = p => {
         const code = p.iata || p.icao || '', name = p.city || p.name || '';
-        return name || code ? `<strong>${esc(code || name)}</strong>${code ? esc(name) : ''}` : '<strong>?</strong>Unknown';
+        return name || code ? `<strong translate="no">${esc(code || name)}</strong>${code ? esc(name) : ''}` : '<strong>?</strong>Unknown';
     };
     // Not seen in the air lately, and the flight has not shown yet whether it is right.
     const open = a.route_certain === 0 ? `<div class="to-go" title="This route was not seen in the air lately. The flight itself will show whether it is right.">Not confirmed${live ? ' yet' : ''}</div>` : '';
@@ -2429,8 +2445,8 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     const stats = live ? `<dl class="gauges">${dial('Altitude', feet(a.alt_baro), Number(a.alt_baro) / 45000, altitudeColor(a))}${dial('Speed', speedText(a.gs), a.gs / 600, 'var(--blue)')}${dial('Track', num(a.track, '°'), a.track / 360, '', true)}</dl><dl>${
         item('Distance', away(distanceKm(a.lat, a.lon), 1))}${item('Squawk', squawkHtml(a.squawk))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
     const position = live ? item('Latitude', Number(a.lat).toFixed(4)) + item('Longitude', Number(a.lon).toFixed(4)) : '';
-    return `<div class="card"><header>${logo}<div><b>${esc(flight || hex)}</b>${esc(airline.name)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${stats}<dl class="two">${
-        item('Aircraft', lookedUp(model || typeOf(a)))}${item('Registration', (flag && `<span class="flag" role="img" title="Registered in ${esc(country)}" aria-label="${esc(country)}">${flag}</span> `) + lookedUp(a.r))}${
+    return `<div class="card"><header>${logo}<div><b translate="no">${esc(flight || hex)}</b>${esc(airline.name)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar" translate="no">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${stats}<dl class="two">${
+        item('Aircraft', lookedUp(model || typeOf(a)))}${item('Registration', (flag && `<span class="flag" role="img" title="Registered in ${esc(country)}" aria-label="${esc(country)}">${flag}</span> `) + `<span translate="no">${lookedUp(a.r)}</span>`)}${
         item('Manufacturer', lookedUp(maker))}${item('ICAO', esc(hex))}${position}</dl>${locked ? `<p class="locked">${LOCK} Switched off. <a href="#settings">Turn on in Settings</a></p>` : ''}</div>`;
 }
 
@@ -2449,7 +2465,8 @@ let dialsAt = [];
 function fillCard(html, fresh) {
     const at = html.indexOf('<div class="route');
     for (const [id, part] of [['sheet-head', html.slice(0, at) + '</div>'], ['sheet-body', '<div class="card">' + html.slice(at)]]) {
-        if (fresh) $(id).innerHTML = part; else fill($(id), part);
+        if (fresh) $(id).replaceChildren();
+        fill($(id), part);
     }
 }
 function turnDials(first) {
@@ -3393,22 +3410,31 @@ map.attributionControl.setPrefix(false);
 /* ---------- Light work ---------- */
 // New data comes every second. Only what is different is changed, and a row that is out of sight
 // waits until it comes into view. So nothing stutters, also with very many aircraft.
-const mould = document.createElement('template');
+const mould = document.createElement('template'), known = new WeakMap();
 function fill(el, html) {
     mould.innerHTML = html;
-    if (el.firstChild) renew(el, mould.content); else el.append(mould.content);
+    // Values are not for a translator: they change all the time. Words like "Ground" are.
+    for (const value of mould.content.querySelectorAll('dd')) if (/\d/.test(value.textContent)) value.translate = false;
+    const next = mould.content.cloneNode(true);
+    if (el.firstChild) renew(el, mould.content, known.get(el)); else el.append(mould.content);
+    known.set(el, next);
 }
-function renew(old, now) {
-    const was = [...old.childNodes], next = [...now.childNodes];
-    if (was.length !== next.length) { old.replaceChildren(...next); return; }
+// before: what was written the last time. A text that is still the same is left alone, because it may be translated by now.
+function renew(old, now, before) {
+    const was = [...old.childNodes], next = [...now.childNodes], last = before ? [...before.childNodes] : [];
+    if (was.length !== next.length) {
+        if (last.length !== next.length || next.some((b, i) => !b.isEqualNode(last[i]))) old.replaceChildren(...next);
+        return;
+    }
     next.forEach((b, i) => {
-        const a = was[i];
+        const a = was[i], own = last.length === next.length && last[i].nodeName === b.nodeName ? last[i] : null;
+        if (b.nodeType === Node.TEXT_NODE && own?.data === b.data && (a.nodeType === Node.TEXT_NODE || a.nodeName === 'FONT')) return;
         if (a.nodeName !== b.nodeName) a.replaceWith(b);
         else if (b.nodeType === Node.TEXT_NODE) { if (a.data !== b.data) a.data = b.data; }
         else {
             for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
             for (const { name } of [...a.attributes]) if (name !== 'style' && !b.hasAttribute(name)) a.removeAttribute(name);
-            renew(a, b);
+            renew(a, b, own);
         }
     });
 }
@@ -3860,7 +3886,7 @@ layerButton('labels', true, () => {
 // Create the marker and list row for a new aircraft.
 function addPlane(hex) {
     const li = document.createElement('li');
-    li.innerHTML = '<button type="button" class="row"></button>';
+    li.innerHTML = '<button type="button" class="row" translate="no"></button>';
     const button = li.firstChild;
     button.addEventListener('click', () => pick(hex));
     const marker = L.marker([0, 0], { icon: L.divIcon({ className: 'plane' }), riseOnHover: true });
@@ -5955,8 +5981,8 @@ function updateThree() {
     three.bank = lost ? 0 : between(-35, Number(a.roll ?? Math.atan((Number(a.track_rate) || 0) * RAD * speed / 9.81) / RAD) || 0, 35);
     setText('three-name', name || three.hex);
     showAbout(known, name, three.hex, lookingUp(detailEntry(a)));
-    $('three-facts').innerHTML = [['Altitude', feet(a.alt_baro) + way], ['Speed', speedText(a.gs)], ['Distance', away(plane.km, 1)]]
-        .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+    fill($('three-facts'), [['Altitude', feet(a.alt_baro) + way], ['Speed', speedText(a.gs)], ['Distance', away(plane.km, 1)]]
+        .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''));
     if (!three.base) { startScene(); three.soon ||= three.again; three.again = false; }
     else if (three.mode === 'all' && three.placed && !three.motion && !grip) {
         // The path has grown out of the picture: step back.
@@ -5971,6 +5997,7 @@ function showNote(lost = three.lostNote) {
     const times = Math.round(cam.tall * 2) / 2;
     three.lostNote = lost;
     $('three-note').classList.toggle('lost', Boolean(lost));
+    $('three-note').translate = !lost;      // it counts the seconds
     setText('three-note', lost || (times > 1 ? `Heights drawn ${times}× taller` : 'Heights to scale'));
 }
 
@@ -6014,13 +6041,13 @@ function updateReplay3d(pb) {
     const p = pb.points[pb.index], { points } = pb.three, { before, after } = replayClimb(points, pb.index);
     const rate = (after[3] - before[3]) / Math.max(1, after[0] - before[0]) * 60;
     const way = rate > 250 ? ' ▲' : rate < -250 ? ' ▼' : '';
-    $('three-facts').innerHTML = [['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
+    fill($('three-facts'), [['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
         ['Altitude', pb.three.anyHeight ? feet(pb.three.feet[pb.index] || 'ground') + way : 'N/A'], ['Speed', speedText(p.speed_kt)],
         ['Distance', away(distanceKm(points[pb.index][1], points[pb.index][2]), 1)]]
-        .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''));
     $('three-slider').value = pb.index;
     const label = pb.timer ? 'Pause' : 'Play';
-    if ($('three-toggle').textContent !== label) $('three-toggle').innerHTML = (pb.timer ? PAUSE_ICON : PLAY_ICON) + label;
+    if (isNew($('three-toggle'), label)) $('three-toggle').innerHTML = (pb.timer ? PAUSE_ICON : PLAY_ICON) + label;
     setText('three-speed', pb.speed / 5 + '×');
     redrawThree();
 }
@@ -6139,7 +6166,7 @@ function showAbout(data, callsign, hex, busy) {
     const type = model && maker && !model.toLowerCase().startsWith(maker.toLowerCase()) ? `${maker} ${model}` : model || typeOf(data) || '';
     const html = `<div>${logoHtml(known, isJet(data))}<span>${esc(airline)}</span></div>` +
         (route ? `<div class="three-way">${route}</div>` : '') +
-        `<div>${[type, data.registration || data.r, (hex || '').toUpperCase()].filter(Boolean).map(v => `<span>${esc(v)}</span>`).join('<span aria-hidden="true">·</span>')}</div>`;
+        `<div>${[type, data.registration || data.r, (hex || '').toUpperCase()].filter(Boolean).map(v => `<span translate="no">${esc(v)}</span>`).join('<span aria-hidden="true">·</span>')}</div>`;
     if (html !== aboutShown) $('three-about').innerHTML = aboutShown = html;
 }
 
@@ -6665,7 +6692,7 @@ function paintFeed() {
     $('feed').className = 'feed ' + (fresh ? 'ok' : late ? 'down' : '');
     const text = fresh ? 'Live airspace monitoring' : late ? (lastFeed ? 'Reconnecting…' : 'No answer from the Pi yet') : planes.size ? 'Updating…' : 'Connecting…';
     setText('feed', text);
-    if (!fresh) document.querySelectorAll('.catching span').forEach(word => { if (word.textContent !== text) word.textContent = text; });
+    if (!fresh) document.querySelectorAll('.catching span').forEach(word => { if (isNew(word, text)) word.textContent = text; });
     document.body.classList.toggle('is-waiting', !fresh && planes.size > 0);
     mapSign(!fresh);
     waitThree();
@@ -6828,8 +6855,8 @@ function flightRow(f) {
         day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
     const data = `data-id="${id}" data-icao="${icao}" data-callsign="${flight}"`;
     return `<tr class="flight" id="flight-${id}">
-        <td class="c-flight"><button type="button" class="link" ${data}><span class="who">${logoHtml(airline)}<span><b>${flight || icao || '–'}</b><span class="sub">${esc(airline.name)}</span></span></span></button></td>
-        <td class="c-icao"><button type="button" class="link mono" ${data}>${icao || '–'}</button></td>
+        <td class="c-flight"><button type="button" class="link" ${data}><span class="who">${logoHtml(airline)}<span><b translate="no">${flight || icao || '–'}</b><span class="sub">${esc(airline.name)}</span></span></span></button></td>
+        <td class="c-icao"><button type="button" class="link mono" translate="no" ${data}>${icao || '–'}</button></td>
         <td class="c-seen">${esc(seen)}</td>
         <td class="n" data-l="Altitude">${heights(f.min_altitude_ft, f.max_altitude_ft || 0, f.came_down)}</td>
         <td class="n" data-l="Max speed">${speedText(f.max_speed_kt || 0, 1)}</td>
@@ -7181,7 +7208,7 @@ async function loadFilm(back, either) {
     Object.assign(film, { day: back, lines: null, at: 0 });
     ['film-ground', 'film-sky'].forEach(id => { $(id).width = 1; });
     filmMap();
-    ['film-clock', 'film-now', 'film-all', 'film-far'].forEach(id => { $(id).textContent = '–'; });
+    ['film-clock', 'film-now', 'film-all', 'film-far'].forEach(id => setText(id, '–'));
     $('film-far-line').hidden = !SHOW_STATION;
     $('film-day').textContent = day.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'short' });
     $('film-short').textContent = filmDayName(back, true);
@@ -7270,9 +7297,9 @@ async function playHistory(id, icao) {
     const row = document.createElement('tr');
     row.className = 'playback';
     row.innerHTML = `<td colspan="8"><div class="pb">
-        <div class="pb-head"><div><b>Flight replay</b><div class="sub" data-title>Loading positions…</div></div><button type="button" class="btn" data-close>Close</button></div>
+        <div class="pb-head"><div><b>Flight replay</b><div class="sub" data-title translate="no">Loading positions…</div></div><button type="button" class="btn" data-close>Close</button></div>
         <div data-stage hidden>
-            <div class="pb-map"></div>
+            <div class="pb-map" translate="no"></div>
             <div class="pb-controls">
                 <button type="button" class="btn primary" data-toggle></button>
                 <div class="seg" role="group" aria-label="Replay speed">
@@ -7360,12 +7387,12 @@ async function playHistory(id, icao) {
         if (p.heading_deg != null) marker.getElement().querySelector('.turn').style.transform = `rotate(${Number(p.heading_deg)}deg)`;
         slider.value = pb.index;
         cursor.setAttribute('x1', x(pb.index)); cursor.setAttribute('x2', x(pb.index));
-        info.innerHTML = [
+        fill(info, [
             ['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
             ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : '–'], ['Speed', speedText(p.speed_kt, 1)],
             ['Distance', away(distanceKm(...path[pb.index]), 1)], ['Heading', num(p.heading_deg, '°')],
             ['Signal', signalHtml(p.rssi)], ['Squawk', squawkHtml(p.squawk)], ['Position', path[pb.index].map(v => v.toFixed(5)).join(', ')]
-        ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
+        ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''));
         updateReplay3d(pb);
     };
     const paintControls = () => {

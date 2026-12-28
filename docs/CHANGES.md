@@ -4,6 +4,12 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## Next version
+
+- The page stays calm when your browser translates it. Words are translated once and stay, and numbers, units and callsigns
+  are left as they are. Before, they changed back to English every second and the 3D view jumped up and down. The rows of the
+  aircraft list stay in English. Long words no longer overlap in the menu.
+
 ## 0.9.32 (28 December 2026)
 
 - Many more aircraft at the same time: the map paints them all in one picture now. Moving and zooming stay
