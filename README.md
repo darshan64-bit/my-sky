@@ -8,9 +8,9 @@
 <a href="https://www.bestpractices.dev/projects/18492"><img src="https://www.bestpractices.dev/projects/18492/badge" alt="OpenSSF Best Practices"></a>
 </p>
 
-![Right beside an Airbus A380 in 3D, over the Alps](docs/3d-close.webp)
+![All of My Sky in one minute: the live map, planes in 3D by day and night, the cockpit and window seat, Look up, filters, the heatmap, history and the receiver](docs/tour.webp)
 
-<sub>Pictures from a demo. [Credits for the maps, satellite pictures and hills](#picture-credits)</sub>
+<sub>Film and pictures from a demo. [Credits for the maps, satellite pictures, hills and city lights](#picture-credits)</sub>
 
 I have a small ADS-B station at home, and I wanted to see what flies over it. So I made this.
 
@@ -19,7 +19,7 @@ I have a small ADS-B station at home, and I wanted to see what flies over it. So
 Open any plane in 3D and follow it over the real hills, live or as a replay. Zoom in until you are right
 beside it. Airliners have their own shapes, and colours inspired by their airline.
 
-![Going around an Airbus A380 in 3D](docs/3d-fly.webp)
+![Right beside an Airbus A380 in 3D, over the Alps](docs/3d-close.webp)
 
 ![Beside a plane on its way down the valley to Innsbruck](docs/3d-valley.webp)
 
@@ -142,13 +142,14 @@ and then developed it further with the help of AI. I run it on my own receiver.
 
 ## Picture credits
 
-<sub>Screenshots of My Sky, from a demo in Innsbruck. All flights are made up. Map: ©
+<sub>Film and screenshots of My Sky, from a demo in Innsbruck. All flights are made up. Map: ©
 [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors. Satellite: [EOxCloudless
 https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at)
 (Contains modified Copernicus Sentinel data 2016 & 2017), [CC BY
 4.0](https://creativecommons.org/licenses/by/4.0/). Hills: [Terrain
 Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the USGS, Copernicus EU-DEM
-and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).</sub>
+and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
+City lights at night: [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/), Black Marble 2016.</sub>
 
 ## Licence
 
