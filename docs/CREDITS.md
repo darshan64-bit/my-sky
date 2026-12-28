@@ -62,8 +62,8 @@ only official APIs and published files.
 - **No file is kept,** neither on the SD card nor in memory. My Sky reads them piece by piece, takes
   the lines it needs and forgets the rest.
 - **When GitHub is busy,** My Sky stops asking for at least a minute, or as long as GitHub wants.
-- **Checking for updates:** while the website is open, My Sky asks GitHub for the
-  newest version number at most once a day. Only when there is a newer one, it also
+- **Checking for updates** is off until you switch it on. Then, while the website is open, My Sky
+  asks GitHub for the newest version number at most once a week. Only when there is a newer one, it also
   reads that version's list of changes. Nothing about you or your station is sent.
 - **It says who it is.** Each request names My Sky. Nothing about you or your Pi is sent with it.
 

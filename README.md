@@ -108,8 +108,9 @@ installation above is smaller and simpler.
 
 ## Update and remove
 
-The website tells you when there is a new version. For that, your Pi asks GitHub at most once a day and sends nothing about
-your station: [exactly what is sent](docs/DETAILS.md#the-look-for-a-new-version). Your settings and history stay.
+Your settings and history stay. If you switch on "Update reminder" in Settings, the website tells you when there is a new
+version. Your Pi then asks GitHub once a week and sends nothing about your station:
+[exactly what is sent](docs/DETAILS.md#the-look-for-a-new-version).
 
 ```bash
 sudo my-sky-update

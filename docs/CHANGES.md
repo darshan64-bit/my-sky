@@ -4,7 +4,7 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
-## Next version
+## 0.9.34 (29 December 2026)
 
 - 3D follows the real sun. In the evening the sun goes down, and at night the ground is dark, with stars and moonlight. In a
   replay the time of the flight counts: a flight at 2 in the morning is dark, also when you watch it at noon.
@@ -14,6 +14,11 @@ your settings and history stay.
 - 3D from inside the plane: the new button Inside puts you in the cockpit or at a window behind the wing. The view climbs and
   banks with the plane. In the cockpit, speed, heading, height and climb are on the glass. Helicopters, small planes and
   fighters have only the cockpit.
+- 3D: the camera button makes a postcard of this moment, with the flight, its type and route, height, speed and date. Your
+  browser draws it and sends it nowhere. It does not show your station, the distance to it or town names.
+- The button for the 3D view is larger, in colour and moves, so that it is easy to find.
+- The notice about new versions is off now, until you switch on "Update reminder" in Settings. Then your Pi asks GitHub once a
+  week, before it was once a day. While it is off, nothing is asked: please look for new versions yourself.
 - 3D: high mountains at the edge of the view no longer have holes.
 
 ## 0.9.33 (28 December 2026)

@@ -83,6 +83,21 @@ button, .tabs a { transition: background-color var(--quick), color var(--quick),
 .btn.primary { background: var(--blue); border-color: var(--blue); color: var(--surface); font-weight: 700; }
 .btn:disabled { opacity: .6; cursor: default; }
 .btn svg { width: 12px; height: 12px; fill: currentColor; }
+/* The way into 3D. Every four seconds its aircraft banks, light runs over it and it grows a little. */
+.btn.view3d.view3d.view3d { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 14px 0 11px; overflow: hidden; white-space: nowrap; border: 0; border-radius: 18px; background: linear-gradient(115deg, #0a5fd0, #6a35e0); color: #fff; font-size: 14px; line-height: 1; font-weight: 700; animation: view3d-grow 4s ease-in-out infinite; }
+.btn.view3d.view3d.view3d:hover { background: linear-gradient(115deg, #0950b0, #5727c4); }
+.view3d svg { flex: none; width: 19px; height: 19px; animation: view3d-bank 4s ease-in-out infinite; }
+.view3d::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 40%; background: linear-gradient(90deg, transparent, #ffffff80, transparent); transform: translateX(-160%) skewX(-20deg); animation: view3d-light 4s ease-in-out infinite; }
+@keyframes view3d-grow { 0%, 68%, 100% { transform: scale(1); } 80% { transform: scale(1.07); } }
+@keyframes view3d-bank { 0%, 100% { transform: perspective(60px) rotateX(48deg) rotateZ(-24deg); } 50% { transform: perspective(60px) rotateX(48deg) rotateZ(24deg); } }
+@keyframes view3d-light { 0%, 62% { transform: translateX(-160%) skewX(-20deg); } 92%, 100% { transform: translateX(360%) skewX(-20deg); } }
+/* On a phone it stands in one line with the button that closes the card; over a photo in the top corner, off the aircraft */
+.sheet-card .btn.view3d.view3d.view3d { z-index: 4; align-self: flex-start; margin-top: -3px; }      /* above the handle that pulls the card */
+.sheet-card .with-photo .btn.view3d.view3d.view3d { position: absolute; margin-top: 0; }
+.sheet-card .card header.with-photo.with-photo { padding-top: 50px; isolation: auto; }      /* a long name of an airline stays below the button */
+@media (min-width: 900px), (min-width: 640px) and (orientation: landscape) { .sheet-card .btn.view3d.view3d.view3d { align-self: center; margin-top: 0; } }
+.in-3d .btn.view3d.view3d.view3d, .in-3d .view3d svg, .in-3d .view3d::before { animation: none; }      /* nobody sees it then */
+@media (prefers-reduced-motion: reduce) { .btn.view3d.view3d.view3d, .view3d svg, .view3d::before { animation: none; } }
 .btn:active, .switch:active, .full-toggle:active, .seg button:active, #theme button:active, .leaflet-bar a:active { transform: scale(.96); }
 .update-link, .text-button { padding: 0; border: 0; background: none; color: var(--blue); text-decoration: underline; text-underline-offset: 2px; }
 /* The code of an airline, or a small jet */
@@ -634,6 +649,19 @@ tbody tr:last-child td { border-bottom: 0; }
 .three-views .pair button { height: 36px; border: 0; border-radius: 18px; background: none; }
 .three-views .pair button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .three-views .pair button:disabled { opacity: .4; }
+.three-head .three-buttons { position: relative; }
+.three-buttons #three-photo { position: absolute; right: 0; top: calc(100% + 8px); width: 42px; padding: 0; }
+.three-buttons #three-photo svg { display: block; width: 22px; height: 22px; margin: auto; }
+/* The postcard lies on top of the view. */
+.three-card { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(12px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); background: var(--ground); }
+.three-card[hidden], .three-card [hidden] { display: none; }
+.card-picture { flex: 0 1 auto; min-height: 0; max-width: 100%; aspect-ratio: 4 / 5; height: min(100% - 70px, 125vw - 30px); display: grid; place-items: center; border-radius: 12px; overflow: hidden; background: var(--raised); box-shadow: var(--float); }
+.card-picture.broad { aspect-ratio: 16 / 9; height: min(100% - 70px, 56vw); }
+.card-picture img { width: 100%; height: 100%; object-fit: contain; }
+.card-row { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.card-row .pair { display: flex; gap: 2px; padding: 2px; border-radius: 21px; border: 1px solid var(--edge-line); background: var(--surface); }
+.card-row .pair button { height: 38px; padding: 0 14px; border: 0; border-radius: 19px; background: none; color: var(--ink); font-size: 14px; font-weight: 700; }
+.card-row .pair button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); }
 .three-seats { bottom: calc(100% + 62px); }
 .three-seats[hidden] { display: none; }
 @media (max-width: 400px) { .three-views .pair button { padding: 0 11px; } }
@@ -1386,6 +1414,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
                 <label class="set-row"><span><b>Aircraft</b><small>Type, shape and registration, from My Sky's own list on GitHub. GitHub sees the first 3 characters of an aircraft code. Off: many aircraft show a plain shape.</small></span><input type="checkbox" class="toggle" name="aircraft_lookups"></label>
                 <label class="set-row"><span><b>Routes</b><small>From and to, from My Sky's own list on GitHub. GitHub sees the airline, not the flight.</small></span><input type="checkbox" class="toggle" name="route_lookups"></label>
                 <label class="set-row"><span><b>Town names in 3D</b><small>Asked once. Sends your location, rounded to about 10 km, to OpenStreetMap servers.</small></span><input type="checkbox" class="toggle" name="place_names"></label>
+                <label class="set-row"><span><b>Update reminder</b><small>A notice here when a new version is out. Your Pi then asks GitHub once a week, and sends nothing about your station. Off: GitHub is not asked, and you look for new versions yourself.</small></span><input type="checkbox" class="toggle" name="update_reminder"></label>
                 <p class="sub">The map, satellite, hill and weather pictures always come from their own services.</p>
             </fieldset>
             <fieldset><legend>Keys</legend>
@@ -1409,7 +1438,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
         <div class="three-names" translate="no" id="three-names" aria-hidden="true"></div>
         <svg class="three-frame" id="three-frame" translate="no" aria-hidden="true"></svg>
     </div>
-    <div class="three-head"><div><b class="mono" id="three-name" translate="no"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-close" aria-label="Close 3D view">×</button></div></div>
+    <div class="three-head"><div><b class="mono" id="three-name" translate="no"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-close" aria-label="Close 3D view">×</button><button type="button" id="three-photo" title="A picture of this moment, with the details of the flight" aria-label="Postcard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div></div>
     <div class="three-foot" id="three-foot">
         <div class="three-views">
             <button type="button" id="three-north" title="Turn north to the top" aria-label="Turn north to the top"><svg viewBox="0 0 24 24" id="three-needle" aria-hidden="true"><path d="M12 2 16 12H8Z" fill="#e0492f"/><path d="M12 22 8 12H16Z" fill="currentColor" opacity=".55"/></svg></button>
@@ -1420,6 +1449,10 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
         <dl id="three-facts"></dl><p class="three-key" id="three-key"></p><p class="sub"><span id="three-help"></span> <span id="three-credit"></span><span id="three-towns" hidden> City lights: <a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>.</span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p>
     </div>
     <div class="catching" aria-hidden="true"><i></i><span>Loading…</span></div>
+    <div class="three-card" id="three-card" hidden>
+        <div class="card-picture" id="card-picture"><img id="card-image" alt="Postcard of this flight" hidden><span class="sub" id="card-wait">Drawing the picture…</span></div>
+        <div class="card-row"><div class="pair" role="group" aria-label="Shape"><button type="button" data-card="tall" title="Good for a phone">Tall</button><button type="button" data-card="broad" title="Good for a computer">Wide</button></div><button type="button" class="btn primary" id="card-share" hidden>Share</button><button type="button" class="btn" id="card-save">Save</button><button type="button" class="btn" id="card-back">Back</button></div>
+    </div>
 </dialog>
 
 <dialog class="film" id="film" aria-labelledby="film-day">
@@ -2475,7 +2508,7 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
     const stats = live ? `<dl class="gauges">${dial('Altitude', feet(a.alt_baro), Number(a.alt_baro) / 45000, altitudeColor(a))}${dial('Speed', speedText(a.gs), a.gs / 600, 'var(--blue)')}${dial('Track', num(a.track, '°'), a.track / 360, '', true)}</dl><dl>${
         item('Distance', away(distanceKm(a.lat, a.lon), 1))}${item('Squawk', squawkHtml(a.squawk))}${item('Signal', lostFor ? '<span class="lost">None</span>' : signalHtml(a.rssi))}</dl>` : '';
     const position = live ? item('Latitude', Number(a.lat).toFixed(4)) + item('Longitude', Number(a.lon).toFixed(4)) : '';
-    return `<div class="card"><header>${logo}<div><b translate="no">${esc(flight || hex)}</b>${esc(airline.name)}</div>${live ? '<button type="button" class="btn go3d" data-go3d aria-label="Open 3D view">3D</button>' : ''}</header>${lostFor ? `<div class="lost-bar" translate="no">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${stats}<dl class="two">${
+    return `<div class="card"><header>${logo}<div><b translate="no">${esc(flight || hex)}</b>${esc(airline.name)}</div>${live ? '<button type="button" class="btn go3d view3d" data-go3d aria-label="Open 3D view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6c.9 0 1.5 1.5 1.5 3.4v3.6l8.6 5.3v2.3l-8.6-2.7v4.6l2.6 2v1.7L12 20.7l-4.1 1.1v-1.7l2.6-2v-4.6l-8.6 2.7v-2.3l8.6-5.3V5c0-1.9.6-3.4 1.5-3.4Z"/></svg>3D view</button>' : ''}</header>${lostFor ? `<div class="lost-bar" translate="no">No signal for ${agoText(lostFor)}. Showing last known position.</div>` : ''}${route}${stats}<dl class="two">${
         item('Aircraft', lookedUp(model || typeOf(a)))}${item('Registration', (flag && `<span class="flag" role="img" title="Registered in ${esc(country)}" aria-label="${esc(country)}">${flag}</span> `) + `<span translate="no">${lookedUp(a.r)}</span>`)}${
         item('Manufacturer', lookedUp(maker))}${item('ICAO', esc(hex))}${position}</dl>${locked ? `<p class="locked">${LOCK} Switched off. <a href="#settings">Turn on in Settings</a></p>` : ''}</div>`;
 }
@@ -3193,6 +3226,8 @@ function paintCard(seen) {
     }
     paintNerd();
     $('sheet').hidden = false;
+    // The card is written anew every second: its button goes on where the old one was.
+    document.querySelector('#sheet .view3d')?.getAnimations?.({ subtree: true }).forEach(run => { if (run.animationName) run.startTime = 0; });
     turnDials(first);
     if (seen) { placeFloor(); bringIntoView(plane); if (skyView.on && !skyView.mine) faceSky(picked); }
 }
@@ -5764,7 +5799,7 @@ function buildBody() {
     const spots = [], [, count] = body.all;
     for (let i = 0; i < count; i++) spots.push(values.slice(i * 11, i * 11 + 3));
     const most = (score, some = spots) => some.reduce((a, b) => score(b) > score(a) ? b : a), middle = spots.filter(([f, side]) => Math.abs(side) < .05 && Math.abs(f - .05) < .2), trunk = middle.length ? middle : spots;
-    body.lamps = { right: most(p => p[1]), left: most(p => -p[1]), tail: most(p => -p[0]), top: most(p => p[2], trunk), belly: most(p => -p[2], trunk), nose: most(p => p[0]) };
+    body.lamps = { right: most(p => p[1]), left: most(p => -p[1]), tail: most(p => -p[0] - 2 * Math.abs(p[1])), top: most(p => p[2], trunk), belly: most(p => -p[2], trunk), nose: most(p => p[0]) };
     // Where one sits: in the nose, and at a window some rows behind the wing. Under a high wing it can be closer.
     const { top, belly, nose } = body.lamps, round = (top[2] - belly[2]) / 2, eye = belly[2] + round * 1.2, wing = spots.filter(([f, side]) => side > round * 1.3 && side < round * 3.5 && Math.abs(f) < .3), above = wing.length && wing.reduce((sum, p) => sum + p[2], 0) / wing.length > eye;
     body.seat = { front: [nose[0] - .05, 0, eye], window: plane && wing.length ? [Math.min(...wing.map(([f]) => f)) - (above ? .03 : .1), round * 1.08, eye] : null };
@@ -5850,7 +5885,7 @@ function drawPlane(dt = 0) {
 // White lamps flash twice every 1.2 seconds, the red one every 1.3 seconds. Without movement on the page they stay as they are.
 const FLASHES = [[1200, [[0, 70], [170, 240]]], [1300, [[600, 760]]]];
 function blink(now) {
-    if (calm.matches) return { flash: false, beacon: true, next: Infinity };
+    if (calm.matches || three.posing) return { flash: Boolean(three.posing), beacon: true, next: Infinity };
     const [flash, beacon] = FLASHES.map(([every, times]) => times.some(([from, to]) => now % every >= from && now % every < to));
     const next = Math.min(...FLASHES.flatMap(([every, times]) => times.flat().map(time => ((time - now % every) % every + every) % every || every)));
     return { flash, beacon, next };
@@ -5875,8 +5910,8 @@ function makeNames() {
 }
 // Where the title and the buttons are, as [middle, middle, width, height].
 function boxes() {
-    const [title, year, north] = ['three-about', 'three-year', 'three-north'].map(id => $(id).getBoundingClientRect());
-    return [[0, 0, title.right, title.bottom + 20], [year.left, 0, cam.wide, year.bottom], [north.left, north.top, cam.wide, north.bottom]].map(([l, t, r, b]) => [(l + r) / 2, (t + b) / 2, r - l, b - t]);
+    const [title, year, north, photo] = ['three-about', 'three-year', 'three-north', 'three-photo'].map(id => $(id).getBoundingClientRect());
+    return [[0, 0, title.right, title.bottom + 20], [year.left, 0, cam.wide, year.bottom], [photo.left, 0, cam.wide, photo.bottom], [north.left, north.top, cam.wide, north.bottom]].map(([l, t, r, b]) => [(l + r) / 2, (t + b) / 2, r - l, b - t]);
 }
 function placeNames(moving) {
     const none = UPRIGHT.includes(three.model), button = $('three-inside');
@@ -5911,11 +5946,12 @@ const raised = ([x, y, up]) => [x, y, up * cam.tall];
 const shortest = turn => ((turn % 360) + 540) % 360 - 180;
 // The part of the screen between the title and the panel below.
 function measure() {
-    const stage = $('three-stage'), canvas = $('three-canvas'), high = stage.clientHeight, wide = stage.clientWidth;
-    const foot = high - $('three-foot').offsetTop, top = Math.min(70, high * .12);
+    const { posing } = three, stage = $('three-stage'), canvas = $('three-canvas'), high = posing ? posing.high : stage.clientHeight, wide = posing ? posing.wide : stage.clientWidth;
+    const foot = posing ? posing.foot : high - $('three-foot').offsetTop, top = posing ? 24 : Math.min(70, high * .12);
     three.sized = true; three.boxes = null;
     if (!wide || !high) return;
     three.dots = Math.min(2, devicePixelRatio || 1); three.ratio = three.dots * three.quality;
+    if (posing) three.dots = three.ratio = 2;
     // One picture point per screen point or a little more, whatever the screen.
     three.fine = devicePixelRatio >= 1.5 ? .8 : 1;
     canvas.width = Math.round(wide * three.ratio); canvas.height = Math.round(high * three.ratio);
@@ -6212,7 +6248,7 @@ function moveTip(dt) {
 /* ---------- One picture ---------- */
 function drawThree() {
     three.frame = 0;
-    if (!$('three').open || !three.base || !three.points.length || document.hidden) return;
+    if (!$('three').open || !three.base || !three.points.length || document.hidden || three.posing?.done) return;
     try { startLand(); } catch (error) { three.opening = null; waitThree(); playOn(); setText('three-note', '3D needs WebGL, which this browser does not offer.'); console.warn(error); return; }
     if (!land || land.gl.isContextLost()) return waitForChip();
     // After a pause nothing may jump. On a slow device the real time counts, or everything would move in slow motion.
@@ -6255,7 +6291,8 @@ function drawThree() {
     if (along && three.pb?.timer && !three.motion) three.ahead = { ...cam, x: cam.x + three.going[0] * 1500, y: cam.y + three.going[1] * 1500 };
     lookMatrix(cam.near, cam.reach * 2.3);
     if (!three.opening && !three.motion && !three.ahead) lookAhead();
-    if (drawLand(now)) busy = true;
+    const fades = drawLand(now);
+    if (fades) busy = true;
     if (three.opening) busy = opened(now) || busy;
     if (inside) { if (three.seat !== 'cockpit') { lookMatrix(.2, 600); drawPlane(dt); } drawFrame(); }      // a part of the wing can be very close
     else if (!three.opening?.drawn) { drawPath(); drawPlane(dt); }
@@ -6267,6 +6304,15 @@ function drawThree() {
     const wait = Math.min(pace > 0 ? 300 / pace : Infinity, spinning ? 25 : Infinity, three.light?.lamps > 0 && !three.lost && three.saving > .7 ? Math.max(25, blink(performance.now()).next + 5) : Infinity);
     three.moving = busy || wait < 20;
     resolve(three.moving || !!grip);
+    if (three.posing) {
+        // Everything has to be there and at rest for a moment: ground, hills and the lights of the towns.
+        const time = performance.now(), { from } = three.posing;
+        if (fades || land.waiting + land.pictures + land.heights + land.arrived.length + land.asking) three.posing.quiet = time;
+        clearTimeout(three.later);
+        if (time - from > 20000 || time - from > 500 && time - (three.posing.quiet || 0) > 350) printCard();      // right after drawing: later the picture is gone
+        else three.later = setTimeout(redrawThree, 60);
+        return;
+    }
     placeNames(three.moving || !!grip);
     clearTimeout(three.later);
     if (!three.motion) showNote();
@@ -6363,7 +6409,7 @@ function wakeThree(away) {
 }
 // Take over the newest position and figures. Called after every live update.
 function updateThree() {
-    if (!three.hex || !$('three').open) return;
+    if (!three.hex || !$('three').open || three.posing) return;
     waitThree();
     // Wait for the stored part of the path, so the view is framed only once, and after a break for the first new answer.
     if (trail?.hex === three.hex && !trail.ready || three.back > lastFeed) return;
@@ -6559,7 +6605,7 @@ function openReplay3d(pb) {
     const about = busy => { if (three.pb === pb) showAbout(pastDetails.get(pb.id) || {}, pb.callsign, pb.icao, busy); };
     about(true);
     pastFlight(pb.id, pb.icao, pb.callsign).catch(error => console.debug('Flight details failed:', error)).then(() => about(false));
-    $('three').showModal();
+    $('three').showModal(); document.body.classList.add('in-3d');
     startScene();
     showNote('');
     updateReplay3d(pb);
@@ -6586,6 +6632,8 @@ function showAbout(data, callsign, hex, busy) {
     const route = place(from) !== 'Unknown' || place(to) !== 'Unknown' ? `${place(from)} → ${place(to)}` : busy ? 'Looking up route…' : '';
     // Some model names already start with the maker.
     const type = model && maker && !model.toLowerCase().startsWith(maker.toLowerCase()) ? `${maker} ${model}` : model || typeOf(data) || '';
+    const plain = p => p.city || p.name || p.iata || p.icao || '', ends = [plain(from), plain(to)];
+    three.words = { airline, type, route: ends[0] && ends[1] ? ends.map((name, i) => { const code = [from, to][i].iata; return code && code !== name ? `${name} (${code})` : name; }).join(' → ') : '' };
     const html = `<div>${logoHtml(known, isJet(data))}<span>${esc(airline)}</span></div>` +
         (route ? `<div class="three-way">${route}</div>` : '') +
         `<div>${[type, data.registration || data.r, (hex || '').toUpperCase()].filter(Boolean).map(v => `<span translate="no">${esc(v)}</span>`).join('<span aria-hidden="true">·</span>')}</div>`;
@@ -6598,7 +6646,7 @@ function openThree() {
     $('three-replay').hidden = true;
     setText('three-note', 'Loading path…');
     $('three-about').textContent = aboutShown = '';
-    $('three').showModal();
+    $('three').showModal(); document.body.classList.add('in-3d');
     pick(three.hex);       // also loads the path, if it was not open yet
     updateThree();
 }
@@ -6608,7 +6656,115 @@ document.addEventListener('click', event => {
     if (button && !$('three').open) { event.stopPropagation(); openThree(); }
 }, true);
 $('three-close').addEventListener('click', () => $('three').close());
+
+/* ---------- Postcard ---------- */
+/* A picture of this moment with the flight, its type and route, height, speed and date. It never shows the receiver,
+   the distance to it or the names on the map, and nothing is sent anywhere: the browser draws it. */
+const POSTCARDS = { tall: { wide: 540, high: 675, foot: 158 }, broad: { wide: 800, high: 450, foot: 108 } };
+let postcard = null;       // { file, url }
+function pose(shape) {      // without a shape: back to the screen
+    const near = three.depthGoal / chaseDepth();
+    three.motion = three.fit = grip = null; fingers.clear();
+    three.posing = shape ? { ...POSTCARDS[shape], shape, from: performance.now() } : null;
+    measure();
+    if (three.mode === 'all') { const view = overview(); turnCam(view.yaw, view.pitch); holdAt(raised(view.point), view.at, view.depth); }
+    else if (three.mode === 'chase') { three.depth = three.depthGoal = near * chaseDepth(); three.place = chasePlace(); }
+    redrawThree();
+}
+function dropCard() {
+    if (postcard) URL.revokeObjectURL(postcard.url);
+    postcard = null;
+    $('card-image').hidden = true; $('card-image').removeAttribute('src');
+    ['card-share', 'card-save'].forEach(id => { $(id).disabled = true; });
+}
+function openCard(shape) {
+    if (!three.tip || three.opening || !land || $('three').classList.contains('is-seating')) return;
+    dropCard();
+    $('three-card').hidden = $('card-wait').hidden = false;
+    $('card-picture').classList.toggle('broad', shape === 'broad');
+    document.querySelectorAll('[data-card]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.card === shape)));
+    pose(shape);
+}
+function closeCard() {
+    if ($('three-card').hidden) return;
+    $('three-card').hidden = true;
+    dropCard();
+    if ($('three').open && land) { pose(null); updateThree(); }
+    three.posing = null;
+}
+// The frame of the cockpit or the windows, in the colours it has on the page.
+function printFrame(pen) {
+    const svg = $('three-frame'), root = svg.firstElementChild.getCTM().inverse();
+    for (const el of svg.querySelectorAll('path, text')) {
+        const m = root.multiply(el.getCTM()), look = getComputedStyle(el), line = look.stroke !== 'none';
+        pen.setTransform(2, 0, 0, 2, 0, 0); pen.transform(m.a, m.b, m.c, m.d, m.e, m.f);
+        pen.fillStyle = look.fill; pen.strokeStyle = look.stroke; pen.lineWidth = parseFloat(look.strokeWidth); pen.lineCap = look.strokeLinecap; pen.lineJoin = 'round';
+        if (el.tagName === 'text') {
+            const x = Number(el.getAttribute('x')), y = Number(el.getAttribute('y'));
+            pen.font = `${look.fontWeight} ${look.fontSize} ${look.fontFamily}`; pen.textAlign = { middle: 'center', end: 'right' }[look.textAnchor] || 'left';
+            if (line) pen.strokeText(el.textContent, x, y);
+            pen.fillText(el.textContent, x, y);
+        } else {
+            const path = new Path2D(el.getAttribute('d') || '');
+            if (look.fill !== 'none') pen.fill(path, look.fillRule);
+            if (line) pen.stroke(path);
+        }
+    }
+}
+function printCard() {
+    const { posing, pb, glass = {}, words = {} } = three, { wide, high, foot, shape } = posing, card = document.createElement('canvas'), pen = card.getContext('2d'), tall = shape === 'tall';
+    posing.done = true;
+    card.width = wide * 2; card.height = high * 2;
+    pen.drawImage($('three-canvas'), 0, 0, card.width, card.height);
+    if (three.mode === 'inside') printFrame(pen);
+    pen.setTransform(2, 0, 0, 2, 0, 0);
+    const shade = pen.createLinearGradient(0, high - foot - 60, 0, high);
+    [[0, 0], [.4, .62], [1, .9]].forEach(([at, dark]) => shade.addColorStop(at, `rgba(8, 12, 15, ${dark})`));
+    pen.fillStyle = shade; pen.fillRect(0, high - foot - 60, wide, foot + 60);
+    // As large as it fits.
+    const write = (text, x, y, size, room, { weight = 400, face = 'B612', colour = '#fff', align = 'left' } = {}) => {
+        if (!text) return;
+        do pen.font = `${weight} ${size}px "${face}", sans-serif`; while (pen.measureText(text).width > room && (size -= .5) > 8);
+        pen.fillStyle = colour; pen.textAlign = align; pen.fillText(text, x, y, room);
+    };
+    const time = pb ? pb.points[pb.index].timestamp * 1000 : Date.now(), known = text => text && !/^(–|N\/A|Unknown)/.test(text), join = list => list.filter(known).join('  ·  ');
+    const name = (pb ? pb.callsign : planes.get(three.hex) && flightOf(planes.get(three.hex).a)) || words.type || 'Aircraft', soft = { colour: '#d5dde1' };
+    const date = new Date(time).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long', year: 'numeric' }), about = join([words.airline, words.type === name ? '' : words.type]), numbers = join([glass.height, glass.speed, date]);
+    const y = high - foot, bold = { weight: 700, face: 'B612 Mono' };
+    if (tall) {
+        write(name, 24, y + 24, 32, wide - 48, bold); write(words.route, 24, y + 51, 18, wide - 48, { weight: 700 });
+        write(about, 24, y + (words.route ? 76 : 53), 15, wide - 48, soft); write(numbers, 24, y + (words.route ? 99 : 76), 15, wide - 48, soft);
+    } else {
+        write(name, 24, y + 30, 32, 340, bold); write(words.route, 24, y + 58, 18, 380, { weight: 700 });
+        write(about, wide - 24, y + 30, 15, 380, { ...soft, align: 'right' }); write(numbers, wide - 24, y + 56, 15, 350, { ...soft, align: 'right' });
+    }
+    // The pictures belong to others, so their credit goes along.
+    const { data, licence } = LOOKS[three.year], credit = `Satellite: EOxCloudless ${three.year} (cloudless.eox.at) by EOX, contains modified Copernicus Sentinel data ${data}, CC ${licence} 4.0.${$('three-towns').hidden ? '' : ' City lights: NASA GIBS.'} Hills: Terrain Tiles (USGS, Copernicus EU-DEM and others).`;
+    pen.font = '400 9px "B612", sans-serif'; pen.fillStyle = '#b4bec3'; pen.textAlign = 'left';
+    const rows = credit.split(' ').reduce((list, word) => { const longer = `${list[list.length - 1]} ${word}`.trim(); if (pen.measureText(longer).width > wide - 48) list.push(word); else list[list.length - 1] = longer; return list; }, ['']);
+    rows.forEach((row, i) => pen.fillText(row, 24, high - 14 - (rows.length - 1 - i) * 12));
+    card.toBlob(blob => {
+        if (three.posing !== posing || !blob) return;
+        const day = new Date(time), file = new File([blob], `${name.replace(/[^\w-]+/g, '-')}-${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}.jpg`, { type: 'image/jpeg' });
+        postcard = { file, url: URL.createObjectURL(blob) };
+        $('card-image').src = postcard.url; $('card-image').hidden = false; $('card-wait').hidden = true;
+        ['card-share', 'card-save'].forEach(id => { $(id).disabled = false; });
+        $('card-share').hidden = canHover || !navigator.canShare?.({ files: [file] });
+    }, 'image/jpeg', .92);
+}
+$('three-photo').addEventListener('click', () => openCard(cam.wide > cam.high ? 'broad' : 'tall'));
+$('three-card').addEventListener('click', event => { const shape = event.target.closest('[data-card]')?.dataset.card; if (shape && shape !== three.posing?.shape) openCard(shape); });
+$('card-back').addEventListener('click', closeCard);
+$('card-save').addEventListener('click', () => {
+    if (!postcard) return;
+    const link = document.createElement('a');
+    link.href = postcard.url; link.download = postcard.file.name; link.click();
+});
+$('card-share').addEventListener('click', async () => { try { if (postcard) await navigator.share({ files: [postcard.file] }); } catch (_) { /* closed without sharing */ } });
+// Esc leads back to the view first.
+$('three').addEventListener('cancel', event => { if (!$('three-card').hidden) { event.preventDefault(); closeCard(); } });
 $('three').addEventListener('close', () => {
+    closeCard(); document.body.classList.remove('in-3d');
     clearTimeout(three.later); clearTimeout(three.seating); $('three').classList.remove('is-seating');
     const { pb } = three;
     Object.assign(three, { hex: null, pb: null, points: [], spots: [], base: null, tip: null, motion: null, mode: 'all', seat: null, moving: false, soon: false, again: false, back: 0, opening: null, ready: null, peeks: false });
@@ -6933,7 +7089,7 @@ let gesture = null;
 }));
 // Keys: arrows go around (with Shift they move the ground), plus and minus zoom, F follows, I goes inside, 0 shows the whole path, N turns north to the top.
 $('three').addEventListener('keydown', event => {
-    if (!three.tip || event.target.matches?.('input') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!three.tip || three.posing || event.target.matches?.('input') || event.ctrlKey || event.metaKey || event.altKey) return;
     const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key], button = { f: 'three-follow', i: 'three-inside', 0: 'three-all', n: 'three-north' }[event.key.toLowerCase()];
     if (button) $(button).click();
     else if ('+=-'.includes(event.key)) zoomAt(event.key === '-' ? 1 / 1.5 : 1.5, cam.midX, cam.midY);
@@ -7739,7 +7895,7 @@ async function playHistory(id, icao) {
                 <div class="seg" role="group" aria-label="Replay speed">
                     <button type="button" data-speed="5">1×</button><button type="button" data-speed="10">2×</button><button type="button" data-speed="25">5×</button>
                 </div>
-                <button type="button" class="btn" data-three>3D</button>
+                <button type="button" class="btn view3d" data-three title="Fly along in 3D"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6c.9 0 1.5 1.5 1.5 3.4v3.6l8.6 5.3v2.3l-8.6-2.7v4.6l2.6 2v1.7L12 20.7l-4.1 1.1v-1.7l2.6-2v-4.6l-8.6 2.7v-2.3l8.6-5.3V5c0-1.9.6-3.4 1.5-3.4Z"/></svg>3D view</button>
             </div>
             <div class="pb-scale"><b>Altitude</b><span class="sub"></span></div>
             <svg class="pb-profile" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path/><line y1="0" y2="100"/></svg>
@@ -8137,7 +8293,7 @@ document.querySelectorAll('#units button').forEach(button => {
 if (METRIC) $('legend').querySelectorAll('span').forEach((span, i) => { if (BANDS[i]) span.textContent = BANDS[i] + (i === 3 ? ' km' : ''); });
 const setForm = $('set-form');
 let saved = null;                       // what the Pi has now
-const SWITCHES = ['history', 'trends', 'aircraft_lookups', 'route_lookups', 'place_names', 'show_station'];
+const SWITCHES = ['history', 'trends', 'aircraft_lookups', 'route_lookups', 'place_names', 'show_station', 'update_reminder'];
 // This device knows its time zone. Some browsers still use an old name for it.
 const ZONE_NAMES = { 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Rangoon': 'Asia/Yangon', 'Asia/Saigon': 'Asia/Ho_Chi_Minh',
     'Europe/Kiev': 'Europe/Kyiv', 'America/Buenos_Aires': 'America/Argentina/Buenos_Aires', 'Atlantic/Faeroe': 'Atlantic/Faroe', 'America/Godthab': 'America/Nuuk' };
@@ -8187,7 +8343,7 @@ function fillSettings(data) {
     f.time_zone.value = data.time_zone;
     $('set-zone').textContent = `Use the one of this device: ${deviceZone}`;
     $('set-zone').hidden = !deviceZone || deviceZone === data.time_zone;
-    SWITCHES.forEach(name => { f[name].checked = data[name] || WELCOME; });       // at first everything that is recommended
+    SWITCHES.forEach(name => { f[name].checked = data[name] || WELCOME && name !== 'update_reminder'; });       // at first everything that is recommended
     paintSize();
     $('set-map-state').textContent = data.map_key ? 'Set. A cleaner map with a proper dark version.' : 'Not set. The map uses OpenStreetMap.';
     $('set-weather-state').textContent = data.weather_key ? 'Set. The Weather button works.' : 'Not set. There is no weather on the map.';
@@ -8292,7 +8448,7 @@ if (WELCOME) {
 /* ---------- Update notice ---------- */
 // Text from the list of changes, with `code` shown as code.
 const changeText = text => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
-// Ask once per visit. The Pi asks GitHub at most once a day.
+// Ask once per visit. The Pi asks GitHub at most once a week, and only when the owner wants the reminder.
 async function checkUpdate() {
     try {
         const u = await getJson('/api/update');

@@ -212,6 +212,13 @@ def main():
     check(settings_page(code, {"days": 31})[0] == 400, "but not with more")
     check(settings_page(code, {"show_station": False})[0] == 200 and ", SHOW_STATION = false;" in get("/")[1], "the station on the map can be hidden")
     check(settings_page(code, {"show_station": True, "days": 7})[0] == 200 and ", SHOW_STATION = true;" in get("/")[1], "and shown again")
+    kept = DATA / "update-check.json"
+    get("/api/update")
+    check(settings_page(code)[1]["update_reminder"] is False and not kept.exists(), "the update reminder is off, and nobody is asked")
+    check(settings_page(code, {"update_reminder": True})[1]["update_reminder"] is True, "it can be switched on")
+    get("/api/update")
+    check(json.loads(kept.read_text())["until"] > time.time() + 80000, "then GitHub is asked, and not again for days")
+    check(settings_page(code, {"update_reminder": False})[1]["update_reminder"] is False and not kept.exists(), "and off again, with nothing left")
     check(settings_page(code, {"code": "12345678"})[0] == 400, "a code that is easy to guess is refused")
     check(settings_page(code, {"code": "Kite 2026-sky"})[0] == 200 and settings_page("kite2026SKY")[0] == 200, "the owner can choose a code")
     check(settings_page(code)[0] == 403, "then the first one is refused")

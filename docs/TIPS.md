@@ -27,6 +27,8 @@ Small things in My Sky that are good to know.
 - Press Inside in 3D to sit in the cockpit or at a window on the left or right. Drag to look around, and tap the
   compass to look straight again. The free satellite pictures get blurry close to the ground, so it looks best above
   5,000 feet.
+- The camera button in 3D makes a postcard of the flight at this moment, to keep or to share. The credit for the
+  satellite pictures is on it, so please leave it there.
 - The 3D view is there to show how high a plane is above the hills around you. The free satellite
   pictures show mountains, rivers and cities, but no single buildings.
 - Distances, altitudes and speeds are in NM, ft and kt, as in aviation. At the top of Settings you
@@ -76,7 +78,8 @@ To add a map or weather key, paste it on the Settings page.
 
 ## Update
 
-The website tells you when there is a new version. Your settings and history stay.
+Switch on "Update reminder" in Settings, and the website tells you when there is a new version. Your
+settings and history stay.
 
 ```bash
 sudo my-sky-update

@@ -261,7 +261,7 @@ def read_changes(text):
 
 
 def newest_release():
-    """The newest version and its list of changes, asked at most once a day."""
+    """The newest version and its list of changes, asked at most once a week. After a failure, the next day."""
     with update_lock:
         now = time.time()
         if now < update_check.get("until", 0):
@@ -278,7 +278,7 @@ def newest_release():
         except OSError:
             pass
         update_check.clear()
-        update_check.update(until=now + 86400, newest=newest, changes=changes)
+        update_check.update(until=now + (7 if newest else 1) * 86400, newest=newest, changes=changes)
         try:
             settings.save(UPDATE_FILE, update_check)
         except OSError:
@@ -286,12 +286,27 @@ def newest_release():
         return update_check
 
 
+def forget_updates():
+    """Without the reminder nothing about new versions is kept."""
+    if settings.UPDATE_REMINDER:
+        return
+    with update_lock:
+        update_check.clear()
+        try:
+            UPDATE_FILE.unlink(missing_ok=True)
+        except OSError:
+            pass
+
+
+forget_updates()
+
+
 @app.route("/api/update")
 def update():
     """Whether a newer version of My Sky is out, and what changed since this one."""
     have = settings.VERSION
-    if not version_tuple(have):
-        return jsonify(installed=have, newer=False)
+    if not settings.UPDATE_REMINDER or not version_tuple(have):
+        return jsonify(installed=have, newer=False)         # and GitHub is not asked
     found = newest_release()
     newest = found.get("newest", "")
     newer = bool(newest) and version_tuple(newest) > version_tuple(have)
@@ -323,7 +338,8 @@ def what_is_saved():
     yield "Trends: reception and Pi temperature", "7 days" if settings.TRENDS else "Off, not saved"
     if settings.PLACE_NAMES or settings.PLACES_FILE.exists():
         yield "Names of airports and towns", "Until replaced"
-    yield "Last look for a new version", "1 day"
+    if settings.UPDATE_REMINDER:
+        yield "Last look for a new version", "1 week"
     yield "Settings, with location and keys", "Until changed"
     yield "Errors, in the system log", "As the Pi is set"
     yield "Aircraft types and routes", "Not saved"
@@ -1075,6 +1091,7 @@ def shown_settings():
         "place_names": settings.PLACE_NAMES,
         "time_zone": settings.TIME_ZONE.key,
         "show_station": settings.SHOW_STATION,
+        "update_reminder": settings.UPDATE_REMINDER,
         "map_key": bool(settings.MAP_KEY),
         "weather_key": bool(settings.WEATHER_KEY),
         "usual_day": usual_day(),
@@ -1089,7 +1106,7 @@ WRONG_ANSWERS = {
     "time_zone": "This time zone does not exist. Examples: Europe/London, America/New_York, Asia/Tokyo.",
     "map_key": "CARTO does not accept this key. Please check it.",
     "weather_key": "This does not look like a key. Please copy it again.",
-    **{name: "Please choose on or off." for name in settings.SWITCHES},
+    **{name: "Please choose on or off." for name in (*settings.SWITCHES, settings.UPDATE_SWITCH)},
 }
 
 
@@ -1132,6 +1149,7 @@ def forget_old_settings():
     with trends.lock:
         trends.cache["data"] = None
     trends.follow_settings()
+    forget_updates()
     if coverage_cache["for"] != history_settings():
         executor.submit(_coverage_warmup)
         heat_wanted.set()

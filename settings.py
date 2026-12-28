@@ -84,6 +84,8 @@ MOST_DAYS = 30      # of history. 7 are recommended.
 SWITCHES = ("history", "trends", "aircraft_lookups", "route_lookups", "place_names", "show_station")
 # These save something or ask other services. A new installation leaves them off until the owner has said yes.
 ASKED_FIRST = SWITCHES[:5]
+# Off until the owner switches it on.
+UPDATE_SWITCH = "update_reminder"
 
 
 def tidy_name(text):
@@ -122,7 +124,7 @@ def load():
     global STATION_NAME, HAS_LOCATION, LATITUDE, LONGITUDE
     global MAP_KEY, WEATHER_KEY, HOME_NETWORK, TIME_ZONE, PORT, SOURCE, CODE, RECORDS_RESET
     global HISTORY, HISTORY_DAYS, HISTORY_SINCE, KEEP_DAYS, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES
-    global WELCOME, SHOW_STATION, _stamp
+    global WELCOME, SHOW_STATION, UPDATE_REMINDER, _stamp
 
     _stamp = _file_stamp()
     saved = read_json(SETTINGS_FILE, {})
@@ -147,6 +149,7 @@ def load():
 
     HISTORY, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, SHOW_STATION = (
         saved.get(name) is not False for name in SWITCHES)
+    UPDATE_REMINDER = saved.get(UPDATE_SWITCH) is True
     # Days of history to keep. The choice is remembered while the history is off.
     HISTORY_DAYS = saved.get("days") if saved.get("days") in range(1, MOST_DAYS + 1) else 7
     # When it was last switched on again. Nothing from before that is shown.
