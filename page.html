@@ -633,6 +633,21 @@ tbody tr:last-child td { border-bottom: 0; }
 .three-views .pair { display: flex; gap: 2px; padding: 2px; border-radius: 21px; }
 .three-views .pair button { height: 36px; border: 0; border-radius: 18px; background: none; }
 .three-views .pair button[aria-pressed="true"] { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.three-views .pair button:disabled { opacity: .4; }
+.three-seats { bottom: calc(100% + 62px); }
+.three-seats[hidden] { display: none; }
+@media (max-width: 400px) { .three-views .pair button { padding: 0 11px; } }
+/* Inside the aircraft: the wall with its windows, or the frame of the cockpit with plain numbers on the glass. */
+.three-frame { display: none; width: 100%; height: 100%; }
+.three.is-inside .three-frame { display: block; }
+.three.is-inside .three-names { display: none; }
+.three.is-seating .three-stage { opacity: 0; transition: opacity .15s; }
+.three-frame .wall { fill: #d3d7d8; } .three-frame .rim { fill: none; stroke: #eceeef; stroke-width: 22; } .three-frame .edge { fill: none; stroke: #8f989c; stroke-width: 3; }
+.three.is-night .three-frame .wall { fill: #191d21; } .three.is-night .three-frame .rim { stroke: #252b30; } .three.is-night .three-frame .edge { stroke: #0b0e10; }
+.three-frame .post { fill: #171b1e; } .three-frame .seal { fill: none; stroke: #343c41; stroke-width: 3; } .three-frame .screen { fill: #0c1519; stroke: #29444c; stroke-width: 2; }
+.three-frame .glass { fill: none; stroke: #8dffb4; stroke-width: 2; stroke-linecap: round; } .three-frame .glass-back { fill: none; stroke: #04140bb0; stroke-width: 5; stroke-linecap: round; }
+.three-frame text { fill: #8dffb4; stroke: #04140bc0; stroke-width: 4; paint-order: stroke; stroke-linejoin: round; font: 700 15px/1 var(--mono, monospace); }
+.three.is-inside.at-front .three-head > div:first-child, .three.is-inside.at-front .three-head .sub { color: #eff4f5; --halo: #0b1013; }
 .three-views svg { display: block; width: 24px; height: 24px; margin: auto; }
 .three-about { margin: 4px 0; font-size: 13px; line-height: 1.45; }
 .three-about > div { display: flex; align-items: center; flex-wrap: wrap; gap: 0 6px; }
@@ -1392,13 +1407,15 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
     <div class="three-stage" id="three-stage">
         <canvas id="three-canvas"></canvas>
         <div class="three-names" translate="no" id="three-names" aria-hidden="true"></div>
+        <svg class="three-frame" id="three-frame" translate="no" aria-hidden="true"></svg>
     </div>
     <div class="three-head"><div><b class="mono" id="three-name" translate="no"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-close" aria-label="Close 3D view">×</button></div></div>
     <div class="three-foot" id="three-foot">
         <div class="three-views">
             <button type="button" id="three-north" title="Turn north to the top" aria-label="Turn north to the top"><svg viewBox="0 0 24 24" id="three-needle" aria-hidden="true"><path d="M12 2 16 12H8Z" fill="#e0492f"/><path d="M12 22 8 12H16Z" fill="currentColor" opacity=".55"/></svg></button>
-            <div class="pair" role="group" aria-label="View"><button type="button" id="three-all" aria-pressed="true" title="The whole path">Overview</button><button type="button" id="three-follow" aria-pressed="false" title="Close behind the aircraft">Follow</button></div>
+            <div class="pair" role="group" aria-label="View"><button type="button" id="three-all" aria-pressed="true" title="The whole path">Overview</button><button type="button" id="three-follow" aria-pressed="false" title="Close behind the aircraft">Follow</button><button type="button" id="three-inside" aria-pressed="false" title="Out of the aircraft">Inside</button></div>
         </div>
+        <div class="three-views three-seats" id="three-seats" hidden><div class="pair" role="group" aria-label="Seat"><button type="button" data-seat="cockpit" title="Out of the front">Cockpit</button><button type="button" data-seat="left" title="Window seat on the left">Left</button><button type="button" data-seat="right" title="Window seat on the right">Right</button></div></div>
         <div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div>
         <dl id="three-facts"></dl><p class="three-key" id="three-key"></p><p class="sub"><span id="three-help"></span> <span id="three-credit"></span><span id="three-towns" hidden> City lights: <a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>.</span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p>
     </div>
@@ -4074,6 +4091,116 @@ function holdAt([x, y, up], [sx, sy], depth) {
     const [a, b, c] = through(sx, sy);
     cam.x = x - a * depth; cam.y = y - b * depth; cam.z = up - c * depth;
 }
+/* ---------- Inside the aircraft ---------- */
+/* The camera sits in a seat and goes along with every climb and bank. three.look is where the head turns: degrees to the right
+   of the nose, degrees down, and how much closer. */
+const riding = () => three.mode === 'chase' || three.mode === 'inside';
+const SEATS = { cockpit: [0, 5, 100], left: [-76, 14, 42], right: [76, 14, 42] };      // where it looks at first, and how far to each side
+const lensNow = () => three.mode === 'inside' ? Math.max(cam.high * .62, cam.wide * .5) * three.look.zoom : Math.max(cam.high * 1.4, cam.wide * .66);
+// The directions of the aircraft: ahead, to its right and up, with climb and bank.
+function attitude() {
+    const turn = three.turn * RAD, level = UPRIGHT.includes(three.model), climb = level ? 0 : Math.atan(Math.tan(three.climb) * cam.tall), bank = level ? 0 : three.bank * RAD;
+    const forward = [Math.sin(turn) * Math.cos(climb), -Math.cos(turn) * Math.cos(climb), Math.sin(climb)];
+    const flat = [Math.cos(turn), Math.sin(turn), 0], top = [-Math.sin(turn) * Math.sin(climb), Math.cos(turn) * Math.sin(climb), Math.cos(climb)];
+    return { forward, flat, right: flat.map((v, i) => v * Math.cos(bank) - top[i] * Math.sin(bank)), up: flat.map((v, i) => v * Math.sin(bank) + top[i] * Math.cos(bank)) };
+}
+function sit(dt) {
+    three.paint ||= paintOf('');
+    if (three.body?.model !== three.model || three.body.paint !== three.paint) buildBody();
+    const { look, body } = three, { forward, right, up } = attitude(), a = look.yaw * RAD, b = look.down * RAD;
+    if (!body.seat.window && three.seat !== 'cockpit') return takeSeat('cockpit') || true;
+    look.zoom += (look.goal - look.zoom) * (1 - Math.exp(-dt / 80));
+    if (Math.abs(look.goal - look.zoom) < .003) look.zoom = look.goal;
+    cam.lens = lensNow();
+    const way = forward.map((v, i) => v * Math.cos(a) + right[i] * Math.sin(a));
+    cam.right = right.map((v, i) => v * Math.cos(a) - forward[i] * Math.sin(a));
+    cam.ahead = way.map((v, i) => v * Math.cos(b) - up[i] * Math.sin(b));
+    cam.down = way.map((v, i) => -v * Math.sin(b) - up[i] * Math.cos(b));
+    // For the compass, and for whoever leaves from here.
+    cam.yaw = -Math.atan2(cam.ahead[0], -cam.ahead[1]) / RAD; cam.pitch = between(0, Math.acos(between(-1, -cam.ahead[2], 1)) / RAD, FLATTEST);
+    const [f, across, high] = three.seat === 'cockpit' ? body.seat.front : body.seat.window.map((v, i) => i === 1 && three.seat === 'left' ? -v : v), tip = raised(three.tip);
+    three.seatAt = forward.map((v, i) => (v * f + right[i] * across + up[i] * high) * three.long);
+    [cam.x, cam.y, cam.z] = tip.map((v, i) => v + three.seatAt[i]);
+    return look.zoom !== look.goal;
+}
+function takeSeat(seat) {
+    three.seat = seat;
+    const [yaw, down] = SEATS[seat];
+    three.look = { yaw, down, zoom: 1, goal: 1 };
+    document.querySelectorAll('[data-seat]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.seat === seat)));
+    $('three').classList.toggle('at-front', seat === 'cockpit');
+    redrawThree();
+}
+// Changing in and out happens behind a short fade: until the pictures for the new view are there, but not for long.
+function fadeThrough(change, patience) {
+    const { hex } = three;
+    clearTimeout(three.seating); $('three').classList.add('is-seating');
+    three.seating = setTimeout(() => {
+        if (!$('three').open || three.hex !== hex || !three.tip || !land) return $('three').classList.remove('is-seating');
+        change();
+        const from = performance.now(), look = () => {
+            if (performance.now() - from < patience && (land?.waiting || land?.pictures > 1)) three.seating = setTimeout(look, 80);
+            else $('three').classList.remove('is-seating');
+        };
+        three.seating = setTimeout(look, 160);
+    }, calm.matches ? 0 : 160);
+}
+function goInside() {
+    fadeThrough(() => { three.motion = null; grip = null; fingers.clear(); three.fit = null; cam.tall = 1; takeSeat(three.seat || 'cockpit'); setMode('inside'); }, 1800);
+}
+function goOutside(show) {
+    fadeThrough(() => { three.motion = null; grip = null; fingers.clear(); three.mode = 'free'; cam.lens = lensNow(); turnCam(cam.yaw, Math.min(cam.pitch, 74)); show(); }, 200);
+}
+// Where a direction seen from the seat lands on the screen: degrees to the right of the nose and up.
+function onGlass(az, el) {
+    const { yaw, down } = three.look, a = (az - yaw) * RAD, e = el * RAD, b = down * RAD, x = Math.cos(e) * Math.sin(a), f = Math.cos(e) * Math.cos(a), u = Math.sin(e);
+    const deep = Math.max(.12, f * Math.cos(b) - u * Math.sin(b));
+    return [cam.midX + x / deep * cam.lens, cam.midY - (f * Math.sin(b) + u * Math.cos(b)) / deep * cam.lens];
+}
+// A shape on the glass with round corners.
+function paneOf(points) {
+    const at = (k, t) => { const p = points[k], q = points[(k + 1) % points.length]; return onGlass(...p.map((v, i) => v + (q[i] - v) * t)).map(v => v.toFixed(1)).join(' '); };
+    return points.map((p, k) => `${k ? 'L' : 'M'}${[.08, .22, .36, .5, .64, .78, .92].map(t => at(k, t)).join('L')}Q${at((k + 1) % points.length, 0)} ${at((k + 1) % points.length, .08)}`).join('') + 'Z';
+}
+const PANES = [[[-25, -20], [-21, 25], [27, 28], [35, -20]], [[40, -19], [32, 28], [73, 24], [82, -15]], [[-30, -19], [-26, 25], [-68, 22], [-77, -14]], [[88, -14], [79, 24], [118, 16], [122, -10]], [[-83, -13], [-74, 22], [-116, 16], [-120, -10]]];
+const SCREENS = [-44, -21, 2, 25].map(x => [[x, -29], [x + 19, -29], [x + 19, -45], [x, -45]]);
+function drawFrame() {
+    const { look, seat } = three, front = seat === 'cockpit', { wide, high, foot, top, midX, midY, lens } = cam, svg = $('three-frame');
+    const key = [seat, wide, high, foot, ...front ? [look.yaw.toFixed(2), look.down.toFixed(2), lens.toFixed(1)] : []].join();
+    if (three.frameFor !== key) {
+        three.frameFor = key;
+        svg.setAttribute('viewBox', `0 0 ${wide} ${high}`);
+        const all = `M-9 -9H${wide + 9}V${high + 9}H-9Z`;
+        if (front) {
+            const panes = PANES.filter(pane => pane.some(([az]) => Math.abs(az - look.yaw) < 70)).map(paneOf).join('');
+            svg.innerHTML = `<path class="post" fill-rule="evenodd" d="${all}${panes}"/><path class="seal" d="${panes}"/>${SCREENS.filter(([[az]]) => Math.abs(az + 10 - look.yaw) < 60).map(screen => `<path class="screen" d="${paneOf(screen)}"/>`).join('')}<g id="three-glass"><g id="three-level"><path class="glass-back"/><path class="glass"/></g><path class="glass-back" d="M-26 0H-10L0 8L10 0H26"/><path class="glass" d="M-26 0H-10L0 8L10 0H26"/>${[['middle', 0, 0], ['end', -48, 0], ['start', 48, 0], ['start', 48, 20]].map(([side, x, y]) => `<text text-anchor="${side}" x="${x}" y="${y - Math.min(130, high * .15)}"></text>`).join('')}</g>`;
+        } else {
+            // A row of windows. On a phone there is room for one.
+            const tall = Math.max(120, high - foot - 24), broad = Math.min(wide - 34, tall * .78), y = 12, step = broad * 1.42, round = broad * .4;
+            const hole = x => `M${x + round} ${y}H${x + broad - round}Q${x + broad} ${y} ${x + broad} ${y + round}V${y + tall - round}Q${x + broad} ${y + tall} ${x + broad - round} ${y + tall}H${x + round}Q${x} ${y + tall} ${x} ${y + tall - round}V${y + round}Q${x} ${y} ${x + round} ${y}Z`;
+            const holes = [-1, 0, 1].map(k => hole(midX - broad / 2 + k * step)).join('');
+            svg.innerHTML = `<path class="wall" fill-rule="evenodd" d="${all}${holes}"/><path class="rim" d="${holes}"/><path class="edge" d="${holes}"/>`;
+        }
+        three.glassFor = '';
+    }
+    if (!front) return;
+    // The numbers stay where the nose points. The long line is the horizon.
+    const [x, y] = onGlass(0, 0), { flat } = attitude(), level = [Math.sin(three.turn * RAD), -Math.cos(three.turn * RAD), 0], deep = dot(level, cam.ahead), { speed = '', height = '', climb = '' } = three.glass || {};
+    const lies = deep > .15 ? [cam.midX + dot(level, cam.right) / deep * lens - x, cam.midY + dot(level, cam.down) / deep * lens - y] : [0, 9999], lean = Math.atan2(dot(flat, cam.down), dot(flat, cam.right)) / RAD;
+    const heading = String(Math.round(three.turn + 360) % 360).padStart(3, '0') + '°', told = [x, y, ...lies, lean].map(v => v.toFixed(1)).join() + heading + speed + height + climb;
+    if (three.glassFor === told) return;
+    three.glassFor = told;
+    const glass = $('three-glass'), texts = glass.querySelectorAll('text');
+    glass.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
+    $('three-level').setAttribute('transform', `translate(${lies[0].toFixed(1)} ${lies[1].toFixed(1)}) rotate(${lean.toFixed(2)})`);
+    $('three-level').querySelectorAll('path').forEach(path => path.getAttribute('d') || path.setAttribute('d', 'M-130 0H-52M52 0H130'));
+    [heading, speed, height, climb].forEach((text, i) => { if (texts[i].textContent !== text) texts[i].textContent = text; });
+}
+// The numbers for the glass. Without a signal there are none.
+function setGlass(speed, height, rate, lost) {
+    const climb = METRIC ? num(rate * .00508, ' m/s', 1) : num(Math.round(rate / 50) * 50, ' ft/min');
+    three.glass = lost ? { speed: '–', height: '–', climb: '' } : { speed, height, climb: Math.abs(rate) < 100 ? '' : (rate > 0 ? '+' : '') + climb };
+}
 // Everything the graphics chip needs to know about the camera, in one matrix.
 function lookMatrix(near, far) {
     const { right, down, ahead, wide, high, lens, midX, midY, look } = cam;
@@ -5170,7 +5297,7 @@ const SHAPES = (() => {
         else if (SPLIT.test(type)) { winglet(2.3, .7); sheet('tip', [[fy + chord * .2, fy + chord, end, fz, .08], [fy + chord * .95, fy + chord * 1.3, end + .45, fz - 1.1, .03]]); }
         else if (BLEND.test(type)) winglet(Math.min(2.5, s * .15), .55);
         else if (CANT.test(type)) winglet(Math.min(2.2, s * .075), .9, .45);
-        for (const x of turbo || rear ? [] : [.42, .56, .7]) sheet('wing', [[back(x * s) - tip * .9, back(x * s) + tip * .42, x * s, up(x * s) - tip * .16, tip * .2], [back(x * s) - tip * .9, back(x * s) + tip * .4, x * s + tip * .1, up(x * s) - tip * .16, tip * .16]]);      // the covers under the flaps
+        for (const x of turbo || rear ? [] : [.42, .56, .7]) sheet('wing', [[-.004, .002], [0, tip * .2], [tip * .1, tip * .17], [tip * .1 + .004, .002]].map(([out, thick]) => [back(x * s) - tip * .9, back(x * s) + tip * .41, x * s + out, up(x * s) - tip * .16, thick]));      // the covers under the flaps
 
         // Engines: a smooth case with a bright lip, the fan inside and the hot part behind
         const engine = (y, x, z, wide, size) => {
@@ -5638,6 +5765,9 @@ function buildBody() {
     for (let i = 0; i < count; i++) spots.push(values.slice(i * 11, i * 11 + 3));
     const most = (score, some = spots) => some.reduce((a, b) => score(b) > score(a) ? b : a), middle = spots.filter(([f, side]) => Math.abs(side) < .05 && Math.abs(f - .05) < .2), trunk = middle.length ? middle : spots;
     body.lamps = { right: most(p => p[1]), left: most(p => -p[1]), tail: most(p => -p[0]), top: most(p => p[2], trunk), belly: most(p => -p[2], trunk), nose: most(p => p[0]) };
+    // Where one sits: in the nose, and at a window some rows behind the wing. Under a high wing it can be closer.
+    const { top, belly, nose } = body.lamps, round = (top[2] - belly[2]) / 2, eye = belly[2] + round * 1.2, wing = spots.filter(([f, side]) => side > round * 1.3 && side < round * 3.5 && Math.abs(f) < .3), above = wing.length && wing.reduce((sum, p) => sum + p[2], 0) / wing.length > eye;
+    body.seat = { front: [nose[0] - .05, 0, eye], window: plane && wing.length ? [Math.min(...wing.map(([f]) => f)) - (above ? .03 : .1), round * 1.08, eye] : null };
     gl.bindBuffer(gl.ARRAY_BUFFER, body.buffer);
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
     if (!plane) return;
@@ -5659,20 +5789,17 @@ function turns() {
 }
 // The aircraft at its place, with its real direction, climb and bank. Always the same size on the screen.
 function drawPlane(dt = 0) {
-    const { gl, plane: at } = land, tip = raised(three.tip), seen = onScreen(tip);
+    const { gl, plane: at } = land, inside = three.mode === 'inside', tip = inside ? [cam.x, cam.y, cam.z].map((v, i) => v - three.seatAt[i]) : raised(three.tip), seen = inside ? [0, 0, 20] : onScreen(tip);
     three.paint ||= paintOf('');
     if (!seen) return;
     if (three.body?.model !== three.model || three.body.paint !== three.paint) buildBody();
-    const point = seen[2] / cam.lens, turn = three.turn * RAD, level = UPRIGHT.includes(three.model), climb = level ? 0 : Math.atan(Math.tan(three.climb) * cam.tall), bank = level ? 0 : three.bank * RAD;
-    const forward = [Math.sin(turn) * Math.cos(climb), -Math.cos(turn) * Math.cos(climb), Math.sin(climb)];
-    const flat = [Math.cos(turn), Math.sin(turn), 0], top = [-Math.sin(turn) * Math.sin(climb), Math.cos(turn) * Math.sin(climb), Math.cos(climb)];
-    const right = flat.map((v, i) => v * Math.cos(bank) - top[i] * Math.sin(bank)), up = flat.map((v, i) => v * Math.sin(bank) + top[i] * Math.cos(bank));
+    const point = seen[2] / cam.lens, { forward, right, up } = attitude();
     // By day the light comes from behind the camera, so that every side can be seen. A low sun shines from where it is.
     const { low, sun: real, ground: daylight, lamps } = lightNow(), sun = cam.right.map((v, i) => (-.4 * v - .75 * cam.down[i] - .55 * cam.ahead[i]) * (1 - .75 * low) + real[i] * low), long = Math.hypot(...sun);
     useProgram(at, three.body.buffer, [3, 3, 3, 2]);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, land.skin || land.earth); gl.activeTexture(gl.TEXTURE0); gl.uniform1i(at.skin, 2);
     gl.uniformMatrix4fv(at.look, false, cam.look);
-    const size = lengthAt(seen[2]) * point, spinning = turns();
+    const size = inside ? three.long : lengthAt(seen[2]) * point, spinning = turns();
     if (spinning) three.spun = ((three.spun || 0) + dt / 1000) % 1000;
     // Everything that turns has its own place and direction: [corners, veil, place, direction].
     const spins = three.body.spins.map(({ centre, plane, way, blades, veil }) => {
@@ -5687,10 +5814,10 @@ function drawPlane(dt = 0) {
         gl.drawArrays(gl.TRIANGLES, from, count);
     };
     gl.uniform1f(at.size, size); gl.uniform1f(at.solid, 1);
-    gl.uniform3f(at.sun, ...sun.map(v => v / long)); gl.uniform3f(at.daylight, ...daylight.map(v => .2 + .8 * v)); gl.uniform1f(at.cabin, three.lost ? 0 : lamps * 1.3);
+    gl.uniform3f(at.sun, ...sun.map(v => v / long)); gl.uniform3f(at.daylight, ...daylight.map(v => inside ? .07 + .93 * v : .2 + .8 * v)); gl.uniform1f(at.cabin, three.lost ? 0 : lamps * 1.3);
     gl.uniform1f(at.grey, three.lost ? .8 : 0); gl.uniform1f(at.alarm, !three.pb && planes.get(three.hex)?.alarm ? 1 : 0);
     // First a slightly larger dark one, as an outline, then the aircraft over it.
-    for (const [outline, grow] of [[.6, 1.5], [0, 0]]) {
+    for (const [outline, grow] of inside ? [[0, 0]] : [[.6, 1.5], [0, 0]]) {
         gl.depthRange(outline ? .05 : 0, outline ? .1 : .05);
         if (outline) gl.enable(gl.BLEND); else gl.disable(gl.BLEND);
         gl.uniform1f(at.outline, outline); gl.uniform1f(at.grow, grow * point);
@@ -5709,7 +5836,7 @@ function drawPlane(dt = 0) {
         const put = ([f, across, high], colour, strength, wide) => {
             if (strength <= 0) return;
             const place = tip.map((v, i) => size * (forward[i] * f + right[i] * across + up[i] * high) - from[i]), near = 1 - Math.min(.5, .03 * size / Math.hypot(...place));      // a little towards the camera, out of the wing
-            list.push([...place.map(v => v * near), ...colour.map(v => v * strength * lamps), between(7 * three.ratio, pixels * wide, 90 * three.ratio)]);
+            list.push([...place.map(v => v * near), ...colour.map(v => v * strength * lamps), between(7 * three.ratio, pixels * wide, (inside ? 55 : 90) * three.ratio)]);
         };
         put(green, [.1, 1, .35], seenFrom(-10, 120) * .6 + Math.max(seenFrom(-10, 190), between(0, (-170 - side) / 10, 1)) * .4, .1); put(left, [1, .1, .08], seenFrom(-120, 10) * .6 + Math.max(seenFrom(-190, 10), between(0, (side - 170) / 10, 1)) * .4, .1);
         put(tail, [1, .97, .9], 1 - seenFrom(-112, 112), .07);
@@ -5752,6 +5879,14 @@ function boxes() {
     return [[0, 0, title.right, title.bottom + 20], [year.left, 0, cam.wide, year.bottom], [north.left, north.top, cam.wide, north.bottom]].map(([l, t, r, b]) => [(l + r) / 2, (t + b) / 2, r - l, b - t]);
 }
 function placeNames(moving) {
+    const none = UPRIGHT.includes(three.model), button = $('three-inside');
+    if (button.disabled !== none) button.disabled = none;
+    if (three.mode === 'inside') {
+        const walls = !three.body?.seat.window;
+        document.querySelectorAll('[data-seat]').forEach(seat => { if (seat.dataset.seat !== 'cockpit' && seat.disabled !== walls) seat.disabled = walls; });
+        $('three-needle').style.transform = `rotate(${(cam.yaw % 360).toFixed(1)}deg)`;
+        return;
+    }
     // Names stay clear of the title, the buttons, the aircraft and each other.
     three.boxes ||= boxes();
     const seen = onScreen(raised(three.tip)), taken = [...three.boxes];
@@ -5784,7 +5919,8 @@ function measure() {
     // One picture point per screen point or a little more, whatever the screen.
     three.fine = devicePixelRatio >= 1.5 ? .8 : 1;
     canvas.width = Math.round(wide * three.ratio); canvas.height = Math.round(high * three.ratio);
-    Object.assign(cam, { wide, high, foot, top, lens: Math.max(high * 1.4, wide * .66), midX: wide / 2, midY: top + (high - foot - top) / 2 });
+    Object.assign(cam, { wide, high, foot, top, midX: wide / 2, midY: top + (high - foot - top) / 2 });
+    cam.lens = lensNow();
 }
 // The camera that has the whole path in the free part of the screen, from this side: as close as the outermost points allow.
 // Round: for going around it, with the corners of the screen rounded off, so that the distance changes evenly.
@@ -5825,7 +5961,7 @@ function reframe(dt) {
 // How much taller heights are drawn, gliding to the value for this view.
 function stretch(dt) {
     const chase = three.mode === 'chase', near = between(0, (Math.log2(chase ? three.depth / (three.wideDepth || 4e4) : Math.max(1, cam.z) / three.wideAt) + 3) / 2.4, 1);
-    const goal = three.mode === 'all' ? three.most : 1 + (three.most - 1) * ease(near);
+    const goal = three.mode === 'inside' ? 1 : three.mode === 'all' ? three.most : 1 + (three.most - 1) * ease(near);
     const next = Math.abs(goal - cam.tall) < .004 ? goal : cam.tall + (goal - cam.tall) * (1 - Math.exp(-dt / 220)), moved = next !== cam.tall;
     // What was touched last stays where it is on the screen.
     if (moved && three.mode === 'free') cam.z += placeNow(three.held || three.tip)[2] * (next - cam.tall);
@@ -5904,7 +6040,7 @@ function closer(depth, factor) {
 }
 // Zooming in on the aircraft takes the camera along with it, from exactly where it is now.
 function board([x, y]) {
-    const seen = three.mode !== 'chase' && three.tip && onScreen(raised(three.tip));
+    const seen = !riding() && three.tip && onScreen(raised(three.tip));
     if (!seen || Math.hypot(seen[0] - x, seen[1] - y) > (three.mode === 'all' ? Math.min(cam.wide, cam.high) * .35 : Math.max(60, lengthAt(seen[2]) * .7))) return;
     three.motion = null; three.heading = three.turn;
     Object.assign(three, { side: cam.yaw + three.heading, tilt: cam.pitch, depth: seen[2], depthGoal: seen[2], place: [seen[0], seen[1]] });
@@ -5914,7 +6050,11 @@ function setMode(mode) {
     three.mode = mode; three.fit = null;
     $('three-all').setAttribute('aria-pressed', String(mode === 'all'));
     $('three-follow').setAttribute('aria-pressed', String(mode === 'chase'));
-    setText('three-help', HELP[mode === 'chase' ? 1 : 0]);
+    const inside = mode === 'inside';
+    $('three-inside').setAttribute('aria-pressed', String(inside));
+    $('three-seats').hidden = !inside; $('three').classList.toggle('is-inside', inside); three.frameFor = '';
+    cam.lens = lensNow();
+    setText('three-help', HELP[inside ? 2 : mode === 'chase' ? 1 : 0]);
     redrawThree();
 }
 function showAll(ms) { setMode('all'); const view = overview(); flyTo(() => view, ms, () => three.tip); }
@@ -5928,15 +6068,27 @@ function showChase() {
 }
 $('three-all').addEventListener('click', () => {
     three.soon = false;
-    if (three.tip) { three.start = cam.yaw; three.lean = 58; showAll(); }
+    const show = () => { three.start = cam.yaw; three.lean = 58; showAll(); };
+    if (three.tip) three.mode === 'inside' ? goOutside(show) : show();
 });
 $('three-follow').addEventListener('click', () => {
     if (!three.tip) three.soon = true;
     else if (three.mode === 'chase') showAll(1300);
+    else if (three.mode === 'inside') goOutside(showChase);
     else showChase();
+});
+$('three-inside').addEventListener('click', () => {
+    if (!three.tip || three.opening) three.soon = 'inside';
+    else if (three.mode === 'inside') goOutside(showChase);
+    else goInside();
+});
+$('three-seats').addEventListener('click', event => {
+    const seat = event.target.closest('[data-seat]')?.dataset.seat;
+    if (seat && three.mode === 'inside') fadeThrough(() => { three.motion = null; takeSeat(seat); }, 1800);
 });
 $('three-north').addEventListener('click', () => {
     if (!three.tip) return;
+    if (three.mode === 'inside') return takeSeat(three.seat);      // straight again
     if (three.mode === 'chase') { three.mode = 'free'; setMode('free'); }
     if (three.mode === 'all') { three.start = 0; showAll(); return; }
     const point = middle(), at = onScreen(raised(point)) || [cam.midX, cam.midY, 1e4], pitch = cam.pitch;
@@ -6078,10 +6230,11 @@ function drawThree() {
         turnCam(view.yaw, view.pitch); holdAt(raised(view.point), view.at, view.depth);
         three.opening = { from: now }; waitThree();
         clearTimeout(three.limit); three.limit = setTimeout(() => { if (three.opening) { three.opening.late = true; redrawThree(); } }, 6000);
-        if (three.soon) showChase();      // Follow was pressed while the path was still loading
-        three.soon = false;
+        if (three.soon && three.soon !== 'inside') showChase();      // Follow was pressed while the path was still loading
+        three.soon = three.soon === 'inside' && 'inside';
     }
-    let busy = stretch(dt) || turning && three.mode === 'chase';
+    if (three.soon === 'inside' && !three.opening) { three.soon = false; goInside(); }
+    let busy = stretch(dt) || turning && riding();
     followFingers();
     if (three.motion) {
         const run = three.motion;
@@ -6091,19 +6244,21 @@ function drawThree() {
     } else if (three.mode === 'chase' && !grip) busy = follow(dt) || busy;
     else if (three.mode === 'chase') follow(dt);
     if (three.fit) busy = reframe(dt) || busy;
+    if (three.mode === 'inside') busy = sit(dt) || busy;
     stayInside();
-    const tipSeen = onScreen(raised(three.tip)), above = cam.z - groundAt(cam.x, cam.y) * cam.tall;
+    const inside = three.mode === 'inside', tipSeen = inside ? null : onScreen(raised(three.tip)), above = cam.z - groundAt(cam.x, cam.y) * cam.tall;
     cam.reach = sight(cam);
     cam.near = Math.max(1.5, Math.min(above * .3, tipSeen ? tipSeen[2] * .25 : Infinity));
     // A fast replay: a little less detail, and the pictures for what comes into view in a moment.
-    const riding = three.mode === 'chase' || three.mode === 'free' && three.held?.rides, pace = tipSeen ? three.speed * cam.lens / (riding ? Math.max(tipSeen[2], above) : tipSeen[2]) : 0;      // pixels a second
-    three.rush = riding ? 1 + Math.min(.4, pace / 1500) : 1;
-    if (riding && three.pb?.timer && !three.motion) three.ahead = { ...cam, x: cam.x + three.going[0] * 1500, y: cam.y + three.going[1] * 1500 };
+    const along = riding() || three.mode === 'free' && three.held?.rides, pace = inside ? three.speed * cam.lens / Math.max(above, 60) : tipSeen ? three.speed * cam.lens / (along ? Math.max(tipSeen[2], above) : tipSeen[2]) : 0;      // pixels a second
+    three.rush = along ? 1 + Math.min(.4, pace / 1500) : 1;
+    if (along && three.pb?.timer && !three.motion) three.ahead = { ...cam, x: cam.x + three.going[0] * 1500, y: cam.y + three.going[1] * 1500 };
     lookMatrix(cam.near, cam.reach * 2.3);
     if (!three.opening && !three.motion && !three.ahead) lookAhead();
     if (drawLand(now)) busy = true;
     if (three.opening) busy = opened(now) || busy;
-    if (!three.opening?.drawn) { drawPath(); drawPlane(dt); }
+    if (inside) { if (three.seat !== 'cockpit') { lookMatrix(.2, 600); drawPlane(dt); } drawFrame(); }      // a part of the wing can be very close
+    else if (!three.opening?.drawn) { drawPath(); drawPlane(dt); }
     if (three.opening) three.opening.drawn = true;      // once, so that everything is ready; more would only slow down the loading
     // The aircraft moves on: the next picture when that can be seen, at most as fast as the screen can.
     // Rotors and propellers need 30 pictures a second. A device that is too slow for that shows them only while something moves.
@@ -6217,7 +6372,7 @@ function updateThree() {
     if (!plane) return $('three').close();
     if (three.back && ageOf(plane) > 60) { $('three').close(); return sayGone(plane); }
     // After a break it is somewhere else: begin again, in the same kind of view.
-    if (three.back) Object.assign(three, { back: 0, base: null, points: [], again: three.mode === 'chase' });
+    if (three.back) Object.assign(three, { back: 0, base: null, points: [], again: riding() });
     if (trail?.hex === three.hex && trail.points.length) {
         // Some messages carry no height: keep the last known one. On the ground counts as 0.
         let height = trail.points.find(p => p[3] != null)?.[3] ?? 0;
@@ -6245,6 +6400,7 @@ function updateThree() {
     showAbout(known, name, three.hex, lookingUp(detailEntry(a)));
     fill($('three-facts'), [['Altitude', feet(a.alt_baro) + way], ['Speed', speedText(a.gs)], ['Distance', away(plane.km, 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''));
+    setGlass(speedText(a.gs), feet(a.alt_baro), a.alt_baro === 'ground' ? 0 : rate, lost);
     if (!three.base) { startScene(); three.soon ||= three.again; three.again = false; }
     else if (three.mode === 'all' && three.placed && !three.motion && !grip) {
         // The path has grown out of the picture: step back.
@@ -6307,6 +6463,7 @@ function updateReplay3d(pb) {
         ['Altitude', pb.three.anyHeight ? feet(pb.three.feet[pb.index] || 'ground') + way : 'N/A'], ['Speed', speedText(p.speed_kt)],
         ['Distance', away(distanceKm(points[pb.index][1], points[pb.index][2]), 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''));
+    setGlass(speedText(p.speed_kt), pb.three.anyHeight ? feet(pb.three.feet[pb.index] || 'ground') : '–', rate);
     $('three-slider').value = pb.index;
     const running = pb.timer || pb.held, label = running ? 'Pause' : 'Play';
     if (isNew($('three-toggle'), label)) $('three-toggle').innerHTML = (running ? PAUSE_ICON : PLAY_ICON) + label;
@@ -6452,9 +6609,9 @@ document.addEventListener('click', event => {
 }, true);
 $('three-close').addEventListener('click', () => $('three').close());
 $('three').addEventListener('close', () => {
-    clearTimeout(three.later);
+    clearTimeout(three.later); clearTimeout(three.seating); $('three').classList.remove('is-seating');
     const { pb } = three;
-    Object.assign(three, { hex: null, pb: null, points: [], spots: [], base: null, tip: null, motion: null, mode: 'all', moving: false, soon: false, again: false, back: 0, opening: null, ready: null, peeks: false });
+    Object.assign(three, { hex: null, pb: null, points: [], spots: [], base: null, tip: null, motion: null, mode: 'all', seat: null, moving: false, soon: false, again: false, back: 0, opening: null, ready: null, peeks: false });
     waitThree(); playOn(pb);
     fingers.clear(); grip = null;
     dropLand();
@@ -6466,8 +6623,8 @@ $('three').addEventListener('close', () => {
    up or down tilt it. What was touched stays under the finger. Who zooms in on the aircraft travels with it.
    In Follow, one finger looks around the aircraft instead. */
 const HELP = canHover
-    ? ['Drag to go around, scroll to zoom. Scroll on the aircraft to go right up to it. Hold Shift or the right button to move the ground.', 'Drag to go around the aircraft, scroll to zoom.']
-    : ['Drag to move, pinch to zoom, on the aircraft to go right up to it. Twist to turn, two fingers up or down to tilt.', 'Drag to look around the aircraft, pinch to zoom.'];
+    ? ['Drag to go around, scroll to zoom. Scroll on the aircraft to go right up to it. Hold Shift or the right button to move the ground.', 'Drag to go around the aircraft, scroll to zoom.', 'Drag to look around, scroll to zoom.']
+    : ['Drag to move, pinch to zoom, on the aircraft to go right up to it. Twist to turn, two fingers up or down to tilt.', 'Drag to look around the aircraft, pinch to zoom.', 'Drag to look around, pinch to zoom.'];
 const fingers = new Map();       // [x, y] of every finger on the screen
 let grip = null, lastTap = null; // what they hold
 // The point of the scene at a place of the screen: as far away as the aircraft or its path there, else on the ground.
@@ -6513,7 +6670,7 @@ function aroundWhat(at = []) {
     return grabbed || near ? Object.assign([...three.tip], { rides: three.tip }) : middle();
 }
 // Closer than this, the satellite pictures would only get blurred: metres above the ground, and to what is held.
-const lowest = () => 1.6 * cam.lens * three.dots, leastHeight = () => three.mode === 'chase' ? Math.min(lowest(), 25 + three.depth * .35) : lowest(), nearest = () => 2.9 * cam.lens;
+const lowest = () => 1.6 * cam.lens * three.dots, leastHeight = () => three.mode === 'inside' ? 5 : three.mode === 'chase' ? Math.min(lowest(), 25 + three.depth * .35) : lowest(), nearest = () => 2.9 * cam.lens;
 const farthest = () => (three.wideDepth || 1e5) * 2;
 // The distance to a held point that comes closest to the wanted one.
 function mayBe(depth, point, at) {
@@ -6532,7 +6689,7 @@ function takeHold(kind) {
     }
     three.motion = null;
     if (kind === 'zoom') board(at);
-    grip = { kind: list.length > 1 ? 'two' : kind || (three.mode === 'chase' ? 'turn' : 'move'), at, from: at, first: list, since: performance.now(), moved: false, track: [] };
+    grip = { kind: list.length > 1 ? 'two' : kind || (riding() ? 'turn' : 'move'), at, from: at, first: list, since: performance.now(), moved: false, track: [] };
     if (grip.kind === 'turn' || list.length > 1) grip.pivot = middle();
     if (grip.kind === 'zoom') holdOn(at);
 }
@@ -6551,6 +6708,11 @@ function slideTo([x, y]) {
 }
 // Turn and tilt around the aircraft or the middle of the view, never down to the ground.
 function swing(dx, dy) {
+    if (three.mode === 'inside') {
+        const { look } = three, [yaw, , side] = SEATS[three.seat], step = 1 / cam.lens / RAD;
+        look.yaw = between(yaw - side, look.yaw - dx * step, yaw + side); look.down = between(-30, look.down - dy * step, 50);
+        return;
+    }
     if (three.mode === 'chase') { three.side -= dx * .32; three.tilt = between(0, three.tilt - dy * .26, FLATTEST); return; }
     if (three.mode === 'all') {
         if (!three.fit) {
@@ -6571,6 +6733,11 @@ function swing(dx, dy) {
 // Two fingers: first a few pixels to see what they mean, then either tilt, or zoom and turn.
 function pinch(list) {
     const [p, q] = list, at = centreOf(list), spread = Math.max(20, Math.hypot(p[0] - q[0], p[1] - q[1])), angle = Math.atan2(q[1] - p[1], q[0] - p[0]) / RAD;
+    if (three.mode === 'inside') {
+        if (grip.spread) comeCloser(null, null, spread / grip.spread);
+        Object.assign(grip, { kind: 'pinch', moved: true, spread, at, zoom: Math.log(spread) });
+        return;
+    }
     if (grip.kind === 'two') {
         grip.spread ??= spread; grip.angle ??= angle;
         const [a, b] = list.map((now, i) => [now[0] - grip.first[i][0], now[1] - grip.first[i][1]]);
@@ -6617,7 +6784,8 @@ function letGo() {
 }
 // Closer to a held point by this factor. It stays where it is on the screen.
 function comeCloser(point, at, factor) {
-    if (three.mode === 'chase') three.depthGoal = closer(three.depthGoal, factor);
+    if (three.mode === 'inside') three.look.goal = between(1, three.look.goal * factor, 3);
+    else if (three.mode === 'chase') three.depthGoal = closer(three.depthGoal, factor);
     else holdAt(raised(placeNow(point)), at, mayBe(depthOf(point) / factor, point, at));
 }
 // Zoom smoothly by a factor at a place of the screen: mouse wheel, double tap and keys.
@@ -6625,7 +6793,7 @@ let zoomGoal = null;
 function zoomAt(factor, x, y) {
     if (factor > 1) board([x, y]);
     takeOver();
-    if (three.mode !== 'chase') {
+    if (!riding()) {
         let z = zoomGoal;
         if (!z || three.motion !== z.run || Math.hypot(x - z.at[0], y - z.at[1]) > 12) {
             const point = three.held = under(x, y, true), depth = depthOf(point);
@@ -6655,8 +6823,8 @@ $('three-stage').addEventListener('pointerdown', event => {
     const other = event.button > 0 || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey;
     if (event.pointerType !== 'mouse') takeHold(other ? 'turn' : again ? 'zoom' : '');
     else {
-        takeHold(other && three.mode !== 'chase' ? 'move' : 'turn');
-        if (grip.kind === 'turn' && three.mode !== 'chase') grip.pivot = aroundWhat(at);
+        takeHold(other && !riding() ? 'move' : 'turn');
+        if (grip.kind === 'turn' && !riding()) grip.pivot = aroundWhat(at);
         grip.mouse = true;
     }
     grip.again = again; grip.since = timeOf(event); grip.main = !event.button;
@@ -6721,7 +6889,7 @@ function followFingers() {
 $('three-stage').addEventListener('contextmenu', event => event.preventDefault());
 // A push that runs out softly, from the keys or from a wheel that goes sideways: around the aircraft, or over the ground.
 function push([x, y], ground, speed = 1.1) {
-    const turning = !ground || three.mode === 'chase', held = { pivot: turning && three.mode !== 'chase' ? aroundWhat() : null };
+    const turning = !ground || riding(), held = { pivot: turning && !riding() ? aroundWhat() : null };
     if (!turning) { takeOver(); withGrip(held, () => holdOn([cam.midX, cam.midY])); }
     else three.held = held.pivot || three.held;
     three.motion = dt => {
@@ -6747,7 +6915,7 @@ $('three-stage').addEventListener('wheel', event => {
     else if (threeWheel === 'wheel' && deltaY) zoomAt(deltaY < 0 ? 1.3 : 1 / 1.3, ...at);
     else if (threeWheel !== 'trackpad') { if (deltaX) push([deltaX < 0 ? 1 : -1, 0], shiftKey, .5); }
     else {
-        const ground = shiftKey && three.mode !== 'chase', held = threeAround ||= { pivot: three.mode === 'chase' ? null : aroundWhat(at) };
+        const ground = shiftKey && !riding(), held = threeAround ||= { pivot: riding() ? null : aroundWhat(at) };
         three.motion = null;
         if (ground || held.pivot) takeOver();
         if (ground) withGrip({}, () => { holdOn(at); slideTo([at[0] - deltaX, at[1] - deltaY]); });
@@ -6763,10 +6931,10 @@ let gesture = null;
     if (type === 'gesturechange' && gesture) zoomAt(event.scale / gesture, ...placeOf(event));
     gesture = type === 'gestureend' ? null : event.scale;
 }));
-// Keys: arrows go around (with Shift they move the ground), plus and minus zoom, F follows, 0 shows the whole path, N turns north to the top.
+// Keys: arrows go around (with Shift they move the ground), plus and minus zoom, F follows, I goes inside, 0 shows the whole path, N turns north to the top.
 $('three').addEventListener('keydown', event => {
     if (!three.tip || event.target.matches?.('input') || event.ctrlKey || event.metaKey || event.altKey) return;
-    const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key], button = { f: 'three-follow', 0: 'three-all', n: 'three-north' }[event.key.toLowerCase()];
+    const arrow = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key], button = { f: 'three-follow', i: 'three-inside', 0: 'three-all', n: 'three-north' }[event.key.toLowerCase()];
     if (button) $(button).click();
     else if ('+=-'.includes(event.key)) zoomAt(event.key === '-' ? 1 / 1.5 : 1.5, cam.midX, cam.midY);
     else if (arrow) push(arrow, event.shiftKey);

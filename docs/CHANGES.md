@@ -11,6 +11,9 @@ your settings and history stay.
 - At night the towns light up. Where they are and how bright they are comes from a night picture by NASA from 2016. The single
   small lights are drawn. The pictures are loaded only at night, about half a megabyte.
 - Planes have lights at night: red on the left, green on the right, white flashes, lit windows, and landing lights below 10,000 feet.
+- 3D from inside the plane: the new button Inside puts you in the cockpit or at a window behind the wing. The view climbs and
+  banks with the plane. In the cockpit, speed, heading, height and climb are on the glass. Helicopters, small planes and
+  fighters have only the cockpit.
 - 3D: high mountains at the edge of the view no longer have holes.
 
 ## 0.9.33 (28 December 2026)
