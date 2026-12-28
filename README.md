@@ -2,6 +2,8 @@
 
 <p align="center">Fly along with the planes above your home in 3D, or find them in the sky. With your own antenna and a Raspberry Pi.</p>
 
+<p align="center"><b><a href="#install">Install</a></b> &nbsp;·&nbsp; <a href="#what-you-need">What you need</a> &nbsp;·&nbsp; <a href="docs/INSTALL.md">Step by step guide</a> &nbsp;·&nbsp; <a href="#docker">Docker</a></p>
+
 <p align="center">
 <a href="docs/DETAILS.md#checking-the-download"><img src="https://github.com/darshan64-bit/my-sky/actions/workflows/package.yml/badge.svg?event=push" alt="Verified build"></a>
 <a href="https://scorecard.dev/viewer/?uri=github.com/darshan64-bit/my-sky"><img src="https://api.scorecard.dev/projects/github.com/darshan64-bit/my-sky/badge" alt="OpenSSF Scorecard"></a>
