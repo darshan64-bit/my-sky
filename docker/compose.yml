@@ -1,0 +1,20 @@
+# My Sky beside an ultrafeeder. Put this service into the compose.yml of your ultrafeeder, or use it on its own.
+services:
+  my-sky:
+    image: ghcr.io/darshan64-bit/my-sky:latest
+    container_name: my-sky
+    restart: unless-stopped
+    ports:
+      - "5000:5000"        # the first number is the port on your computer
+    environment:
+      - TZ=${FEEDER_TZ:-}
+      - FEEDER_LAT=${FEEDER_LAT}
+      - FEEDER_LONG=${FEEDER_LONG}
+      # Where the aircraft data is. In the same compose.yml as ultrafeeder it stays like this.
+      # On another computer: http://192.168.1.50:8080/data/
+      - MY_SKY_SOURCE=http://ultrafeeder/data/
+    volumes:
+      - my-sky:/var/lib/my-sky
+
+volumes:
+  my-sky:

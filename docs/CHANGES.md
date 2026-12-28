@@ -4,7 +4,7 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
-## Not released yet
+## 0.9.32 (28 December 2026)
 
 - Many more aircraft at the same time: the map paints them all in one picture now. Moving and zooming stay
   much smoother with hundreds of them, and the long list is lighter too.
@@ -26,6 +26,7 @@ your settings and history stay.
 - New in Layers: **Kiosk mode** for a screen on the wall. It shows only the map and the numbers of your
   station. Its address ends in `#kiosk`, so a screen can start with it.
 - New filters: **Military**, and how an aircraft is received: ADS-B, MLAT, TIS-B or other.
+- My Sky runs in Docker too, beside ultrafeeder. See [My Sky in Docker](DOCKER.md).
 - New in History: **Day in 60 seconds**. All flights of a day fly past in one minute, each with a glowing
   trail, and at the end you see the whole day at once. Drag the slider to any time, or go to another day
   with the arrows. The Pi makes it from the history and saves nothing for it.

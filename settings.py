@@ -28,6 +28,8 @@ CARD_FULL = "The memory card is full, so new flights may not be saved. Please ma
 NO_READSB = "There is no data from the receiver. Please check that it is connected and that your decoder, like Glint, readsb or ultrafeeder, is running."
 RUN_SETUP = "sudo my-sky-setup" if PACKAGED else "python3 setup.py"
 RUN_UPDATE = "sudo my-sky-update" if PACKAGED else "git pull, then python3 setup.py"
+if os.environ.get("MY_SKY_DOCKER"):                 # see the folder docker
+    RUN_SETUP, RUN_UPDATE = "docker exec my-sky my-sky-setup", "docker compose pull && docker compose up -d"
 LATEST_RELEASE = "https://github.com/darshan64-bit/my-sky/releases/latest"
 CHANGES_FILE = "https://raw.githubusercontent.com/darshan64-bit/my-sky/v{version}/docs/CHANGES.md"
 

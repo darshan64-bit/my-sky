@@ -107,7 +107,8 @@ their trails. All planes are still there.
   exactly there, to everyone who can open your website. You can hide it on the Settings page.
 
 If you are starting from zero, or Linux is new to you, use the
-[step by step guide](docs/INSTALL.md) instead.
+[step by step guide](docs/INSTALL.md) instead. You run ultrafeeder in Docker? Then
+[My Sky in Docker](docs/DOCKER.md) is for you.
 
 ## Install
 

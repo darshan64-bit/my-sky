@@ -1,0 +1,8 @@
+*
+!*.py
+!*.sql
+!*.json
+!page.html
+!LICENSE
+!static
+!docker
