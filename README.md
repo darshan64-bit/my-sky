@@ -19,6 +19,8 @@ I have a small ADS-B station at home, and I wanted to see what flies over it. So
 Open any plane in 3D and follow it over the real hills, live or as a replay. Zoom in until you are right
 beside it. Airliners have their own shapes, and colours inspired by their airline.
 
+![Going around an Airbus A380 in 3D](docs/3d-fly.webp)
+
 ![Beside a plane on its way down the valley to Innsbruck](docs/3d-valley.webp)
 
 ## Look up
