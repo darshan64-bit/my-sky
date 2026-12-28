@@ -182,21 +182,39 @@ This is what they get:
 | The three letters of the airline when you open a flight, or the first letter when only its name is missing | GitHub, where My Sky reads its [list of routes](https://github.com/darshan64-bit/my-sky-routes) |
 | The map area you are looking at, also in "Day in 60 seconds" | The map, satellite, hill and weather services, from your browser |
 | Your location, rounded to about 10 km | OpenStreetMap servers (for town names), until one of them answers |
-| That a My Sky is running, once a day while the website is open | GitHub, to see if there is a newer version |
+| That a My Sky is running, at most once a day | GitHub, to see if there is a newer version. [Exactly what is sent](#the-look-for-a-new-version) |
 | Your map and weather keys, if you use them | CARTO and OpenWeather, who gave them to you |
 | Your internet address | All of them, as with every website |
 
 On the Settings page you can switch off the aircraft lookups, the route lookups and the town
 names. A new installation does none of them until you have saved the settings once. Without them,
 only the map, satellite and hill pictures come
-from outside, the weather if you use it, and the daily look for a newer version. Your station
-and location are not part of that look. The page's fonts and map code come from your Pi, and
+from outside, the weather if you use it, and the daily look for a newer version. The page's fonts and map code come from your Pi, and
 the time zone is found on the Pi too, without asking anyone.
 
 Town names are asked for once. If no server answers, My Sky tries again after 5 minutes, then
 waits twice as long each time, up to a day.
 
 The [credits](CREDITS.md) say who they are and how often My Sky asks them.
+
+### The look for a new version
+
+This is the only thing My Sky asks for on its own behalf, and there is no server of mine behind it.
+
+- **When:** only when somebody opens the website, and at most once in 24 hours, also if it fails. If nobody opens
+  the website, nothing is asked. The answer is kept in `update-check.json`, so a restart does not ask again.
+- **What:** your Pi, not your browser, asks for the headers of
+  `https://github.com/darshan64-bit/my-sky/releases/latest`. GitHub answers with the address of the newest version.
+  This is the normal website of GitHub, not its API, and it needs no account or key.
+- **If there is a newer version:** your Pi also reads the list of changes of that version, `docs/CHANGES.md`, from
+  `raw.githubusercontent.com`.
+- **What GitHub gets:** your internet address, as with every website, and the name `My-Sky-ADS-B/1.0`. That name is the
+  same for everyone and does not tell which version you have. No location, no station name, no aircraft, no settings
+  and no number that identifies you are sent.
+- **What happens then:** you only see a notice. Nothing is downloaded or installed until you run the update yourself.
+
+There is no switch for it. To prevent it, block github.com for your Pi. The aircraft and route lookups come from
+`raw.githubusercontent.com` and keep working. You then have to look for updates yourself.
 
 A few more things to know:
 

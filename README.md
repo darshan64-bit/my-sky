@@ -38,11 +38,12 @@ All planes your antenna picks up, with airline, type and route.
 
 ## A day in 60 seconds
 
-Watch all flights of a day in one minute, or replay a single flight from up to 30 days back.
+Watch all flights of a day in one minute, or replay a single flight. You choose how long flights are kept,
+from 1 to 30 days.
 
 ![Four hours of flights in ten seconds, each with a glowing trail](docs/day.webp)
 
-The heatmap shows where most planes flew in the last 7 days.
+The heatmap shows where most planes flew in the last 7 days, even if you keep more.
 
 ![The heatmap, with the busiest place around Munich airport](docs/heatmap.webp)
 
@@ -107,7 +108,8 @@ installation above is smaller and simpler.
 
 ## Update and remove
 
-The website tells you when there is a new version. Your settings and history stay.
+The website tells you when there is a new version. For that, your Pi asks GitHub at most once a day and sends nothing about
+your station: [exactly what is sent](docs/DETAILS.md#the-look-for-a-new-version). Your settings and history stay.
 
 ```bash
 sudo my-sky-update
