@@ -61,6 +61,23 @@ NUMBERS = """() => [...document.querySelectorAll('#live-count, .stats dd')].filt
 MENU = "() => [...document.querySelectorAll('.tabs a')].map(a => a.getBoundingClientRect()).map(b => [b.x, b.y, b.width].map(Math.round))"
 
 
+# The map paints its aircraft on one canvas, only an opened one is an element. Where is this one on the screen?
+SPOT = """name => {
+    const plane = [...planes.values()].find(plane => flightOf(plane.a) === name), box = map.getContainer().getBoundingClientRect();
+    const at = map.latLngToContainerPoint([plane.a.lat, plane.a.lon]);
+    return [box.x + at.x, box.y + at.y];
+}"""
+# Can it be seen there? For the canvas, its own colours decide.
+DRAWN = """name => {
+    const element = document.querySelector(`.plane[aria-label='Aircraft ${name}']`);
+    if (element) return element.checkVisibility();
+    const plane = [...planes.values()].find(plane => flightOf(plane.a) === name);
+    if (!plane) return false;
+    const at = map.latLngToLayerPoint([plane.a.lat, plane.a.lon]).subtract(crowd.corner).multiplyBy(crowd.dots).round();
+    return crowd.sheet.getContext('2d').getImageData(at.x - 2, at.y - 2, 5, 5).data.some((value, i) => i % 4 === 3 && value > 100);
+}"""
+
+
 def cards(browser, errors):
     """The card of an aircraft, with made-up aircraft and routes in the browser."""
     page = browser.new_page(viewport=SIZES["computer"])
@@ -72,7 +89,7 @@ def cards(browser, errors):
     page.goto(SITE)
     page.wait_for_timeout(5000)
     for name in ("AAA1", "BBB2", "AAA1", "BBB2"):
-        page.locator(f".plane[aria-label='Aircraft {name}'] .shape").click(timeout=5000, force=True)
+        page.mouse.click(*page.evaluate(SPOT, name))
         page.wait_for_timeout(1500)
         if not page.is_visible("#sheet") or name not in page.inner_text("#sheet"):
             note(errors, f"cards: the card of {name} did not stay open")
@@ -145,7 +162,7 @@ def sort_and_filter(browser, errors):
         page.wait_for_timeout(500)
         text = page.inner_text("#aircraft-list")
         listed = sorted((name for name in ("AAA1", "BBB2", "CCC3") if name in text), key=text.index)
-        mapped = [name for name in ("AAA1", "BBB2", "CCC3") if page.locator(f".plane[aria-label='Aircraft {name}']").is_visible()]
+        mapped = [name for name in ("AAA1", "BBB2", "CCC3") if page.evaluate(DRAWN, name)]
         if listed != names or mapped != sorted(names):
             note(errors, f"sort and filter, {when}: {listed} in the list and {mapped} on the map, not {names}")
 
@@ -164,7 +181,7 @@ def sort_and_filter(browser, errors):
 
     page.locator(".row", has_text="AAA1").click(timeout=5000)
     page.wait_for_timeout(1000)
-    if page.evaluate("[...document.querySelectorAll('.plane')].some(el => getComputedStyle(el).opacity < 1)"):
+    if page.evaluate("[...planes.values()].some(plane => plane.seen < 1) || [...document.querySelectorAll('.plane')].some(el => getComputedStyle(el).opacity < 1)"):
         note(errors, "sort and filter: the other aircraft fade when a card is open")
     page.click("#nerd-more")
     page.wait_for_timeout(700)
@@ -289,7 +306,8 @@ def on_the_map(browser, errors):
 
     def labels(expected, when):
         page.wait_for_timeout(1500)
-        found = page.locator(".plane:not(.no-tag)").count()
+        found = page.evaluate("""() => [...planes.values()].filter(plane => ownElement(plane)
+            ? !plane.marker.getElement()?.classList.contains('no-tag') : plane.side >= 0).length""")
         print("labels,", when + ":", found, flush=True)
         if found != expected:
             note(errors, f"labels, {when}: {found} instead of {expected}")
