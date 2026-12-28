@@ -231,7 +231,7 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 #aircraft-list li[data-fresh] .row { animation: join 1.4s cubic-bezier(.2,.7,.2,1); }
 @keyframes join { from { transform: translateX(-22px); opacity: 0; background-color: color-mix(in srgb, var(--accent) 28%, transparent); } 30% { transform: none; opacity: 1; background-color: color-mix(in srgb, var(--accent) 20%, transparent); } }
 /* Aircraft from before, until the first new answer */
-.is-waiting .leaflet-marker-pane, .is-waiting #aircraft-list { opacity: .55; }
+.is-waiting .leaflet-marker-pane, .is-waiting .leaflet-crowd-pane, .is-waiting #aircraft-list { opacity: .55; }
 .legend { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--ink-2); }
 .legend span { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .legend span::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
@@ -755,7 +755,7 @@ tbody tr:last-child td { border-bottom: 0; }
    On the map the list stands below it on the left, and the rest is map. */
 @media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
     :root { --side: 16px; --bar: 62px; --under: calc(var(--side) + var(--bar) + 10px); }
-    .map-full { --under: 16px; }
+    .map-full:not(.is-kiosk) { --under: 16px; }
     body:not(.on-live) { padding-top: calc(var(--side) + var(--bar)); }
     /* 100vw also counts the scroll bar of the window, which only the long pages have. So the bar is as wide on all of them. */
     .top { position: fixed; left: var(--side); top: var(--side); flex-wrap: nowrap; gap: 0 clamp(8px, 1.7vw, 30px); width: calc(100vw - 2 * var(--side)); height: var(--bar); margin: 0; padding: 0 13px; }
@@ -928,7 +928,7 @@ tbody tr:last-child td { border-bottom: 0; }
 }
 
 /* ---------- Full-screen map: only the map, its buttons, the legend and an opened aircraft ---------- */
-.map-full .top { display: none; }
+.map-full:not(.is-kiosk) .top { display: none; }
 /* The legend stays, although the list it belongs to is away */
 .map-full .traffic { visibility: hidden; transform: none; transition: none; pointer-events: none; }
 .map-full .legend { visibility: visible; position: fixed; inset: auto auto calc(28px + var(--safe)) 16px; width: max-content; height: 28px; gap: 11px; padding: 0 13px; border: 1px solid var(--edge-line); border-radius: 14px; background: var(--surface); box-shadow: var(--float); }
@@ -936,7 +936,7 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 375px) { .map-full .legend { left: 10px; gap: 6px; padding: 0 9px; } }
 .map-full .layers { top: calc(12px + var(--safe-top)); }
 @media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
-    .map-full .sheet-card { top: 16px; max-height: calc(100dvh - 32px); border-top: 1px solid var(--edge-line); border-radius: 22px; }
+    .map-full:not(.is-kiosk) .sheet-card { top: 16px; max-height: calc(100dvh - 32px); border-top: 1px solid var(--edge-line); border-radius: 22px; }
 }
 @media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
     .map-full .sheet-card { bottom: calc(10px + var(--safe)); }
@@ -1028,6 +1028,24 @@ tbody tr:last-child td { border-bottom: 0; }
     .heat-key .chip { gap: 4px; font-size: 10.5px; }
 }
 
+/* ---------- Brightness of the map, link to an aircraft, kiosk ---------- */
+[data-lit] .osm-day { filter: saturate(.8) contrast(.96) brightness(var(--map-light)); }
+[data-lit] .day-base-map-layer { filter: brightness(var(--map-light)); }
+[data-lit][data-theme="night"] .osm-night { filter: invert(1) hue-rotate(180deg) brightness(calc(.92 * var(--map-light))) contrast(.9) saturate(.55); }
+[data-lit][data-theme="night"] .night-base-map-layer { filter: brightness(calc(1.5 * var(--map-light))) contrast(1.02); }
+.light-line { display: block; margin-top: 12px; font-size: 11px; color: var(--ink-2); }
+.light-line span { display: flex; justify-content: space-between; }
+.sift .light-line input { display: block; width: 100%; height: 34px; margin: 0; padding: 0; border: 0; background: none; accent-color: var(--accent); cursor: pointer; }
+.sift .kiosk-open { width: 100%; height: 40px; margin-top: 8px; }
+.sheet-feet .share { display: flex; border-left: 1px solid var(--edge-line); }
+.sheet-feet .share::after { display: none; }
+.kiosk-leave { display: none; }
+.is-kiosk .layers, .is-kiosk .legend, .is-kiosk .tabs, .is-kiosk .leaflet-control-zoom, .is-kiosk .sift-note { display: none !important; }
+.is-kiosk .kiosk-leave { position: fixed; z-index: 1200; left: 50%; bottom: calc(18px + var(--safe)); display: block; height: 44px; padding: 0 20px; border: 1px solid var(--edge-line); border-radius: 22px; background: var(--surface); box-shadow: var(--float); color: var(--ink); transform: translateX(-50%); transition: opacity .3s; }
+.is-kiosk.is-quiet { cursor: none; }
+.is-kiosk.is-quiet #map { cursor: none; }
+.is-kiosk.is-quiet .kiosk-leave:not(:focus-visible) { opacity: 0; pointer-events: none; }
+
 /* ---------- For people who prefer less movement ---------- */
 @media (prefers-reduced-motion: reduce) {
     .view.page, .leaflet-popup, .plane .turn, .plane::before, .plane::after, .station-pin::after, .row, .weather-cloud-layer, .weather-precip-layer, #theme button::before,
@@ -1055,6 +1073,40 @@ tbody tr:last-child td { border-bottom: 0; }
 body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
 @media (max-width: 350px) { .top .feed { overflow: hidden; -webkit-mask: linear-gradient(90deg, #000 86%, transparent); mask: linear-gradient(90deg, #000 86%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .catching i { animation: none; } .catching, .catching.on, .word { transition-property: opacity, visibility; animation: none; } }
+/* ---------- Long list, kiosk on a phone ---------- */
+#aircraft-list { overflow-anchor: none; }
+#aircraft-list .gap { border: 0; pointer-events: none; }
+.kiosk-close { display: none; }
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px), (max-height: 480px) {
+    .is-kiosk .kiosk-leave { display: none; }
+    .is-kiosk .kiosk-close { flex: none; display: grid; place-content: center; width: 44px; height: 44px; margin: -4px; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); }
+    .kiosk-close svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+}
+/* ---------- Rotors on the map ---------- */
+.blade { position: absolute; left: 0; top: 0; }
+.blade.turns { animation: blade 1.1s linear infinite; }
+.blade.other-way { animation-direction: reverse; }
+.few-steps .blade { animation-timing-function: steps(16); }
+.fewer-steps .blade { animation-timing-function: steps(7); }
+/* on such a computer they wait while the map is moved */
+.few-steps.is-moved .blade { animation-play-state: paused; }
+@keyframes blade { from { rotate: 0deg; } to { rotate: -360deg; } }
+body:has(#three[open]) .blade { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .blade.turns { animation: none; } }
+/* ---------- 3D: what the line means ---------- */
+.three-foot .three-key { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 13px; margin: 5px 0; font-size: 12px; }
+.three-key b { font-weight: 400; color: var(--ink-2); font-size: 11px; }
+.three-key span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.three-key span::before { content: ''; width: 16px; height: 5px; border-radius: 3px; background: var(--c); }
+.three-key .no-signal::before { width: 31px; height: 7px; border-radius: 4px; background: linear-gradient(90deg, #f6f8ff 6px, transparent 6px) 3px 50% / 10px 3px repeat-x content-box #2b343b; }
+/* on a phone in one line */
+@media (max-width: 520px) {
+    .three-foot .three-key { flex-wrap: nowrap; justify-content: space-between; gap: 4px; font-size: clamp(9px, 2.8vw, 11.5px); }
+    .three-key b { display: none; }
+    .three-key span { gap: 4px; }
+    .three-key span::before { width: 8px; height: 8px; border-radius: 50%; }
+    .three-key .no-signal::before { width: 21px; height: 7px; border-radius: 4px; }
+}
 </style>
 </head>
 <body class="on-live">
@@ -1082,6 +1134,7 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
         <button type="button" data-mode="light" title="Light">Light</button>
         <button type="button" data-mode="dark" title="Dark">Dark</button>
     </div>
+    <button type="button" class="kiosk-close" id="kiosk-close" aria-label="Leave kiosk mode" title="Leave kiosk mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
     <dl class="stats">
         <div><dt><span class="rest">Flights </span><span class="cap">today</span></dt><dd id="tracked-today">–</dd></div>
         <div id="kept-card"><dt><span class="rest">Flights </span>@@DAYS@@d</dt><dd id="tracked-days">–</dd></div>
@@ -1141,6 +1194,8 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
                 <button class="switch" id="weather-toggle" type="button" aria-pressed="false" title="Clouds and rain">Weather</button>
                 <button class="switch" id="labels-toggle" type="button" aria-pressed="true" title="Flight numbers beside the aircraft">Labels</button>
             </div>
+            <label class="light-line"><span>Map brightness <output id="light-now"></output></span><input type="range" id="map-light" min="30" max="170" step="5" value="100"></label>
+            <button type="button" class="btn kiosk-open" id="kiosk-open" title="Only the map and the numbers of the station, for a screen on the wall">Kiosk mode</button>
         </div></dialog>
         <div class="sheet-card" id="sheet" role="region" aria-label="Selected aircraft" hidden>
             <div class="sheet-top">
@@ -1151,9 +1206,11 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
             </div>
             <div id="sheet-body"></div>
             <div class="card nerd" id="nerd" hidden></div>
-            <div class="sheet-feet"><button type="button" class="nerd-more" id="nerd-more" aria-expanded="false" aria-controls="nerd">Technical data</button><button type="button" class="sheet-more" id="sheet-more" aria-expanded="false">All details</button></div>
+            <div class="sheet-feet"><button type="button" class="nerd-more" id="nerd-more" aria-expanded="false" aria-controls="nerd">Technical data</button><button type="button" class="sheet-more" id="sheet-more" aria-expanded="false">All details</button><button type="button" class="share" id="share" title="A link that opens this aircraft">Share</button></div>
         </div>
     </section>
+
+    <button type="button" class="kiosk-leave" id="kiosk-leave">Leave kiosk mode</button>
 
     <section class="view page" id="view-history" hidden>
         <div class="page-head">
@@ -1322,7 +1379,7 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
             <div class="pair" role="group" aria-label="View"><button type="button" id="three-all" aria-pressed="true" title="The whole path">Overview</button><button type="button" id="three-follow" aria-pressed="false" title="Close behind the aircraft">Follow</button></div>
         </div>
         <div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div>
-        <dl id="three-facts"></dl><p class="sub"><span id="three-help"></span> <span id="three-credit"></span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p>
+        <dl id="three-facts"></dl><p class="three-key" id="three-key"></p><p class="sub"><span id="three-help"></span> <span id="three-credit"></span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p>
     </div>
     <div class="catching" aria-hidden="true"><i></i><span>Loading…</span></div>
 </dialog>
@@ -1398,7 +1455,7 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
 const numbers = [];         // one formatter for every number of decimals
 const num = (v, unit = '', digits = 0) => v == null || v === '' || !Number.isFinite(Number(v))
-    ? 'N/A'
+    ? '–'
     : (numbers[digits] ??= new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits })).format(v) + unit;
 const away = (km, digits = 0) => num(km == null ? km : km / UNIT_KM, ' ' + UNIT, digits);
 const scaledBy = (v, by) => v == null || v === '' ? v : v * by;
@@ -1509,21 +1566,6 @@ function markFresh(el) {
     el.dataset.fresh = '';
     setTimeout(() => { delete el.dataset.fresh; }, 1500);
 }
-// Put the rows in a new order, and let the ones in sight slide to their new place.
-const ROW = 56;
-let sortedAt = 0, sortedSize = 0;
-function sortRows(rows) {
-    if (rows.every((li, i) => list.children[i] === li)) return;
-    if (Date.now() - sortedAt < 3000 && rows.length === sortedSize && rows.every(li => li.isConnected)) return;
-    sortedAt = Date.now(); sortedSize = rows.length;
-    const before = new Map([...list.children].map((li, i) => [li, i]));
-    rows.forEach((li, i) => { if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null); });
-    if (calm.matches || document.hidden) return;
-    rows.forEach((li, i) => {
-        const by = ((before.get(li) ?? i) - i) * ROW;
-        if (by && inSight.has(li)) li.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' });
-    });
-}
 // Slide the marker in the menu to the open section.
 function moveTabMarker() {
     const nav = document.querySelector('.tabs'), tab = nav.querySelector('[aria-current]');
@@ -1598,7 +1640,7 @@ function distanceKm(lat, lon) {
 
 // Signal strength as bars, a word and a number.
 function signalHtml(rssi) {
-    if (rssi == null) return 'N/A';
+    if (rssi == null) return '–';
     const r = Number(rssi);
     const [label, level] = r >= -10 ? ['Strong', 4] : r >= -20 ? ['Good', 3] : r >= -30 ? ['Moderate', 2] : r >= -40 ? ['Weak', 1] : ['Very weak', 0];
     const bars = [1, 2, 3, 4].map(i => `<u class="${i <= level ? 'on' : ''}"></u>`).join('');
@@ -1615,7 +1657,7 @@ const agoText = seconds => seconds < 90 ? `${Math.round(seconds)} s` : seconds <
 // The three codes with which a crew calls for help. A pilot who turns to another code may pass one of them for a moment,
 // so it has to stay for a few seconds first.
 const ALARMS = { 7500: 'Hijack', 7600: 'Radio failure', 7700: 'Emergency' }, ALARM_AFTER = 5000;
-const squawkHtml = code => ALARMS[code] ? `<span class="alarm">${esc(code)} ${ALARMS[code]}</span>` : esc(code || 'N/A');
+const squawkHtml = code => ALARMS[code] ? `<span class="alarm">${esc(code)} ${ALARMS[code]}</span>` : esc(code || '–');
 function alarmOf(plane) {
     const code = ALARMS[plane.a.squawk] ? plane.a.squawk : '';
     if (plane.code !== code) { plane.code = code; plane.codeSince = Date.now(); }
@@ -1640,7 +1682,7 @@ function baseLayer(night) {
     return L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${night ? 'dark_all' : 'voyager'}/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_KEY)}`, {
         maxZoom: 18,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attribution">CARTO</a>',
-        className: night ? 'night-base-map-layer' : ''
+        className: night ? 'night-base-map-layer' : 'day-base-map-layer'
     });
 }
 const themedMaps = new Set();
@@ -1660,6 +1702,7 @@ function applyTheme() {
     cssVars.clear();
     document.querySelectorAll('#theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === window.mapThemeMode)));
     themedMaps.forEach(paintBase);
+    setLight();
     restyleCoverage();
     if (heat.sheet && heat.night !== window.isNightNow()) { showHeat(); paintHeatKey(); }
     drawTrail();
@@ -1773,6 +1816,19 @@ function litLayers() { $('layers-open').classList.toggle('lit', Boolean(heat.mod
 $('layers-open').addEventListener('click', () => $('layers-menu').showModal());
 $('layers-close').addEventListener('click', () => $('layers-menu').close());
 $('layers-menu').addEventListener('click', event => { if (event.target === $('layers-menu')) $('layers-menu').close(); });
+
+// How bright the map itself is, for the day and for the night on their own. The aircraft and the page keep their colours.
+function setLight(percent) {
+    const name = 'light-' + (window.isNightNow() ? 'night' : 'day');
+    if (percent) remember(name, percent);
+    else { try { percent = Number(localStorage.getItem(name)); } catch (_) { /* private mode */ } }
+    if (!(percent >= 30 && percent <= 170)) percent = 100;
+    document.documentElement.toggleAttribute('data-lit', percent !== 100);
+    document.documentElement.style.setProperty('--map-light', percent / 100);
+    $('map-light').value = percent;
+    $('light-now').textContent = percent + ' %';
+}
+$('map-light').addEventListener('input', event => setLight(Number(event.target.value)));
 
 /* ---------- The range: the area covered in the days that are kept ---------- */
 const TEN_MINUTES = 10 * 60 * 1000;
@@ -2228,12 +2284,15 @@ const silhouette = (() => {
             const [side, middle = ''] = DRAWN[plane.kind](span / 2, length, ...more), found = spins;
             spins = null;
             if (plane.kind === 'tilt') found.push([-found[0][0], ...found[0].slice(1)]);
+            shape.outline = [side, middle, view0, view1, box, edge];
+            shape.blades = { box, edge, rim: long * .045, each: found.map(([x, y, ...rest]) => [x - view0 - box / 2, y - view1 - box / 2, ...rest]) };
             const share = v => short(v / box * 100) + '%';
             shape.push({ body: address(picture.replaceAll(half, side).replace(`<path d='${whole}'/>`, `<path d='${middle}'/>`)),
                 rotors: found.map(([x, y, r, path], i) => `<i class="rotor${i ? ' other-way' : ''}" style="left:${share(x - view0)};top:${share(y - view1)};width:${share(2 * r)};height:${share(2 * r)}">` +
                     `<svg viewBox="${[-r, -r, 2 * r, 2 * r].map(short).join(' ')}"><circle r="${short(r)}"/><path class="edge" stroke-width="${short(long * .045)}" d="${path}"/><path stroke-width="${edge}" d="${path}"/></svg></i>`).join('') });
         }
         shape.metres = [span, length];
+        shape.outline ||= [half, whole, view0, view1, box, edge];
         drawn.set(key, shape);
         return shape;
     };
@@ -2349,7 +2408,7 @@ function tripHtml(a, moving) {
 const LOCK = '<span class="lock" role="img" aria-label="Switched off">🔒</span>';
 // Aircraft card, for the live view and for History.
 function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
-    const flight = flightOf(a), hex = a.hex || a.icao || '-';
+    const flight = flightOf(a), hex = a.hex || a.icao || '–';
     const airline = airlineOf(flight);
     const [maker, model] = nameOf(a);
     const logo = logoHtml(airline, isJet(a));
@@ -2363,7 +2422,7 @@ function cardHtml(a, { live = true, busy = false, lostFor = 0 } = {}) {
         ? `<div class="route"><div>${place(a.origin || {})}</div>${live ? `<div>${tripHtml(a, !lostFor)}${open || (lostFor ? '' : toGoHtml(a))}</div>` : `<div><span class="arrow" aria-label="to">→</span>${open}</div>`}<div>${place(a.destination || {})}</div></div>`
         : `<div class="route none">${busy ? 'Looking up route…' : live && !flight ? 'Waiting for callsign…' : ROUTES ? 'Route not available' : `${LOCK} Route`}</div>`;
     // What the owner switched off gets a lock, so that it does not look missing.
-    const lookedUp = value => value ? esc(value) : LOOKUPS ? 'N/A' : LOCK;
+    const lookedUp = value => value ? esc(value) : LOOKUPS ? '–' : LOCK;
     const locked = (!ROUTES && !a.origin && !a.destination) || (!LOOKUPS && !(a.t && a.r));
     const { name: country, flag } = countryOf(a);
     const item = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
@@ -3195,6 +3254,7 @@ function markPicked(hex, on) {
     const plane = planes.get(hex);
     if (!plane) return;
     plane.li.classList.toggle('is-picked', on);
+    queueMicrotask(() => { if (planes.get(hex) === plane) { paintPlane(plane); tidyMap(); } });
     plane.marker.getElement()?.classList.toggle('is-picked', on);
     plane.marker.setZIndexOffset(on ? 1000 : 0);
 }
@@ -3202,7 +3262,7 @@ function markPicked(hex, on) {
 // opening them under a passing pointer gets in the way.
 let pickedAt = 0;
 function pick(hex) {
-    pickedAt = Date.now();
+    pickedAt = Date.now(); wanted = null;
     const at = picked ? $('sheet').scrollTop : 0;      // from the list a card begins at its top, from one aircraft to the next it stays where you read
     if (picked !== hex) { unpick(); picked = hex; document.body.classList.add('has-picked'); cardContent = ''; markPicked(hex, true); if (sifting()) applySift(); }
     const plane = planes.get(hex);
@@ -3213,6 +3273,7 @@ function pick(hex) {
     paintCard(true);
     $('sheet').scrollTop = at;
     tidyMap();
+    tellAddress();
 }
 // Look up the route for the open card, then redraw it.
 const loadCard = (hex, first) => loadRoute(planes.get(hex).a)?.then(() => { if (picked === hex) paintCard(first); });
@@ -3227,8 +3288,85 @@ function unpick() {
     document.body.classList.remove('has-picked');
     $('sheet').hidden = true;
     placeFloor();
+    tellAddress();
 }
 $('sheet-close').addEventListener('click', unpick);
+/* ---------- A link to one aircraft, and the kiosk ---------- */
+// #live/4b1234 opens this aircraft as soon as it is heard. #kiosk shows only the map and the numbers of the station.
+let wanted = null;
+function openWanted() {
+    if (!wanted) return;
+    const { hex } = wanted, plane = planes.get(hex);
+    if (plane) {
+        map.setView([plane.a.lat, plane.a.lon], Math.max(map.getZoom(), 9), { animate: false });
+        pick(hex);
+        const free = openMap(), size = map.getSize();
+        map.panBy([size.x / 2 - (free.left + free.right) / 2, size.y / 2 - (free.top + free.bottom) / 2], { animate: false });
+    } else if (!wanted.said && lastFeed > wanted.at) {
+        wanted.said = true;
+        sayWord('<b>This aircraft is not in range right now.</b><br>It opens as soon as it is heard.');
+    }
+}
+// The address always names the opened aircraft, so it can be copied from there too.
+function tellAddress() {
+    const [name] = location.hash.slice(1).split('/');
+    if (name && name !== 'live' && name !== 'kiosk') return;
+    const to = `#${name || 'live'}${picked ? '/' + picked : ''}`;
+    if ((location.hash || '#live') !== to) try { history.replaceState(null, '', to); } catch (_) { /* too often for this browser */ }
+}
+async function shareAircraft() {
+    const button = $('share'), url = `${location.origin}${location.pathname}#live/${picked}`, name = flightOf(planes.get(picked)?.a || {}) || picked;
+    let done = false;
+    if (navigator.share && !canHover) {
+        try { return await navigator.share({ title: name, url }); } catch (error) { if (error.name === 'AbortError') return; }
+    }
+    try { await navigator.clipboard.writeText(url); done = true; } catch (_) {
+        // Without https a browser has no clipboard for pages: the old way.
+        const field = document.createElement('textarea');
+        field.value = url; field.style.cssText = 'position:fixed;top:0;opacity:0';
+        document.body.append(field); field.select();
+        try { done = document.execCommand('copy'); } catch (_) { /* then it is shown */ }
+        field.remove();
+    }
+    if (!done) return window.prompt('The link to this aircraft:', url);
+    button.textContent = 'Link copied';
+    setTimeout(() => { button.textContent = 'Share'; }, 2000);
+}
+$('share').addEventListener('click', shareAircraft);
+let awake = null, quietTimer = 0;
+const isKiosk = () => document.body.classList.contains('is-kiosk');
+// The screen stays on, where the browser allows that: only with https.
+async function stayAwake() {
+    if (!isKiosk() || document.hidden) return;
+    try {
+        const lock = await navigator.wakeLock?.request('screen');
+        if (isKiosk()) awake = lock; else lock?.release();
+    } catch (_) { /* not here */ }
+}
+function setKiosk(on) {
+    if (on === isKiosk()) return;
+    document.body.classList.toggle('is-kiosk', on);
+    if (on) { document.querySelectorAll('dialog[open]').forEach(box => box.close()); showFullMap(true); stayAwake(); }
+    else { awake?.release(); awake = null; if (document.body.classList.contains('map-full')) showFullMap(false); }
+    stir();
+}
+// The button to leave is there for a moment after every touch.
+function stir() {
+    document.body.classList.remove('is-quiet');
+    clearTimeout(quietTimer);
+    if (isKiosk()) quietTimer = setTimeout(() => document.body.classList.add('is-quiet'), 10000);
+}
+['pointermove', 'pointerdown', 'keydown'].forEach(type => document.addEventListener(type, () => { if (isKiosk()) stir(); }, { passive: true }));
+document.addEventListener('visibilitychange', stayAwake);
+$('kiosk-open').addEventListener('click', () => {
+    location.hash = picked ? '#kiosk/' + picked : '#kiosk';
+    document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+});
+for (const id of ['kiosk-leave', 'kiosk-close']) $(id).addEventListener('click', () => {
+    showFullMap(false);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+});
+
 // Pull the card down to close it.
 let pullFrom = null;
 const pullTo = by => { $('sheet').style.transform = by ? `translateY(${by}px)` : ''; };
@@ -3245,7 +3383,11 @@ $('grab').addEventListener('pointermove', event => { if (pullFrom != null) pullT
     const hex = picked;
     setTimeout(() => { if (picked === hex) unpick(); pullTo(0); }, 190);
 }));
-map.on('click', () => { if (Date.now() - pickedAt > 400) unpick(); });     // not the tap that just opened it
+map.on('click', event => {
+    const plane = crowdAt(event.containerPoint, canHover ? 9 : 20);
+    if (plane) plane.marker.fire('click');
+    else if (Date.now() - pickedAt > 400) unpick();
+});     // not the tap that just opened it
 map.attributionControl.setPrefix(false);
 
 /* ---------- Light work ---------- */
@@ -3270,16 +3412,83 @@ function renew(old, now) {
         }
     });
 }
-const inSight = new Set(), rowPlane = new WeakMap();
-const rowWatch = new IntersectionObserver(entries => {
-    for (const { target, isIntersecting } of entries) {
-        if (isIntersecting) { inSight.add(target); paintRow(rowPlane.get(target)); } else inSight.delete(target);
-    }
-}, { rootMargin: '150px', scrollMargin: '150px' });
+const rowPlane = new WeakMap();        // row -> its aircraft
 function paintRow(plane) {
-    if (plane.drawn === plane.html) return;
-    plane.drawn = plane.html;
-    fill(plane.button, plane.html);
+    const html = plane.write();
+    if (plane.drawn === html) return;
+    plane.drawn = html;
+    fill(plane.button, html);
+}
+// The list can be long: only the rows in sight and a few around them are on the page. An empty line above and one below stand for the others.
+const SPARE = 500;          // so many points above and below are ready before they are scrolled to
+const listed = { rows: [], row: 56, wide: 0, sortedAt: 0, slides: [], above: document.createElement('li'), below: document.createElement('li') };
+for (const gap of [listed.above, listed.below]) { gap.className = 'gap'; gap.setAttribute('aria-hidden', 'true'); }
+const tallOf = li => rowPlane.has(li) ? listed.row : li.tall || 40;
+function showRows() {
+    const { rows, above, below } = listed;
+    if (!rows.length) return;
+    const from = list.scrollTop - SPARE, to = list.scrollTop + Math.min(list.clientHeight, innerHeight) + SPARE;
+    let y = 0, before = 0, first = -1, end = 0;
+    rows.forEach((li, i) => {
+        const next = y + tallOf(li);
+        if (next > from && y < to) { if (first < 0) { first = i; before = y; } end = i + 1; }
+        y = next;
+    });
+    if (first < 0) { first = end = rows.length; before = y; }
+    const some = rows.slice(first, end), there = new Set([above, ...some, below]);
+    const height = some.reduce((sum, li) => sum + tallOf(li), 0);
+    above.style.height = before + 'px'; below.style.height = y - before - height + 'px';
+    for (const li of [...list.children]) if (!there.has(li)) li.remove();
+    [...there].forEach((li, i) => { if (list.children[i] !== li) list.insertBefore(li, list.children[i] || null); });
+    some.forEach((li, i) => {
+        const plane = rowPlane.get(li);
+        if (plane) paintRow(plane);
+        if (li.at !== first + i || li.of !== rows.length) { li.at = first + i; li.of = rows.length; li.setAttribute('aria-posinset', li.at + 1); li.setAttribute('aria-setsize', li.of); }
+    });
+    // How tall a row is depends on the width of the page. The notes between the rows have their own height.
+    let again = false;
+    if (listed.wide !== innerWidth && list.clientHeight) {
+        const row = some.find(li => rowPlane.has(li))?.getBoundingClientRect().height;
+        if (row > 20) { listed.wide = innerWidth; again = Math.abs(row - listed.row) > .1; listed.row = row; }
+    }
+    for (const li of some) if (!rowPlane.has(li) && li.wide !== innerWidth && li.offsetHeight) { li.wide = innerWidth; again ||= li.tall !== li.offsetHeight; li.tall = li.offsetHeight; }
+    if (again) showRows();
+}
+list.addEventListener('scroll', () => {
+    for (const slide of listed.slides) slide.cancel();       // who scrolls does not wait for rows that still slide to their place
+    listed.slides = [];
+    showRows();
+}, { passive: true });
+new ResizeObserver(showRows).observe(list);
+const placeIn = (rows, row) => { let y = 0; for (const li of rows) { if (li === row) return y; y += tallOf(li); } return null; };
+// Sorted anew every 3 seconds, and only at the top of the list: nothing moves away under somebody who reads further down.
+// Until then rows only come and go.
+function sortRows(rows, now, still) {
+    const was = listed.rows, wanted = new Set(rows);
+    if (!now && was.length && !rows.includes(noneLive) && !rows.includes(noneFits) && (still || list.scrollTop > listed.row || Date.now() - listed.sortedAt < 3000)) {
+        const kept = was.filter(li => wanted.has(li)), have = new Set(kept), fresh = rows.filter(li => !have.has(li) && li !== lostNote), at = kept.indexOf(lostNote);
+        kept.splice(at < 0 ? kept.length : at, 0, ...fresh);
+        // When a row above goes, what somebody reads stays where it is.
+        let anchor = null, place = 0;
+        if (list.scrollTop > listed.row) { let y = 0; for (const li of was) { if (y + tallOf(li) > list.scrollTop && have.has(li)) { anchor = li; place = y; break; } y += tallOf(li); } }
+        listed.rows = kept;
+        const by = anchor ? placeIn(kept, anchor) - place : 0;
+        if (by) { const to = list.scrollTop + by; listed.below.style.height = parseFloat(listed.below.style.height) + Math.abs(by) + 'px'; list.scrollTop = to; }
+        showRows();
+        return;
+    }
+    const before = new Map([...list.children].filter(li => rowPlane.has(li)).map(li => [li, placeIn(was, li)]));
+    listed.rows = rows; listed.sortedAt = Date.now();
+    showRows();
+    if (calm.matches || document.hidden) return;
+    // Only over a few places: rows from far away would leave the list empty until they arrive.
+    let y = 0;
+    listed.slides = [];
+    for (const li of rows) {
+        const by = (before.get(li) ?? y) - y;
+        if (by && Math.abs(by) < 6 * listed.row && li.isConnected) listed.slides.push(li.animate([{ transform: `translateY(${by}px)` }, { transform: 'none' }], { duration: 340, easing: 'cubic-bezier(.2,.8,.2,1)' }));
+        y += tallOf(li);
+    }
 }
 // While a hand moves the map, the list or the sky, new data waits. The next comes a second later anyway.
 let movedAt = 0;
@@ -3295,11 +3504,26 @@ const ORDERS = {
     fast: ['Fastest first', p => p.a.gs, -1], slow: ['Slowest first', p => p.a.gs, 1], signal: ['Best signal first', p => p.a.rssi, -1], name: ['Callsign A to Z', p => flightOf(p.a) || null, 1]
 };
 const flies = (p, from, to) => p.a.alt_baro !== 'ground' && p.a.alt_baro >= from && p.a.alt_baro < to;
+// Military as far as an aircraft shows it: a type that only air forces fly, a callsign of an air force, or a code from the
+// American block behind the last civil registration (N99999 is ADF7C7). There is no list of single aircraft, so some are missed.
+const MILITARY_TYPES = new Set(('C17 C5M C141 C130 C30J C160 C27J A400 C295 C2 E2 K35R K35E KC2 R135 E3TF E3CF E6 E737 P8 P3 A50 SHAC B52 B1 B2 B21 F117 T160 T22M TU95 TU16 ' +
+    'F15 SU27 S37 SU57 MG29 MG25 MG31 F14 F22 J20 F35 VF35 KF21 KAAN J8A J8B JH7 F4 S3 LCA F18H F18S TOR JAGR F1 F111 SU24 MG23 SU25 HAR T38 F16 F16X A4 A7 AMX MG21 J7 J10 FC1 EUFI RFAL SB39 SB37 MIR2 MIR4 A10 U2 ' +
+    'HAWK AJET TUCA TUCR E314 M346 M345 T4 K50 K8 Y130 L159 TEX2 PC21 H60 H64 H53 H53S H47 V22 NH90 TIGR A129 MI24 MI28 KA50 KA52 WZ10 LCH EH10 LYNX UH1Y Q4 Q9').split(' '));
+const MILITARY_CALLS = /^(RCH|PAT|CNV|RRR|GAF|CTM|FAF|IAM|IFC|CFC|BAF|NAF|PLF|HAF|SVF|NOW|DAF|FNF|HUF|AME|ASY|UAF|KAF|QAF|MMF|IRL|NATO|DUKE|REACH)\d/;
+const isMilitary = a => MILITARY_TYPES.has(typeOf(a)) || MILITARY_CALLS.test(flightOf(a)) || /^a(df7(c[89a-f]|[d-f])|df[89a-f]|[ef])/.test(keyOf(a)) && keyOf(a).length === 6;
+// How its position arrives here.
+function sourceOf(a) {
+    const type = String(a.type || '');
+    if (type === 'mlat' || !type && a.mlat?.includes?.('lat')) return 'mlat';
+    if (type.startsWith('tisb') || !type && a.tisb?.includes?.('lat')) return 'tisb';
+    return !type || /^ads[brc]/.test(type) ? 'adsb' : 'else';
+}
 // Of a group one is enough. An aircraft must fit every group that is in use.
 const SIFTS = [
     ['Altitude', { a1: [BANDS[0], p => flies(p, -9e9, 1e4), 'var(--alt-1)'], a2: [BANDS[1], p => flies(p, 1e4, 25e3), 'var(--alt-2)'], a3: [BANDS[2], p => flies(p, 25e3, 35e3), 'var(--alt-3)'], a4: [BANDS[3], p => flies(p, 35e3, 9e9), 'var(--alt-4)'], a0: ['Ground', p => p.a.alt_baro === 'ground', 'var(--parked)'] }],
     ['Movement', { up: ['Climbing', p => climbOf(p.a) > 250], level: ['Level', p => p.a.alt_baro !== 'ground' && Math.abs(climbOf(p.a)) <= 250], down: ['Descending', p => climbOf(p.a) < -250] }],
-    ['Kind', { airline: ['Airlines', p => kindOf(p) === 'airline'], jet: ['Private jets', p => kindOf(p) === 'jet'], heli: ['Helicopters', p => kindOf(p) === 'heli'], other: ['Others', p => kindOf(p) === 'other'] }]
+    ['Kind', { airline: ['Airlines', p => kindOf(p) === 'airline'], jet: ['Private jets', p => kindOf(p) === 'jet'], heli: ['Helicopters', p => kindOf(p) === 'heli'], other: ['Others', p => kindOf(p) === 'other'], mil: ['Military', p => isMilitary(p.a)] }],
+    ['Received by', { adsb: ['ADS-B', p => sourceOf(p.a) === 'adsb'], mlat: ['MLAT', p => sourceOf(p.a) === 'mlat'], tisb: ['TIS-B', p => sourceOf(p.a) === 'tisb'], else: ['Other', p => sourceOf(p.a) === 'else'] }]
 ];
 const sift = { words: [], on: new Set() }, sifting = () => sift.words.length > 0 || sift.on.size > 0;
 let order = 'near';
@@ -3332,7 +3556,6 @@ function paintSift() {
 // After a change here: at once, not only with the next data.
 function applySift() {
     for (const [hex, plane] of planes) { plane.out = isOut(plane, hex); plane.marker.getElement()?.classList.toggle('is-out', plane.out); }
-    sortedAt = 0;
     paintList(true);
     tidyMap();
     wakeSky();
@@ -3366,6 +3589,213 @@ $('sift').addEventListener('click', event => { if (event.target === $('sift')) $
 $('sift-clear').addEventListener('click', clearSift);
 $('sift-note').addEventListener('click', clearSift);
 
+/* ---------- The aircraft on the map ---------- */
+// They are painted on one canvas: an element for each would be too much work for a phone when there are hundreds.
+// Only the opened one and emergencies are elements, above the canvas.
+const crowd = { sheet: null, shapes: new Map(), names: new Map(), look: '', scale: 1, origin: null, corner: null, zoom: null, at: 0, glide: 1100, over: null, cost: 0, timer: 0, frame: 0, count: 0 };
+map.createPane('crowdPane').style.cssText = 'z-index:590;pointer-events:none';
+crowd.sheet = L.DomUtil.create('canvas', 'leaflet-zoom-animated', map.getPane('crowdPane'));
+const ownElement = plane => Boolean(plane.alarm) || picked === keyOf(plane.a);
+const planeScale = zoom => Math.max(.2, Math.min(1.15, Math.pow(2, (zoom - 9) * .55)));      // like scaleWithZoom
+const ownScale = a => a.alt_baro === 'ground' ? .72 : 1;
+// Where an aircraft is drawn right now, in points of the map at zoom 0: between its last two positions.
+function crowdPlace(plane, now) {
+    const part = calm.matches || !plane.flatFrom ? 1 : Math.min(1, (now - plane.flatAt) / crowd.glide), { flat, flatFrom } = plane;
+    return part < 1 ? [flatFrom[0] + (flat[0] - flatFrom[0]) * part, flatFrom[1] + (flat[1] - flatFrom[1]) * part] : flat;
+}
+function crowdMove(plane, step) {
+    const now = performance.now(), { x, y } = map.project([plane.a.lat, plane.a.lon], 0);
+    if (plane.flat && plane.flat[0] === x && plane.flat[1] === y) return;
+    plane.flatFrom = step && plane.flat ? crowdPlace(plane, now) : null;
+    plane.flat = [x, y]; plane.flatAt = now;
+}
+// Its direction, turning softly to the new one.
+function crowdTurn(plane, now) {
+    const part = Math.min(1, (now - plane.turnAt) / 600);
+    return part < 1 && !calm.matches ? plane.turnFrom + (plane.angle - plane.turnFrom) * (1 - (1 - part) ** 2) : plane.angle;
+}
+// One picture for every shape, colour and size, painted once.
+function crowdShape(shape, colour, size) {
+    const key = colour + size;
+    let some = crowd.shapes.get(shape);
+    if (!some) crowd.shapes.set(shape, some = new Map());
+    if (some.has(key)) return some.get(key);
+    const { dots } = crowd, [half, whole, left, top, box, line] = shape.outline, sheet = document.createElement('canvas'), room = 4, side = Math.ceil((size + room * 2) * dots), pen = sheet.getContext('2d');
+    sheet.width = sheet.height = side; sheet.wide = side / dots;
+    const per = size / box, one = new Path2D(half), other = new Path2D(), rest = new Path2D(whole);
+    other.addPath(one, new DOMMatrix([-1, 0, 0, 1, 0, 0]));
+    pen.translate(side / 2, side / 2); pen.scale(dots * per, dots * per); pen.translate(-left - box / 2, -top - box / 2);
+    pen.lineJoin = 'round';
+    pen.strokeStyle = cssVar('--edge'); pen.lineWidth = line + 1.7 / per;
+    pen.shadowColor = 'rgba(0,0,0,.35)'; pen.shadowBlur = 2 * dots; pen.shadowOffsetY = dots;
+    for (const path of [one, other, rest]) pen.stroke(path);
+    pen.shadowColor = 'transparent';
+    pen.strokeStyle = pen.fillStyle = cssVar(colour); pen.lineWidth = line;
+    for (const path of [one, other, rest]) { pen.fill(path); pen.stroke(path); }
+    some.set(key, sheet);
+    return sheet;
+}
+function crowdName(text) {
+    if (crowd.names.has(text)) return crowd.names.get(text);
+    if (crowd.names.size > 500) crowd.names.clear();
+    const { dots } = crowd, sheet = document.createElement('canvas'), pen = sheet.getContext('2d'), font = `700 11px ${cssVar('--mono')}`;
+    pen.font = font;
+    const wide = Math.ceil(pen.measureText(text).width) + 8;
+    sheet.width = wide * dots; sheet.height = 17 * dots; sheet.wide = wide;
+    pen.scale(dots, dots); pen.font = font; pen.textBaseline = 'middle'; pen.lineJoin = 'round';
+    pen.strokeStyle = cssVar('--halo'); pen.lineWidth = 3.4; pen.globalAlpha = .85; pen.strokeText(text, 4, 9);
+    pen.globalAlpha = 1; pen.fillStyle = cssVar('--ink'); pen.fillText(text, 4, 9);
+    crowd.names.set(text, sheet);
+    return sheet;
+}
+// The rotors of helicopters turn over this canvas, each on a tiny canvas of its own. It is painted once, and the browser turns it
+// without painting anything again: hundreds of other aircraft make no difference to it, and no program runs for it.
+const rotors = { box: L.DomUtil.create('div', 'leaflet-zoom-animated', map.getPane('crowdPane')), all: new Map(), able: CSS.supports('translate', '1px'), looked: 0, slow: 0 };
+// A computer without a graphics chip puts the whole map together again for every small step of a rotor. Where that shows, they turn in fewer steps.
+function watchRotors() {
+    if (!rotors.all.size || rotors.slow > 1 || performance.now() - rotors.looked < 4000) return;
+    rotors.looked = performance.now();
+    const gaps = [];
+    let last = 0;
+    requestAnimationFrame(function look(now) {
+        if (last) gaps.push(now - last);
+        last = now;
+        if (gaps.length < 31) return requestAnimationFrame(look);
+        if (gaps.sort((a, b) => a - b).reduce((sum, gap) => sum + gap, 0) / gaps.length < 21 || document.hidden) return;      // about 48 pictures a second or more
+        rotors.box.classList.add('few-steps'); rotors.slow++;
+        if (rotors.slow > 1) rotors.box.classList.add('fewer-steps');
+    });
+}
+function bladeShape(sheet, shape, i, colour, size, still) {
+    const { dots } = crowd, { box, edge, rim, each } = shape.blades, [, , r, path] = each[i], per = size / box, side = Math.ceil((2 * r * per + 6) * dots), pen = sheet.getContext('2d'), one = new Path2D(path);
+    sheet.width = sheet.height = side; sheet.wide = side / dots;
+    sheet.style.width = sheet.style.height = sheet.wide + 'px'; sheet.style.margin = -sheet.wide / 2 + 'px';
+    pen.translate(side / 2, side / 2); pen.scale(dots * per, dots * per); pen.lineJoin = 'round';
+    pen.fillStyle = cssVar(colour);
+    if (!still) { pen.globalAlpha = .16; pen.beginPath(); pen.arc(0, 0, r, 0, 7); pen.fill(); pen.globalAlpha = 1; }
+    pen.strokeStyle = cssVar('--edge'); pen.lineWidth = rim; pen.stroke(one);
+    pen.strokeStyle = cssVar(colour); pen.lineWidth = edge; pen.fill(one); pen.stroke(one);
+}
+map.on('movestart zoomstart', () => rotors.box.classList.add('is-moved'));
+map.on('moveend zoomend', () => rotors.box.classList.remove('is-moved'));
+// Puts them where the helicopters have just been painted.
+function placeRotors(list) {
+    const seen = new Set();
+    for (const { hex, shape, colour, size, x, y, turn, grow, opacity, still } of list) {
+        const per = size / shape.blades.box * grow, c = Math.cos(turn), s = Math.sin(turn);
+        shape.blades.each.forEach(([bx, by], i) => {
+            const key = hex + ' ' + i, look = [shape[2], colour, size, still, crowd.look].join(' ');
+            let sheet = rotors.all.get(key);
+            seen.add(key);
+            if (!sheet) { rotors.all.set(key, sheet = document.createElement('canvas')); sheet.style.animationDelay = -parseInt(hex.slice(-2), 16) / 256 * 1.1 + 's'; rotors.box.append(sheet); }
+            if (sheet.look !== look) { sheet.look = look; bladeShape(sheet, shape, i, colour, size, still); sheet.className = 'blade' + (still ? '' : i ? ' turns other-way' : ' turns'); }
+            const left = x + (bx * c - by * s) * per, top = y + (bx * s + by * c) * per, { style } = sheet;
+            if (rotors.able) { style.translate = `${left}px ${top}px`; style.rotate = turn + 'rad'; style.scale = grow; }
+            else style.transform = `translate(${left}px,${top}px) rotate(${turn}rad) scale(${grow})`;
+            style.opacity = opacity;
+        });
+    }
+    for (const [key, sheet] of rotors.all) if (!seen.has(key)) { sheet.remove(); rotors.all.delete(key); }
+    watchRotors();
+}
+// Paint all of them. The canvas is a little larger than the map, so that moving the map only moves the canvas.
+function paintCrowd() {
+    crowd.frame = 0;
+    if (document.hidden || map._animatingZoom) return;      // while the map glides to another zoom, the canvas glides with it
+    const now = performance.now(), size = map.getSize(), zoom = map.getZoom(), { sheet } = crowd, dots = Math.min(3, devicePixelRatio || 1), look = document.documentElement.dataset.theme + dots;
+    if (!size.x || !size.y) return;
+    if (crowd.look !== look) { crowd.look = look; crowd.dots = dots; crowd.shapes.clear(); crowd.names.clear(); crowd.origin = null; }
+    const room = size.divideBy(dots > 2 ? 8 : 5).ceil(), first = map.containerPointToLayerPoint([0, 0]).subtract(room).round(), wide = size.x + 2 * room.x, high = size.y + 2 * room.y;
+    if (sheet.width !== wide * dots || sheet.height !== high * dots) { sheet.width = wide * dots; sheet.height = high * dots; sheet.style.width = wide + 'px'; sheet.style.height = high + 'px'; }
+    L.DomUtil.setTransform(sheet, first, 1); L.DomUtil.setTransform(rotors.box, first, 1);
+    crowd.paintedAt = now;
+    crowd.corner = first; crowd.origin = map.getPixelOrigin(); crowd.zoom = zoom; crowd.room = room; crowd.size = size;
+    const scale = planeScale(zoom);
+    if (Math.abs(Math.log(scale / crowd.scale)) > (zooming ? .25 : .001)) { crowd.scale = scale; crowd.shapes.clear(); }
+    const grow = scale / crowd.scale, per = 2 ** zoom, pen = sheet.getContext('2d'), names = zoom >= 7;
+    pen.setTransform(1, 0, 0, 1, 0, 0); pen.clearRect(0, 0, sheet.width, sheet.height);
+    let fastest = 0, busy = false, count = 0;
+    const tags = [], spin = [];
+    for (const low of [true, false]) for (const [hex, plane] of planes) {
+        if (plane.out || !plane.flat || !plane.shape || (plane.a.alt_baro === 'ground') !== low || ownElement(plane)) continue;
+        const [fx, fy] = crowdPlace(plane, now);
+        const x = fx * per - crowd.origin.x - first.x, y = fy * per - crowd.origin.y - first.y;
+        if (x < -40 || y < -40 || x > wide + 40 || y > high + 40) continue;
+        count++;
+        if (plane.flatFrom && now - plane.flatAt < crowd.glide) fastest = Math.max(fastest, Math.hypot(plane.flat[0] - plane.flatFrom[0], plane.flat[1] - plane.flatFrom[1]) * per / crowd.glide);
+        const picture = crowdShape(plane.shape, low ? '--parked' : plane.colour.slice(4, -1), plane.shape[1] * crowd.scale * ownScale(plane.a)), young = (now - (plane.fresh || -9e9)) / 1300, pop = young < .42 ? 1 + 2.4 * (young / .42 - 1) ** 3 + 1.4 * (young / .42 - 1) ** 2 : 1;
+        const turn = crowdTurn(plane, now) * Math.PI / 180, c = Math.cos(turn) * dots * grow * pop, s = Math.sin(turn) * dots * grow * pop;
+        if (now - plane.turnAt < 600) busy = true;
+        if (young < 1 && !calm.matches) {       // just picked up: it pops in with one ring
+            fastest = 1;
+            pen.setTransform(dots, 0, 0, dots, x * dots, y * dots); pen.globalAlpha = .9 * (1 - young); pen.lineWidth = 2; pen.strokeStyle = cssVar(low ? '--parked' : plane.colour.slice(4, -1));
+            pen.beginPath(); pen.arc(0, 0, plane.shape[1] / 2 * (.4 + 2 * (1 - (1 - young) ** 2)), 0, 7); pen.stroke();
+        }
+        pen.globalAlpha = plane.seen;
+        pen.setTransform(c, s, -s, c, x * dots, y * dots);
+        pen.drawImage(picture, -picture.wide / 2, -picture.wide / 2, picture.wide, picture.wide);
+        if (names && (plane.side >= 0 || crowd.over === hex)) tags.push([plane, x, y]);
+        if (plane.shape.blades && x > -20 && y > -20 && x < wide + 20 && y < high + 20) spin.push({ hex, shape: plane.shape, colour: low ? '--parked' : plane.colour.slice(4, -1), size: plane.shape[1] * crowd.scale * ownScale(plane.a), x, y, turn: crowdTurn(plane, now) * Math.PI / 180, grow: grow * pop, opacity: plane.seen,
+            still: calm.matches || plane.seen < 1 || low && !(plane.a.gs > 0) });
+    }
+    pen.setTransform(dots, 0, 0, dots, 0, 0);
+    for (const [plane, x, y] of tags) {
+        const tag = crowdName((flightOf(plane.a) || keyOf(plane.a)) + (plane.way ? ' ' + plane.way : '')), half = Math.max(8, plane.size * scale / 2), side = Math.max(0, plane.side);
+        const [left, top] = [[x - tag.wide / 2, y + half - 1], [x - tag.wide / 2, y - half - 16], [x + half * .92, y - 8.5], [x - half * .92 - tag.wide, y - 8.5]][side];
+        pen.globalAlpha = plane.seen;
+        pen.drawImage(tag, Math.round(left * dots) / dots, Math.round(top * dots) / dots, tag.wide, 17);
+    }
+    pen.globalAlpha = 1;
+    crowd.count = count;
+    placeRotors(spin);
+    // The next picture when the fastest one has moved half a point of the screen, and rarer on a slow device.
+    requestAnimationFrame(() => { crowd.cost = crowd.cost * .7 + Math.min(500, performance.now() - now) * .3; });      // with the time that the browser itself takes for it
+    clearTimeout(crowd.timer);
+    const wait = Math.min(fastest > 0 ? .5 / dots / fastest : Infinity, busy ? 60 : Infinity, 500);
+    if (fastest > 0 || busy) crowd.timer = setTimeout(drawCrowd, Math.max(count > 60 ? 32 : 12, crowd.cost > 24 ? crowd.cost * 12 : 0, wait));
+}
+function drawCrowd() { if (!crowd.frame) crowd.frame = requestAnimationFrame(paintCrowd); }
+// Moving the map moves the canvas along. It is painted again only at another zoom, or when its edge comes into view. At once,
+// because one picture later the aircraft would lag behind the map.
+map.on('move', () => {
+    if (!crowd.corner) return;
+    // Pinching: where painting takes long, the painted canvas is stretched with the map, and painted anew only now and then.
+    if (crowd.zoom !== map.getZoom() && crowd.cost > 20) {
+        const grow = map.getZoomScale(map.getZoom(), crowd.zoom);
+        if (grow > .8 && grow < 1.3 || grow > .3 && grow < 3 && performance.now() - crowd.paintedAt < Math.max(150, crowd.cost * 5)) return stretchCrowd(map.getZoom(), map.getPixelOrigin());
+    }
+    const at = map.containerPointToLayerPoint([0, 0]).subtract(crowd.corner), { room } = crowd;
+    if (crowd.zoom !== map.getZoom() || crowd.origin !== map.getPixelOrigin() || at.x < 0 || at.y < 0 || at.x > 2 * room.x || at.y > 2 * room.y) paintCrowd();
+});
+// Leaflet moves this canvas exactly like the pictures of the map: with the same steps and in the same time.
+function stretchCrowd(zoom, origin) {
+    const grow = map.getZoomScale(zoom, crowd.zoom);
+    for (const layer of [crowd.sheet, rotors.box]) L.DomUtil.setTransform(layer, crowd.origin.add(crowd.corner).multiplyBy(grow).subtract(origin), grow);
+}
+map.on('zoomanim', ({ center, zoom }) => { if (crowd.corner) stretchCrowd(zoom, map._getNewPixelOrigin(center, zoom)); });
+map.on('zoomend moveend resize', drawCrowd);
+document.addEventListener('visibilitychange', drawCrowd);
+// The aircraft at a place of the map, for a click or under the pointer.
+function crowdAt({ x, y }, reach) {
+    const now = performance.now(), per = 2 ** map.getZoom(), origin = map.getPixelOrigin(), spot = map.containerPointToLayerPoint([x, y]);
+    let best = null, least = 1;
+    for (const plane of planes.values()) {
+        if (plane.out || !plane.flat || !plane.shape || ownElement(plane)) continue;
+        const [fx, fy] = crowdPlace(plane, now), far = Math.hypot(fx * per - origin.x - spot.x, fy * per - origin.y - spot.y) / Math.max(reach, plane.shape[1] * crowd.scale * ownScale(plane.a) / 2 + 3);
+        if (far < least) { least = far; best = plane; }
+    }
+    return best;
+}
+if (canHover) {
+    map.on('mousemove', event => {
+        const plane = crowdAt(event.containerPoint, 9), hex = plane && keyOf(plane.a);
+        if (hex === crowd.over) return;
+        crowd.over = hex; map.getContainer().style.cursor = hex ? 'pointer' : '';
+        drawCrowd();
+    });
+    map.on('mouseout', () => { if (crowd.over) { crowd.over = null; drawCrowd(); } });
+}
+
 /* ---------- A tidy map ---------- */
 // Names are drawn only where they do not cover another name or plane: below the plane, or above,
 // right or left of it. Aircraft on the ground are grey, under the flying ones, and get their
@@ -3376,38 +3806,49 @@ function tidyMap() {
     const all = [];
     for (const [hex, plane] of planes) {
         const el = plane.marker.getElement();
-        if (!el || plane.out) continue;
+        if (plane.out) continue;
         const { x, y } = map.latLngToContainerPoint(plane.marker.getLatLng());
-        if (x < -40 || y < -40 || x > size.x + 40 || y > size.y + 40) { if (!layer.labels) el.classList.add('no-tag'); continue; }
+        if (x < -40 || y < -40 || x > size.x + 40 || y > size.y + 40) { if (!layer.labels) el?.classList.add('no-tag'); continue; }
         const feetUp = Number(plane.a.alt_baro), ground = plane.a.alt_baro === 'ground';
         const half = Math.max(8, plane.size * scale / 2);
         // The opened plane first, then higher ones. One that has its name keeps it, so nothing flickers.
         const rank = (hex === picked ? 1e6 : 0) + (plane.alarm ? 5e5 : 0) + (ground ? -5e4 : feetUp || 0) + (plane.tagged ? 6000 : 0) - (ageOf(plane) > FADE_AFTER ? 3e4 : 0);
-        all.push({ hex, plane, el, x, y, half, ground, rank, alarm: Boolean(plane.alarm), tag: ((flightOf(plane.a) || hex).length + (plane.alarm ? plane.alarm.length + 1 : 0)) * 6.7 + 14 });
+        all.push({ hex, plane, el, x, y, half, ground, rank, alarm: Boolean(plane.alarm), tag: ((flightOf(plane.a) || hex).length + (plane.alarm ? plane.alarm.length + 1 : 0)) * 6.7 + (plane.way ? 20 : 10) });
     }
     all.sort((a, b) => b.rank - a.rank);
-    const names = [];
-    const free = (box, own) => names.every(n => box[0] > n[2] || box[2] < n[0] || box[1] > n[3] || box[3] < n[1]) &&
-        all.every(p => p === own || Math.abs((box[0] + box[2]) / 2 - p.x) > (box[2] - box[0]) / 2 + p.half * .55 || Math.abs((box[1] + box[3]) / 2 - p.y) > 7 + p.half * .55);
+    // Only what is near is compared, so that hundreds of aircraft are no more work each than a few.
+    const near = new Map(), names = new Map(), CELL = 64;
+    const each = (x0, y0, x1, y1, visit) => {
+        for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) for (let cy = Math.floor(y0 / CELL); cy <= Math.floor(y1 / CELL); cy++) if (visit(cx * 10000 + cy) === false) return false;
+        return true;
+    };
+    const into = (cells, key, value) => { const some = cells.get(key); if (some) some.push(value); else cells.set(key, [value]); };
+    // Every icon is in the grid with the whole circle that it can turn in, so that a name never lies on a plane or under it.
+    const AIR = 1;
+    for (const p of all) each(p.x - p.half, p.y - p.half, p.x + p.half, p.y + p.half, key => into(near, key, p));
+    const free = (box, own) => each(...box, key => (names.get(key) || []).every(n => box[0] > n[2] || box[2] < n[0] || box[1] > n[3] || box[3] < n[1]) &&
+        (near.get(key) || []).every(p => p === own || Math.hypot(p.x - between(box[0], p.x, box[2]), p.y - between(box[1], p.y, box[3])) >= p.half + AIR));
     for (const p of all) {
         let side = -1;
         if (p.hex === picked || p.alarm || layer.labels && (!p.ground || map.getZoom() >= 13)) {
             const { x, y, half, tag } = p, w = tag / 2;
-            const places = [[x - w, y + half, x + w, y + half + 14], [x - w, y - half - 14, x + w, y - half],
+            const places = [[x - w, y + half, x + w, y + half + 15], [x - w, y - half - 15, x + w, y - half],
                 [x + half * .9, y - 7, x + half * .9 + tag, y + 7], [x - half * .9 - tag, y - 7, x - half * .9, y + 7]];
             // First where it was, so that names do not jump around.
             const order = p.plane.side > 0 ? [p.plane.side, 0, 1, 2, 3] : [0, 1, 2, 3];
             side = order.find(k => free(places[k], p)) ?? (p.hex === picked || p.alarm ? 0 : -1);
-            if (side >= 0) names.push(places[side]);
+            if (side >= 0) each(...places[side], key => into(names, key, places[side]));
         }
         p.plane.tagged = side >= 0;
         p.plane.side = side;
+        if (!p.el) continue;
         p.el.classList.toggle('on-ground', p.ground);
         const offset = p.hex === picked ? 1000 : p.alarm ? 900 : p.ground ? -3000 : 0;
         if (p.plane.marker.options.zIndexOffset !== offset) p.plane.marker.setZIndexOffset(offset);
         p.el.classList.toggle('no-tag', side < 0);
         TAG_SIDES.forEach((name, k) => { if (name) p.el.classList.toggle(name, k === side); });
     }
+    drawCrowd();
 }
 map.on('zoomend moveend', tidyMap);
 // Without labels the map is calmer. The opened aircraft keeps its own.
@@ -3427,7 +3868,6 @@ function addPlane(hex) {
     const plane = { marker, li, button, iconKey: '' };
     planes.set(hex, plane);
     rowPlane.set(li, plane);
-    rowWatch.observe(li);
     return plane;
 }
 
@@ -3462,14 +3902,22 @@ function aim(plane) {
 // Update an aircraft's marker and list row.
 function paintPlane(plane) {
     // Counted on past 360°, so that a plane that crosses north does not spin all the way around.
-    const heading = aim(plane), turn = plane.angle = Math.round(plane.angle == null ? heading : plane.angle + turnBy(heading, plane.angle));
+    const heading = aim(plane), was = plane.angle, turn = plane.angle = Math.round(plane.angle == null ? heading : plane.angle + turnBy(heading, plane.angle));
     const a = plane.a, hex = keyOf(a), alarm = plane.alarm = alarmOf(plane), label = (flightOf(a) || hex) + (alarm && ` ${alarm}`);
     const shape = shapeOf(a), [url, size] = shape;
     const iconKey = url + size + label;
     const age = ageOf(plane), fading = age > FADE_AFTER;
     const colour = fading ? 'var(--ink-2)' : altitudeColor(a);
     plane.marker.setLatLng([a.lat, a.lon]);
-    if (plane.iconKey !== iconKey) {
+    if (was !== turn) { const now = performance.now(); plane.turnFrom = was == null ? turn : crowdTurn({ ...plane, angle: was }, now); plane.turnAt = now; }
+    plane.shape = shape; plane.colour = colour;
+    const own = ownElement(plane);
+    if (!own) {
+        if (map.hasLayer(plane.marker)) map.removeLayer(plane.marker);
+        plane.size = size;
+        if (plane.look !== colour) { plane.look = colour; plane.button.style.setProperty('--alt', colour); }
+    }
+    if (own && plane.iconKey !== iconKey) {
         plane.iconKey = iconKey;
         const icon = L.divIcon({ className: 'plane', iconSize: [size, size], html: planeHtml(shape, turn, label) }), old = plane.marker.getElement();
         if (old) {
@@ -3480,7 +3928,7 @@ function paintPlane(plane) {
             old.classList.add(...keep);
         } else plane.marker.setIcon(icon);
     }
-    if (!map.hasLayer(plane.marker)) plane.marker.addTo(map);
+    if (own && !map.hasLayer(plane.marker)) plane.marker.addTo(map);
     const el = plane.marker.getElement();
     if (el) {
         const look = `${colour} ${turn} ${iconKey}`;
@@ -3496,20 +3944,22 @@ function paintPlane(plane) {
         el.classList.toggle('is-out', Boolean(plane.out));
         if (shape[5]) el.classList.toggle('is-still', fading || a.alt_baro === 'ground' && !(a.gs > 0));
     }
-    const seen = fading ? Math.max(.35, .75 - (age - FADE_AFTER) / 120) : 1;
+    const seen = plane.seen = fading ? Math.max(.35, .75 - (age - FADE_AFTER) / 120) : 1;
     if (plane.marker.options.opacity !== seen) plane.marker.setOpacity(seen);
     plane.li.classList.toggle('is-fading', fading);
     const rate = Number(a.baro_rate ?? a.geom_rate ?? 0);
     const trend = rate > 250 ? '<em title="Climbing">▲</em>' : rate < -250 ? '<em title="Descending">▼</em>' : '';
     const way = el?.querySelector('.way'), arrow = fading ? '' : rate > 250 ? '▲' : rate < -250 ? '▼' : '';
+    plane.way = arrow;
     if (way && way.textContent !== arrow) way.textContent = arrow;
     plane.li.classList.toggle('is-picked', picked === hex);
     plane.li.classList.toggle('is-alarm', Boolean(alarm));
-    const html = logoHtml(airlineOf(flightOf(a)), isJet(a)) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b>${alarm ? `<i class="alarm">${alarm}</i>` : `<i class="mono">${esc(hex)}</i>`}</span>` +
+    const write = () => logoHtml(flightOf(a) ? airlineOf(flightOf(a)) : { code: hex.replace('~', '').slice(0, 2).toUpperCase() }, isJet(a)) + `<span><b class="mono">${esc(flightOf(a) || '–')}</b>${alarm ? `<i class="alarm">${alarm}</i>` : `<i class="mono">${esc(hex)}</i>`}</span>` +
         `<span><b>${feet(a.alt_baro)}</b><i>${num(a.track, '°')} ${trend}</i></span>` +
-        `<span><b>${speedText(a.gs)}</b><i${alarm ? ' class="alarm"' : ''}>${esc(a.squawk || 'N/A')}</i></span>` +
+        `<span><b>${speedText(a.gs)}</b><i${alarm ? ' class="alarm"' : ''}>${esc(a.squawk || '–')}</i></span>` +
         `<span><b>${away(plane.km, 1)}</b><i>${fading ? `<span class="lost">Lost ${agoText(age)}</span>` : signalHtml(a.rssi)}</i></span>`;
-    if (plane.html !== html) { plane.html = html; if (!plane.drawn || inSight.has(plane.li)) paintRow(plane); }
+    plane.write = write;
+    if (plane.li.isConnected) paintRow(plane);
 }
 
 /* ---------- 3D view of one aircraft ---------- */
@@ -3609,7 +4059,7 @@ void main() {
 }`;
 const GROUND_FRAGMENT = `
 uniform sampler2D now; uniform sampler2D before; uniform vec3 part; uniform vec3 partBefore; uniform float fresh;
-uniform float close; uniform float grain; uniform vec3 shade; uniform vec3 shadeBefore; uniform vec3 crisp; uniform float reach; uniform vec3 haze;
+uniform float close; uniform float grain; uniform vec3 shade; uniform vec3 shadeBefore; uniform vec3 crisp; uniform float reach; uniform vec3 haze; uniform sampler2D grains; uniform float grainy;
 varying vec2 place; varying vec2 slope; varying float away;
 float lit(vec2 at, float level) { return dot(texture2D(now, at, level).rgb, vec3(.3, .59, .11)); }
 // A picture shown larger than it is. Edges are pulled together instead of blurred: every point looks a little farther
@@ -3629,8 +4079,14 @@ void main() {
     vec3 colour = texture2D(now, at).rgb;
     colour += (colour - texture2D(now, at, 2.5).rgb) * crisp.x;
     if (close > .5) {
-        float larger = max(1., grain / away);
-        colour = mix(colour, enlarged(at, 1. + log2(larger)), smoothstep(1., 1.8, larger));
+        float larger = max(1., grain / away), near = smoothstep(2., 8., larger) * grainy;
+        // Whole numbers of repeats for every tile, so that no seams show: about 450 m, 100 m and 24 m wide.
+        vec2 wide = texture2D(grains, vec2(5. * place.x - 2. * place.y, 2. * place.x + 5. * place.y)).rg - .5, middle = texture2D(grains, vec2(23. * place.x + 7. * place.y, 23. * place.y - 7. * place.x)).rg - .5,
+            small = texture2D(grains, vec2(97. * place.x - 34. * place.y, 34. * place.x + 97. * place.y)).rg - .5;
+        // Edges of fields become a little uneven instead of soft.
+        colour = mix(colour, enlarged(at + (wide * 1.2 + middle * 1.1 + small * .3) * near / 256., 1. + log2(larger)), smoothstep(1., 1.8, larger));
+        float land_ = 1. - smoothstep(0., .03, colour.b - max(colour.r, colour.g));       // water stays calm
+        colour *= 1. + (wide.x * .35 + middle.x * .6 + small.x * .5) * near * land_;
     }
     colour = max(colour, 0.) * shade;
     if (fresh < 1.) colour = mix(texture2D(before, partBefore.xy + place * partBefore.z).rgb * shadeBefore, colour, fresh);
@@ -3676,15 +4132,14 @@ void main() {
     along = vec3(corner.x < .5 ? -past : size + past, edge * corner.y, size);
 }`;
 const LINE_FRAGMENT = `
-uniform float width; uniform float dash; uniform vec4 paint; uniform float opaque; uniform float cap;
+uniform float width; uniform float soft; uniform float dash; uniform float rest; uniform vec4 paint; uniform float opaque; uniform float cap;
 varying vec4 colour; varying vec3 along; varying float fade;
 void main() {
     float off = cap > .5 ? length(vec2(along.x - clamp(along.x, 0., along.z), along.y)) : abs(along.y);
-    float alpha = 1. - smoothstep(width * .5 - .6, width * .5 + .6, off);
-    // Pieces without signal are dashed.
-    // In Follow dashes would creep along, so there these pieces are a faint line.
-    if (dash < 0.) alpha *= colour.a < .5 ? .5 : 1.;
-    else if ((dash > 0. || colour.a < .5) && fract(along.x / max(dash, 11.)) > .45) alpha = 0.;
+    float alpha = 1. - smoothstep(width * .5 - .6 - soft, width * .5 + .6, off);
+    // Pieces without signal are dashed, on a dark band without gaps. In Follow these dashes would creep along: there they are lines of their own.
+    if (colour.a < .5) { if (paint.a < .5 && (dash < 0. || fract(along.x / rest) > .55)) alpha = 0.; }
+    else if (dash > 0. && fract(along.x / max(dash, 11.)) > .45) alpha = 0.;
     vec3 shown = mix(colour.rgb, paint.rgb, paint.a);
     gl_FragColor = vec4(shown, alpha * opaque * fade);
 }`;
@@ -3903,6 +4358,32 @@ function tileAt(z, x, y) {
     if (!tile) land.tiles.set(key, tile = { key, z, x, y });
     return tile;
 }
+// A small pattern of grass and earth, made here once. The free pictures end at 10 m a point: closer than that this grain is laid over them.
+function makeGrain() {
+    const { gl } = land, size = 256, picture = new Uint8Array(size * size * 4);
+    let seed = 7;
+    const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const layer = octaves => {
+        const sum = new Float32Array(size * size);
+        for (const [cells, share] of octaves) {
+            const grid = Float32Array.from({ length: cells * cells }, chance), step = cells / size;
+            for (let y = 0, k = 0; y < size; y++) for (let x = 0; x < size; x++, k++) {
+                const u = x * step, v = y * step, i = u | 0, j = v | 0, a = ease(u - i), b = ease(v - j), next = (i + 1) % cells, under = (j + 1) % cells * cells, row = j * cells;
+                sum[k] += share * ((grid[row + i] * (1 - a) + grid[row + next] * a) * (1 - b) + (grid[under + i] * (1 - a) + grid[under + next] * a) * b);
+            }
+        }
+        const mean = sum.reduce((all, v) => all + v, 0) / sum.length, wide = Math.sqrt(sum.reduce((all, v) => all + (v - mean) ** 2, 0) / sum.length);
+        return sum.map(v => between(0, 128 + (v - mean) / wide * 42, 255));
+    };
+    const rough = layer([[8, 1], [16, .8], [32, .7], [64, .6], [128, .5]]), other = layer([[8, 1], [16, .8], [32, .7], [64, .6], [128, .5]]);
+    for (let i = 0; i < size * size; i++) { picture[i * 4] = rough[i]; picture[i * 4 + 1] = other[i]; picture[i * 4 + 3] = 255; }
+    land.grain = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, land.grain);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, picture);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    if (land.sharpest) gl.texParameterf(gl.TEXTURE_2D, land.sharper.TEXTURE_MAX_ANISOTROPY_EXT, 2);
+}
 // Hand pictures over to the graphics chip, a few per frame so that nothing stutters.
 function takePictures(now) {
     const { gl, arrived } = land;
@@ -3981,8 +4462,9 @@ function groundAt(x, y) {
     const east = x / three.base.size + three.base.x, south = y / three.base.size + three.base.y;
     for (let level = HEIGHT_LEVEL; level > 1; level--) {
         const n = 2 ** level, hill = land.hills.get(tileKey(level, Math.floor(east * n), Math.floor(south * n)));
-        if (hill?.rise) return riseIn(hill, (east * n - hill.x) * 256 - .5, (south * n - hill.y) * 256 - .5);
+        if (hill?.rise) { land.level = level; return riseIn(hill, (east * n - hill.x) * 256 - .5, (south * n - hill.y) * 256 - .5); }
     }
+    land.level = 0;
     return 0;
 }
 // The grid of one tile laid over the hills: height and slope at every point, and the skirt below its edge.
@@ -4107,7 +4589,9 @@ function drawLand(now) {
     gl.uniformMatrix4fv(at.look, false, cam.look);
     gl.uniform1f(at.tall, cam.tall); gl.uniform1f(at.reach, cam.reach);
     gl.uniform3f(at.haze, ...haze);
-    gl.uniform1i(at.now, 0); gl.uniform1i(at.before, 1);
+    gl.uniform1i(at.now, 0); gl.uniform1i(at.before, 1); gl.uniform1i(at.grains, 2);
+    if (!land.grain) makeGrain();
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, land.grain);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land.earth);      // never empty, or browsers complain
     let shaped = 0, fading = false;
     for (const tile of land.list) {
@@ -4124,7 +4608,7 @@ function drawLand(now) {
         gl.uniform3f(at.crisp, look.crisp[tile.z - up === PICTURE_LEVEL ? 0 : 1], look.crisp[2], look.vivid);
         // Screen points per picture point, at one metre away.
         const grain = tile.size / 256 / share * lens * three.ratio;
-        gl.uniform1f(at.grain, grain); gl.uniform1f(at.close, picture !== land.earth && grain > tile.away ? 1 : 0);
+        gl.uniform1f(at.grain, grain); gl.uniform1f(at.grainy, tile.z === PICTURE_LEVEL ? 1 : 0); gl.uniform1f(at.close, picture !== land.earth && grain > tile.away ? 1 : 0);
         if (fresh < 1) {
             const [older, u, v, part, , yearBefore] = tile.older ? [tile.older, 0, 0, 1, 0, tile.olderYear] : pictureFor(tile, 1);
             fading = true;
@@ -4159,11 +4643,12 @@ function lineFor(name) {
     if (!three.lines.has(name)) three.lines.set(name, { buffer: land.gl.createBuffer(), values: new Float32Array(64 * 4 * STRIP), room: 0, count: 0 });
     return three.lines.get(name);
 }
+const NO_SIGNAL = [.96, .97, 1];
 // Piece number n of a line: from one point to the next, with a colour at both ends.
 function putPiece(line, n, a, b, from, to, gap) {
     if ((n + 1) * 4 * STRIP > line.values.length) { const more = new Float32Array(line.values.length * 2); more.set(line.values); line.values = more; }
     for (let k = 0, at = n * 4 * STRIP, v = line.values; k < 4; k++, at += STRIP) {
-        const colour = k < 2 ? from : to;
+        const colour = gap ? NO_SIGNAL : k < 2 ? from : to;
         v[at] = a[0]; v[at + 1] = a[1]; v[at + 2] = a[2]; v[at + 3] = b[0]; v[at + 4] = b[1]; v[at + 5] = b[2];
         v[at + 6] = colour[0]; v[at + 7] = colour[1]; v[at + 8] = colour[2]; v[at + 9] = gap ? .3 : 1; v[at + 10] = k < 2 ? 0 : 1; v[at + 11] = k % 2 ? 1 : -1;
     }
@@ -4183,7 +4668,7 @@ function sendLine(line, first, count) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.strips);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, corners, gl.STATIC_DRAW);
 }
-const isGap = i => three.points[i + 1][0] - three.points[i][0] > 90 + (three.pb?.skip || 0) * 10;
+const isGap = i => three.points[i + 1][0] - three.points[i][0] > 90;
 // A place between point i and the next one, t from 0 to 1. A curve that keeps the speed at both ends, as an aircraft flies.
 function along(i, t) {
     const { points, spots } = three, a = spots[i], b = spots[i + 1], time = points[i + 1][0] - points[i][0];
@@ -4199,11 +4684,27 @@ function along(i, t) {
 function buildPath() {
     const { points, spots, starts, shades } = three, old = three.built, theme = document.documentElement.dataset.theme, hills = land ? land.hillRound : 0;
     let same = 0;
-    if (old && old.theme === theme && old.hills === hills) while (same < old.points.length && same < points.length && old.points[same][0] === points[same][0] && old.points[same][1] === points[same][1]) same++;
+    if (old) while (same < old.points.length && same < points.length && [0, 1, 2, 3].every(k => old.points[same][k] === points[same][k])) same++;
+    // How far a point is lifted, so that it stays above the ground. Rougher heights never replace finer ones.
+    const floors = three.floors ||= [], lift = i => i < 0 ? 0 : Math.max(0, floors[i][0] + 12 - points[i][3] * FOOT_M);
+    floors.length = Math.min(same, floors.length);
+    if (old && (old.theme !== theme || old.hills !== hills)) same = 0;
     spots.length = same;
     for (let i = same; i < points.length; i++) {
         const [x, y] = spotOf(points[i][1], points[i][2]);
-        spots.push([x, y, Math.max(points[i][3] * FOOT_M, groundAt(x, y) + 12)]);
+        const floor = groundAt(x, y), level = land?.level || 0;
+        if (!floors[i] || level >= floors[i][1]) floors[i] = [floor, level];
+        spots.push([x, y, points[i][3] * FOOT_M]);
+    }
+    // Low down the line does not copy every bump of the ground: it is lifted evenly, long before and after.
+    const lifts = points.map((p, i) => p[4] ? 0 : lift(i)), wide = 6;
+    if (lifts.some(v => v > 0)) {
+        const most = lifts.map((_, i) => Math.max(...lifts.slice(Math.max(0, i - wide), i + wide + 1)));
+        for (let i = same; i < points.length; i++) {
+            let sum = 0, all = 0;
+            for (let j = -wide; j <= wide; j++) { const w = 1 + Math.cos(Math.PI * j / (wide + 1)); sum += w * (most[Math.max(0, Math.min(points.length - 1, i + j))]); all += w; }
+            if (!points[i][4]) spots[i][2] += sum / all;
+        }
     }
     if (!land) return;
     // The curve next to a new point changes as well.
@@ -4212,8 +4713,9 @@ function buildPath() {
     const sent = [n, m];
     for (let i = first; i < points.length - 1; i++) {
         const gap = isGap(i), a = spots[i], b = spots[i + 1], from = heightColour(points[i][3]), to = heightColour(points[i + 1][3]), long = Math.hypot(b[0] - a[0], b[1] - a[1]);
-        const before = i > 0 ? Math.atan2(a[0] - spots[i - 1][0], a[1] - spots[i - 1][1]) : null, way = Math.atan2(b[0] - a[0], b[1] - a[1]), next = spots[i + 2] ? Math.atan2(spots[i + 2][0] - b[0], spots[i + 2][1] - b[1]) : null;
-        const bend = Math.max(...[before, next].map(v => v == null ? 0 : Math.abs(shortest((v - way) / RAD)))), steps = gap ? 1 : between(1, Math.ceil(bend / 5), 8);
+        // Bends in height count like bends to the side.
+        const turned = (p, q, v) => { const c = [q[0] - p[0], q[1] - p[1], q[2] - p[2]], d = [v[0] - q[0], v[1] - q[1], v[2] - q[2]]; return Math.acos(between(-1, c.reduce((sum, w, k) => sum + w * d[k], 0) / (Math.hypot(...c) * Math.hypot(...d) || 1), 1)) / RAD; };
+        const bend = Math.max(i > 0 ? turned(spots[i - 1], a, b) : 0, spots[i + 2] ? turned(a, b, spots[i + 2]) : 0), steps = gap ? 1 : between(1, Math.ceil(Math.sqrt(long * bend * .073)), between(1, Math.floor(16000 / points.length), 10));      // never more than 3 cm beside the curve that is flown, if the number of pieces allows it
         starts[i] = n; shades[i] = m;
         for (let k = 0, p = a; k < steps; k++) {
             const q = k + 1 < steps ? along(i, (k + 1) / steps) : b, mix = t => from.map((v, c) => v + (to[c] - v) * t);
@@ -4221,7 +4723,7 @@ function buildPath() {
             p = q;
         }
         // The line on the ground follows the hills.
-        const parts = between(steps, Math.ceil(long / 1500), 12);
+        const parts = between(steps, Math.ceil(long / 200), 12);
         for (let k = 0, p = null; k <= parts; k++) {
             const q = along(i, k / parts);
             q[2] = groundAt(q[0], q[1]) + 5;
@@ -4232,6 +4734,15 @@ function buildPath() {
     starts.length = shades.length = Math.max(0, points.length - 1);
     starts.push(n); shades.push(m);
     sendLine(path, sent[0], n); sendLine(shade, sent[1], m);
+    // For Follow: the dashes of the pieces without signal, 60 m long, each in its own place.
+    const dashes = lineFor('dashes');
+    let count = 0;
+    for (let i = 0; i < points.length - 1; i++) {
+        if (!isGap(i)) continue;
+        const a = spots[i], b = spots[i + 1], many = between(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 110), 300), at = t => a.map((v, k) => v + (b[k] - v) * t);
+        for (let k = 0; k < many; k++) putPiece(dashes, count++, at((k + .22) / many), at((k + .78) / many), NO_SIGNAL, NO_SIGNAL, false);
+    }
+    sendLine(dashes, 0, count);
     three.built = { points, hills, theme, at: performance.now() };
 }
 // The newest piece up to the aircraft, the line straight down from it and the spot below it.
@@ -4265,8 +4776,8 @@ function drawPath() {
         if (at === line) {
             const { ratio } = three;
             gl.uniform2f(at.half_, cam.wide * ratio / 2, cam.high * ratio / 2);
-            gl.uniform1f(at.width, values.width * ratio); gl.uniform1f(at.cap, values.cap ?? 0); gl.uniform1f(at.lift, cam.near * (values.lift ?? .004));
-            gl.uniform1f(at.dash, (values.dash || (three.mode === 'chase' ? -1 : 0)) * ratio); gl.uniform4f(at.paint, ...(values.paint || [0, 0, 0, 0]));
+            gl.uniform1f(at.width, values.width * ratio); gl.uniform1f(at.soft, (values.soft || 0) * ratio); gl.uniform1f(at.cap, values.cap ?? 0); gl.uniform1f(at.lift, cam.near * (values.lift ?? .004));
+            gl.uniform1f(at.rest, 15 * ratio); gl.uniform1f(at.dash, (values.dash ? values.dash * ratio : three.mode === 'chase' ? -1 : 0)); gl.uniform4f(at.paint, ...(values.paint || [0, 0, 0, 0]));
         }
         gl.drawElements(gl.TRIANGLES, count * 6, gl.UNSIGNED_SHORT, from * 12);
     };
@@ -4282,8 +4793,9 @@ function drawPath() {
     // Behind a hill the path stays visible, but faint.
     gl.depthFunc(gl.GREATER); pass(2.5, { opaque: .3 }); gl.depthFunc(gl.LEQUAL);
     if (pb) { strip(line, 'path', flown + 1, 1e9, { width: 2, opaque: .6 }); strip(line, 'tip', 2, 3, { width: 2, opaque: .6 }); }
-    pass(3 + 3 * away, { opaque: .5 * away, paint: halo });
-    pass(1.8 + 1.6 * away, { cap: 1 });
+    pass(9 + 2 * away, { opaque: .34 + .11 * away, soft: 3, paint: halo });
+    pass(4 + .2 * away, { cap: 1 });
+    if (three.mode === 'chase') strip(line, 'dashes', 0, 1e9, { width: 4, cap: 1 });
     gl.depthMask(true); gl.disable(gl.BLEND);
 }
 
@@ -5118,8 +5630,9 @@ function follow(dt) {
     const rest = chasePlace(), slow = 1 - Math.exp(-dt / 250);
     three.place = three.place.map((v, i) => v + (rest[i] - v) * slow);
     three.depth *= (three.depthGoal / three.depth) ** (1 - Math.exp(-dt / 80));
-    const view = chaseView();
-    turnCam(view.yaw, view.pitch); holdAt(raised(view.point), view.at, view.depth);
+    const view = chaseView(), duck = view.pitch - three.tilt;
+    three.duck = Math.min(duck, (three.duck ?? duck) + (duck - (three.duck ?? duck)) * (1 - Math.exp(-dt / 2500)));       // over a hill at once, back slowly
+    turnCam(view.yaw, three.tilt + three.duck); holdAt(raised(view.point), view.at, view.depth);
     return Math.abs(Math.log(three.depthGoal / three.depth)) > .001 || Math.hypot(rest[0] - three.place[0], rest[1] - three.place[1]) > .3;
 }
 /* The aircraft has its true size in the world, so it grows and shrinks together with the ground. From far away it would be a
@@ -5189,31 +5702,101 @@ function stayInside() {
 }
 
 // Where the aircraft is at this moment. Between two messages it flies on with its last speed and track.
+// Small leans are mostly unsteady numbers: the wings stay level, more so low down, on the way to a runway. A real turn leans as before.
+function calmBank(lean) {
+    const { tip } = three, still = tip ? 3 + 4 * (1 - ease(between(0, (tip[2] - groundAt(tip[0], tip[1])) / 1500, 1))) : 3;
+    return Math.sign(lean) * Math.max(0, Math.min(35, Math.abs(lean)) - still) * 35 / (35 - still);
+}
+// Back from the scene to a position.
+function latLonOf(x, y) {
+    const { base } = three;
+    return [Math.atan(Math.sinh(Math.PI * (1 - 2 * (y / base.size + base.y)))) / RAD, (x / base.size + base.x) * 360 - 180];
+}
+/* Live: the aircraft flies smoothly from message to message, like something heavy on a soft spring, and the line behind it is
+   simply the way it flew here. So nothing that is drawn can move, and the line always leaves the aircraft straight behind. */
+function startLive() {
+    const { raw, known } = three.heardWay, now = raw[raw.length - 1][0], till = raw.filter((p, i) => !i || p[0] < now - 3).length;
+    three.points = roundFlight(evenFlight(raw.slice(0, till), known.slice(0, till)));
+    three.live = { trail, spot: null };
+}
+function flyLive(dt) {
+    let live = three.live ||= { trail, spot: null };
+    const time = Date.now() / 1000, last = three.newest || three.points[three.points.length - 1], a = planes.get(three.hex)?.a || (three.heard && keyOf(three.heard) === three.hex ? three.heard : null);
+    three.heard = a;
+    const age = between(0, time - last[0], 12), moving = a && !three.lost && age < 12, speed = moving ? (Number(a.gs) || 0) * .5144 : 0, way = (Number(a?.track ?? three.turn) || 0) * RAD;
+    const rise = moving && a.alt_baro !== 'ground' ? (Number(a.baro_rate ?? a.geom_rate) || 0) / 60 * FOOT_M : 0, wish = [Math.sin(way) * speed, -Math.cos(way) * speed, rise], [x, y] = spotOf(last[1], last[2]);
+    const ahead = speed ? age : 0, goal = [x + wish[0] * ahead, y + wish[1] * ahead, last[3] * FOOT_M + rise * Math.min(ahead, 5)];
+    goal[2] = Math.max(goal[2], groundAt(goal[0], goal[1]) + 12);
+    // After a break, or far from where it was expected: begin again from the stored way.
+    // Not while nothing is heard: it would jump back to the last place.
+    if (live.spot && (time - live.at > 3 || moving && Math.hypot(goal[0] - live.spot[0], goal[1] - live.spot[1]) > 400 + 4 * speed)) {
+        if (three.heardWay) startLive(); else three.points = [last];
+        live = three.live = { trail, spot: null };
+    }
+    if (!live.spot) Object.assign(live, { spot: goal, speed: [...wish], at: time, bank: three.bank || 0, drawn: three.points[three.points.length - 1][0], way: null });
+    const past = between(0, time - live.at, 3), steps = Math.ceil(past / .03);
+    for (let n = 1; n <= steps; n++) {
+        const h = past / steps, back = past - h * n;
+        live.spot = live.spot.map((v, k) => {
+            // Nothing heard any more: it glides to a stop straight ahead, never back.
+            if (!moving) return v + (live.speed[k] *= Math.exp(-h / 2)) * h;
+            const soft = k < 2 ? 2 : 3.5;       // seconds
+            live.speed[k] += ((goal[k] - wish[k] * back - v) / soft ** 2 + (wish[k] - live.speed[k]) * 2 / soft) * h;
+            return v + live.speed[k] * h;
+        });
+    }
+    live.at = time;
+    const pace = Math.hypot(live.speed[0], live.speed[1]), old = live.turn ?? three.turn;
+    if (pace > 3) three.turn = (Math.atan2(live.speed[0], -live.speed[1]) / RAD + 360) % 360;
+    three.climb = pace > 25 ? between(-.35, Math.atan(live.speed[2] / pace), .35) : 0;
+    live.turn = three.turn;
+    live.rate = (live.rate || 0) + ((past > .001 ? shortest(three.turn - old) / past : 0) - (live.rate || 0)) * (1 - Math.exp(-past / 1.2));
+    const lean = !moving || pace < 25 ? 0 : Number(a?.roll ?? Math.atan(between(-6, live.rate, 6) * RAD * pace / 9.81) / RAD) || 0;
+    three.bank = live.bank += (calmBank(lean) - live.bank) * (1 - Math.exp(-past / 1.2));
+    three.tip = [...live.spot]; three.tip.feet = live.spot[2] / FOOT_M;
+    three.speed = pace;
+    // A new place of the line: often in a turn, seldom straight ahead.
+    const way3 = [three.turn, Math.atan2(live.speed[2], Math.max(pace, 1)) / RAD], since = time - live.drawn;
+    if (pace > 1 && since > .25 && (!live.way || since > 4 || Math.abs(shortest(way3[0] - live.way[0])) + Math.abs(way3[1] - live.way[1]) > .4)) {
+        three.points = [...three.points, [time, ...latLonOf(live.spot[0], live.spot[1]), live.spot[2] / FOOT_M, true]];
+        live.drawn = time; live.way = way3;
+        buildPath();
+    }
+}
+// Replay: where the drawn line is at a time.
+function onLine(time) {
+    const { points } = three, last = points.length - 1;
+    let i = Math.min(three.pb.three.at, last - 1);
+    while (i > 0 && points[i][0] > time) i--;
+    while (i < last - 1 && points[i + 1][0] <= time) i++;
+    return along(i, between(0, (time - points[i][0]) / Math.max(.001, points[i + 1][0] - points[i][0]), 1));
+}
+// Replay: direction, climb and bank are those of the drawn line, so the camera turns as evenly as the line does.
+function leanOnLine(time) {
+    const from = three.points[0][0], till = three.points[three.points.length - 1][0];
+    three.bank = three.climb = 0;
+    if (three.points.length < 3 || till - from < 10) return;
+    // Before the first and after the last position there is no direction: the wings come level before the line ends.
+    const level = ease(between(0, Math.min(time - from, till - time) / 5, 1));
+    time = between(from + 4, time, till - 4);
+    const [a, b, c, d] = [-4, -1, 1, 4].map(s => onLine(time + s)), head = (p, q) => Math.atan2(q[0] - p[0], p[1] - q[1]) / RAD, long = Math.hypot(c[0] - b[0], c[1] - b[1]);
+    if (long < 6) return;
+    three.turn = (head(b, c) + 360) % 360;
+    three.climb = between(-.35, Math.atan((c[2] - b[2]) / long), .35);
+    if (long > 50) three.bank = level * calmBank(Math.atan(shortest(head(c, d) - head(a, b)) / 5 * RAD * long / 2 / 9.81) / RAD);
+}
 function moveTip(dt) {
     const old = three.tip && raised(three.tip);
-    let goal, news;
     if (three.pb) {
         const now = replayNow(three.pb), { at } = three.pb.three, next = three.points[at + 1];
         three.part = next ? between(0, (now[0] - three.points[at][0]) / Math.max(.001, next[0] - three.points[at][0]), 1) : 0;
         three.tip = next ? along(at, three.part) : [...three.spots[at]];
         three.tip.feet = now[3];
+        leanOnLine(now[0]);
         three.going = old && three.pb.timer ? [(three.tip[0] - old[0]) / dt, (three.tip[1] - old[1]) / dt] : [0, 0];
         three.speed = three.pb.timer ? Math.max(100, Math.hypot(...three.going) * 1000) : 0;
     } else {
-        const last = three.points[three.points.length - 1], a = planes.get(three.hex)?.a || (three.heard && keyOf(three.heard) === three.hex ? three.heard : null), [x, y] = spotOf(last[1], last[2]);
-        three.heard = a;
-        const age = between(0, Date.now() / 1000 - last[0], 5), flying = a && a.alt_baro !== 'ground';
-        const metres = flying ? (Number(a.gs) || 0) * .5144 * age : 0, way = (Number(a?.track ?? three.turn) || 0) * RAD;
-        const feetUp = last[3] + (flying ? (Number(a.baro_rate ?? a.geom_rate) || 0) / 60 * age : 0);
-        goal = [x + Math.sin(way) * metres, y - Math.cos(way) * metres, Math.max(feetUp * FOOT_M, groundAt(x, y) + 12)];
-        news = last[0] + (flying ? 'f' : 's');
-        // A new message corrects the guess: slide over instead of jumping.
-        if (three.tip && three.news !== news) three.slip = three.tip.map((v, i) => v - goal[i]);
-        if (!three.tip || Math.hypot(...three.slip) > 8000) three.slip = [0, 0, 0];
-        three.news = news;
-        three.slip = three.slip.map(v => v * Math.exp(-dt / 600));
-        three.tip = goal.map((v, i) => v + three.slip[i]); three.tip.feet = feetUp;
-        three.speed = (flying && age < 5 ? (Number(a.gs) || 0) * .5144 : 0) + Math.hypot(...three.slip);
+        flyLive(dt);
     }
     // Zoomed in on the aircraft: the view travels with it.
     if (old && three.mode === 'free' && three.held?.rides) raised(three.tip).forEach((v, i) => { cam['xyz'[i]] += v - old[i]; });
@@ -5306,14 +5889,15 @@ new ResizeObserver(() => { three.boxes = null; redrawThree(); }).observe($('thre
 // Start the scene around the first known position.
 function startScene() {
     const [, lat, lon] = three.points[0], [x, y] = mercator(lat, lon), last = three.points[three.points.length - 1];
-    Object.assign(three, { base: { x, y, size: EARTH_M * Math.cos(lat * RAD) }, spots: [], starts: [], shades: [], built: null, held: null });
+    Object.assign(three, { base: { x, y, size: EARTH_M * Math.cos(lat * RAD) }, spots: [], floors: [], starts: [], shades: [], built: null, held: null });
     buildPath();
     const xs = three.spots.map(p => p[0]), ys = three.spots.map(p => p[1]), [ex, ey] = spotOf(last[1], last[2]);
     const wide = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys), 25000);
     three.most = between(1, .38 * wide / Math.max(1000, ...three.points.map(p => p[3] * FOOT_M)), 3);
     // The flight runs from left to right and away from you, more so on a tall screen.
     three.start = (innerHeight > innerWidth ? -48 : -22) - Math.atan2(ey, ex) / RAD;
-    Object.assign(three, { tip: null, placed: false, mode: 'all', lean: 58, heading: null, bank: three.bank || 0, climb: three.climb || 0 });
+    if (three.live) three.live.spot = null;
+    Object.assign(three, { tip: null, duck: null, placed: false, mode: 'all', lean: 58, heading: null, bank: three.bank || 0, climb: three.climb || 0 });
     makeNames(); setMode('all');
 }
 
@@ -5347,10 +5931,15 @@ function updateThree() {
     if (trail?.hex === three.hex && trail.points.length) {
         // Some messages carry no height: keep the last known one. On the ground counts as 0.
         let height = trail.points.find(p => p[3] != null)?.[3] ?? 0;
-        three.points = trail.points.map(([time, lat, lon, alt]) => [time, lat, lon, Number(height = alt ?? height) || 0]);
+        const raw = trail.points.map(([time, lat, lon, alt]) => [time, lat, lon, Number(height = alt ?? height) || 0]);
+        three.heardWay = { raw, known: trail.points.map(p => p[3] != null) };
+        three.newest = raw[raw.length - 1];
+        if (three.live?.trail !== trail || !three.points.length) startLive();
     }
+    else three.newest = [Date.now() / 1000 - ageOf(plane), Number(plane.a.lat), Number(plane.a.lon), Number(plane.a.alt_baro) || 0];
     if (!three.points.length) {
         three.points = [[Date.now() / 1000 - ageOf(plane), Number(plane.a.lat), Number(plane.a.lon), Number(plane.a.alt_baro) || 0]];
+        three.live = null; three.heardWay = null;
     }
     const { a } = plane, age = ageOf(plane), lost = three.lost = age > FADE_AFTER;
     const known = { ...detailEntry(a).data, ...a }, shape = shapeOf(known), size = shape[1], name = flightOf(a);
@@ -5468,6 +6057,40 @@ function evenFlight(points, known) {
     }
     return even;
 }
+/* Positions come every few seconds, so a turn would be a few straight pieces with corners. The way flown is one round curve instead:
+   it bends evenly, passes close to every position, and keeps the pace. Returned are places on that curve. */
+function roundFlight(points) {
+    if (points.length < 3) return points;
+    const step = Math.max(5, (points[points.length - 1][0] - points[0][0]) / 1200), out = [];
+    for (let start = 0, end; start < points.length; start = end + 1) {
+        for (end = start; end < points.length - 1 && points[end + 1][0] - points[end][0] <= 90;) end++;
+        const from = points[start][0], count = Math.round((points[end][0] - from) / step);
+        if (end - start < 2 || count < 2) { out.push(...points.slice(start, end + 1)); continue; }
+        const gap = (points[end][0] - from) / count, knots = [];
+        for (let k = 0, i = start; k <= count; k++) {
+            const time = Math.min(from + k * gap, points[end][0]);
+            while (i < end - 1 && points[i + 1][0] <= time) i++;
+            const a = points[i], b = points[i + 1], c = points[Math.max(start, i - 1)], d = points[Math.min(end, i + 2)], long = b[0] - a[0] || 1, t = (time - a[0]) / long, u = 1 - t;
+            knots.push([1, 2, 3].map(j => a[j] * (1 + 2 * t) * u * u + (b[j] - c[j]) * long / (b[0] - c[0] || 1) * t * u * u + b[j] * t * t * (3 - 2 * t) - (d[j] - a[j]) * long / (d[0] - a[0] || 1) * t * t * u));
+        }
+        // Heights come in uneven steps: evened out over some 20 seconds.
+        const heights = knots.map(v => v[2]), end_ = heights.length - 1, height = k => k < 0 ? 2 * heights[0] - heights[Math.min(end_, -k)] : k > end_ ? 2 * heights[end_] - heights[Math.max(0, 2 * end_ - k)] : heights[k];
+        const wide = Math.ceil(20 / gap);
+        knots.forEach((v, k) => {
+            let sum = 0, all = 0;
+            for (let j = -wide; j <= wide; j++) { const w = Math.exp(-((j * gap / 9) ** 2) / 2); sum += w * height(k + j); all += w; }
+            v[2] = sum / all;
+        });
+        const at = k => k < 0 ? knots[0].map((v, j) => 2 * v - knots[1][j]) : k > count ? knots[count].map((v, j) => 2 * v - knots[count - 1][j]) : knots[k];
+        for (let k = 0; k <= count; k++) {
+            const [a, b, c, d] = [at(k - 1), at(k), at(k + 1), at(k + 2)];
+            out.push([from + k * gap, ...b.map((v, j) => (a[j] + 4 * v + c[j]) / 6)]);
+            if (k < count) out.push([from + (k + .5) * gap, ...b.map((v, j) => (a[j] + 23 * v + 23 * c[j] + d[j]) / 48)]);
+        }
+    }
+    out.forEach(p => { p[3] = Math.max(0, p[3]); });
+    return out;
+}
 function openReplay3d(pb) {
     if (!pb.three.feet) { pb.three.feet = pb.three.points.map(p => p[3]); pb.three.points = evenFlight(pb.three.points, pb.three.known);
         // The direction of flight is the direction of this line, so the way ahead does not sway from side to side.
@@ -5478,10 +6101,8 @@ function openReplay3d(pb) {
         });
     }
     const { points } = pb.three;
-    // A long flight has thousands of positions: draw about 700 of them.
-    pb.skip = Math.ceil(points.length / 700);
-    Object.assign(three, { hex: null, pb, base: null, lost: false, span: pb.size * 2.1, model: pb.model, ...pb.metres, paint: paintOf(pb.callsign), paintFor: null,
-        points: points.filter((_, i) => i % pb.skip === 0 || i === points.length - 1) });
+    Object.assign(three, { hex: null, pb, newest: null, live: null, base: null, lost: false, span: pb.size * 2.1, model: pb.model, ...pb.metres, paint: paintOf(pb.callsign), paintFor: null,
+        points: roundFlight(points) });
     pb.three.at = 0;
     $('three-replay').hidden = false;
     $('three-slider').max = points.length - 1;
@@ -5493,6 +6114,10 @@ function openReplay3d(pb) {
     startScene();
     showNote('');
     updateReplay3d(pb);
+}
+{
+    const bands = BANDS.map((text, i) => [`--alt-${i + 1}`, text]), unit = METRIC ? 'km' : 'ft';
+    $('three-key').innerHTML = '<b>Altitude</b>' + bands.map(([colour, text], i) => `<span style="--c:var(${colour})">${esc(text)}${i === bands.length - 1 ? ' ' + unit : ''}</span>`).join('') + '<span class="no-signal">No signal</span>';
 }
 $('three-toggle').addEventListener('click', () => three.pb?.toggle());
 $('three-speed').addEventListener('click', () => three.pb?.setSpeed({ 5: 10, 10: 25, 25: 5 }[three.pb.speed]));
@@ -5518,7 +6143,7 @@ function showAbout(data, callsign, hex, busy) {
 
 function openThree() {
     if (!picked) return;
-    Object.assign(three, { hex: picked, pb: null, points: [], base: null, back: 0 });
+    Object.assign(three, { hex: picked, pb: null, points: [], live: null, base: null, back: 0 });
     $('three-replay').hidden = true;
     setText('three-note', 'Loading path…');
     $('three-about').textContent = aboutShown = '';
@@ -5895,20 +6520,15 @@ function paintList(now = false) {
     setText('live-count', String(heard.length));
     setText('lost-count', everyone.length > heard.length ? `${everyone.length - heard.length} lost` : '');
     race(heard);
-    const some = everyone.filter(p => !p.out).sort(inOrder), live = some.filter(p => heard.includes(p)), lost = some.filter(p => !heard.includes(p));
+    const some = everyone.filter(p => !p.out).sort(inOrder), there = new Set(heard), live = some.filter(p => there.has(p)), lost = some.filter(p => !there.has(p));
     list.querySelector(':scope > .empty')?.remove();
     if (!planes.size) {
+        listed.rows = [];
         list.innerHTML = '<li class="empty">No aircraft in range right now.</li>';
     } else {
         // Keep rows still while someone is pointing at or tabbing through them.
         const still = sheetHeld || (canHover && list.matches(':hover')) || list.querySelector(':focus-visible');
-        if (still && !now) some.filter(p => !p.li.isConnected).forEach(p => list.append(p.li));
-        else {
-            everyone.filter(p => p.out).forEach(p => p.li.remove());
-            const rows = [...(on ? [siftNote] : []), ...(live.length ? live.map(p => p.li) : [on ? noneFits : noneLive]), ...(lost.length ? [lostNote, ...lost.map(p => p.li)] : [])];
-            [siftNote, noneFits, noneLive, lostNote].filter(note => !rows.includes(note)).forEach(note => note.remove());
-            sortRows(rows);
-        }
+        sortRows([...(on ? [siftNote] : []), ...(live.length ? live.map(p => p.li) : [on ? noneFits : noneLive]), ...(lost.length ? [lostNote, ...lost.map(p => p.li)] : [])], now, still);
     }
     paintSift();
 }
@@ -5918,12 +6538,13 @@ function showAircraft(heard) {
         a.hex && a.lat != null && a.lon != null && Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lon)));
     if (handsBusy() && Date.now() - shownAt < 3000) return;
     const seen = new Set(), settled = planes.size > 0 && Date.now() - shownAt < 15000, fresh = [];
-    // Glide only over a normal step. After a break, or with very many aircraft, they are simply put in place.
-    const glide = !calm.matches && Date.now() - shownAt < 7000 && visible.length <= 120 && !zooming;
+    // Glide only over a normal step. After a break they are simply put in place.
+    const glide = !calm.matches && Date.now() - shownAt < 7000 && !zooming;
     map.getContainer().style.setProperty('--glide', (livePace() + 100) / 1000 + 's');
     map.getContainer().classList.toggle('gliding', glide);
     map.getContainer().classList.toggle('many', visible.length > 40);
     shownAt = Date.now();
+    crowd.glide = livePace() + 100;
     for (const a of visible) {
         const hex = keyOf(a);
         seen.add(hex);
@@ -5937,6 +6558,7 @@ function showAircraft(heard) {
         plane.at = Date.now();
         plane.km = distanceKm(a.lat, a.lon);
         plane.out = isOut(plane, hex);
+        crowdMove(plane, glide);
         // The last few counts, for the messages a second.
         if (!plane.marks || a.messages < plane.marks[plane.marks.length - 1][1]) plane.marks = [];
         if (plane.marks.push([plane.at, a.messages]) > 6) plane.marks.shift();
@@ -5951,12 +6573,13 @@ function showAircraft(heard) {
         map.removeLayer(plane.marker); plane.li.remove(); planes.delete(hex);
     }
     paintList();
-    for (const hex of fresh.slice(0, 8)) { const plane = planes.get(hex); if (plane) { markFresh(plane.marker.getElement()); markFresh(plane.li); } }
+    for (const hex of fresh.slice(0, 8)) { const plane = planes.get(hex); if (plane) { plane.fresh = performance.now(); markFresh(plane.marker.getElement()); markFresh(plane.li); } }
     if (picked) {
         // A callsign often arrives after the card was opened: look up its route then.
         loadCard(picked, !detailEntry(planes.get(picked).a).at);
         paintCard(false);
     }
+    openWanted();
     tidyMap();
     try { updateThree(); } catch (error) { console.error('3D view failed:', error); }
 }
@@ -5986,13 +6609,14 @@ function comeBack() {
     paintFeed();
 }
 // A flight that somebody had opened is not received any more.
-function sayGone(plane) {
+function sayGone(plane) { sayWord(`<b>${esc(flightOf(plane.a) || plane.a.hex)} is no longer received.</b><br>Last heard ${agoText(ageOf(plane))} ago.`); }
+function sayWord(html) {
     document.querySelector('.word')?.remove();
     $('catching').classList.remove('on');       // the word takes the place of the sign
     const word = document.createElement('div');
     word.className = 'word'; word.setAttribute('role', 'status');
     document.body.append(word);
-    word.innerHTML = `<b>${esc(flightOf(plane.a) || plane.a.hex)} is no longer received.</b><br>Last heard ${agoText(ageOf(plane))} ago.`;
+    word.innerHTML = html;
     inMiddle(word);
     word.addEventListener('click', () => word.remove());
     setTimeout(() => word.remove(), 9000);
@@ -6199,11 +6823,11 @@ function flightRow(f) {
     const id = Number(f.session_id), icao = esc(f.icao || ''), flight = esc(f.callsign || '');
     const airline = airlineOf(f.callsign);
     const seen = f.last_seen ? new Date(f.last_seen * 1000).toLocaleString(LOCALE, {
-        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '-';
+        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
     const data = `data-id="${id}" data-icao="${icao}" data-callsign="${flight}"`;
     return `<tr class="flight" id="flight-${id}">
         <td class="c-flight"><button type="button" class="link" ${data}><span class="who">${logoHtml(airline)}<span><b>${flight || icao || '–'}</b><span class="sub">${esc(airline.name)}</span></span></span></button></td>
-        <td class="c-icao"><button type="button" class="link mono" ${data}>${icao || '-'}</button></td>
+        <td class="c-icao"><button type="button" class="link mono" ${data}>${icao || '–'}</button></td>
         <td class="c-seen">${esc(seen)}</td>
         <td class="n" data-l="Altitude">${heights(f.min_altitude_ft, f.max_altitude_ft || 0, f.came_down)}</td>
         <td class="n" data-l="Max speed">${speedText(f.max_speed_kt || 0, 1)}</td>
@@ -6661,7 +7285,7 @@ async function playHistory(id, icao) {
         </div></div></td>`;
     flight.after(row);
     const find = selector => row.querySelector(selector);
-    const pb = playback = { id, row, timer: null, index: 0, speed: 25, map: null };
+    const pb = playback = { id, row, timer: null, index: 0, speed: 5, map: null };
     find('[data-close]').onclick = closePlayback;
     // Looked up while the positions load, so the replay can start with the right shape.
     const shapeJob = pastFlight(id).then(data => silhouette(typeOf(data)))
@@ -6736,7 +7360,7 @@ async function playHistory(id, icao) {
         cursor.setAttribute('x1', x(pb.index)); cursor.setAttribute('x2', x(pb.index));
         info.innerHTML = [
             ['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
-            ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : 'N/A'], ['Speed', speedText(p.speed_kt, 1)],
+            ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : '–'], ['Speed', speedText(p.speed_kt, 1)],
             ['Distance', away(distanceKm(...path[pb.index]), 1)], ['Heading', num(p.heading_deg, '°')],
             ['Signal', signalHtml(p.rssi)], ['Squawk', squawkHtml(p.squawk)], ['Position', path[pb.index].map(v => v.toFixed(5)).join(', ')]
         ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join('');
@@ -6784,20 +7408,20 @@ async function loadStation() {
     try {
         const d = await getJson('/api/station-status');
         const span = seconds => {
-            if (seconds == null) return 'N/A';
+            if (seconds == null) return '–';
             const dd = Math.floor(seconds / 86400), hh = Math.floor(seconds % 86400 / 3600), mm = Math.floor(seconds % 3600 / 60);
             return dd ? `${dd}d ${hh}h` : hh ? `${hh}h ${mm}m` : `${mm}m`;
         };
         const nm = Number(d.max_range_nm || 0);
         const figure = (label, value, unit, extra) => `<div><dt>${label}</dt><dd><span class="big">${value}${unit ? ` <small>${unit}</small>` : ''}</span>${extra}</dd></div>`;
-        const meter = (label, value, unit, warn, bad) => figure(label, value == null ? 'N/A' : esc(value), value == null ? '' : unit,
+        const meter = (label, value, unit, warn, bad) => figure(label, value == null ? '–' : esc(value), value == null ? '' : unit,
             `<div class="meter"><i class="${value >= bad ? 'bad' : value >= warn ? 'warn' : ''}" style="width:${Math.max(0, Math.min(100, Number(value) || 0))}%"></i></div>`);
         const sub = text => `<div class="sub">${text}</div>`;
-        const specs = (title, rows) => `<div><h2>${title}</h2><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v ?? 'N/A')}</dd></div>`).join('')}</dl></div>`;
-        const db = (v, unit = ' dB') => v == null ? 'N/A' : v + unit;
-        const missed = d.samples_processed_total ? (d.samples_missed_total / d.samples_processed_total * 100).toFixed(2) + '%' : 'N/A';
-        const heat = d.heat_limited == null ? 'N/A' : d.heat_limited ? 'Slowed by heat' : 'Normal';
-        const power = d.low_voltage == null ? 'N/A' : d.low_voltage ? 'Low voltage now' : d.low_voltage_since_boot ? 'Dipped since boot' : 'Normal';
+        const specs = (title, rows) => `<div><h2>${title}</h2><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v ?? '–')}</dd></div>`).join('')}</dl></div>`;
+        const db = (v, unit = ' dB') => v == null ? '–' : v + unit;
+        const missed = d.samples_processed_total ? (d.samples_missed_total / d.samples_processed_total * 100).toFixed(2) + '%' : '–';
+        const heat = d.heat_limited == null ? '–' : d.heat_limited ? 'Slowed by heat' : 'Normal';
+        const power = d.low_voltage == null ? '–' : d.low_voltage ? 'Low voltage now' : d.low_voltage_since_boot ? 'Dipped since boot' : 'Normal';
         $('station-data').innerHTML = `
             <h2 style="margin-top:0">Reception</h2>
             <dl class="figures">
@@ -6814,7 +7438,7 @@ async function loadStation() {
                 ${specs('Radio', [['Signal', db(d.signal, ' dBFS')], ['Noise', db(d.noise, ' dBFS')], ['Gain', db(d.gain_db)]])}
                 ${specs('Receiver integrity', [['Samples missed, last minute', num((d.samples_dropped || 0) + (d.samples_lost || 0))], ['Missed since receiver start', missed], ['Receiver running for', span(d.uptime_seconds)]])}
                 ${specs('Hardware', [['Computer', d.computer], ['Frequency', d.frequency], ['Pi running for', span(d.pi_uptime_seconds)], ['Pi speed', heat], ['Pi power', power]])}
-                ${specs('Software', [['Decoder', d.decoder || 'readsb by wiedehopf'], ['Version', d.readsb_version]])}
+                ${specs('Software', [['Decoder', d.decoder || 'readsb by wiedehopf'], ['Version', d.readsb_version === 'N/' + 'A' ? null : d.readsb_version]])}
             </div>
             <p class="note">Read at ${new Date().toLocaleTimeString(LOCALE)}. Telemetry is read when this page opens or you press Refresh.</p>`;
         const online = d.online ?? d.uptime_seconds != null;
@@ -7021,7 +7645,8 @@ const VIEWS = ['live', ...(HISTORY ? ['history'] : []), 'station', 'about', 'set
 document.querySelector('[data-view="history"]').hidden = !HISTORY;
 // Show the section named in the address.
 function route() {
-    const view = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'live';
+    const [name, hex] = location.hash.slice(1).toLowerCase().split('/'), view = VIEWS.includes(name) ? name : 'live';
+    setKiosk(name === 'kiosk');
     VIEWS.forEach(name => { $('view-' + name).hidden = name !== view; });
     document.body.classList.toggle('on-live', view === 'live');
     document.querySelectorAll('.tabs a').forEach(a => a.dataset.view === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
@@ -7030,7 +7655,8 @@ function route() {
     $('trends').close();
     scrollTo(0, 0);
     if (view === 'live') { map.invalidateSize(); setStop(stop); centreStation(); wakeSky(); }
-    if (view !== 'live') { unpick(); if (document.body.classList.contains('map-full')) $('full-toggle').click(); }
+    if (view === 'live' && /^~?[0-9a-f]{6}$/.test(hex) && hex !== picked) { wanted = { hex, at: Date.now() }; if (planes.has(hex)) openWanted(); }
+    if (view !== 'live') { wanted = null; unpick(); if (document.body.classList.contains('map-full')) $('full-toggle').click(); }
     if (view !== 'history') closePlayback();
     if (view === 'history') loadHistory(true);
     if (view === 'station') loadStation();
@@ -7231,6 +7857,7 @@ addEventListener('hashchange', route);
 /* ---------- Full-screen map ---------- */
 function showFullMap(on) {
     document.body.classList.toggle('map-full', on);
+    if (!on && isKiosk()) { setKiosk(false); history.replaceState(null, '', '#live' + (picked ? '/' + picked : '')); }
     const button = $('full-toggle'), name = on ? 'Leave full screen' : 'Full-screen map';
     button.setAttribute('aria-pressed', String(on));
     button.setAttribute('aria-label', name);

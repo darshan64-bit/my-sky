@@ -6,6 +6,26 @@ your settings and history stay.
 
 ## Not released yet
 
+- Many more aircraft at the same time: the map paints them all in one picture now. Moving and zooming stay
+  much smoother with hundreds of them, and the long list is lighter too.
+- The rotors of helicopters turn on the map in a busy sky too. Before, they stood still with more than 30 helicopters.
+- Names on the map keep clear of all planes, and a missing value is always shown as a dash.
+- 3D: the aircraft flies one smooth curve and the line shows exactly where it has been, so the line no longer sways, and turns
+  are round. The line is also thicker.
+- 3D: a legend explains the colours of the line. Without signal it is now white dashes on a dark band.
+- 3D: small, unsteady leans are ignored, so the wings stay level on the way to a runway.
+- 3D: at the end of its path the aircraft stays level. When the signal is lost it glides to a stop straight ahead and no
+  longer jumps back.
+- A replay always starts at 1x.
+- 3D: the ground looks clearer when you are close. The free satellite pictures end at 10 m a point, so nearer than that My Sky
+  adds a fine grain of grass and earth. The grain is drawn, it is not a real picture of that place.
+- New in Layers: **Map brightness**. Make the map darker or lighter, for the day and for the night on their
+  own. It works with every map, also without a key.
+- **Share** on the card of an aircraft gives you a link to it. The link opens your website with that aircraft,
+  or waits until it is heard again. The address of the page names the opened aircraft too.
+- New in Layers: **Kiosk mode** for a screen on the wall. It shows only the map and the numbers of your
+  station. Its address ends in `#kiosk`, so a screen can start with it.
+- New filters: **Military**, and how an aircraft is received: ADS-B, MLAT, TIS-B or other.
 - New in History: **Day in 60 seconds**. All flights of a day fly past in one minute, each with a glowing
   trail, and at the end you see the whole day at once. Drag the slider to any time, or go to another day
   with the arrows. The Pi makes it from the history and saves nothing for it.

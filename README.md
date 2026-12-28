@@ -54,11 +54,15 @@ on the Settings page. The ones I recommend are marked with a star.
 - Press Layers on the map. The heatmap shows where most planes flew in the last 7 days, or how
   high they fly there. In the same menu you find how far your antenna really reaches in every
   direction, circles with the distance, and a button that hides the names when there are too many.
+  There you also make the map darker or lighter, and start the kiosk mode for a screen on the wall.
+- Share on the card of a plane gives you a link that opens this plane. People can use it when they can
+  open your website.
 - Look up shows the sky as you would see it from your antenna, with the sun, the moon and the
   stars where they are now. Drag it to look around. The small dial shows the same sky from above:
   tap it to turn that way.
 - Press "Nearest first" above the list to sort it, or to see only some planes: by height, climbing
-  or descending, airline, type or squawk. The map shows the same ones.
+  or descending, airline, type or squawk. The map shows the same ones. "Military" goes by the type,
+  the callsign and the American military codes, so it misses some and can be wrong now and then.
 - The small flag on the card of a plane is the country where it is registered. Type a country into
   the filter, and you see only the planes from there.
 - The shape on the map shows what kind of plane it is, from a small Cessna to an A380. My Sky knows
@@ -86,9 +90,9 @@ on the Settings page. The ones I recommend are marked with a star.
 - It has a light and a dark look, and it changes by itself in the evening, by the clock of your phone
   or laptop.
 
-**Very busy stations:** with about 300 or more planes in the sky at the same time, the map can
-stutter on slower phones, and in "Day in 60 seconds" very weak planes show more gaps in their
-trails. All planes are still there.
+**Very busy stations:** with 500 or more planes in the sky at the same time, the map can still
+pause for a moment on slower phones, and in "Day in 60 seconds" very weak planes show more gaps in
+their trails. All planes are still there.
 
 ## What you need
 

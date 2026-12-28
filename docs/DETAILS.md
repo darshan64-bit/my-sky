@@ -157,7 +157,7 @@ saves space, but it does not write much less: the path of an aircraft in range i
 as long as you can see it.
 
 **In your browser:** the light or dark look, the units, the order of the list, whether Technical data is open,
-what you chose in the Layers menu, the Map and Labels buttons of "Day in 60 seconds", the ground you chose in 3D, whether you closed the settings at
+what you chose in the Layers menu, also the brightness of the map, the Map and Labels buttons of "Day in 60 seconds", the ground you chose in 3D, whether you closed the settings at
 your first visit, the last aircraft on the map until you close the tab, and your settings code if
 you entered it. "Close" on the Settings page deletes the code from the browser.
 
