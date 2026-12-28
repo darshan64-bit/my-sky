@@ -131,7 +131,7 @@ sudo systemctl restart glint
 ## Step 6: Install My Sky
 
 My Sky uses maps and data from other services. See
-[where the data comes from](../README.md#where-the-data-comes-from).
+[where the data comes from](CREDITS.md).
 
 Copy this one command:
 
