@@ -14,8 +14,6 @@
 
 <sub>Film and pictures from a demo. [Credits for the maps, satellite pictures, hills and city lights](#picture-credits)</sub>
 
-I have a small ADS-B station at home, and I wanted to see what flies over it. So I made this.
-
 ## Fly along in 3D
 
 Open any plane in 3D and follow it over the real hills, live or as a replay. Zoom in until you are right
