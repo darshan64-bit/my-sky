@@ -5762,6 +5762,8 @@ function flyLive(dt) {
         live.drawn = time; live.way = way3;
         buildPath();
     }
+    // Begun again, and nothing new to add yet: the line needs its places before it is drawn.
+    if (three.built?.points !== three.points) buildPath();
 }
 // Replay: where the drawn line is at a time.
 function onLine(time) {

@@ -15,7 +15,7 @@ your settings and history stay.
 - 3D: a legend explains the colours of the line. Without signal it is now white dashes on a dark band.
 - 3D: small, unsteady leans are ignored, so the wings stay level on the way to a runway.
 - 3D: at the end of its path the aircraft stays level. When the signal is lost it glides to a stop straight ahead and no
-  longer jumps back.
+  longer jumps back. After a pause, for example with the phone locked, the picture goes on by itself.
 - A replay always starts at 1x.
 - 3D: the ground looks clearer when you are close. The free satellite pictures end at 10 m a point, so nearer than that My Sky
   adds a fine grain of grass and earth. The grain is drawn, it is not a real picture of that place.
