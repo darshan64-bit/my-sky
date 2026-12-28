@@ -39,7 +39,7 @@ before it wears out.
 
 **Internet.** For new aircraft on the map the Pi reads small files from GitHub, a few KB each. When
 you open a flight, it reads the routes of that airline: mostly less than 50 KB, and 350 KB for the
-largest airline. Opening a 3D view for the first time loads about 2 to 4 MB of pictures. The website
+largest airline. Opening a 3D view for the first time loads about 4 to 7 MB of pictures. The website
 stops asking for data when you leave the page.
 
 ## Technical data

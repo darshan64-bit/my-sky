@@ -648,6 +648,7 @@ tbody tr:last-child td { border-bottom: 0; }
 /* While it waits for something new, the old picture steps back behind the spinner. */
 .three-stage { transition: opacity .3s; }
 .three.is-waiting .three-stage { opacity: .4; }
+.three.is-opening .three-stage { opacity: 0; transition: none; }
 #three-note.lost { font-weight: 700; color: var(--warn); }
 .three-foot p { margin: 0; font-size: 11px; }
 
@@ -2399,15 +2400,19 @@ function kmBetween(lat1, lon1, lat2, lon2) {
         Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin((lon2 - lon1) * rad / 2) ** 2;
     return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
 }
-// Distance and rough time left to the destination: straight line at the current speed.
+// Distance and rough time left to the destination. Flights take a way that is a little longer than the straight line, and lose
+// 4 to 7 minutes while they slow down, descend and line up. Measured on 175 landings: before, the time was 7 minutes too short.
+const minutesToGo = (km, knots) => km * 1.05 / (knots * 1.852) * 60 + 7.2 * Math.min(1, .55 + .45 * km / 200);
 function toGoHtml(a) {
     const knots = Number(a.gs), km = kmBetween(a.lat, a.lon, a.destination?.latitude, a.destination?.longitude);
     if (!Number.isFinite(km)) return '';
+    // An airliner that is still climbing will soon be faster.
+    const pace = /^A[345]/.test(a.category) && a.baro_rate > 300 && a.alt_baro < 30000 && km > 150 ? Math.max(knots, 430) : knots;
     // Too slow to be en route: the time would be meaningless.
-    const minutes = knots >= 150 ? Math.max(5, Math.round(km / (knots * 1.852) * 12) * 5) : 0;
+    const minutes = knots >= 150 ? Math.max(5, Math.round(minutesToGo(km, pace) / 5) * 5) : 0;
     const hours = Math.floor(minutes / 60), rest = minutes % 60;
     const time = minutes ? `, about ${hours ? hours + ' h ' : ''}${rest || !hours ? rest + ' min' : ''}`.trimEnd() : '';
-    return `<div class="to-go" translate="no" title="Straight line at the current speed">${away(km)} to go${time}</div>`;
+    return `<div class="to-go" translate="no" title="Straight line. The time allows for the descent and the approach.">${away(km)} to go${time}</div>`;
 }
 // Share of the trip flown, as a small plane on a track. A plain arrow when it is unknown.
 function tripHtml(a, moving) {
@@ -4085,7 +4090,7 @@ void main() {
 }`;
 const GROUND_FRAGMENT = `
 uniform sampler2D now; uniform sampler2D before; uniform vec3 part; uniform vec3 partBefore; uniform float fresh;
-uniform float close; uniform float grain; uniform vec3 shade; uniform vec3 shadeBefore; uniform vec3 crisp; uniform float reach; uniform vec3 haze; uniform sampler2D grains; uniform float grainy;
+uniform float close; uniform float grain; uniform vec3 shade; uniform vec3 shadeBefore; uniform vec3 crisp; uniform float reach; uniform vec3 haze; uniform sampler2D grains; uniform sampler2D trees; uniform float grainy;
 varying vec2 place; varying vec2 slope; varying float away;
 float lit(vec2 at, float level) { return dot(texture2D(now, at, level).rgb, vec3(.3, .59, .11)); }
 // A picture shown larger than it is. Edges are pulled together instead of blurred: every point looks a little farther
@@ -4101,19 +4106,41 @@ vec3 enlarged(vec2 at, float level) {
 }
 void main() {
     vec2 at = part.xy + place * part.z;
-    // Clearer: every point moves away from the average around it.
     vec3 colour = texture2D(now, at).rgb;
-    colour += (colour - texture2D(now, at, 2.5).rgb) * crisp.x;
+    float larger = max(1., grain / away), more = log2(larger);
+    vec3 around = texture2D(now, at, 2.5 + more).rgb;
+    // Clearer: every point moves away from the average around it.
+    colour += (colour - around) * crisp.x;
     if (close > .5) {
-        float larger = max(1., grain / away), near = smoothstep(2., 8., larger) * grainy;
-        // Whole numbers of repeats for every tile, so that no seams show: about 450 m, 100 m and 24 m wide.
-        vec2 wide = texture2D(grains, vec2(5. * place.x - 2. * place.y, 2. * place.x + 5. * place.y)).rg - .5, middle = texture2D(grains, vec2(23. * place.x + 7. * place.y, 23. * place.y - 7. * place.x)).rg - .5,
-            small = texture2D(grains, vec2(97. * place.x - 34. * place.y, 34. * place.x + 97. * place.y)).rg - .5;
+        // Closer than the pictures are sharp, trees and rough ground made here take over, a little more with every step down.
+        float near = smoothstep(2., 8., larger) * grainy;
+        vec3 uneven = vec3(0.), tree = vec3(0.); vec2 small = vec2(0.);
+        if (near > 0.) {
+            // Whole numbers of repeats for every tile, so that no seams show: about 450 m, 100 m and 24 m wide.
+            vec2 p = place;
+            small = texture2D(grains, vec2(97. * p.x - 34. * p.y, 34. * p.x + 97. * p.y)).rg - .5;
+            vec2 wide = texture2D(grains, vec2(5. * p.x - 2. * p.y, 2. * p.x + 5. * p.y)).rg - .5, middle = texture2D(grains, vec2(23. * p.x + 7. * p.y, 23. * p.y - 7. * p.x), 1.5).rg - .5;
+            // A second pattern that never lines up with the first, so that no repeats show.
+            small = (small + texture2D(grains, vec2(61. * p.x + 41. * p.y, 61. * p.y - 41. * p.x)).gr - .5) * smoothstep(5., 30., larger);
+            tree = texture2D(trees, vec2(23. * p.x + 7. * p.y, 23. * p.y - 7. * p.x)).rgb;
+            uneven = vec3(wide * .8 + middle * 1.4, wide.x * .25 + middle.x * .35 + small.x * .85) * near;
+        }
         // Edges of fields become a little uneven instead of soft.
-        colour = mix(colour, enlarged(at + (wide * 1.2 + middle * 1.1 + small * .3) * near / 256., 1. + log2(larger)), smoothstep(1., 1.8, larger));
+        colour = mix(colour, enlarged(at + uneven.xy / 256., 1. + more), smoothstep(1., 1.8, larger));
         float land_ = 1. - smoothstep(0., .03, colour.b - max(colour.r, colour.g));       // water stays calm
-        colour *= 1. + (wide.x * .35 + middle.x * .6 + small.x * .5) * near * land_;
+        colour *= max(.35, 1. + uneven.z * land_);
+        // Trees stand where the picture is green and darker than what is around it. Each has its own chance: g of the pattern, with its light in r and its shadow in b.
+        float dark = dot(around, vec3(.3, .59, .11));
+        vec3 calm = texture2D(now, at + uneven.xy / 256., more).rgb;      // without the grain, so that a tree is there as a whole or not at all
+        float wood = smoothstep(.0, .025, calm.g - max(calm.r, calm.b)) * smoothstep(.06, .4, 1. - dot(calm, vec3(.3, .59, .11)) / max(dark, .01)), chance = land_ * near * .85 * wood;
+        colour *= 1. - .5 * smoothstep(1. - chance, 1.04 - chance, tree.b);
+        colour = mix(colour, vec3(.72, 1.05, .48) * dark * (.35 + 1.0 * tree.r) * (1. + small.x * .5), smoothstep(1. - chance, 1.04 - chance, tree.g));
     }
+    // Fields, roads and rivers stand out from what is around them. From high up they are only a few points wide and need more of it.
+    float high = smoothstep(3000., 8000., away);
+    vec3 clear = colour - around;
+    clear = mix(vec3(dot(clear, vec3(.3, .59, .11))), clear, .5 + .5 * high);
+    colour += clear * (.75 - .6 * crisp.x) * (.45 + .55 * high) + (colour - texture2D(now, at, 1.2 + more).rgb) * .5 * high;
     colour = max(colour, 0.) * shade;
     if (fresh < 1.) colour = mix(texture2D(before, partBefore.xy + place * partBefore.z).rgb * shadeBefore, colour, fresh);
     // Light from the upper left, as on a map.
@@ -4282,10 +4309,10 @@ function startLand() {
 // Give all memory back when 3D closes.
 function dropLand() {
     if (!land) return;
-    const { gl, tiles, hills, earth, skin, spots, corners, flat, screen, strips, ground, sky, line, curtain, plane } = land;
+    const { gl, tiles, hills, earth, skin, grain, trees, spots, corners, flat, screen, strips, ground, sky, line, curtain, plane } = land;
     [...tiles.values(), ...hills.values()].forEach(tile => tile.stop?.abort());
     land = null;
-    gl.deleteTexture(earth); if (skin) gl.deleteTexture(skin);
+    gl.deleteTexture(earth); [skin, grain, trees].forEach(picture => picture && gl.deleteTexture(picture));
     [spots, corners, flat, screen, strips, three.body?.buffer].forEach(buffer => buffer && gl.deleteBuffer(buffer));
     [ground, sky, line, curtain, plane].forEach(({ program }) => gl.deleteProgram(program));
     tiles.forEach(tile => { [tile.picture, tile.older].forEach(picture => picture && gl.deleteTexture(picture)); if (tile.mesh) gl.deleteBuffer(tile.mesh); });
@@ -4348,23 +4375,25 @@ const mayAsk = tile => !tile.stop && !(tile.again > performance.now());
 // Start the most useful of the wanted pictures, and forget those that nobody wants any more.
 function askForTiles() {
     const { wanted, tiles, round } = land, now = performance.now();
+    let stuck = 0;      // the server lets a few pictures hang for a long time: the others do not wait for them
     tiles.forEach(tile => {
+        if (tile.stop && now - tile.began > 2500 && stuck < PICTURES_AT_ONCE) stuck++;
         if (tile.stop && tile.asked === round) tile.askedAt = now;
         else if (tile.stop && now - tile.askedAt > 1500) tile.stop.abort();
     });
     wanted.sort((a, b) => b.score - a.score);
     for (const { tile } of wanted) {
-        if (land.pictures >= PICTURES_AT_ONCE) break;
+        if (land.pictures - stuck >= PICTURES_AT_ONCE) break;
         if (!mayAsk(tile)) continue;
         const year = three.year;
-        tile.askedAt = now;
+        tile.askedAt = tile.began = now;
         loadTile(tile, 'pictures', pictureUrl(tile.z, roundWorld(tile.z, tile.x), tile.y), bitmap => { tile.coming = true; land.arrived.push({ tile, bitmap, year }); });
     }
-    land.waiting = wanted.length;
+    land.waiting = wanted.filter(({ tile }) => mayAsk(tile)).length;
     wanted.length = 0;
 }
 // Ask for the picture of a tile if it is missing: first rough ones for everywhere, then the sharp ones, from the middle of attention outwards.
-function want(tile, west, north, size) {
+function want(tile, west, north, size, first) {
     if (tile.year === three.year) return;
     const { tip } = three, ask = (z, x, y, score) => {
         const one = tileAt(z, x, y);
@@ -4376,7 +4405,7 @@ function want(tile, west, north, size) {
     const centre = tip && three.mode !== 'free' && onScreen(raised(tip)) || [cam.midX, cam.midY], here = onScreen([west + size / 2 + cam.x, north + size / 2 + cam.y, 0]) || [1e4, 1e4];
     const near = 1 / (1 + Math.hypot(here[0] - centre[0], here[1] - centre[1]) / 300), { z, x, y } = tile, up = pictureFor(tile)[4];
     if (up > 2) { const step = z > 5 && up > 5 ? 4 : 2; if (z >= step) ask(z - step, x >> step, y >> step, 1000 * step + near); }
-    ask(z, x, y, near * Math.min(up, 6));
+    ask(z, x, y, first ? 20000 + near : near * Math.min(up, 6));
 }
 function tileAt(z, x, y) {
     const key = tileKey(z, x, y);
@@ -4410,10 +4439,38 @@ function makeGrain() {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     if (land.sharpest) gl.texParameterf(gl.TEXTURE_2D, land.sharper.TEXTURE_MAX_ANISOTROPY_EXT, 2);
 }
+// About 100 m of ground with trees, drawn here once: red = light on the leaves, green = the tree's own number, blue = its shadow with the same number.
+function makeTrees() {
+    const { gl } = land, size = 512, sheet = document.createElement('canvas'), trees = [];
+    let seed = 11;
+    const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    sheet.width = sheet.height = size;
+    const pen = sheet.getContext('2d'), disc = (x, y, r) => {      // what leaves on one side comes in on the other
+        for (const i of [-size, 0, size]) for (const j of [-size, 0, size]) if (x + i > -r && x + i < size + r && y + j > -r && y + j < size + r) { pen.beginPath(); pen.arc(x + i, y + j, r, 0, 7); pen.fill(); }
+    };
+    pen.fillStyle = '#000'; pen.fillRect(0, 0, size, size);
+    for (let n = 0; n < 420; n++) {
+        const r = 9 + 15 * chance() ** 1.5, own = Math.round(30 + 225 * n / 420), x = chance() * size, y = chance() * size;
+        trees.push({ x, y, r, own, leaves: Array.from({ length: 9 }, () => { const a = chance() * 6.3, far = r * .75 * Math.sqrt(chance()); return [Math.cos(a) * far, Math.sin(a) * far, r * (.3 + .25 * chance())]; }) });
+    }
+    trees.forEach(({ x, y, r, own }) => { pen.fillStyle = `rgb(0,0,${own})`; disc(x + r * .75, y + r * .4, r * .95); });
+    // From the shaded side to the bright one, so that the light leaves lie on top.
+    trees.forEach(({ x, y, r, own, leaves }) => leaves.sort((a, b) => a[0] * .88 + a[1] * .47 < b[0] * .88 + b[1] * .47 ? 1 : -1).forEach(([i, j, wide]) => {
+        const light = between(0, .5 - (i * .88 + j * .47) / r * .55, 1);
+        pen.fillStyle = `rgb(${Math.round(light * 190)},${own},0)`; disc(x + i, y + j, wide);
+        pen.fillStyle = `rgb(${Math.round(light * 190 + 65)},${own},0)`; disc(x + i - wide * .25, y + j - wide * .14, wide * .6);
+    }));
+    land.trees = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, land.trees);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    if (land.sharpest) gl.texParameterf(gl.TEXTURE_2D, land.sharper.TEXTURE_MAX_ANISOTROPY_EXT, 2);
+}
 // Hand pictures over to the graphics chip, a few per frame so that nothing stutters.
 function takePictures(now) {
     const { gl, arrived } = land;
-    for (let n = 0; n < 4 && arrived.length; n++) {
+    for (let n = three.opening ? -8 : 0; n < 4 && arrived.length; n++) {
         const { tile, bitmap, year } = arrived.shift(), picture = gl.createTexture();
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, picture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
@@ -4521,10 +4578,10 @@ function shapeTile(tile, hill) {
 const sight = ({ z, ahead }) => Math.max(1150 * Math.sqrt(Math.max(400, z)), 2.4 * z / Math.max(.35, -ahead[2]));
 /* The tiles that this camera needs. It starts with the whole world and cuts a tile into four as long as its picture
    would look coarse on the screen. What is out of sight or lost in the haze is left out. */
-function walkGround(use) {
-    const { right, down, ahead, lens, midX, midY, wide, high, reach, tall } = cam, { base } = three, { tiles } = land, fine = three.fine * land.coarse * three.rush;
+function walkGround(use, wider = 0) {      // wider: on every side, in pictures so many times coarser
+    const { right, down, ahead, lens, midX, midY, wide, high, reach, tall } = cam, { base } = three, { tiles } = land, fine = (wider || 1) * three.fine * land.coarse * three.rush * (three.opening ? 1.4 : 1);      // while the view opens fewer pictures, so that it is complete soon
     const side = (a, by, b, plus) => a.map((v, i) => v * by + b[i] * plus);
-    const sides = [side(right, lens, ahead, midX), side(right, -lens, ahead, wide - midX), side(down, lens, ahead, midY), side(down, -lens, ahead, high - midY)];
+    const sides = wider ? [] : [side(right, lens, ahead, midX), side(right, -lens, ahead, wide - midX), side(down, lens, ahead, midY), side(down, -lens, ahead, high - midY)];
     const visit = (z, x, y) => {
         const n = 2 ** z, size = base.size / n, west = (x / n - base.x) * base.size - cam.x, north = (y / n - base.y) * base.size - cam.y;
         const roof = (tiles.get(tileKey(z, x, y))?.hill?.high ?? 1200) * tall - cam.z, floor = -300 - cam.z;
@@ -4540,18 +4597,41 @@ function walkGround(use) {
     };
     for (const x of [0, -1, 1]) visit(0, x, 0);
 }
+/* What lies outside the picture is loaded too, so that whoever turns, tilts or moves finds the ground there: first of all a simple
+   ground on every side, then the view itself, then what is straight below, and at last a better ground on every side. */
+function around(wider, first) {
+    let count = 0;
+    walkGround((tile, west, north, size) => { if (tile.used !== land.round) count++; tile.used = land.round; want(tile, west, north, size, first); hillFor(tile.z, tile.x, tile.y, between(0, tile.z - 3, HEIGHT_LEVEL)); }, wider);
+    land.around += count;
+}
+const pending = () => land.wanted.some(({ tile }) => mayAsk(tile));      // not even asked for yet
+function loadAround() {
+    if (three.opening || three.ahead || three.motion || pending()) return;
+    if (three.mode === 'chase' && three.tip) {      // a drag leads over the aircraft: from there one looks straight down
+        const keep = { ...cam }, tip = raised(three.tip);
+        turnCam(cam.yaw, 0); Object.assign(cam, { x: tip[0], y: tip[1], z: tip[2] + three.depth, lens: cam.lens * .6 });
+        walkGround((tile, west, north, size) => { if (tile.used !== land.round) land.around++; tile.used = land.round; want(tile, west, north, size); });
+        Object.assign(cam, keep);
+        if (pending()) return;
+    }
+    around(4.5);
+}
 function chooseTiles() {
+    land.around = 0;
     const list = land.list = [], { round } = land, there = three.ahead;
     walkGround((tile, west, north, size, away) => {
         list.push(Object.assign(tile, { used: round, west, north, size, away }));
-        if (!there) want(tile, west, north, size);
+        if (!there || three.peeks) want(tile, west, north, size);
     });
+    if (!there && !three.opening) around(7, true);
     if (there) {      // on the way to another view: ask for what will be seen there
         const here = { ...cam };
         Object.assign(cam, there); cam.reach = sight(cam);
         walkGround((tile, west, north, size) => { tile.used = round; want(tile, west, north, size); });
+        if (!three.opening) around(7, true);
         Object.assign(cam, here); three.ahead = null;
     }
+    loadAround();
     // Never more than the chip can take: very many tiles get a little coarser.
     if (list.length > 170) land.coarse = Math.min(3, land.coarse * 1.1); else if (list.length < 120 && land.coarse > 1) land.coarse = Math.max(1, land.coarse * .97);
 }
@@ -4569,7 +4649,7 @@ function fillGaps() {
 }
 // Forget what has not been seen for the longest time.
 function tidyTiles() {
-    const { gl, tiles, hills, list, round } = land, keep = Math.max(90, list.length * 1.5);
+    const { gl, tiles, hills, list, round } = land, keep = Math.max(230, list.length * 1.5, list.length + land.around + 20);
     if (tiles.size > keep + 20) {
         [...tiles.values()].filter(tile => tile.used !== round && !tile.stop && !tile.coming).sort((a, b) => (a.used || 0) - (b.used || 0)).slice(0, tiles.size - keep).forEach(tile => {
             [tile.picture, tile.older].forEach(picture => picture && gl.deleteTexture(picture));
@@ -4577,8 +4657,8 @@ function tidyTiles() {
             tiles.delete(tile.key);
         });
     }
-    if (hills.size > 90) {
-        [...hills].filter(([, hill]) => hill.used !== round && !hill.stop && hill.z > 5).sort(([, a], [, b]) => (a.used || 0) - (b.used || 0)).slice(0, hills.size - 60).forEach(([key]) => hills.delete(key));
+    if (hills.size > 130) {
+        [...hills].filter(([, hill]) => hill.used !== round && !hill.stop && hill.z > 5).sort(([, a], [, b]) => (a.used || 0) - (b.used || 0)).slice(0, hills.size - 100).forEach(([key]) => hills.delete(key));
     }
 }
 
@@ -4615,8 +4695,9 @@ function drawLand(now) {
     gl.uniformMatrix4fv(at.look, false, cam.look);
     gl.uniform1f(at.tall, cam.tall); gl.uniform1f(at.reach, cam.reach);
     gl.uniform3f(at.haze, ...haze);
-    gl.uniform1i(at.now, 0); gl.uniform1i(at.before, 1); gl.uniform1i(at.grains, 2);
-    if (!land.grain) makeGrain();
+    gl.uniform1i(at.now, 0); gl.uniform1i(at.before, 1); gl.uniform1i(at.grains, 2); gl.uniform1i(at.trees, 3);
+    if (!land.grain) { makeGrain(); makeTrees(); }
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, land.trees);
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, land.grain);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land.earth);      // never empty, or browsers complain
     let shaped = 0, fading = false;
@@ -4626,7 +4707,7 @@ function drawLand(now) {
             if (!hill || hill === tile.hill) tile.hillRound = land.hillRound;
             else if (shaped++ < 10) { shapeTile(tile, hill); tile.hillRound = land.hillRound; } else fading = true;
         }
-        const [picture, x, y, share, up, year] = pictureFor(tile), look = LOOKS[year], fresh = tile.picture ? between(0, (now - tile.born) / 350, 1) : 1;
+        const [picture, x, y, share, up, year] = pictureFor(tile), look = LOOKS[year], fresh = tile.picture && !three.opening ? between(0, (now - tile.born) / 350, 1) : 1;
         gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, picture);
         gl.uniform3f(at.part, x, y, share);
         gl.uniform1f(at.fresh, fresh);
@@ -4634,7 +4715,7 @@ function drawLand(now) {
         gl.uniform3f(at.crisp, look.crisp[tile.z - up === PICTURE_LEVEL ? 0 : 1], look.crisp[2], look.vivid);
         // Screen points per picture point, at one metre away.
         const grain = tile.size / 256 / share * lens * three.ratio;
-        gl.uniform1f(at.grain, grain); gl.uniform1f(at.grainy, tile.z === PICTURE_LEVEL ? 1 : 0); gl.uniform1f(at.close, picture !== land.earth && grain > tile.away ? 1 : 0);
+        gl.uniform1f(at.grain, grain); gl.uniform1f(at.grainy, tile.z === PICTURE_LEVEL && grain > tile.away * 2 ? 1 : 0); gl.uniform1f(at.close, picture !== land.earth && grain > tile.away ? 1 : 0);
         if (fresh < 1) {
             const [older, u, v, part, , yearBefore] = tile.older ? [tile.older, 0, 0, 1, 0, tile.olderYear] : pictureFor(tile, 1);
             fading = true;
@@ -4642,10 +4723,11 @@ function drawLand(now) {
             gl.uniform3f(at.partBefore, u, v, part);
             gl.uniform3f(at.shadeBefore, ...LOOKS[yearBefore].shade.map(v => v * bright));
         } else if (tile.older) { gl.deleteTexture(tile.older); tile.older = null; }
+        if (three.opening) tile.born = 0;      // no fading in behind the spinner
         gl.uniform4f(at.tile, tile.west, tile.north, tile.size, cam.z);
         gl.bindBuffer(gl.ARRAY_BUFFER, tile.mesh || land.flat);
         gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-        gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_SHORT, 0);
+        if (!three.opening?.drawn) gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_SHORT, 0);
     }
     const sky = land.sky, mix = (x, y) => ahead.map((v, i) => v + right[i] * x + down[i] * y);
     useProgram(sky, land.screen, [2]);
@@ -5837,7 +5919,7 @@ function moveTip(dt) {
 function drawThree() {
     three.frame = 0;
     if (!$('three').open || !three.base || !three.points.length || document.hidden) return;
-    try { startLand(); } catch (error) { setText('three-note', '3D needs WebGL, which this browser does not offer.'); console.warn(error); return; }
+    try { startLand(); } catch (error) { three.opening = null; waitThree(); playOn(); setText('three-note', '3D needs WebGL, which this browser does not offer.'); console.warn(error); return; }
     if (!land || land.gl.isContextLost()) return waitForChip();
     // After a pause nothing may jump. On a slow device the real time counts, or everything would move in slow motion.
     const now = performance.now(), dt = between(1, now - three.drawnAt, three.moving && three.saving < 1 ? 400 : 100);
@@ -5845,14 +5927,15 @@ function drawThree() {
     if (!three.sized) measure();
     three.lines ||= new Map();
     if (three.built?.points !== three.points || three.built.theme !== document.documentElement.dataset.theme || three.built.hills !== land.hillRound && now - three.built.at > 400) buildPath();
-    if (three.moving) watchPace(Math.min(dt, 100));
+    if (three.moving && !three.opening) watchPace(Math.min(dt, 100));
     const turning = moveTip(dt);
-    if (!three.placed) {      // the first picture: the whole path, coming a little closer
+    if (!three.placed) {      // the first picture: the whole path, still behind the spinner
         three.placed = true;
         const view = overview();
         cam.tall = three.most;
-        turnCam(view.yaw - 14, view.pitch - 16); holdAt(raised(view.point), view.at, view.depth * 1.35);
-        flyTo(() => view, 1600);
+        turnCam(view.yaw, view.pitch); holdAt(raised(view.point), view.at, view.depth);
+        three.opening = { from: now }; waitThree();
+        clearTimeout(three.limit); three.limit = setTimeout(() => { if (three.opening) { three.opening.late = true; redrawThree(); } }, 6000);
         if (three.soon) showChase();      // Follow was pressed while the path was still loading
         three.soon = false;
     }
@@ -5875,9 +5958,11 @@ function drawThree() {
     three.rush = riding ? 1 + Math.min(.4, pace / 1500) : 1;
     if (riding && three.pb?.timer && !three.motion) three.ahead = { ...cam, x: cam.x + three.going[0] * 1500, y: cam.y + three.going[1] * 1500 };
     lookMatrix(cam.near, cam.reach * 2.3);
+    if (!three.opening && !three.motion && !three.ahead) lookAhead();
     if (drawLand(now)) busy = true;
-    drawPath();
-    drawPlane(dt);
+    if (three.opening) busy = opened(now) || busy;
+    if (!three.opening?.drawn) { drawPath(); drawPlane(dt); }
+    if (three.opening) three.opening.drawn = true;      // once, so that everything is ready; more would only slow down the loading
     // The aircraft moves on: the next picture when that can be seen, at most as fast as the screen can.
     // Rotors and propellers need 30 pictures a second. A device that is too slow for that shows them only while something moves.
     const spinning = turns() && three.saving === 1 && !(three.toil > 60);
@@ -5888,8 +5973,41 @@ function drawThree() {
     placeNames(three.moving || !!grip);
     clearTimeout(three.later);
     if (!three.motion) showNote();
-    if (three.moving) redrawThree();
+    if (three.opening) three.later = setTimeout(redrawThree, 60);      // nobody sees it yet: leave the device to the loading
+    else if (three.moving) redrawThree();
     else if (wait < 1000) three.later = setTimeout(redrawThree, wait);
+}
+// A replay waits behind the spinner, and goes on when there is something to see.
+function playOn(pb = three.pb) {
+    if (!pb?.held) return;
+    pb.held = false;
+    if (!pb.timer) pb.toggle();
+}
+// The ground is shown when it is there: not in pieces, but nobody waits longer than 6 seconds either.
+function opened(now) {
+    const { list } = land, waited = now - three.opening.from, sharp = list.filter(tile => tile.picture).length / (list.length || 1), hills = !land.heights && list.every(tile => tile.hill);
+    const there = sharp === 1 && hills || waited > 700 && sharp > .9 && hills || waited > 2500 && sharp > .85 && hills && list.every(tile => pictureFor(tile)[4] < 5) || three.opening.late;
+    if (!there && !grip) return true;
+    three.opening = null; three.late = 0;
+    waitThree(); playOn();
+    if (three.mode === 'all' && !three.motion && !grip) {      // coming a little closer
+        const view = overview();
+        turnCam(view.yaw - 6, view.pitch - 6); holdAt(raised(view.point), view.at, view.depth * 1.12);
+        flyTo(() => view, 1400);
+    }
+    return true;
+}
+// Somebody looks at the whole path and nearly everything is loaded: get the ground for Follow, so that it is there when it is wanted.
+function lookAhead() {
+    if (three.mode !== 'all' || three.pb?.timer || !three.tip || three.ready === three.base || !three.peeks && (land.waiting || land.pictures > 3)) return;
+    if (three.peeks && land.pictures < 2 && !land.waiting && !land.arrived.length) { three.peeks = false; three.ready = three.base; return; }
+    const { side, tilt, depth, place, heading } = three, keep = { ...cam };
+    Object.assign(three, { side: 0, tilt: 74, depth: chaseDepth() * (three.pb?.speed || 1), place: chasePlace(), heading: three.turn });
+    cam.tall = 1;
+    const view = chaseView();
+    turnCam(view.yaw, view.pitch); holdAt(raised(view.point), view.at, view.depth);
+    three.ahead = { ...cam }; three.peeks = true;
+    Object.assign(cam, keep); Object.assign(three, { side, tilt, depth, place, heading });
 }
 function redrawThree() { if (!three.frame) three.frame = requestAnimationFrame(drawThree); }
 // A device that cannot keep up draws fewer points, but only while something moves: at rest the picture is always sharp.
@@ -5897,7 +6015,7 @@ function watchPace(dt) {
     // The share of late pictures. A short hitch, like pictures being loaded, does not count.
     const now = performance.now();
     three.late = (three.late ?? 0) * .97 + (dt > 30 ? .03 : 0);
-    if (three.late > .5 && three.saving > .7) {
+    if (three.late > .5 && three.saving > .85) {
         three.saving = Number((three.saving * .8).toFixed(3)); three.late = 0;
         three.savedAt = now; three.patience = Math.min(120000, (three.patience || 3000) * 2);
     } else if (three.saving < 1 && three.late < .1 && now - three.savedAt > three.patience) {      // fast enough again: back to sharp
@@ -5926,13 +6044,15 @@ function startScene() {
     three.start = (innerHeight > innerWidth ? -48 : -22) - Math.atan2(ey, ex) / RAD;
     if (three.live) three.live.spot = null;
     Object.assign(three, { tip: null, duck: null, placed: false, mode: 'all', lean: 58, heading: null, bank: three.bank || 0, climb: three.climb || 0 });
+    three.opening = { from: 0 };
     makeNames(); setMode('all');
 }
 
 // The spinner stays until there is something new to see. three.back: when somebody came back to this view after a break.
 function waitThree() {
-    const wait = Boolean(three.hex) && (!three.base || three.back > 0 || Date.now() - lastFeed > FRESH);
-    $('three').classList.toggle('is-waiting', wait);
+    const wait = Boolean(three.opening) || Boolean(three.hex) && (!three.base || three.back > 0 || Date.now() - lastFeed > FRESH), word = $('three').querySelector('.catching span'), text = three.opening ? 'Loading the ground…' : 'Loading…';
+    $('three').classList.toggle('is-waiting', wait); $('three').classList.toggle('is-opening', Boolean(three.opening));
+    if (three.opening || Date.now() - lastFeed <= FRESH) { if (isNew(word, text)) word.textContent = text; }
     threeSign(wait);
 }
 // Somebody looks again after a break of so many milliseconds.
@@ -6046,8 +6166,8 @@ function updateReplay3d(pb) {
         ['Distance', away(distanceKm(points[pb.index][1], points[pb.index][2]), 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''));
     $('three-slider').value = pb.index;
-    const label = pb.timer ? 'Pause' : 'Play';
-    if (isNew($('three-toggle'), label)) $('three-toggle').innerHTML = (pb.timer ? PAUSE_ICON : PLAY_ICON) + label;
+    const running = pb.timer || pb.held, label = running ? 'Pause' : 'Play';
+    if (isNew($('three-toggle'), label)) $('three-toggle').innerHTML = (running ? PAUSE_ICON : PLAY_ICON) + label;
     setText('three-speed', pb.speed / 5 + '×');
     redrawThree();
 }
@@ -6133,6 +6253,7 @@ function openReplay3d(pb) {
     Object.assign(three, { hex: null, pb, newest: null, live: null, base: null, lost: false, span: pb.size * 2.1, model: pb.model, ...pb.metres, paint: paintOf(pb.callsign), paintFor: null,
         points: roundFlight(points) });
     pb.three.at = 0;
+    if (pb.timer) { pb.toggle(); pb.held = true; }
     $('three-replay').hidden = false;
     $('three-slider').max = points.length - 1;
     setText('three-name', pb.callsign || pb.icao);
@@ -6148,7 +6269,9 @@ function openReplay3d(pb) {
     const bands = BANDS.map((text, i) => [`--alt-${i + 1}`, text]), unit = METRIC ? 'km' : 'ft';
     $('three-key').innerHTML = '<b>Altitude</b>' + bands.map(([colour, text], i) => `<span style="--c:var(${colour})">${esc(text)}${i === bands.length - 1 ? ' ' + unit : ''}</span>`).join('') + '<span class="no-signal">No signal</span>';
 }
-$('three-toggle').addEventListener('click', () => three.pb?.toggle());
+$('three-toggle').addEventListener('click', () => {
+    if (three.opening && three.pb) { three.pb.held = !three.pb.held; updateReplay3d(three.pb); } else three.pb?.toggle();
+});
 $('three-speed').addEventListener('click', () => three.pb?.setSpeed({ 5: 10, 10: 25, 25: 5 }[three.pb.speed]));
 $('three-slider').addEventListener('input', event => three.pb?.seek(Number(event.target.value)));
 
@@ -6188,8 +6311,9 @@ document.addEventListener('click', event => {
 $('three-close').addEventListener('click', () => $('three').close());
 $('three').addEventListener('close', () => {
     clearTimeout(three.later);
-    Object.assign(three, { hex: null, pb: null, points: [], spots: [], base: null, tip: null, motion: null, mode: 'all', moving: false, soon: false, again: false, back: 0 });
-    waitThree();
+    const { pb } = three;
+    Object.assign(three, { hex: null, pb: null, points: [], spots: [], base: null, tip: null, motion: null, mode: 'all', moving: false, soon: false, again: false, back: 0, opening: null, ready: null, peeks: false });
+    waitThree(); playOn(pb);
     fingers.clear(); grip = null;
     dropLand();
     $('three-canvas').width = $('three-canvas').height = 1; three.sized = false;
@@ -6658,7 +6782,7 @@ function inMiddle(element) {
 }
 // The sign that the page is catching up comes after a moment, so that it does not flash up when the answer is quick,
 // and then it stays long enough to be seen.
-function signFor(sign, place) {
+function signFor(sign, place, after = 300) {
     let wanted = false, timer, since = 0;
     return wait => {
         if (wait === wanted) return;
@@ -6667,10 +6791,10 @@ function signFor(sign, place) {
         timer = setTimeout(() => {
             if (wait) { place?.(sign); since = Date.now(); }
             sign.classList.toggle('on', wait);
-        }, wait ? 300 : since + 700 - Date.now());
+        }, wait ? after : since + 700 - Date.now());
     };
 }
-const mapSign = signFor($('catching'), inMiddle), threeSign = signFor($('three').querySelector('.catching'));
+const mapSign = signFor($('catching'), inMiddle), threeSign = signFor($('three').querySelector('.catching'), null, 600);      // ground that is still in the browser is there sooner: no spinner then
 // Headings in the list, so that lost aircraft are not mistaken for live ones.
 function listNote(html) {
     const li = document.createElement('li');

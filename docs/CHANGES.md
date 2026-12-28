@@ -6,6 +6,13 @@ your settings and history stay.
 
 ## Next version
 
+- 3D: the ground is clearer from every height. Roads, fields and rivers stand out more, also from 40,000 feet. Close to the
+  ground there are trees where the satellite picture is dark green. The trees are drawn, they are not real ones.
+- 3D: the first time, the view waits until the ground is there, with a spinner, for 6 seconds at most. After that the pictures
+  are in your browser and it opens at once. A replay waits too, so you miss nothing.
+- 3D: the ground on every side is loaded early, so you no longer see empty patches when you look around or go over the aircraft.
+- The time to go is more realistic. It now allows for the descent, the approach and a way that is not quite straight.
+  It is still an estimate: wind and waiting before the landing are not in it.
 - The page stays calm when your browser translates it. Words are translated once and stay, and numbers, units and callsigns
   are left as they are. Before, they changed back to English every second and the 3D view jumped up and down. The rows of the
   aircraft list stay in English. Long words no longer overlap in the menu.
