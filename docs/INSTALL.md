@@ -1,16 +1,16 @@
 # Installation, step by step
 
-You do not need any experience with Linux. Take the steps in order, and copy each
-command exactly.
+Take the steps in order, and copy each command exactly. The guide is written for a Raspberry Pi.
+On a PC with Debian 12 or newer the steps are the same, if your user may use `sudo`.
 
 **Already feeding with readsb, PiAware (dump1090-fa), ultrafeeder, adsb.im or Glint?** Go
 straight to [step 4](#step-4-optional-keys). My Sky finds your receiver by itself.
 
 ## What you need
 
-- A Raspberry Pi ([which models fit](DEVICES.md)) with Raspberry Pi OS, version Bookworm or
-  newer, and internet
-- A high endurance SD card and a good power supply
+- A Raspberry Pi with Raspberry Pi OS, or a PC with Debian, version 12 (Bookworm) or newer, and
+  internet. [Which computers work?](DEVICES.md)
+- For a Pi: a high endurance SD card and a good power supply
 - An RTL-SDR receiver (a USB stick)
 - A 1090 MHz antenna, as close to the open sky as possible
 
@@ -54,8 +54,8 @@ but it does not matter which.
 > can use the stick, and your feeding may stop working.
 
 If you have none yet, try [Glint](https://github.com/darshan64-bit/glint). It is my own
-decoder, made for small computers and weak signals. It is new, and it needs a Raspberry Pi 2
-or newer:
+decoder, made for small computers and weak signals. It is new. It runs on a
+Raspberry Pi 2 or newer, or on a 64-bit PC:
 
 ```bash
 cd /tmp && F=glint-$(dpkg --print-architecture).deb && U=https://github.com/darshan64-bit/glint/releases/latest/download && wget -q --show-progress -O $F $U/$F && wget -q -O glint.sums $U/SHA256SUMS && grep " $F" glint.sums | sha256sum -c && sudo apt-get update -q && sudo apt install -y ./$F
@@ -179,7 +179,7 @@ routes or town names. If that is all you want, press Cancel.
 [Here is everything](DETAILS.md#what-it-saves) that My Sky saves on your Pi, and
 [here is who gets asked](DETAILS.md#privacy) for types, routes and names.
 
-**That is all!** Aircraft appear within a minute, if any are flying near you. The website starts by
+Aircraft appear within a minute, if any are flying near you. The website starts by
 itself whenever the Pi starts.
 
 The range and the heatmap need some time. Until enough aircraft were heard, the range button in the

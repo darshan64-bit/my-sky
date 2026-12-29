@@ -1,6 +1,6 @@
 <h1 align="center">My Sky</h1>
 
-<p align="center">Fly along with the planes above your home in 3D, or find them in the sky. With your own antenna and a Raspberry Pi.</p>
+<p align="center">A live map of the planes your own antenna receives, with a 3D view. For a Raspberry Pi or a Linux PC.</p>
 
 <p align="center"><b><a href="#install">Install</a></b> &nbsp;·&nbsp; <a href="#what-you-need">What you need</a> &nbsp;·&nbsp; <a href="docs/INSTALL.md">Step by step guide</a> &nbsp;·&nbsp; <a href="#docker">Docker</a></p>
 
@@ -16,8 +16,8 @@
 
 ## Fly along in 3D
 
-Open any plane in 3D and follow it over the real hills, live or as a replay. Zoom in until you are right
-beside it. Airliners have their own shapes, and colours inspired by their airline.
+Open any plane in 3D and follow it over the real hills, live or as a replay. You can zoom in close, or
+look out from the cockpit or a window seat. Airliners have their own shapes, and colours inspired by their airline.
 
 ![Right beside an Airbus A380 in 3D, over the Alps](docs/3d-close.webp)
 
@@ -25,8 +25,8 @@ beside it. Airliners have their own shapes, and colours inspired by their airlin
 
 ## Look up
 
-Which plane is that up there? Look up shows the sky as you see it from your antenna: every plane in its
-direction and height, with the sun, the moon and the stars where they are right now. Drag to look around.
+Look up shows the sky as you see it from your antenna: every plane in its direction and height, with the
+sun, the moon and the stars where they are right now. Drag to look around.
 
 ![Look up in the evening, with the way to one plane in the sky](docs/look-up.webp)
 
@@ -47,13 +47,13 @@ The heatmap shows where most planes flew in the last 7 days, even if you keep mo
 
 ![The heatmap, with the busiest place around Munich airport](docs/heatmap.webp)
 
-There is more in [Easy to miss](docs/TIPS.md): a link to one plane, a kiosk mode for a screen on the wall, filters,
+More features are in [Easy to miss](docs/TIPS.md): a link to one plane, a kiosk mode for a screen on the wall, filters,
 records and the health of your receiver.
 
 ## Small and private
 
 I use it on a Raspberry Pi 3A+ with 512 MB of memory. There is no account and no tracking, and your
-history stays on your Pi. See [what others get to see](docs/DETAILS.md#privacy) and
+history stays on your own computer. See [what others get to see](docs/DETAILS.md#privacy) and
 [everything My Sky saves](docs/DETAILS.md#what-it-saves).
 
 At first it shows only the live map. On the Settings page you turn on what you like: history and heatmap, plane types and
@@ -62,21 +62,21 @@ routes, town names, and charts of your reception. With a free key you also get c
 
 ## What you need
 
-- A Raspberry Pi with Raspberry Pi OS Bookworm or newer. [Will mine work?](docs/DEVICES.md)
+- A Raspberry Pi with Raspberry Pi OS, or a PC with Debian, version 12 (Bookworm) or newer.
+  [Which computers work?](docs/DEVICES.md) On other 64-bit Linux systems, use [Docker](#docker).
 - A receiver that is already running with a decoder: [readsb](https://github.com/wiedehopf/readsb),
   dump1090-fa (PiAware), [ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder),
   [adsb.im](https://adsb.im) or [Glint](https://github.com/darshan64-bit/glint). My Sky only reads
-  from it. It does not change it. **You have no decoder yet?** Try Glint. I made it too, for small
-  computers and weak signals.
+  from it. It does not change it. If you have no decoder yet, you can use Glint, which I made too.
 - The location of your antenna, like `51.5074, -0.1278`. Right-click your home in
   [Google Maps](https://www.google.com/maps) and copy the two numbers. The map shows your station
   exactly there, to everyone who can open your website. You can hide it on the Settings page.
 
-Starting from zero, or is Linux new to you? Use the [step by step guide](docs/INSTALL.md).
+If Linux is new to you, use the [step by step guide](docs/INSTALL.md).
 
 ## Install
 
-Copy this into a terminal on your Pi:
+Copy this into a terminal on your Pi or PC:
 
 ```bash
 wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt-get update -q && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
@@ -92,9 +92,8 @@ When it is done, it shows a link and a code, like this:
     Code   4827-1936
 ```
 
-Open the link on a phone or computer at home and enter the code. There you choose the rest.
-What I recommend is on already, so you can also just save it. If you would rather have only the
-live map, press Cancel.
+Open the link on a phone or computer at home and enter the code. Check the settings and save them.
+For only the live map, press Cancel.
 
 Planes should show up within a minute, if there are any near you. If something goes wrong,
 [look here](docs/INSTALL.md#if-something-does-not-work).
@@ -103,13 +102,13 @@ To see exactly what gets installed and where, [read this](docs/DETAILS.md#what-i
 
 ### Docker
 
-This is optional. If you run ultrafeeder in Docker already, you can add [My Sky in Docker](docs/DOCKER.md). For everyone else, the
-installation above is smaller and simpler.
+There is also a Docker image for 64-bit Linux, on a PC or a Raspberry Pi. It needs a decoder too, for
+example ultrafeeder. See [My Sky in Docker](docs/DOCKER.md).
 
 ## Update and remove
 
 Your settings and history stay. If you switch on "Update reminder" in Settings, the website tells you when there is a new
-version. Your Pi then asks GitHub once a week and sends nothing about your station:
+version. My Sky then asks GitHub once a week and sends nothing about your station:
 [exactly what is sent](docs/DETAILS.md#the-look-for-a-new-version).
 
 ```bash

@@ -1,9 +1,12 @@
 # My Sky in Docker
 
-For everyone who runs [ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder) already. My Sky
-only reads from it and changes nothing there. It works on usual computers and on a Raspberry Pi with a 64-bit system.
+The image is for 64-bit Linux, on a PC or a Raspberry Pi. I have not tested it on Windows or a Mac.
 
-Without Docker, the [usual installation](INSTALL.md) is smaller and simpler.
+My Sky needs a decoder that receives the aircraft. This page uses
+[ultrafeeder](https://github.com/sdr-enthusiasts/docker-adsb-ultrafeeder). It can run on the same computer or on
+another one at home. My Sky only reads from it and changes nothing there.
+
+On Debian and Raspberry Pi OS you can also [install My Sky without Docker](INSTALL.md).
 
 ## Start it
 
