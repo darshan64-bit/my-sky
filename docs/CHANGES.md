@@ -4,46 +4,28 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
-## Not released yet
+## 0.9.35 (30 December 2026)
 
-- 3D: runways are drawn with their markings and numbers. At night they have edge lights, approach lights and the four lights
-  beside the runway that show red or white, depending on the height of the plane. No free list says which approach lights an airport has, so
-  a usual set is drawn. Many small airfields are missing, because no free list has their exact place.
-- Runways that were made longer lately can still have their old length.
-- The list of runways is [my own](https://github.com/darshan64-bit/my-sky-runways), made from OurAirports and OpenStreetMap. Your browser loads
-  only the part around the view. Nothing of it is saved on the computer that runs My Sky.
-- 3D: buildings that stood on a runway by mistake are gone.
-- The weather on the map needs no key any more. It comes from Open-Meteo, like the weather in 3D. Your OpenWeather key is not used
-  any longer, and is deleted with the next change of your settings. The new "Weather" switch on the Settings page removes the
-  weather buttons. After an update it is on. Open-Meteo is free for 10,000 places a day, for all devices of a home together. A view of
-  the map needs about 60, an aircraft in 3D with weather about 100. If they are used up, the Layers panel says so.
-- 3D: with your own free key from Esri the ground is much sharper, about 60 cm a point in many places instead of 10 m. The button at
-  the top changes between Esri, 2025 and 2016. By day no buildings are drawn on Esri's
-  pictures, because they show the real ones. 3D works without a key as before. [How to get one](INSTALL.md#step-4-optional-keys)
-- 3D: new pieces of ground no longer blink when they appear.
-- 3D runs more evenly. Everything it hides, such as the map and the list, is no longer drawn behind it.
-- Replays in 3D no longer wait for a moment at every point of the path.
-- Weather in 3D: clouds stay in their place while the view turns, and have finer edges. They throw shadows on the ground, and an
-  aircraft below thick clouds is darker.
-- 3D: the button with the cloud shows the weather: clouds, rain, snow, haze and fog, at their height above the sea. In a replay
-  it is the weather at the time of the flight. It is a forecast, so it does not match every cloud, and a cloud can be some
-  hundred feet higher or lower than in reality. It starts off.
-- The weather comes from Open-Meteo, without a key. Your browser asks for it, and only while the button is on. Nothing of it
-  is saved on the computer that runs My Sky. A slow device shows simpler clouds, or none if it is far
-  too slow.
-- Large screens and TVs: the map is lighter to draw, a click may be a little beside the plane, and the pointer changes over a plane.
-- 3D: buildings that could not be loaded are asked for again until all are there. Before, an area could stay empty.
-- 3D is lighter to draw: fewer triangles for flat ground, and simpler ground on slow devices.
-- 3D: the credits are one small line.
-- A postcard says "Shot in My Sky" above the credits.
-- 3D: towns and villages have buildings. The outlines are real. They come from OpenStreetMap, and where that has few, from
-  lists that Google and Microsoft made from satellite pictures. Few buildings have a known height, so most heights are estimated
-  from the size of the building. You see them near planes that fly lower than about 10,000 feet above the ground.
-- At night the windows of the buildings light up.
-- 3D: the drawn trees and the drawn grass are gone. They also stood in green ponds and lakes.
-- The credits are in groups now, in 3D and on the About page. In 3D the full list opens with "Credits".
-- The buildings are loaded by your browser. Nothing of them is saved on the computer that runs My Sky. A phone that is too
-  slow for them shows fewer, or none.
+- 3D: the button with the cloud shows clouds, rain, snow, haze and fog at their height above the sea. In a replay it is the
+  weather at the time of the flight. It is a forecast, so it does not match every cloud. It starts off, and slow devices show less.
+- 3D: runways have markings and numbers, and lights at night. No free list says which approach lights an airport has, so a usual set is
+  drawn. Many small airfields are missing, and a runway made longer lately can still have its old length.
+- 3D: towns and villages have buildings, with lit windows at night. The outlines are real, most heights are estimated. You see them near
+  planes lower than about 10,000 feet above the ground.
+- 3D, optional: with your own free key from Esri the ground is much sharper, about 60 cm a point in many places instead of 10 m. By day
+  its pictures show the real buildings, so none are drawn. 3D works without a key as before. The installation guide says how to
+  get one, in step 4.
+- 3D: the drawn trees and grass are gone. They also stood in green ponds and lakes.
+- 3D runs more evenly, also in replays, and new pieces of ground no longer jump when they appear.
+- 3D: the credits are one small line that opens the full list. A postcard says "Shot in My Sky".
+- Weather on the map needs no key any more. It comes from Open-Meteo. Your OpenWeather key is not used any longer, and is deleted with
+  the next change of your settings.
+- Open-Meteo is free for 10,000 places a day, for all devices of a home together. A view of the map needs about 60, an aircraft in 3D
+  with weather about 100. If they are used up, My Sky says so.
+- A new "Weather" switch on the Settings page removes both weather buttons. After an update it is on.
+- Large screens and TVs: the map is lighter to draw, and a click may be a little beside the plane.
+- Weather, runways and buildings are loaded by your browser. Nothing of them is saved on the computer that runs
+  My Sky.
 
 ## 0.9.34 (29 December 2026)
 
