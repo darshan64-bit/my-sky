@@ -6,12 +6,22 @@ your settings and history stay.
 
 ## Not released yet
 
+- 3D: the button with the cloud shows the weather: clouds, rain, snow, haze and fog, at their height above the sea. In a replay
+  it is the weather at the time of the flight. It is a forecast, so it does not match every cloud, and a cloud can be some
+  hundred feet higher or lower than in reality. It starts off.
+- The weather comes from Open-Meteo, without a key. Your browser asks for it, and only while the button is on. Nothing of it
+  is saved on the computer that runs My Sky. A slow device shows simpler clouds, or none if it is far
+  too slow.
+- Large screens and TVs: the map is lighter to draw, a click may be a little beside the plane, and the pointer changes over a plane.
+- 3D is lighter to draw: fewer triangles for flat ground, and simpler ground on slow devices.
+- 3D: the credits are one small line.
+- A postcard says "Shot in My Sky" above the credits.
 - 3D: towns and villages have buildings. The outlines are real. They come from OpenStreetMap, and where that has few, from
   lists that Google and Microsoft made from satellite pictures. Few buildings have a known height, so most heights are estimated
   from the size of the building. You see them near planes that fly lower than about 10,000 feet above the ground.
 - At night the windows of the buildings light up.
 - 3D: the drawn trees and the drawn grass are gone. They also stood in green ponds and lakes.
-- The credits are in groups now, in 3D and on the About page. In 3D the full list opens with "All credits".
+- The credits are in groups now, in 3D and on the About page. In 3D the full list opens with "Credits".
 - The buildings are loaded by your browser. Nothing of them is saved on the computer that runs My Sky. A phone that is too
   slow for them shows fewer, or none.
 

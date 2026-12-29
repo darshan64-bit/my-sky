@@ -22,7 +22,7 @@ else, please keep those credits with it.
 |---|---|---|---|
 | Map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official OpenStreetMap tile server, only the part you look at | ODbL, credit on the map. [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/): no bulk downloads |
 | Cleaner map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
-| Weather (optional) | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
+| Weather on the map (optional) | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
 
 ### 3D view
 
@@ -33,6 +33,7 @@ else, please keep those credits with it.
 | Buildings in 3D | [OpenFreeMap](https://openfreemap.org) [© OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright) | OpenFreeMap's public map service, only for the area below a low plane | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) for the data, credit whenever shown |
 | More buildings in 3D, where OpenStreetMap has few | [Google-Microsoft-OSM Open Buildings, combined by VIDA](https://source.coop/vida/google-microsoft-osm-open-buildings): outlines from [Google Open Buildings](https://sites.research.google/open-buildings/), [Microsoft Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) and OpenStreetMap | A public file on Source Cooperative, only the small parts for that area | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), credit whenever shown. Google, Microsoft and VIDA have nothing to do with My Sky and do not endorse it |
 | Hills in 3D | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Public files on Amazon's open data registry | Credit the data sources |
+| Weather in 3D (optional) | [Weather data by Open-Meteo.com](https://open-meteo.com/) | Open-Meteo's free service, without a key, only while the weather button is on: up to about 65 places for a flight. The clouds and the rain are drawn from the numbers | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for the data. The free service is for non-commercial use, with less than 10,000 requests a day |
 | Lights of the towns in 3D at night | Black Marble 2016 by NASA, through [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) | NASA's public map service, only at night | Free to use, credit asked for. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). NASA does not endorse My Sky |
 | Town names (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official Overpass API, once during setup | ODbL, credit |
 

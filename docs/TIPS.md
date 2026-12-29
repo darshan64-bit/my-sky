@@ -29,6 +29,8 @@ Small things in My Sky that are good to know.
   5,000 feet.
 - The camera button in 3D makes a postcard of the flight at this moment, to keep or to share. The credit for the
   satellite pictures is on it, so please leave it there.
+- The cloud button in 3D shows the weather around the flight. The line under the name says how high the clouds are, above the
+  sea like the altitude of the plane. Switch it off to see the ground and the path clearly.
 - The 3D view is there to show how high a plane is above the hills around you. Near the ground
   there are buildings too. Their outlines are real, but most heights are estimated.
 - Distances, altitudes and speeds are in NM, ft and kt, as in aviation. At the top of Settings you

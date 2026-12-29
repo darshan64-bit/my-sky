@@ -651,6 +651,10 @@ tbody tr:last-child td { border-bottom: 0; }
 .three-views .pair button:disabled { opacity: .4; }
 .three-head .three-buttons { position: relative; }
 .three-buttons #three-photo { position: absolute; right: 0; top: calc(100% + 8px); width: 42px; padding: 0; }
+.three-buttons #three-weather { position: absolute; right: 0; top: calc(200% + 16px); width: 42px; padding: 0; }
+.three-buttons #three-weather svg { display: block; width: 22px; height: 22px; margin: auto; }
+.three-buttons #three-weather[aria-pressed="true"] { background: var(--ink); color: var(--surface); }
+#three-sky { display: block; } #three-sky[hidden] { display: none; }
 .three-buttons #three-photo svg { display: block; width: 22px; height: 22px; margin: auto; }
 /* The postcard lies on top of the view. */
 .three-card { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: calc(12px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); background: var(--ground); }
@@ -703,6 +707,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .three .three-about .badge { color: var(--ink); text-shadow: none; }
 .three-foot p, .three-credits { margin: 0; font-size: 11px; }
 /* The full credits open above the panel, so that nothing below them moves. */
+.three-fine { margin-top: 3px; font-size: 9px; line-height: 1.5; word-spacing: -1px; }
+.three-fine > a, .three-fine > span a { color: inherit; text-decoration: none; }
 .three-more { display: inline; }
 .three-more summary { display: inline-block; pointer-events: auto; cursor: pointer; padding: 5px 4px; margin: -5px 0; font-weight: 700; text-decoration: underline; list-style: none; }
 .three-more summary::-webkit-details-marker { display: none; }
@@ -1146,6 +1152,8 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
 /* ---------- Rotors on the map ---------- */
 .blade { position: absolute; left: 0; top: 0; }
 .blade.turns { animation: blade 1.1s linear infinite; }
+/* On a TV nothing moves just for show: its small processor is needed for the map. */
+.on-tv .station-pin::after, .on-tv .btn.view3d.view3d.view3d, .on-tv .view3d svg, .on-tv .view3d::before, .on-tv .trip .ahead, .on-tv .trip svg, .on-tv .trip .ahead::before { animation: none !important; }
 .blade.other-way { animation-direction: reverse; }
 .few-steps .blade { animation-timing-function: steps(16); }
 .fewer-steps .blade { animation-timing-function: steps(7); }
@@ -1374,7 +1382,8 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
                 <li><b>Hills and place names in 3D</b><a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS, with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">others</a>. Place names: OpenStreetMap contributors.</li>
                 <li><b>City lights in 3D</b><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>, Black Marble 2016.</li>
                 <li><b>Aircraft and routes</b><a href="https://github.com/darshan64-bit/my-sky-aircraft" target="_blank" rel="noopener">my-sky-aircraft</a>, made from the <a href="https://github.com/Mictronics/aircraft-database" target="_blank" rel="noopener">Mictronics aircraft database</a> (ODC-By 1.0). Routes: contains information from <a href="https://github.com/darshan64-bit/my-sky-routes" target="_blank" rel="noopener">my-sky-routes</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>, made from flight data of adsb.lol and overhead-routes and the standing data of Virtual Radar Server.</li>
-                <li><b>Weather</b><a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>.</li>
+                <li><b>Weather on the map</b><a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>.</li>
+                <li><b>Weather in 3D</b><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). The clouds and the rain are drawn from it.</li>
             </ul>
             <p class="sub">Airline names belong to their owners. The services and companies named here have nothing to do with My Sky and do not endorse it.</p>
             <p class="sub">The 3D aircraft are my own drawings, made independently. Their colours only hint at the airlines. No airline has made, checked or endorsed them.</p>
@@ -1429,7 +1438,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
                 <label class="set-row"><span><b>Routes</b><small>From and to, from My Sky's own list on GitHub. GitHub sees the airline, not the flight.</small></span><input type="checkbox" class="toggle" name="route_lookups"></label>
                 <label class="set-row"><span><b>Town names in 3D</b><small>Asked once. Sends your location, rounded to about 10 km, to OpenStreetMap servers.</small></span><input type="checkbox" class="toggle" name="place_names"></label>
                 <label class="set-row"><span><b>Update reminder</b><small>A notice here when a new version is out. Your Pi then asks GitHub once a week, and sends nothing about your station. Off: GitHub is not asked, and you look for new versions yourself.</small></span><input type="checkbox" class="toggle" name="update_reminder"></label>
-                <p class="sub">The map, satellite, hill and weather pictures always come from their own services.</p>
+                <p class="sub">The map, satellite, hill and weather pictures, and the weather in 3D, always come from their own services.</p>
             </fieldset>
             <fieldset><legend>Keys</legend>
                 <div class="set-row"><span><b>CARTO map key</b><small id="set-map-state"></small></span><span class="set-line"><input name="map_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New CARTO key"><button type="button" class="btn" data-remove="map_key">Remove</button></span></div>
@@ -1452,7 +1461,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
         <div class="three-names" translate="no" id="three-names" aria-hidden="true"></div>
         <svg class="three-frame" id="three-frame" translate="no" aria-hidden="true"></svg>
     </div>
-    <div class="three-head"><div><b class="mono" id="three-name" translate="no"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-close" aria-label="Close 3D view">×</button><button type="button" id="three-photo" title="A picture of this moment, with the details of the flight" aria-label="Postcard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div></div>
+    <div class="three-head"><div><b class="mono" id="three-name" translate="no"></b><div class="three-about" id="three-about"></div><span class="sub" id="three-note">Loading path…</span><span class="sub" id="three-sky" hidden></span></div><div class="three-buttons"><button type="button" id="three-year" title="Satellite pictures from 2016 or 2025. Tap to switch."></button><button type="button" id="three-close" aria-label="Close 3D view">×</button><button type="button" id="three-photo" title="A picture of this moment, with the details of the flight" aria-label="Postcard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3.5L9 5.5h6L16.5 8H20v11H4Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button><button type="button" id="three-weather" aria-pressed="false" title="Weather: clouds and rain of the hour, from a weather model" aria-label="Weather"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15.5a3.75 3.75 0 0 1-.4-7.48 5.5 5.5 0 0 1 10.6-.9 4.2 4.2 0 0 1-.2 8.380Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m8.5 18-1 2.5m5-2.5-1 2.5m5-2.5-1 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div></div>
     <div class="three-foot" id="three-foot">
         <div class="three-views">
             <button type="button" id="three-north" title="Turn north to the top" aria-label="Turn north to the top"><svg viewBox="0 0 24 24" id="three-needle" aria-hidden="true"><path d="M12 2 16 12H8Z" fill="#e0492f"/><path d="M12 22 8 12H16Z" fill="currentColor" opacity=".55"/></svg></button>
@@ -1460,13 +1469,14 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
         </div>
         <div class="three-views three-seats" id="three-seats" hidden><div class="pair" role="group" aria-label="Seat"><button type="button" data-seat="cockpit" title="Out of the front">Cockpit</button><button type="button" data-seat="left" title="Window seat on the left">Left</button><button type="button" data-seat="right" title="Window seat on the right">Right</button></div></div>
         <div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div>
-        <dl id="three-facts"></dl><p class="three-key" id="three-key"></p><div class="sub three-credits"><span id="three-help"></span> <span id="three-credit"></span> Buildings: <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap</a>, VIDA.
-            <details class="three-more" id="three-more"><summary>All credits</summary><ul>
+        <dl id="three-facts"></dl><p class="three-key" id="three-key"></p><div class="sub three-credits"><span id="three-help"></span>
+            <div class="three-fine">&copy; <span id="three-credit"><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a></span> &middot; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &middot; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &middot; VIDA<span id="three-air-credit" hidden> &middot; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span> &middot; <details class="three-more" id="three-more"><summary>Credits</summary><ul>
                 <li><b>Satellite</b><span id="three-credit-long"></span></li>
                 <li><b>Buildings</b><span><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Where that has few: <a href="https://source.coop/vida/google-microsoft-osm-open-buildings" target="_blank" rel="noopener">VIDA</a>, with outlines from Google, Microsoft and OpenStreetMap. Both under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Most heights are estimated.</span></li>
                 <li><b>Hills</b><span><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others).</span></li>
+                <li id="three-air-long" hidden><b>Weather</b><span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, from weather models. How much cloud and rain there is comes from the data, the single clouds are drawn.</span></li>
                 <li id="three-towns" hidden><b>City lights</b><span><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>, Black Marble 2016.</span></li>
-            </ul></details></div>
+            </ul></details></div></div>
     </div>
     <div class="catching" aria-hidden="true"><i></i><span>Loading…</span></div>
     <div class="three-card" id="three-card" hidden>
@@ -1541,6 +1551,9 @@ const AIRCRAFT_NAMES = @@NAMES@@;
 
 const $ = id => document.getElementById(id);
 const canHover = matchMedia('(hover: hover)').matches;
+// The browser of a TV: a large screen, a small processor, and a pointer that is held in the air.
+const onTv = /web0s|webos|smart-?tv|smarttv|tizen|bravia|hbbtv|googletv|android tv|crkey|aft[a-z]+ /i.test(navigator.userAgent);
+document.documentElement.classList.toggle('on-tv', onTv);
 // Callsigns arrive by radio and metadata from third parties: always escape.
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
@@ -3486,11 +3499,13 @@ $('grab').addEventListener('pointermove', event => { if (pullFrom != null) pullT
     setTimeout(() => { if (picked === hex) unpick(); pullTo(0); }, 190);
 }));
 map.on('click', event => {
-    const plane = crowdAt(event.containerPoint, canHover ? 9 : 20);
+    const plane = crowdAt(event.containerPoint, onTv ? 28 : canHover ? 9 : 20);
     if (plane) plane.marker.fire('click');
     else if (Date.now() - pickedAt > 400) unpick();
 });     // not the tap that just opened it
 map.attributionControl.setPrefix(false);
+// A hand is never quite still: a few points of movement are still a click.
+map.whenReady(() => { const drag = map.dragging._draggable; if (drag) drag.options.clickTolerance = onTv ? 16 : canHover ? 5 : 3; });
 
 /* ---------- Light work ---------- */
 // New data comes every second. Only what is different is changed, and a row that is out of sight
@@ -3813,11 +3828,13 @@ function placeRotors(list) {
 function paintCrowd() {
     crowd.frame = 0;
     if (document.hidden || map._animatingZoom) return;      // while the map glides to another zoom, the canvas glides with it
-    const now = performance.now(), size = map.getSize(), zoom = map.getZoom(), { sheet } = crowd, dots = Math.min(3, devicePixelRatio || 1), look = document.documentElement.dataset.theme + dots;
+    const now = performance.now(), size = map.getSize(), zoom = map.getZoom(), { sheet } = crowd, look = document.documentElement.dataset.theme + ' ' + (devicePixelRatio || 1) + ' ' + size.x * size.y + ' ' + crowd.most;
     if (!size.x || !size.y) return;
+    // Large screens get a narrower margin, and no more points than they can paint in time.
+    const large = size.x * size.y > 1.5e6 || onTv, part = large ? 12 : (devicePixelRatio || 1) > 2 ? 8 : 5, dots = Math.min(3, devicePixelRatio || 1, Math.max(large ? .75 : 1, Math.floor(Math.sqrt(crowd.most / (size.x * size.y * (1 + 2 / part) ** 2)) * 20) / 20));
     if (crowd.look !== look) { crowd.look = look; crowd.dots = dots; crowd.shapes.clear(); crowd.names.clear(); crowd.origin = null; }
-    const room = size.divideBy(dots > 2 ? 8 : 5).ceil(), first = map.containerPointToLayerPoint([0, 0]).subtract(room).round(), wide = size.x + 2 * room.x, high = size.y + 2 * room.y;
-    if (sheet.width !== wide * dots || sheet.height !== high * dots) { sheet.width = wide * dots; sheet.height = high * dots; sheet.style.width = wide + 'px'; sheet.style.height = high + 'px'; }
+    const room = size.divideBy(part).ceil(), first = map.containerPointToLayerPoint([0, 0]).subtract(room).round(), wide = size.x + 2 * room.x, high = size.y + 2 * room.y;
+    if (sheet.width !== Math.round(wide * dots) || sheet.height !== Math.round(high * dots)) { sheet.width = Math.round(wide * dots); sheet.height = Math.round(high * dots); sheet.style.width = wide + 'px'; sheet.style.height = high + 'px'; }
     L.DomUtil.setTransform(sheet, first, 1); L.DomUtil.setTransform(rotors.box, first, 1);
     crowd.paintedAt = now;
     crowd.corner = first; crowd.origin = map.getPixelOrigin(); crowd.zoom = zoom; crowd.room = room; crowd.size = size;
@@ -3860,11 +3877,17 @@ function paintCrowd() {
     crowd.count = count;
     placeRotors(spin);
     // The next picture when the fastest one has moved half a point of the screen, and rarer on a slow device.
-    requestAnimationFrame(() => { crowd.cost = crowd.cost * .7 + Math.min(500, performance.now() - now) * .3; });      // with the time that the browser itself takes for it
+    requestAnimationFrame(() => {
+        crowd.cost = crowd.cost * .7 + Math.min(500, performance.now() - now) * .3;
+        // Too slow again and again on a large screen: fewer points, once and for good.
+        crowd.slow = crowd.cost > 34 && large && !map._animatingZoom ? (crowd.slow || 0) + 1 : 0;
+        if (crowd.slow > 8 && crowd.most > 2e6) { crowd.most = Math.max(2e6, Math.min(crowd.most, sheet.width * sheet.height) * .6); crowd.slow = 0; }
+    });      // with the time that the browser itself takes for it
     clearTimeout(crowd.timer);
     const wait = Math.min(fastest > 0 ? .5 / dots / fastest : Infinity, busy ? 60 : Infinity, 500);
     if (fastest > 0 || busy) crowd.timer = setTimeout(drawCrowd, Math.max(count > 60 ? 32 : 12, crowd.cost > 24 ? crowd.cost * 12 : 0, wait));
 }
+crowd.most = onTv ? 4e6 : 9e6;
 function drawCrowd() { if (!crowd.frame) crowd.frame = requestAnimationFrame(paintCrowd); }
 // Moving the map moves the canvas along. It is painted again only at another zoom, or when its edge comes into view. At once,
 // because one picture later the aircraft would lag behind the map.
@@ -3897,9 +3920,12 @@ function crowdAt({ x, y }, reach) {
     }
     return best;
 }
-if (canHover) {
+let points = canHover || onTv;
+addEventListener('pointermove', event => { if (event.pointerType === 'mouse') points = true; }, { passive: true, capture: true });
+{
     map.on('mousemove', event => {
-        const plane = crowdAt(event.containerPoint, 9), hex = plane && keyOf(plane.a);
+        if (!points) return;
+        const plane = crowdAt(event.containerPoint, onTv ? 28 : 9), hex = plane && keyOf(plane.a);
         if (hex === crowd.over) return;
         crowd.over = hex; map.getContainer().style.cursor = hex ? 'pointer' : '';
         drawCrowd();
@@ -4103,8 +4129,6 @@ function showYear() {
     const { data, licence } = LOOKS[three.year];
     const by = licence.replace('CC ', '');
     $('three-credit-long').innerHTML = `<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless ${three.year} https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data ${data}), <a href="https://creativecommons.org/licenses/${by.toLowerCase()}/4.0/" target="_blank" rel="noopener">CC ${by} 4.0</a>${by === 'BY' ? '' : ', non-commercial use only'}.`;
-    $('three-credit').innerHTML = `Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless ${three.year}</a> by EOX (Copernicus Sentinel data ${data}), ` +
-        `<a href="https://creativecommons.org/licenses/${licence.toLowerCase()}/4.0/" target="_blank" rel="noopener">CC ${licence} 4.0</a>${licence === 'BY' ? '' : ', non-commercial use only'}.`;
 }
 showYear();
 $('three-year').addEventListener('click', () => {
@@ -4304,6 +4328,7 @@ void main() {
     vec3 around = texture2D(now, at, 2.5 + more).rgb;
     // Clearer: every point moves away from the average around it.
     colour += (colour - around) * crisp.x;
+#ifndef PLAIN
     if (close > .5) {
         // Closer than the pictures are sharp, rough ground made here takes over, a little more with every step down.
         float near = smoothstep(2., 8., larger) * grainy;
@@ -4324,6 +4349,7 @@ void main() {
         float land_ = 1. - smoothstep(0., .03, colour.b - max(colour.r, colour.g)), green = smoothstep(0., .015, calm.g - max(calm.r, calm.b));
         colour *= max(.35, 1. + uneven.z * land_ * (1. - green));
     }
+#endif
     // Fields, roads and rivers stand out from what is around them. From high up they are only a few points wide and need more of it.
     float high = smoothstep(3000., 8000., away);
     vec3 clear = colour - around;
@@ -4354,6 +4380,167 @@ void main() {
     float far = away / reach;
     gl_FragColor = vec4(mix(clamp(colour, 0., 1.), haze, 1. - exp(-far * far)), 1.);
 }`;
+// Weather. The ground's distance first, then clouds and haze in a small picture that is laid over the view.
+const FAR_VERTEX = `
+attribute vec2 spot; attribute vec3 rise; uniform mat4 look; uniform vec4 tile; uniform float tall; varying float away;
+void main() { vec3 p = vec3(tile.xy + spot * tile.z, rise.x * tall - tile.w); away = length(p); gl_Position = look * vec4(p, 1.); }`;
+const FAR_FRAGMENT = `
+varying float away;
+void main() { float v = min(away / 800000., .99999); vec3 c = fract(v * vec3(1., 255., 65025.)); gl_FragColor = vec4(c - c.yzz * vec3(1. / 255., 1. / 255., 0.), 1.); }`;
+// What every part of the view needs to know about the clouds.
+const AIR_PARTS = `
+precision highp sampler2D;      // else a phone may read pictures, and all that is calculated from them at once, with half the precision
+uniform sampler2D noise; uniform sampler2D field; uniform vec4 area; uniform vec3 airEye; uniform float airTall; uniform vec4 levels; uniform float airGrow; uniform vec4 mist;
+// How much of a way through the air, seen from the eye, lies below a height.
+float below(float rise, float end, float top) {
+    float cross = (top * airTall - airEye.z) / rise;
+    return airEye.z > top * airTall ? (rise < 0. ? max(0., end - cross) : 0.) : rise > 0. ? min(end, cross) : end;
+}
+float misty(vec2 at, float rise, float end) {
+    end = min(end, 300000.);
+    return min(below(rise, end, levels.x), 120000.) * texture2D(field, (at - area.xy) * area.zw).a * mist.y + min(below(rise, end, mist.w), 120000.) * mist.x;
+}
+float puffs(vec3 x) {
+    vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f);
+    vec2 two = texture2D(noise, (i.xy + vec2(37., 17.) * i.z + f.xy + .5) / 256.).rg;
+    return mix(two.x, two.y, f.z);
+}
+// From the share of the sky that is covered to how much of the pattern is cloud.
+float limit(float cover) { float x = .5 - cover; return .5 + x * .32 + x * x * x * .7; }
+float cloud(vec3 p, float t) {
+    float h = (p.z - levels.x) / (levels.y - levels.x);
+    if (h < 0. || h > 1.) return 0.;
+    float cover = texture2D(field, (p.xy - area.xy) * area.zw).r * airGrow;
+    if (cover < .02) return 0.;
+    float n = puffs(p / vec3(2900., 2900., 1500.)) * .5 + puffs(p / vec3(1050., 1050., 700.) + 7.) * .3;
+    float bar = limit(min(cover, .98)) + (.1 * h + .16 * h * h) * (1.25 - cover);
+    // The fine patterns can add .2 at most: where that is not enough, there is no cloud. And far away they cannot be seen.
+    if (n + .2 < bar) return 0.;
+    n += t < 80000. ? mix(.5, puffs(p / vec3(380., 380., 300.) + 3.), 1. - smoothstep(35000., 80000., t)) * .13 : .065;
+    n += t < 14000. ? mix(.5, puffs(p / vec3(130., 130., 110.)), 1. - smoothstep(6000., 14000., t)) * .07 : .035;
+    // The tops go up and down, also where the clouds are closed.
+    float top = clamp(n * 2.1 - .2, .45, 1.), shape = n - bar;
+    return clamp(shape * mix(9., 3.5, smoothstep(8000., 50000., t)), 0., 1.) * smoothstep(0., .12, h) * (1. - smoothstep(top - .22, top, h));
+}
+vec2 middling(vec2 p, float t) {
+    float cover = texture2D(field, (p - area.xy) * area.zw).g * airGrow, fine = 1. - smoothstep(25000., 90000., t);
+    float n = puffs(vec3(p / 5200., 4.5)) * .5 + puffs(vec3(p / 1500., 9.5)) * .3 + mix(.5, puffs(vec3(p / 480., 2.5)), fine) * .2;
+    return vec2(n, smoothstep(0., .16, n - limit(min(cover, .98))) * .88 * step(.03, cover));
+}
+// Ice clouds are drawn out into long threads.
+vec2 icy(vec2 p) {
+    float cover = texture2D(field, (p - area.xy) * area.zw).b * airGrow;
+    vec2 q = vec2(p.x * .83 + p.y * .56, p.y * .83 - p.x * .56); q.y += (puffs(vec3(q / 14000., 1.5)) - .5) * 9000.;
+    float n = puffs(vec3(q / vec2(21000., 6000.), 6.5)) * .55 + puffs(vec3(q / vec2(9000., 1300.), 3.5)) * .3 + puffs(vec3(q / vec2(4000., 420.), 8.5)) * .15;
+    return vec2(n, smoothstep(-.02, .3, n - limit(min(cover, .95))) * .62 * step(.03, cover));
+}`;
+// How clearly something at this place can be seen: for the aircraft and its path.
+const AIR_SEEN = AIR_PARTS + `
+uniform vec3 murk;
+float clearTo(vec3 way) {
+    float long_ = length(way), up = abs(way.z) < .001 ? .001 : way.z, a = clamp((levels.x * airTall - airEye.z) / up, 0., 1.), b = clamp((levels.y * airTall - airEye.z) / up, 0., 1.), thick = 0.;
+    if (a > b) { float c = a; a = b; b = c; }
+    if (b > a) for (int i = 0; i < 4; i++) { vec3 p = airEye + way * mix(a, b, (float(i) + .5) / 4.); p.z /= airTall; thick += cloud(p, 90000.) * 1.6; }      // the large shapes are enough here: this runs for every point of the lines
+    float left = exp(-thick * (b - a) * long_ / 4. * .011 / airTall), m = (levels.z * airTall - airEye.z) / up, h = (levels.w * airTall - airEye.z) / up;
+    if (m > 0. && m < 1.) left *= 1. - middling(airEye.xy + way.xy * m, long_).y;
+    if (h > 0. && h < 1.) left *= 1. - icy(airEye.xy + way.xy * h).y;
+    return left * exp(-misty(airEye.xy + way.xy * .5, up / max(long_, 1.), long_));
+}`;
+const AIR_FRAGMENT = AIR_PARTS + `
+uniform sampler2D ground;
+uniform vec3 sun; uniform vec3 sunlight; uniform vec3 skylight; uniform vec3 haze; uniform float reach; uniform float steps; uniform float even; uniform vec2 dots;
+varying vec3 toward;
+void main() {
+    vec3 d = normalize(toward), glow = vec3(0.); float left = 1.;
+    // First into a precise number: 800000 is more than a phone can hold in a short one, and the ground would be endlessly far away.
+    highp vec3 told = texture2D(ground, gl_FragCoord.xy / dots).rgb;
+    highp float full = told.r * 800000. + told.g * 3137.2549 + told.b * 12.30296, end = full > 780000. ? 1e7 : full;
+    if (abs(d.z) < .0004) d.z = d.z < 0. ? -.0004 : .0004;
+    vec2 odd = mod(floor(gl_FragCoord.xy), 2.); float shake = .125 + .5 * abs(odd.x - odd.y) + .25 * odd.y;      // four values, in squares of 2 x 2
+    float lowSun = dot(d, sun) * .5 + .5, rim = pow(lowSun, 24.) * .5;
+    bool rising = d.z > 0.;
+    for (int k = 0; k < 4; k++) {
+        int which = rising ? k : 3 - k;
+        if (left < .02) break;
+        if (which == 0) {
+            // Haze near the ground, and rain.
+            float middle = min(end, airEye.z > levels.x * airTall && !rising ? min(end, (levels.x * airTall - airEye.z) / d.z * 1.1) : 4000.), thick = 1. - exp(-misty(airEye.xy + d.xy * middle, d.z, end));
+            glow += left * thick * mix(haze, skylight * 1.15, mist.z); left *= 1. - thick;
+        } else if (which == 1) {
+            float a = (levels.x * airTall - airEye.z) / d.z, b = (levels.y * airTall - airEye.z) / d.z;
+            if (a > b) { float c = a; a = b; b = c; }
+            a = max(a, 0.); b = min(min(b, end), a + (a < 1. ? 70000. : 120000.));
+            if (b <= a) continue;
+            float before = 0., inside = a < 1. ? 1. : 0.;      // inside the clouds most steps are close by
+            for (int i = 0; i < 38; i++) {
+                if (float(i) >= steps || left < .02) break;
+                float s = (float(i) + shake) / steps, next = (float(i) + 1.) / steps, t = a + (b - a) * s * s * mix(1., s, inside), upTo = next * next * mix(1., next, inside), size = (b - a) * (upTo - before); before = upTo;
+                vec3 p = airEye + d * t; p.z /= airTall;
+                float seen = max(t, size * mix(5., 25., inside));      // nothing smaller than a step: it would show the steps instead of the cloud
+                float dense = cloud(p, seen);
+                if (dense < .01) continue;
+                float h = (p.z - levels.x) / (levels.y - levels.x), shade = steps < 30. ? 1.5 * cloud(p + sun * 420., seen) : cloud(p + sun * 260., seen) + .5 * cloud(p + sun * 700., seen), part = (1. - exp(-dense * size * .011 / airTall)) * (1. - smoothstep(60000., 118000., t)) * (1. - inside * smoothstep(40000., 70000., t));
+                vec3 colour = skylight * (.62 + .38 * h) + sunlight * mix((.13 + .87 * exp(-shade * 1.3)) * (.3 + .7 * smoothstep(0., .75, h)), .58, max(even, inside * smoothstep(4000., 20000., t))) * (1. + rim);
+                colour = mix(colour, .6 + (colour - .6) * .68, step(.6, colour));      // bright, but never burnt out: the puffs stay visible
+                float far = t / reach;
+                colour = mix(colour, haze, 1. - exp(-far * far));
+                glow += left * part * colour; left *= 1. - part;
+            }
+        } else {
+            float height = which == 2 ? levels.z : levels.w, t = (height * airTall - airEye.z) / d.z;
+            if (t < 0. || t > end) continue;
+            vec3 p = airEye + d * t; vec2 found = which == 2 ? middling(p.xy, t) : icy(p.xy); float n = found.x, part = found.y;
+            part *= smoothstep(30., 500., abs(height * airTall - airEye.z));
+            float far = t / reach;
+            vec3 colour = skylight * .85 + sunlight * (.62 + .5 * (n - .5)) * (1. + rim);
+            colour = mix(colour, haze, 1. - exp(-far * far)); part *= exp(-far * far * .5);
+            glow += left * part * colour; left *= 1. - part;
+        }
+    }
+    gl_FragColor = vec4(min(glow, 1. - left), 1. - left);
+}`;
+const LAY_VERTEX = `attribute vec2 corner; uniform vec3 middle; uniform vec3 across; uniform vec3 upward; varying vec2 at; varying vec3 toward; void main() { at = corner * .5 + .5; toward = middle + across * corner.x + upward * corner.y; gl_Position = vec4(corner, 0., 1.); }`;
+const LAY_FRAGMENT = AIR_PARTS + `
+uniform sampler2D air; uniform sampler2D ground; uniform vec2 one; uniform vec3 sun; varying vec2 at; varying vec3 toward;
+// The picture of the clouds is small. A little more shape for their edges is added here, for every point of the screen. Nothing
+// on the clouds themselves: a flat pattern on them looks like dirt in the wind.
+float fluff(vec2 p, float t) {
+    return (puffs(vec3(p / 520., 11.5)) - .5) * (1. - smoothstep(45000., 110000., t)) * .5 + (puffs(vec3(p / 190., 5.5)) - .5) * (1. - smoothstep(16000., 42000., t)) * .32 + (puffs(vec3(p / 70., 2.5)) - .5) * (1. - smoothstep(5000., 15000., t)) * .2;
+}
+void main() {
+    // Four points, each between its neighbours: together they even out the four values of the steps exactly.
+    vec4 c = (texture2D(air, at + one * vec2(.5, .5)) + texture2D(air, at + one * vec2(-.5, .5)) + texture2D(air, at + one * vec2(.5, -.5)) + texture2D(air, at - one * .5)) / 4.;
+    vec3 d = normalize(toward); float level = airEye.z > levels.y * airTall ? mix(levels.x, levels.y, .6) : levels.x, t = abs(d.z) < .0004 ? -1. : (level * airTall - airEye.z) / d.z;
+    // Inside the clouds there is no such sheet: it would rush by like sand.
+    float out_ = smoothstep(50., 450., max(airEye.z / airTall - levels.y, levels.x - airEye.z / airTall));
+    if (out_ > 0. && c.a > .01 && t > 0. && t < 110000.) {
+        highp vec3 told = texture2D(ground, at).rgb;
+        highp float full = told.r * 800000. + told.g * 3137.2549 + told.b * 12.30296;
+        vec2 p = airEye.xy + d.xy * t; float cover = texture2D(field, (p - area.xy) * area.zw).r * airGrow;
+        if (t < full + 50. && cover > .02) {
+            // Haze has no edges: only what is more than haze gets them.
+            float veil = 1. - exp(-misty(airEye.xy + d.xy * min(t, full) * .5, d.z, min(full, 300000.))), solid = clamp((c.a - veil) / max(.02, 1. - veil), 0., 1.);
+            float n = fluff(p, t), near = smoothstep(200., 1500., t) * smoothstep(.02, .15, cover) * out_;
+            float edge = clamp(solid + n * 1.1 * solid * (1. - solid) * 2., 0., 1.); edge = mix(solid, mix(edge, smoothstep(.1, .9, edge), .5), near);
+            float whole = veil + edge * (1. - veil);
+            c.rgb = c.rgb * whole / max(c.a, .01) ; c.a = whole;
+        }
+    }
+    gl_FragColor = vec4(min(c.rgb, vec3(c.a)), c.a);
+}`;
+// Drops and flakes in a small space that travels with the camera.
+const DROP_VERTEX = `
+attribute vec3 seed; attribute vec2 corner; uniform mat4 look; uniform vec3 drift; uniform vec3 streak; uniform vec2 half_; uniform float room; uniform float width; uniform float share; varying float shown; varying vec2 on;
+void main() {
+    vec3 p = mod(seed * room + drift, room) - room * .5; float gone = step(share, fract(seed.x * 91.7 + seed.y * 47.3));
+    vec4 a = look * vec4(p, 1.), b = look * vec4(p + streak, 1.); on = corner;
+    if (a.w < .8 || b.w < .8 || gone > .5) { gl_Position = vec4(2., 2., 2., 1.); shown = 0.; return; }
+    vec2 u = a.xy / a.w * half_, v = b.xy / b.w * half_, way = v - u; float size = length(way); way = size > .01 ? way / size : vec2(0., 1.);
+    float wide = width * clamp(9. / a.w, .5, 2.2);
+    vec2 at = mix(u, v, corner.y) + vec2(-way.y, way.x) * corner.x * wide + way * (corner.y - .5) * wide;
+    shown = (1. - smoothstep(room * .25, room * .5, length(p))) * smoothstep(.8, 3., a.w); gl_Position = vec4(at / half_, 0., 1.);
+}`;
+const DROP_FRAGMENT = `uniform vec4 paint; varying float shown; varying vec2 on; void main() { gl_FragColor = vec4(paint.rgb, paint.a * shown * (1. - abs(on.x)) * (1. - pow(abs(on.y * 2. - 1.), 3.))); }`;
 // Buildings: walls and flat roofs. The roof has the colour of the satellite picture.
 const HOME_VERTEX = `
 attribute vec4 spot; attribute vec4 normal; attribute float floor_;
@@ -4493,6 +4680,24 @@ const pictureUrl = (z, x, y) =>
 const heightUrl = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 
 let land = null;             // everything on the graphics chip, made when 3D opens and dropped when it closes
+function laterProgram(gl, names, vertex, fragment) {
+    const program = gl.createProgram(), at = { program, text: vertex + fragment, waits: true };
+    for (const [type, text] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) { const shader = gl.createShader(type); gl.shaderSource(shader, 'precision highp float;' + text); gl.compileShader(shader); gl.attachShader(program, shader); gl.deleteShader(shader); }
+    names.forEach((name, i) => gl.bindAttribLocation(program, i, name));
+    gl.linkProgram(program);
+    return at;
+}
+// Is it ready? Where the browser cannot tell, this waits for it.
+function readyProgram(gl, at) {
+    if (!at.waits) return true;
+    if (at.broken) return false;
+    land.beside ??= gl.getExtension('KHR_parallel_shader_compile') || false;
+    if (land.beside && !gl.getProgramParameter(at.program, land.beside.COMPLETION_STATUS_KHR)) return false;
+    if (!gl.getProgramParameter(at.program, gl.LINK_STATUS) && !gl.isContextLost()) { at.broken = true; throw new Error(gl.getProgramInfoLog(at.program) || gl.getAttachedShaders(at.program).map(one => gl.getShaderInfoLog(one)).join(' ')); }
+    for (const [, name] of at.text.matchAll(/uniform \w+ (\w+)/g)) at[name] = gl.getUniformLocation(at.program, name);
+    at.waits = false; at.text = '';
+    return true;
+}
 function makeProgram(gl, names, vertex, fragment) {
     const program = gl.createProgram(), at = { program };
     [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].forEach(([type, text]) => {
@@ -4528,6 +4733,14 @@ function startLand() {
         spots.push(spots[k * 2], spots[k * 2 + 1]);
         corners.push(k, low, rim[next], rim[next], low, lowNext);
     });
+    // The same with every 2nd, 4th and 8th point only, for ground that is flat or far away.
+    const shapes = { 1: [0, corners.length] };
+    for (const step of [2, 4, 8]) {
+        const from = corners.length, edge = rim.filter((_, i) => i % step === 0);
+        for (let j = 0; j < PATCH; j += step) for (let i = 0; i < PATCH; i += step) { const k = j * row + i, down = step * row; corners.push(k, k + step, k + down, k + step, k + down + step, k + down); }
+        edge.forEach((k, i) => { const next = (i + 1) % edge.length, low = row * row + i * step, lowNext = row * row + next * step; corners.push(k, low, edge[next], edge[next], low, lowNext); });
+        shapes[step] = [from * 2, corners.length - from];
+    }
     const buffer = (values, kind = gl.ARRAY_BUFFER) => {
         const made = gl.createBuffer();
         gl.bindBuffer(kind, made); gl.bufferData(kind, values, gl.STATIC_DRAW);
@@ -4537,13 +4750,13 @@ function startLand() {
     sheet.width = sheet.height = 256;
     const sharper = gl.getExtension('EXT_texture_filter_anisotropic');
     land = {
-        gl, rim, count: corners.length, points: spots.length / 2, spots: buffer(new Float32Array(spots)), corners: buffer(new Uint16Array(corners), gl.ELEMENT_ARRAY_BUFFER),
+        gl, rim, shapes, points: spots.length / 2, spots: buffer(new Float32Array(spots)), corners: buffer(new Uint16Array(corners), gl.ELEMENT_ARRAY_BUFFER),
         flat: buffer(new Float32Array(spots.length / 2 * 3)), screen: buffer(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1])),
         ground: makeProgram(gl, ['spot', 'rise'], GROUND_VERTEX, GROUND_FRAGMENT), sky: makeProgram(gl, ['corner'], SKY_VERTEX, SKY_FRAGMENT),
         line: makeProgram(gl, ['from', 'to', 'tint', 'corner'], LINE_VERTEX, LINE_FRAGMENT), curtain: makeProgram(gl, ['from', 'to', 'tint', 'corner'], CURTAIN_VERTEX, CURTAIN_FRAGMENT),
         plane: makeProgram(gl, ['spot', 'normal', 'tint', 'uv'], PLANE_VERTEX, PLANE_FRAGMENT),
         spark: makeProgram(gl, ['spot', 'tint'], SPARK_VERTEX, SPARK_FRAGMENT), sparks: gl.createBuffer(), towns: new Map(), asking: 0, homes: new Map(), homing: 0,
-        sharper, sharpest: sharper ? Math.min(8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0,
+        sharper, sharpest: sharper ? Math.min(onTv ? 2 : 8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0,
         pen: sheet.getContext('2d', { willReadFrequently: true }), arrays: 0, strips: null,
         tiles: new Map(), hills: new Map(), arrived: [], wanted: [], list: [], round: 0, hillRound: 0, pictures: 0, heights: 0, coarse: 1
     };
@@ -4563,7 +4776,7 @@ function dropLand() {
     const { gl, tiles, hills, earth, skin, grain, spots, corners, flat, screen, strips, ground, sky, line, curtain, plane, spark, sparks, towns } = land;
     [...tiles.values(), ...hills.values(), ...towns.values()].forEach(tile => tile.stop?.abort());
     towns.forEach(({ picture }) => picture && gl.deleteTexture(picture)); three.light = null;
-    land.homes.forEach(dropHome); if (land.home) gl.deleteProgram(land.home.program);
+    dropAir(land); land.homes.forEach(dropHome); if (land.home) gl.deleteProgram(land.home.program);
     land = null;
     gl.deleteTexture(earth); [skin, grain].forEach(picture => picture && gl.deleteTexture(picture));
     [spots, corners, flat, screen, strips, sparks, three.body?.buffer].forEach(buffer => buffer && gl.deleteBuffer(buffer));
@@ -4790,10 +5003,37 @@ function gridOf(hill, left, top, share, cell, drop) {
     });
     return values;
 }
+// How far the ground would be off, in metres, and how much its light would change, with every 2nd, 4th or 8th point only.
+function roughness(grid) {
+    const row = PATCH + 1, off = {};
+    for (const step of [2, 4, 8]) {
+        const right = step * 3, down = step * row * 3;
+        let high = 0, light = 0;
+        for (let y = 0; y < PATCH; y += step) for (let x = 0; x < PATCH; x += step) {
+            const k = (y * row + x) * 3, a = grid[k], b = grid[k + right], c = grid[k + down], d = grid[k + down + right];
+            const a1 = grid[k + 1], b1 = grid[k + right + 1], c1 = grid[k + down + 1], d1 = grid[k + down + right + 1], a2 = grid[k + 2], b2 = grid[k + right + 2], c2 = grid[k + down + 2], d2 = grid[k + down + right + 2];
+            for (let j = 0; j <= step; j++) for (let i = 0; i <= step; i++) {
+                const u = i / step, v = j / step, p = (1 - u) * (1 - v), q = u * (1 - v), r = (1 - u) * v, s = u * v, at = k + (j * row + i) * 3;
+                const up = Math.abs(grid[at] - a * p - b * q - c * r - d * s), one = Math.abs(grid[at + 1] - a1 * p - b1 * q - c1 * r - d1 * s), two = Math.abs(grid[at + 2] - a2 * p - b2 * q - c2 * r - d2 * s);
+                if (up > high) high = up;
+                if (one > light) light = one;
+                if (two > light) light = two;
+            }
+        }
+        off[step] = [high, light];
+    }
+    return off;
+}
+// The fewest triangles with which nobody sees a difference: no point is more than this many screen points off.
+function drawTile(tile, most) {
+    const { gl, shapes } = land, off = tile.mesh && tile.off, per = cam.lens * cam.tall / tile.away;
+    const step = !tile.mesh ? 8 : [8, 4, 2].find(step => off[step][0] * per < most && (most > 2 || off[step][1] < .15)) || 1, [from, count] = shapes[step];
+    gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, from);
+}
 function shapeTile(tile, hill) {
     const { gl } = land, up = tile.z - hill.z, share = 256 / 2 ** up;
     const grid = gridOf(hill, (tile.x - hill.x * 2 ** up) * share - .5, (tile.y - hill.y * 2 ** up) * share - .5, share, three.base.size / 2 ** hill.z / 256, three.base.size / 2 ** tile.z / PATCH);
-    tile.hill = hill;
+    tile.hill = hill; tile.off = roughness(grid);
     tile.mesh ||= gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, tile.mesh);
     gl.bufferData(gl.ARRAY_BUFFER, grid, gl.STATIC_DRAW);
@@ -5234,7 +5474,8 @@ function drawHomes(now, bright, haze, night, sunny) {
         if (hill && hill !== home.hill && (!home.hill || fresh++ < 2)) groundHomes(home, hill);
         if (!home.hill) continue;
         if (!at) {
-            at = land.home ||= makeProgram(gl, ['spot', 'normal', 'floor_'], HOME_VERTEX, HOME_FRAGMENT);
+            at = land.home ||= laterProgram(gl, ['spot', 'normal', 'floor_'], HOME_VERTEX, HOME_FRAGMENT);
+            if (!readyProgram(gl, at)) { fading = !at.broken; at = null; break; }
             gl.useProgram(at.program);
             [0, 1, 2].forEach(i => gl.enableVertexAttribArray(i)); for (let i = 3; i < land.arrays; i++) gl.disableVertexAttribArray(i);
             land.arrays = 3;
@@ -5258,18 +5499,23 @@ function drawHomes(now, bright, haze, night, sunny) {
     return fading;
 }
 function drawLand(now) {
-    const { gl } = land, { haze, zenith, ground: bright, night, sunny } = lightNow(), { right, down, ahead, lens, wide, high, midX, midY } = cam;
+    const { gl } = land, { haze, zenith, ground: bright, night, sunny } = airLight(lightNow()), { right, down, ahead, lens, wide, high, midX, midY } = cam;
     gl.viewport(0, 0, $('three-canvas').width, $('three-canvas').height);
     land.round++;
     takePictures(now);
     chooseTiles();
     askForTiles();
     fillGaps();
+    const drifting = paintAir(now);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
 
     // Tiles first, the near ones before the far ones, then the sky where nothing was drawn.
-    const at = land.ground;
+    // Slow devices get plainer ground: the same pictures, without what is added close by. A postcard always gets all of it.
+    let plain = three.plain && !three.posing;
+    // Should it not start on some device, the full ground is still there.
+    if (plain) try { land.plainer ||= laterProgram(gl, ['spot', 'rise'], GROUND_VERTEX, '\n#define PLAIN\n' + GROUND_FRAGMENT); plain = readyProgram(gl, land.plainer); } catch (error) { console.warn(error); three.plain = plain = false; }
+    const at = plain ? land.plainer : land.ground;
     useProgram(at, land.spots, [2]);
     gl.enableVertexAttribArray(1); land.arrays = 2;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.corners);
@@ -5281,12 +5527,12 @@ function drawLand(now) {
     if (!land.grain) makeGrain();
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, land.grain);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land.earth);      // never empty, or browsers complain
-    let shaped = 0, fading = false;
+    let shaped = 0, fading = drifting;
     for (const tile of land.list) {
         if (tile.hillRound !== land.hillRound) {
             const hill = hillFor(tile.z, tile.x, tile.y, between(0, tile.z - 3, HEIGHT_LEVEL));
             if (!hill || hill === tile.hill) tile.hillRound = land.hillRound;
-            else if (shaped++ < 10) { shapeTile(tile, hill); tile.hillRound = land.hillRound; } else fading = true;
+            else if (shaped++ < (three.opening ? 10 : 4)) { shapeTile(tile, hill); tile.hillRound = land.hillRound; } else fading = true;
         }
         gl.activeTexture(gl.TEXTURE4);
         const town = townsFor(tile, now);
@@ -5313,7 +5559,7 @@ function drawLand(now) {
         gl.uniform4f(at.tile, tile.west, tile.north, tile.size, cam.z);
         gl.bindBuffer(gl.ARRAY_BUFFER, tile.mesh || land.flat);
         gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
-        if (!three.opening?.drawn) gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_SHORT, 0);
+        if (!three.opening?.drawn) drawTile(tile, three.plain && !three.posing ? 5 : 2);
     }
     if (drawHomes(now, bright, haze, night, sunny)) fading = true;
     const sky = land.sky, mix = (x, y) => ahead.map((v, i) => v + right[i] * x + down[i] * y);
@@ -5324,9 +5570,297 @@ function drawLand(now) {
     gl.uniform3f(sky.haze, ...haze); gl.uniform3f(sky.zenith, ...zenith);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (night > .3) drawStars();
+    layAir();
     tidyTiles(); tidyTowns();
     return fading || land.arrived.length > 0;
 }
+
+/* ---------- Weather ---------- */
+/* From Open-Meteo, for the real hour: now, or the hour of the flight in a replay. It says how much of the sky is covered at 15
+   heights, and how much rain there is, for 5 x 5 places around the path. The single clouds are drawn, nobody knows where each one was. */
+const AIR = { grid: 5, sizes: [240000, 150000, 90000], steps: [38, 26, 18], every: [1, 2, 3], values: ['cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'precipitation', 'snowfall', 'visibility', 'temperature_2m', 'dew_point_2m', 'weather_code', 'boundary_layer_height'],
+    // How much cloud there is at these pressures, and how high above the sea they usually are, in metres.
+    levels: [[1000, 110], [975, 320], [950, 540], [925, 760], [900, 990], [850, 1460], [800, 1950], [700, 3010], [600, 4200], [500, 5570], [400, 7180], [300, 9160], [250, 10360], [200, 11770], [150, 13600]] };
+AIR.values.push(...AIR.levels.map(([p]) => `cloud_cover_${p}hPa`));
+three.airOn = localStorage.getItem('weather3d') === 'on'; three.thin = onTv ? 2 : 1;
+const airTime = () => three.pb ? three.pb.three.points[three.pb.index][0] * 1000 : Date.now();
+// A shower is often only a few kilometres wide and would fall between the places of the wide grid. So the rain is asked for along
+// the path itself, and in the air a bit ahead: about every 8 km, at most 40 places.
+function wetPlaces() {
+    const path = three.spots.map(p => [p[0], p[1]]);
+    if (!three.pb || !path.length) path.push([three.tip[0], three.tip[1]]);
+    const end = path[path.length - 1], before = path.findLast(p => Math.hypot(p[0] - end[0], p[1] - end[1]) > 1000);
+    if (!three.pb && before) { const far = Math.hypot(end[0] - before[0], end[1] - before[1]); for (let k = 1; k <= 8; k++) path.push([0, 1].map(i => end[i] + (end[i] - before[i]) / far * 8000 * k)); }
+    let long_ = 0, gone = Infinity;
+    for (let k = 1; k < path.length; k++) long_ += Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]);
+    const step = Math.max(8000, long_ / 38), some = [];
+    path.forEach((p, k) => { if (k) gone += Math.hypot(p[0] - path[k - 1][0], p[1] - path[k - 1][1]); if (gone >= step) { some.push(p); gone = 0; } });
+    // The end as well: that is where it lands.
+    if (gone > 1500) some.push(path[path.length - 1]);
+    return some.slice(-40);
+}
+async function askAir(when) {
+    const hour = 3600000, xs = three.spots.map(p => p[0]), ys = three.spots.map(p => p[1]), n = AIR.grid, times = three.pb ? three.points.map(p => p[0] * 1000) : [when, when + hour];
+    // At least 240 km wide, so that a flight that goes on stays inside for a while.
+    const span = list => { const low = Math.min(...list), high = Math.max(...list), half = Math.max(120000, (high - low) / 2 + 60000); return [(low + high) / 2 - half, half * 2]; };
+    const [west, wide] = span([...xs, three.tip[0]]), [north, high] = span([...ys, three.tip[1]]), places = [];
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) places.push(latLonOf(west + wide * i / (n - 1), north + high * j / (n - 1)));
+    const from = Math.floor(Math.min(...times) / hour), to = Math.floor(Math.max(...times) / hour) + 1, text = h => new Date(h * hour).toISOString().slice(0, 16);
+    const air = three.air = { base: three.base, west, north, wide, high, from, to, asked: Date.now(), rows: null, born: 0 };
+    land.airing = true;
+    try {
+        const ask = async (some, what) => {
+            const answer = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${some.map(p => p[0].toFixed(2))}&longitude=${some.map(p => (((p[1] + 540) % 360) - 180).toFixed(2))}&hourly=${what}&start_hour=${text(from)}&end_hour=${text(to)}&timezone=GMT`, { signal: AbortSignal.timeout(15000) });
+            if (!answer.ok) throw new Error('Weather ' + answer.status);
+            return answer.json();
+        };
+        // The heights of the pressures change little from place to place: one place is enough. Without them the usual ones do.
+        const wet = wetPlaces(), rain = ['precipitation', 'snowfall'];
+        const [got, drops, high_] = await Promise.all([ask(places, AIR.values), ask(wet.map(p => latLonOf(...p)), rain).catch(() => null), ask([latLonOf(west + wide / 2, north + high / 2)], AIR.levels.map(([p]) => `geopotential_height_${p}hPa`)).catch(() => null)]);
+        air.wet = drops ? [drops].flat().map(({ hourly }, k) => ({ at: wet[k], ...Object.fromEntries(rain.map(name => [name, hourly[name].map(v => v ?? 0)])) })) : [];
+        air.ups = AIR.levels.map(([p, usual]) => (high_?.hourly?.[`geopotential_height_${p}hPa`] || []).map(v => v ?? usual)); air.known = got.some(({ hourly }) => AIR.levels.some(([p]) => hourly[`cloud_cover_${p}hPa`]?.some(v => v !== null)));
+        air.rows = got.map(({ hourly, elevation }) => ({ floor: Number(elevation) || 0, ...Object.fromEntries(AIR.values.map(name => [name, (hourly[name] || hourly.precipitation.map(() => null)).map(v => v ?? (name === 'visibility' ? 24000 : name === 'boundary_layer_height' ? 1000 : 0))])) }));
+        if (air.rows.length !== n * n || !air.rows[0].cloud_cover_low.length) throw new Error('Weather: not complete');
+    } catch (error) { air.rows = null; air.failed = true; console.info(String(error)); }
+    if (land) land.airing = false;
+    if (three.air === air) { showAir(); redrawThree(); }
+}
+// The weather at one time: a small picture of the cover for the shader, and the numbers at the aircraft.
+function airNow() {
+    const when = airTime(), { air, tip } = three, hour = when / 3600000;
+    const good = air && air.base === three.base && hour >= air.from && hour <= air.to && [[0, air.west, air.wide], [1, air.north, air.high]].every(([k, low, size]) => tip[k] > low && tip[k] < low + size);
+    if (!good || air.failed && Date.now() - air.asked > 60000) { if (!land.airing) askAir(when); if (!good) return null; }
+    if (!air.rows) return null;
+    const { gl } = land, n = AIR.grid, count = air.rows[0].cloud_cover_low.length, at = between(0, hour - air.from, count - 1), i = Math.min(count - 1, Math.floor(at)), j = Math.min(count - 1, i + 1), part = at - i;
+    // Rain and snow are the sum of the hour before the time they are given for, all the rest is for that moment.
+    const value = (row, name) => name === 'precipitation' || name === 'snowfall' ? row[name][j] : row[name][i] + (row[name][j] - row[name][i]) * part;
+    if (!air.here || Math.abs(air.at - when) > 60000 || Math.hypot(tip[0] - air.spot[0], tip[1] - air.spot[1]) > 500) {
+        const u = between(0, (tip[0] - air.west) / air.wide * (n - 1), n - 1.001), v = between(0, (tip[1] - air.north) / air.high * (n - 1), n - 1.001), x = Math.floor(u), y = Math.floor(v);
+        const mix = pick => [[0, 0], [1, 0], [0, 1], [1, 1]].reduce((sum, [p, q]) => sum + pick(air.rows[(y + q) * n + x + p]) * (p ? u - x : 1 - u + x) * (q ? v - y : 1 - v + y), 0), here = {};
+        AIR.values.forEach(name => { here[name] = mix(row => value(row, name)); });
+        const wet = air.wet.map(row => [Math.hypot(row.at[0] - tip[0], row.at[1] - tip[1]), row]).sort((a, b) => a[0] - b[0]).slice(0, 2);
+        if (wet.length && wet[0][0] < 15000) for (const name of ['precipitation', 'snowfall']) {
+            const sure = wet.map(([far]) => 1 / (far + 500) ** 2);
+            here[name] = wet.reduce((sum, [, row], k) => sum + value(row, name) * sure[k], 0) / sure.reduce((a, b) => a + b);
+        }
+        here.code = air.rows[Math.round(v) * n + Math.round(u)].weather_code[part < .5 ? i : j]; here.floor = mix(row => row.floor);
+        // Haze fills the air that is mixed from the ground upwards, no more. Fog lies flat on the ground.
+        here.hazy = here.floor + (here.visibility < 1500 ? 260 : between(250, here.boundary_layer_height, 3000));
+        const layers = here.layers = airLayers(here, AIR.levels.map(([, usual], k) => air.ups[k].length > j ? air.ups[k][i] + (air.ups[k][j] - air.ups[k][i]) * part : usual), air.known);
+        air.here = here; air.spot = [...tip]; air.at = when;
+        // The same layers everywhere, with more or less cloud in them: a small picture for the shader.
+        const cells = new Uint8Array(n * n * 4);
+        air.rows.forEach((row, k) => cells.set([...['low', 'middle', 'ice'].map(name => layers[name] ? Math.max(...layers[name].from.map(from => value(row, from))) * 2.55 : 0), Math.min(1, Math.sqrt(value(row, 'precipitation') / 8)) * 255], k * 4));
+        // Where it rains, there is a cloud, also if the wide grid has missed it.
+        if (here.precipitation > .15 && layers.low) for (const k of [0, 1, n, n + 1]) cells[(y * n + x + k) * 4] = Math.max(cells[(y * n + x + k) * 4], 150);
+        land.field ||= airPicture(n, n, null, gl.CLAMP_TO_EDGE, gl.LINEAR);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, land.field); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, n, n, 0, gl.RGBA, gl.UNSIGNED_BYTE, cells);
+        land.fieldOf = air; showAir();
+    }
+    // Heights change slowly, never in one step.
+    const { low, middle, ice } = air.here.layers, base = low ? low.foot : air.here.floor + 1500, goal = { foot: base, head: low ? low.head : base + 500 };
+    goal.sheet = Math.max(middle ? middle.foot : 4600, goal.head + 200); goal.top = Math.max(ice ? ice.foot : 10500, goal.sheet + 800);
+    for (const name in goal) air[name] = air[name] === undefined ? goal[name] : air[name] + between(-15, goal[name] - air[name], 15);
+    return air;
+}
+// Where the clouds are, in metres above the sea: up to three layers, from the cover at every pressure.
+function airLayers(here, ups, known) {
+    const { floor } = here, damp = 125 * Math.max(0, here.temperature_2m - here.dew_point_2m), storm = here.code >= 95, found = {};
+    const names = AIR.levels.map(([p]) => `cloud_cover_${p}hPa`), rows = names.map((name, k) => ({ name, up: ups[k], cover: here[name] })).filter(({ up }) => up > floor + 60), list = [];
+    if (known) for (let k = 0; k < rows.length; k++) {
+        const { cover } = rows[k];
+        if (cover < 8 || cover < (rows[k - 1]?.cover ?? 0) || cover <= (rows[k + 1]?.cover ?? 0)) continue;
+        // It ends where there is clearly less cloud than in its middle.
+        const least = cover * .6, edge = (a, b) => a.up + (b.up - a.up) * between(0, (a.cover - least) / Math.max(1, a.cover - b.cover), 1);
+        let a = k, b = k;
+        while (a > 0 && rows[a - 1].cover >= least) a--;
+        while (b < rows.length - 1 && rows[b + 1].cover >= least) b++;
+        if (list.length && list[list.length - 1].last >= a) continue;
+        // The bottom is halfway between that edge and the thickest part: closest to what 18 airports reported (about 500 ft off).
+        list.push({ foot: ((a ? edge(rows[a], rows[a - 1]) : Math.max(floor + 120, Math.min(rows[a].up, floor + damp))) + rows[k].up) / 2, head: b < rows.length - 1 ? edge(rows[b], rows[b + 1]) : rows[b].up, middle: rows[k].up, cover, last: b, from: rows.slice(a, b + 1).map(row => row.name) });
+    }
+    if (!known || !list.length && here.cloud_cover_low > 50) {      // only the three wide bands are known: low clouds begin where rising air has cooled down enough
+        if (here.cloud_cover_low > 3) list.push({ foot: floor + between(200, damp, 2300), head: floor + between(200, damp, 2300) + 650 + 9 * here.cloud_cover_low, middle: floor + 1500, cover: here.cloud_cover_low, from: ['cloud_cover_low'] });
+        if (here.cloud_cover_mid > 3) list.push({ foot: 4600, head: 5000, middle: 4600, cover: here.cloud_cover_mid, from: ['cloud_cover_mid'] });
+    }
+    found.low = list.find(({ foot }) => foot < 5000);
+    // How much of the sky low clouds cover in all is known better than at one pressure.
+    if (found.low && found.low.foot < floor + 2500) { found.low.from = [...new Set([...found.low.from, 'cloud_cover_low'])]; found.low.cover = Math.max(found.low.cover, here.cloud_cover_low); }
+    if (found.low) { found.low.head = Math.max(found.low.head, found.low.foot + (storm ? 5500 : 380)); found.low.foot = Math.max(found.low.foot, floor + 90); }
+    const above = list.filter(one => one !== found.low && (!found.low || one.middle > found.low.head + 150));
+    const middle = above.filter(one => one.middle < 7500).sort((a, b) => b.cover - a.cover)[0], ice = above.filter(one => one.middle >= 7500).sort((a, b) => b.cover - a.cover)[0];
+    if (middle) found.middle = { ...middle, foot: middle.middle };
+    if (ice) found.ice = { ...ice, foot: ice.middle }; else if (here.cloud_cover_high > 8) found.ice = { foot: 11000, cover: here.cloud_cover_high, from: ['cloud_cover_high'] };
+    return found;
+}
+const airy = name => land.airy ? land.air[name] : land[name];
+function airWords() {
+    const { air } = three, h = air?.here;
+    if (!three.airOn) return '';
+    if (three.thin > 2) return 'Weather: too much for this device';
+    if (air?.failed) return 'No weather for this time';
+    if (!h) return 'Loading weather…';
+    const { low, middle, ice } = h.layers, cover = 100 - 100 * [low, middle, ice].reduce((clear, one, i) => clear * (1 - (one?.cover || 0) / 100 * (i > 1 ? .6 : 1)), 1), sky = cover > 85 ? 'Overcast' : cover > 50 ? 'Cloudy' : cover > 15 ? 'Some clouds' : low || middle || ice ? 'Few clouds' : 'Clear sky';
+    // Above the sea, like the altitude of the aircraft.
+    const high = metres => feet(Math.round(metres / FOOT_M / 100) * 100), where = [low && `${high(low.foot)} to ${high(low.head)}`, middle && high(middle.foot), ice && high(ice.foot)].filter(Boolean).join(', ');
+    const more = h.code >= 95 ? 'thunderstorm' : h.snowfall > .05 ? 'snow' : h.precipitation > 4 ? 'heavy rain' : h.precipitation > .15 ? h.precipitation > 1 ? 'rain' : 'light rain' : h.visibility < 1000 ? 'fog' : h.visibility < 6000 ? 'haze' : '', dry = /rain|snow/.test(more) && air.foot !== undefined && three.tip[2] > rainTop(air) ? ' below' : '';
+    return (more ? `${sky === 'Clear sky' ? more[0].toUpperCase() + more.slice(1) : `${sky}, ${more}`}${dry}${more === 'haze' || more === 'fog' ? ` up to ${high(h.hazy)}` : ''}` : sky) + (where ? `. Clouds at ${where}` : '');
+}
+function showAir() {
+    setText('three-sky', airWords()); $('three-sky').hidden = !three.airOn;
+    $('three-weather').setAttribute('aria-pressed', String(three.airOn)); $('three-air-credit').hidden = $('three-air-long').hidden = !three.airOn;
+}
+function airPicture(wide, high, cells, wrap, kind) {
+    const { gl } = land, made = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, made); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, wide, high, 0, gl.RGBA, gl.UNSIGNED_BYTE, cells);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(side => gl.texParameteri(gl.TEXTURE_2D, side, wrap)); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(size => gl.texParameteri(gl.TEXTURE_2D, size, kind));
+    return made;
+}
+function changed(text, ...pairs) {
+    for (const [from, to] of pairs) { if (!text.includes(from)) throw new Error('Weather: ' + from); text = text.replace(from, () => to); }
+    return text;
+}
+function startAir() {
+    const { gl } = land, size = 256, plain = new Uint8Array(size * size), cells = new Uint8Array(size * size * 4).fill(255);
+    for (let i = 0; i < plain.length; i++) plain[i] = Math.random() * 256;
+    for (let y = 0, k = 0; y < size; y++) for (let x = 0; x < size; x++, k += 4) { cells[k] = plain[y * size + x]; cells[k + 1] = plain[(y + 17) % size * size + (x + 37) % size]; cells[k + 2] = 0; }
+    const drops = new Float32Array(1400 * 6 * 5);
+    for (let i = 0; i < 1400; i++) { const seed = [Math.random(), Math.random(), Math.random()]; [[-1, 0], [1, 0], [-1, 1], [-1, 1], [1, 0], [1, 1]].forEach((corner, k) => drops.set([...seed, ...corner], (i * 6 + k) * 5)); }
+    const air = land.air = { far: laterProgram(gl, ['spot', 'rise'], FAR_VERTEX, FAR_FRAGMENT), sky: laterProgram(gl, ['corner'], SKY_VERTEX, AIR_FRAGMENT), lay: laterProgram(gl, ['corner'], LAY_VERTEX, LAY_FRAGMENT), drop: laterProgram(gl, ['seed', 'corner'], DROP_VERTEX, DROP_FRAGMENT),
+        noise: airPicture(size, size, cells, gl.REPEAT, gl.LINEAR),
+        // The path and the aircraft disappear in clouds as well.
+        line: laterProgram(gl, ['from', 'to', 'tint', 'corner'], changed(LINE_VERTEX, ['void main() {', 'varying vec4 there; void main() { vec3 pa = vec3(from.xy - eye.xy, from.z * tall - eye.z), pb = vec3(to.xy - eye.xy, to.z * tall - eye.z);'],
+            ['if (a.w < near) a = mix(', 'if (a.w < near) pa = mix(pa, pb, (near - a.w) / (b.w - a.w)); else if (b.w < near) pb = mix(pb, pa, (near - b.w) / (a.w - b.w));\n    if (a.w < near) a = mix('],
+            ['along = vec3(corner.x < .5 ? -past', 'there = corner.x < .5 ? vec4(pa, 1.) / a.w : vec4(pb, 1.) / b.w;\n    along = vec3(corner.x < .5 ? -past']), AIR_SEEN + changed(LINE_FRAGMENT, ['void main() {', 'varying vec4 there; void main() {'], ['alpha * opaque * fade)', 'alpha * opaque * fade * (alpha > 0. ? clearTo(there.xyz / there.w) : 0.))'])),
+        plane: laterProgram(gl, ['spot', 'normal', 'tint', 'uv'], PLANE_VERTEX, AIR_SEEN + changed(PLANE_FRAGMENT, ['void main() {', 'void main() { float seen = max(.16, clearTo(-toward));'], ['.06, outline)', '.06, outline * seen)'], ['vec4(shown, solid)', 'vec4(mix(murk, shown, seen), solid)'])), drops: gl.createBuffer(), frame: gl.createFramebuffer(), deep: gl.createRenderbuffer(), wide: 0, high: 0, drift: [0, 0, 0] };
+    gl.bindBuffer(gl.ARRAY_BUFFER, air.drops); gl.bufferData(gl.ARRAY_BUFFER, drops, gl.STATIC_DRAW);
+    return air;
+}
+function dropAir({ gl, air, field }) {
+    if (field) gl.deleteTexture(field);
+    if (!air) return;
+    [air.far, air.sky, air.lay, air.drop, air.line, air.plane].forEach(({ program }) => gl.deleteProgram(program)); [air.noise, air.ground, air.picture].forEach(picture => picture && gl.deleteTexture(picture));
+    gl.deleteBuffer(air.drops); gl.deleteFramebuffer(air.frame); gl.deleteRenderbuffer(air.deep);
+}
+// What the weather does to the light: under thick clouds it is grey, and the sun throws no shadows.
+function airLight(light) {
+    const here = three.airOn && three.thin < 3 && three.air?.base === three.base && three.air.here;
+    if (!here) return light;
+    const grow = airGrown(performance.now()), cover = grow * between(0, (here.layers.low?.cover || 0) / 100 * .75 + (here.layers.middle?.cover || 0) / 100 * .35 - .1, 1), grey = c => { const g = dot(c, [.3, .59, .11]); return c.map(v => v + (g * .92 - v) * cover * .65); };
+    return { ...light, haze: grey(light.haze), ground: light.ground.map(v => v * (1 - .38 * cover)), sunny: [...light.sunny.slice(0, 3), light.sunny[3] * (1 - .75 * cover)] };
+}
+const airGrown = now => three.air?.born ? ease(between(0, (now - three.air.born) / 1200, 1)) : 0;
+// The clouds are painted beside the view and before it. In the middle of it the chip would have to put half a view aside and
+// take it up again, and the chips of phones and TVs are very slow at that.
+function paintAir(now) {
+    land.airy = land.stale = false;
+    if (!three.airOn || three.thin > 2) return false;
+    // Its programs are prepared beside everything else, already while the view opens.
+    if (!land.air) try { startAir(); } catch (error) { console.warn(error); three.thin = 3; showAir(); return false; }
+    if (three.opening) return false;
+    const air = airNow();
+    if (!air) return false;
+    // A device that cannot draw the weather still shows everything else.
+    try { if (!['far', 'sky', 'lay', 'drop', 'line', 'plane'].map(name => readyProgram(land.gl, land.air[name])).every(Boolean)) return true; } catch (error) { console.warn(error); three.thin = 3; showAir(); return false; }
+    air.born ||= now;
+    const { gl } = land, chip = land.air, { here } = air, light = three.light, { haze, ground: bright } = airLight(light), canvas = $('three-canvas'), grow = airGrown(now);
+    const level = three.posing ? 0 : three.thin, full = cam.wide * three.dots, tall = cam.high * three.dots, size = Math.min(.6, Math.sqrt(AIR.sizes[level] / (full * tall))), wide = Math.max(2, Math.round(full * size)), high = Math.max(2, Math.round(tall * size));      // not from the canvas: that one changes with every start and stop
+    if (chip.wide !== wide || chip.high !== high) {
+        [chip.ground, chip.picture].forEach(picture => picture && gl.deleteTexture(picture));
+        gl.activeTexture(gl.TEXTURE0);
+        chip.ground = airPicture(wide, high, null, gl.CLAMP_TO_EDGE, gl.NEAREST); chip.picture = airPicture(wide, high, null, gl.CLAMP_TO_EDGE, gl.LINEAR);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, chip.deep); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, wide, high);
+        chip.wide = wide; chip.high = high; chip.turn = 0;
+    }
+    // Clouds change slowly: a slower device makes their picture anew only for every second or third picture of the view, and a 120 Hz screen for every second.
+    const fresh = !(chip.turn % (AIR.every[level] + (three.usual < 12 ? 1 : 0))) || !!three.posing; chip.turn = fresh ? 1 : chip.turn + 1;
+    if (fresh) {
+    // How far away the ground is, for every point of the small picture.
+    gl.bindFramebuffer(gl.FRAMEBUFFER, chip.frame); gl.viewport(0, 0, wide, high); gl.disable(gl.BLEND);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, chip.ground, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, chip.deep);
+    gl.clearColor(1, 1, 1, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.clearColor(0, 0, 0, 0);
+    useProgram(chip.far, land.spots, [2]); gl.enableVertexAttribArray(1); land.arrays = 2;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.corners); gl.uniformMatrix4fv(chip.far.look, false, cam.look); gl.uniform1f(chip.far.tall, cam.tall);
+    for (const tile of land.list) {
+        gl.uniform4f(chip.far.tile, tile.west, tile.north, tile.size, cam.z);
+        gl.bindBuffer(gl.ARRAY_BUFFER, tile.mesh || land.flat); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+        drawTile(tile, 12);
+    }
+    }
+    // The clouds.
+    const { right, down, ahead, lens, midX, midY } = cam, at = chip.sky, mix = (x, y) => ahead.map((v, i) => v + right[i] * x + down[i] * y);
+    if (fresh) gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, chip.picture, 0);
+    gl.disable(gl.DEPTH_TEST);
+    useProgram(at, land.screen, [2]);
+    gl.uniform3f(at.middle, ...mix((cam.wide / 2 - midX) / lens, (cam.high / 2 - midY) / lens)); gl.uniform3f(at.across, ...right.map(v => v * cam.wide / 2 / lens)); gl.uniform3f(at.upward, ...down.map(v => -v * cam.high / 2 / lens));
+    [[at.noise, chip.noise], [at.field, land.field], [at.ground, chip.ground]].forEach(([place, picture], i) => { gl.activeTexture(gl.TEXTURE5 + i); gl.bindTexture(gl.TEXTURE_2D, picture); gl.uniform1i(place, 5 + i); });
+    const n = AIR.grid, edge = 1 / n, day = light.night < .5, from = day ? light.sun : light.moon, up = Math.max(.12, from[2]), flat = Math.sqrt(1 - up * up) / (Math.hypot(from[0], from[1]) || 1), low = light.low * (1 - light.night);
+    const clear = here.visibility < 15000 ? 3 / Math.max(250, here.visibility) * (1 - between(0, (here.visibility - 6000) / 9000, 1)) : 0;
+    // From above, the rain and haze below the clouds would fill the gaps between them with grey, and all would look like one smear.
+    const over = here.layers.low ? between(0, (cam.z / cam.tall - air.foot) / Math.max(1, air.head - air.foot), 1) : 0;
+    const within = here.layers.low && cam.z > air.foot * cam.tall && cam.z < air.head * cam.tall;
+    const share = place => {
+        gl.uniform4f(place.area, air.west - air.wide / (n - 1) / 2, air.north - air.high / (n - 1) / 2, (1 - edge) / air.wide, (1 - edge) / air.high);
+        gl.uniform3f(place.airEye, cam.x, cam.y, cam.z); gl.uniform1f(place.airTall, cam.tall); gl.uniform1f(place.airGrow, grow);
+        gl.uniform4f(place.levels, air.foot, air.head, air.sheet, air.top);
+        gl.uniform4f(place.mist, clear * grow * (1 - .5 * over), .00022 * grow * (1 - .92 * over), between(0, (here.layers.low?.cover || 0) / 100, 1) * .7, here.hazy);
+    };
+    share(at);
+    gl.uniform3f(at.sun, from[0] * flat, from[1] * flat, up);
+    const storm = here.code >= 95 ? .72 : 1 - .2 * between(0, here.precipitation / 4, 1), whole = light.ground;
+    // Inside a cloud the light comes from all sides and is grey, also when the sun is low.
+    const calm = within ? .75 : 0, greyer = list => { const own = dot(list, [.3, .59, .11]); return list.map(v => v + (own - v) * calm); };
+    const warm = whole.map((v, i) => (v + (light.haze[i] * 1.05 - v) * low * .6) * .66 * storm), cold = whole.map((v, i) => v * [.43, .455, .49][i] * storm);
+    const sunlight = greyer(warm), skylight = greyer(cold);
+    gl.uniform3f(at.sunlight, ...sunlight); gl.uniform3f(at.skylight, ...skylight);
+    gl.uniform3f(at.haze, ...greyer(haze)); gl.uniform1f(at.reach, cam.reach); gl.uniform1f(at.steps, within ? [38, 38, 26][level] : AIR.steps[level]); gl.uniform2f(at.dots, wide, high); gl.uniform1f(at.even, Math.max(low * .25, light.night * .6));      // more steps inside the clouds
+    if (fresh) gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    // Between two pictures of the clouds the view turns on: the edges have to be where that picture was made.
+    if (fresh) chip.seen = [mix((cam.wide / 2 - midX) / lens, (cam.high / 2 - midY) / lens), right.map(v => v * cam.wide / 2 / lens), down.map(v => -v * cam.high / 2 / lens), [cam.x, cam.y, cam.z]];
+    gl.useProgram(chip.lay.program); share(chip.lay); gl.uniform1i(chip.lay.noise, 5); gl.uniform1i(chip.lay.field, 6); gl.uniform1i(chip.lay.ground, 7);
+    ['middle', 'across', 'upward', 'airEye'].forEach((name, i) => gl.uniform3f(chip.lay[name], ...chip.seen[i])); gl.uniform3f(chip.lay.sun, from[0] * flat, from[1] * flat, up);
+    for (const place of [chip.line, chip.plane]) {
+        gl.useProgram(place.program); gl.uniform1i(place.noise, 5); gl.uniform1i(place.field, 6); share(place);
+        gl.uniform3f(place.murk, ...skylight.map((v, i) => v * .82 + sunlight[i] * .4));
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, canvas.width, canvas.height); gl.enable(gl.DEPTH_TEST);
+    land.airy = true; land.stale = !fresh;      // the last picture before a rest is always a fresh one
+    return grow < 1;
+}
+// Laid over the view, when ground and sky are there.
+function layAir() {
+    if (!land.airy) return;
+    const { gl, air: chip } = land, { wide, high } = chip;
+    gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    useProgram(chip.lay, land.screen, [2]); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, chip.picture); gl.uniform1i(chip.lay.air, 0); gl.uniform2f(chip.lay.one, 1 / wide, 1 / high);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
+}
+// Rain and snow close to the camera, below the clouds and in them. In front of everything, so it is drawn last.
+// How high rain is seen, in metres: below its cloud and in the lowest third of it. Above that there is none, also below a second, higher layer.
+const rainTop = air => air.here.layers.low ? air.foot + (air.head - air.foot) * .35 : air.sheet;
+function drawDrops(dt) {
+    const { air } = three, chip = land.air, was = land.eye; land.eye = [cam.x, cam.y, cam.z];
+    if (!land.airy || three.posing?.done || three.mode === 'all' || !(air.here.precipitation > .15) || cam.z > rainTop(air) * cam.tall) return false;
+    const { gl } = land, { here } = air, at = chip.drop, snow = here.snowfall > .05, room = snow ? 20 : 24, share = airGrown(performance.now()) * between(0, (rainTop(air) - cam.z / cam.tall) / 150, 1) * between(.12, Math.sqrt(here.precipitation / 6), 1);
+    // Drops fall, and the camera flies through them. A third of its speed is enough: more would be a blur.
+    const own = was ? land.eye.map((v, i) => between(-70, (v - was[i]) / dt * 1000 * .33, 70)) : [0, 0, 0], speed = land.wind = (land.wind || own).map((v, i) => v + (own[i] - v) * Math.min(1, dt / 300)), fall = [-speed[0], -speed[1], -speed[2] - (snow ? 1.6 : 9)];
+    chip.drift = chip.drift.map((v, i) => ((v + fall[i] * dt / 1000) % room + room) % room);
+    useProgram(at, chip.drops, [3, 2]);
+    gl.uniformMatrix4fv(at.look, false, cam.look); gl.uniform3f(at.drift, ...chip.drift); gl.uniform3f(at.streak, ...fall.map(v => v * (snow ? .008 : .035)));
+    gl.uniform2f(at.half_, cam.wide / 2, cam.high / 2); gl.uniform1f(at.room, room); gl.uniform1f(at.share, share); gl.uniform1f(at.width, snow ? 2.2 : 1.1);
+    const glow = .35 + .65 * dot(three.light.ground, [.3, .59, .11]); gl.uniform4f(at.paint, .86 * glow, .9 * glow, .95 * glow, snow ? .85 : .5);
+    gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.TRIANGLES, 0, 1400 * 6); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    return true;
+}
+$('three-weather').addEventListener('click', () => {
+    three.airOn = !three.airOn; three.thin = onTv ? 2 : 1; three.worst = three.heavy = 0; three.fails = {};
+    localStorage.setItem('weather3d', three.airOn ? 'on' : 'off');
+    if (three.air?.failed) three.air = null;
+    if (three.air) three.air.born = 0;
+    showAir(); redrawThree();
+});
+showAir();
 
 /* ---------- The flight path ---------- */
 const STRIP = 12;            // numbers per corner: from, to, colour, which corner
@@ -5458,13 +5992,13 @@ function buildTip(last, ink) {
     return flown;
 }
 function drawPath() {
-    const { gl, line, curtain } = land, { lines, pb } = three, halo = window.isNightNow() ? [.02, .05, .08, 1] : [.05, .08, .1, 1];
+    const { gl, curtain } = land, line = airy('line'), { lines, pb } = three, halo = window.isNightNow() ? [.02, .05, .08, 1] : [.05, .08, .1, 1];
     const last = pb ? pb.three.at : three.points.length - 1, flown = buildTip(last, [1, 1, 1]);      // the point before the aircraft
     gl.enable(gl.BLEND); gl.depthMask(false);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.strips);
     const strip = (at, name, from, to, values = {}) => {
         const one = lines.get(name), count = Math.min(to, one.count) - from;
-        if (count <= 0) return;
+        if (count <= 0 || at === curtain && land.airy) return;      // no curtain in the clouds
         useProgram(at, one.buffer, [3, 3, 4, 2]);
         gl.uniformMatrix4fv(at.look, false, cam.look);
         gl.uniform3f(at.eye, cam.x, cam.y, cam.z); gl.uniform1f(at.tall, cam.tall);
@@ -5480,7 +6014,7 @@ function drawPath() {
     // Close to the aircraft the lines step back, so that it can be seen.
     const seen = onScreen(raised(three.tip)), away = seen ? .12 + .88 * ease(between(0, Math.log(seen[2] / chaseDepth() / 1.5) / 3, 1)) : 1;
     // From the ground up: the line and the spot on the ground, the curtain, then the path itself.
-    strip(line, 'shade', 0, three.shades[last] || 0, { width: 2, opaque: .45, lift: .02 });
+    strip(line, 'shade', 0, three.shades[last] || 0, { width: 4.5, soft: 2, opaque: .34, lift: .02 });
     strip(line, 'tip', 3, 4, { width: 13, cap: 1, opaque: .35, lift: .02, paint: [0, 0, 0, 1] });
     strip(curtain, 'path', 0, flown, { opaque: away });
     strip(curtain, 'tip', 1, 2, { opaque: away });
@@ -6145,7 +6679,7 @@ function turns() {
 }
 // The aircraft at its place, with its real direction, climb and bank. Always the same size on the screen.
 function drawPlane(dt = 0) {
-    const { gl, plane: at } = land, inside = three.mode === 'inside', tip = inside ? [cam.x, cam.y, cam.z].map((v, i) => v - three.seatAt[i]) : raised(three.tip), seen = inside ? [0, 0, 20] : onScreen(tip);
+    const { gl } = land, at = airy('plane'), inside = three.mode === 'inside', tip = inside ? [cam.x, cam.y, cam.z].map((v, i) => v - three.seatAt[i]) : raised(three.tip), seen = inside ? [0, 0, 20] : onScreen(tip);
     three.paint ||= paintOf('');
     if (!seen) return;
     if (three.body?.model !== three.model || three.body.paint !== three.paint) buildBody();
@@ -6231,7 +6765,7 @@ function makeNames() {
 }
 // Where the title and the buttons are, as [middle, middle, width, height].
 function boxes() {
-    const [title, year, north, photo] = ['three-about', 'three-year', 'three-north', 'three-photo'].map(id => $(id).getBoundingClientRect());
+    const [title, year, north, photo] = ['three-about', 'three-year', 'three-north', 'three-weather'].map(id => $(id).getBoundingClientRect());
     return [[0, 0, title.right, title.bottom + 20], [year.left, 0, cam.wide, year.bottom], [photo.left, 0, cam.wide, photo.bottom], [north.left, north.top, cam.wide, north.bottom]].map(([l, t, r, b]) => [(l + r) / 2, (t + b) / 2, r - l, b - t]);
 }
 function placeNames(moving) {
@@ -6271,10 +6805,10 @@ function measure() {
     const foot = posing ? posing.foot : high - $('three-foot').offsetTop, top = posing ? 24 : Math.min(70, high * .12);
     three.sized = true; three.boxes = null;
     if (!wide || !high) return;
-    three.dots = Math.min(2, devicePixelRatio || 1); three.ratio = three.dots * three.quality;
+    three.dots = Math.min(2, devicePixelRatio || 1, Math.max(.5, Math.sqrt((onTv ? 1.6e6 : 6e6) / (wide * high)))); three.ratio = three.dots * three.quality;
     if (posing) three.dots = three.ratio = 2;
     // One picture point per screen point or a little more, whatever the screen.
-    three.fine = devicePixelRatio >= 1.5 ? .8 : 1;
+    three.fine = (devicePixelRatio >= 1.5 ? .8 : 1) * (onTv ? 1.25 : 1);
     canvas.width = Math.round(wide * three.ratio); canvas.height = Math.round(high * three.ratio);
     Object.assign(cam, { wide, high, foot, top, midX: wide / 2, midY: top + (high - foot - top) / 2 });
     cam.lens = lensNow();
@@ -6617,18 +7151,19 @@ function drawThree() {
     if (three.opening) busy = opened(now) || busy;
     if (inside) { if (three.seat !== 'cockpit') { lookMatrix(.2, 600); drawPlane(dt); } drawFrame(); }      // a part of the wing can be very close
     else if (!three.opening?.drawn) { drawPath(); drawPlane(dt); }
+    if (land.airy && drawDrops(dt)) busy = true;
     if (three.opening) three.opening.drawn = true;      // once, so that everything is ready; more would only slow down the loading
     // The aircraft moves on: the next picture when that can be seen, at most as fast as the screen can.
     // Rotors and propellers need 30 pictures a second. A device that is too slow for that shows them only while something moves.
     const spinning = turns() && three.saving === 1 && !(three.toil > 60);
     if (spinning && !three.moving) three.toil = (three.toil ?? 33) * .95 + dt * .05;
-    const wait = Math.min(pace > 0 ? 300 / pace : Infinity, spinning ? 25 : Infinity, three.light?.lamps > 0 && !three.lost && three.saving > .7 ? Math.max(25, blink(performance.now()).next + 5) : Infinity);
+    const wait = Math.min(land.stale ? 40 : Infinity, pace > 0 ? 300 / pace : Infinity, spinning ? 25 : Infinity, three.light?.lamps > 0 && !three.lost && three.saving > .7 ? Math.max(25, blink(performance.now()).next + 5) : Infinity);
     three.moving = busy || wait < 20;
     resolve(three.moving || !!grip);
     if (three.posing) {
         // Everything has to be there and at rest for a moment: ground, hills and the lights of the towns.
         const time = performance.now(), { from } = three.posing;
-        if (fades || land.waiting + land.pictures + land.heights + land.arrived.length + land.asking + land.homing) three.posing.quiet = time;
+        if (fades || land.waiting + land.pictures + land.heights + land.arrived.length + land.asking + land.homing + (land.airing ? 1 : 0)) three.posing.quiet = time;
         clearTimeout(three.later);
         if (time - from > 20000 || time - from > 500 && time - (three.posing.quiet || 0) > 350) printCard();      // right after drawing: later the picture is gone
         else three.later = setTimeout(redrawThree, 60);
@@ -6675,13 +7210,30 @@ function lookAhead() {
 }
 function redrawThree() { if (!three.frame) three.frame = requestAnimationFrame(drawThree); }
 // A device that cannot keep up draws fewer points, but only while something moves: at rest the picture is always sharp.
+three.plain = onTv;
 function watchPace(dt) {
     // The share of late pictures. A short hitch, like pictures being loaded, does not count.
     const now = performance.now();
-    three.late = (three.late ?? 0) * .97 + (dt > 30 ? .03 : 0);
-    if (three.late > .5 && three.saving > .85) {
+    three.late = (three.late ?? 0) * .97 + (dt > (land && land.waiting + land.pictures + land.heights + land.homing ? 60 : 30) ? .03 : 0);
+    // Only when it is really slow, and not just loading, there is no weather at all.
+    three.usual = (three.usual ?? 16.7) * .95 + dt * .05;
+    three.worst = land?.airy && !(land.waiting + land.pictures + land.heights + land.homing) ? (three.worst ?? 0) * .97 + (dt > 45 ? .03 : 0) : 0;
+    const calm = land && !(land.waiting + land.pictures + land.heights + land.homing), tries = three.fails?.[three.thin - 1] || 0;
+    three.easy = land?.airy && three.thin > (canHover && !onTv ? 0 : 1) && tries < 3 && dt < 19 ? (three.easy || 0) + dt : Math.max(0, (three.easy || 0) - dt * 4);
+    three.slow = land && !(land.waiting + land.pictures + land.heights + land.homing) ? (three.slow ?? 0) * .97 + (dt > 21 ? .03 : 0) : (three.slow ?? 0);
+    if (three.easy > 2500 * 3 ** tries) { three.thin--; three.easy = three.heavy = 0; }
+    three.heavy = land?.airy && calm ? (three.heavy ?? 0) * .97 + (dt > 21 ? .03 : 0) : 0;
+    if (three.heavy > .5 && three.thin < 2 && (three.plain ?? true)) {      // below about 48 pictures a second: simpler clouds first, all else stays sharp
+        (three.fails ||= {})[three.thin] = (three.fails[three.thin] || 0) + 1;
+        three.thin++; three.heavy = three.late = 0; three.easy = 0;
+    } else if (three.slow > .5 && !three.plain) {      // then plainer ground, before anything gets less sharp
+        three.plain = true; three.slow = three.late = three.heavy = 0; three.fails = {};
+    } else if (three.late > .5 && three.saving > (cam.wide * cam.high * three.dots ** 2 > 3e6 ? .5 : .85)) {
         three.saving = Number((three.saving * .8).toFixed(3)); three.late = 0;
         three.savedAt = now; three.patience = Math.min(120000, (three.patience || 3000) * 2);
+    } else if (three.late > .5 && land?.airy) {      // still too slow: coarser clouds, then none
+        if (three.worst > .5) { three.thin++; three.worst = 0; showAir(); }
+        three.late = 0;
     } else if (three.late > .5 && land?.homed) {      // still too slow: fewer buildings, then none
         three.fewer = (three.fewer || 0) + 1; three.late = 0;
     } else if (three.saving < 1 && three.late < .1 && now - three.savedAt > three.patience) {      // fast enough again: back to sharp
@@ -6689,7 +7241,12 @@ function watchPace(dt) {
     }
 }
 function resolve(moving) {
-    const quality = moving ? three.saving : 1;
+    const now = performance.now();
+    if (moving) three.movedAt = now;
+    // Sharp again only after a real rest: every change makes the whole canvas anew.
+    const soon = !moving && three.saving < 1 && now - (three.movedAt || 0) < 500;
+    if (soon) { clearTimeout(three.sharpen); three.sharpen = setTimeout(redrawThree, 520); }
+    const quality = moving || soon ? three.saving : 1;
     if (quality === three.quality) return;
     three.quality = quality; three.sized = false;
     if (!moving) redrawThree();
@@ -6983,7 +7540,8 @@ $('three-close').addEventListener('click', () => $('three').close());
 /* ---------- Postcard ---------- */
 /* A picture of this moment with the flight, its type and route, height, speed and date. It never shows the receiver,
    the distance to it or the names on the map, and nothing is sent anywhere: the browser draws it. */
-const POSTCARDS = { tall: { wide: 540, high: 675, foot: 158 }, broad: { wide: 800, high: 450, foot: 108 } };
+const POSTCARDS = { tall: { wide: 540, high: 675, foot: 176 }, broad: { wide: 800, high: 450, foot: 124 } };
+const SIGNED = 'Shot in My Sky';
 let postcard = null;       // { file, url }
 function pose(shape) {      // without a shape: back to the screen
     const near = three.depthGoal / chaseDepth();
@@ -7062,10 +7620,14 @@ function printCard() {
         write(about, wide - 24, y + 30, 15, 380, { ...soft, align: 'right' }); write(numbers, wide - 24, y + 56, 15, 350, { ...soft, align: 'right' });
     }
     // The pictures belong to others, so their credit goes along.
-    const { data, licence } = LOOKS[three.year], credit = `Satellite: EOxCloudless ${three.year} (cloudless.eox.at) by EOX, contains modified Copernicus Sentinel data ${data}, CC ${licence} 4.0.${$('three-towns').hidden ? '' : ' City lights: NASA GIBS.'} Buildings: OpenFreeMap © OpenMapTiles, data from OpenStreetMap, and VIDA (Google, Microsoft, OpenStreetMap; ODbL). Hills: Terrain Tiles (USGS, Copernicus EU-DEM and others).`;
+    const { data, licence } = LOOKS[three.year], credit = `Satellite: EOxCloudless ${three.year} (cloudless.eox.at) by EOX, contains modified Copernicus Sentinel data ${data}, CC ${licence} 4.0.${$('three-towns').hidden ? '' : ' City lights: NASA GIBS.'}${land?.airy ? ' Weather: Open-Meteo.com (CC BY 4.0), clouds are drawn.' : ''} Buildings: OpenFreeMap © OpenMapTiles, data from OpenStreetMap, and VIDA (Google, Microsoft, OpenStreetMap; ODbL). Hills: Terrain Tiles (USGS, Copernicus EU-DEM and others).`;
     pen.font = '400 9px "B612", sans-serif'; pen.fillStyle = '#b4bec3'; pen.textAlign = 'left';
     const rows = credit.split(' ').reduce((list, word) => { const longer = `${list[list.length - 1]} ${word}`.trim(); if (pen.measureText(longer).width > wide - 48) list.push(word); else list[list.length - 1] = longer; return list; }, ['']);
     rows.forEach((row, i) => pen.fillText(row, 24, high - 14 - (rows.length - 1 - i) * 12));
+    // Where it was taken, just above the credits.
+    pen.save(); pen.translate(24, high - 14 - rows.length * 12 - 11); pen.scale(.5, .5); pen.fillStyle = '#ffd27a';
+    pen.fill(new Path2D('M21 10.6 14.5 10 9.5 2H7.6l2.2 8H5L3 7.6H1.6L2.7 12l-1.1 4.4H3L5 14h4.8l-2.2 8h1.9l5-8 6.5-.6c1.9-.2 1.9-2.6 0-2.8Z')); pen.restore();
+    write(SIGNED, 40, high - 14 - rows.length * 12 - 1.5, 10.5, wide - 64, { weight: 700, colour: '#fff' });
     card.toBlob(blob => {
         if (three.posing !== posing || !blob) return;
         const day = new Date(time), file = new File([blob], `${name.replace(/[^\w-]+/g, '-')}-${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}.jpg`, { type: 'image/jpeg' });
