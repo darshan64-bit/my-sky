@@ -13,6 +13,7 @@ your settings and history stay.
   is saved on the computer that runs My Sky. A slow device shows simpler clouds, or none if it is far
   too slow.
 - Large screens and TVs: the map is lighter to draw, a click may be a little beside the plane, and the pointer changes over a plane.
+- 3D: buildings that could not be loaded are asked for again until all are there. Before, an area could stay empty.
 - 3D is lighter to draw: fewer triangles for flat ground, and simpler ground on slow devices.
 - 3D: the credits are one small line.
 - A postcard says "Shot in My Sky" above the credits.

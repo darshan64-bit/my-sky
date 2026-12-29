@@ -5209,14 +5209,16 @@ function drawStars() {
 const HOMES = { far: 5200, high: 3000, most: [10, 5, 0], points: matchMedia('(pointer: coarse)').matches ? 1000000 : 1800000 };
 function homeBuilder() {      // runs on its own, without anything of this page
     let address = null;
-    const find = () => address ||= fetch('https://tiles.openfreemap.org/planet').then(answer => { if (!answer.ok) throw new Error('Buildings ' + answer.status); return answer.json(); }).then(about => about.tiles[0]).catch(error => { address = null; throw error; });
+    const find = () => address ||= fetch('https://tiles.openfreemap.org/planet', { signal: AbortSignal.timeout(12000) }).then(answer => { if (!answer.ok) throw new Error('Buildings ' + answer.status); return answer.json(); }).then(about => about.tiles[0]).catch(error => { address = null; throw error; });
     // The second list is one very large file with a table of contents. Only the few pieces that are needed are read.
     const BIG = 'https://data.source.coop/vida/google-microsoft-osm-open-buildings/pmtiles/goog_msft_osm.pmtiles', tables = new Map();
     let start = null;
-    const piece = async (from, long) => {
-        const answer = await fetch(BIG, { headers: { Range: `bytes=${from}-${from + long - 1}` }, signal: AbortSignal.timeout(20000) });
-        if (answer.status !== 206) throw new Error('More buildings ' + answer.status);
-        return answer.arrayBuffer();
+    const piece = async (from, long, again = 1) => {
+        try {
+            const answer = await fetch(BIG, { headers: { Range: `bytes=${from}-${from + long - 1}` }, signal: AbortSignal.timeout(20000) });
+            if (answer.status !== 206) throw new Error('More buildings ' + answer.status);
+            return await answer.arrayBuffer();
+        } catch (error) { if (!again) throw error; await new Promise(go => setTimeout(go, 1000)); return piece(from, long, again - 1); }
     };
     const unpack = async packed => new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
     const readTable = plain => {
@@ -5393,16 +5395,24 @@ function homeBuilder() {      // runs on its own, without anything of this page
         return { data, corners: new Uint32Array(corners), middles, firsts, ends, points: n };
     };
     onmessage = async ({ data: { id, z, x, y, metres } }) => {
+        if (!id) { find().catch(() => {}); begin().catch(() => {}); return; }      // only getting ready
         try {
             const drawn = async () => {
-                const answer = await fetch((await find()).replace('{z}', z).replace('{x}', x).replace('{y}', y));
+                const answer = await fetch((await find()).replace('{z}', z).replace('{x}', x).replace('{y}', y), { signal: AbortSignal.timeout(15000) });
                 if (!answer.ok && answer.status !== 404) throw new Error('Buildings ' + answer.status);
                 return answer.ok ? new Uint8Array(await answer.arrayBuffer()) : null;
             };
-            const [one, two] = await Promise.allSettled([drawn(), more(z, x, y)]);
+            const send = (one, two, more) => {
+                const [first, second] = [one, two].map(found => found?.value ? collect(found.value, metres) : []), made = build(join(first, second), metres);
+                postMessage({ id, ...made, more, part: !one || !two || !!(one.reason || two.reason) }, [made.data, made.corners.buffer, made.middles.buffer, made.firsts.buffer, made.ends.buffer]);
+            };
+            // The second list is slow at times: what the first one knows is shown meanwhile.
+            const both = [drawn(), more(z, x, y)].map(asked => asked.then(value => ({ value }), reason => ({ reason })));
+            const one = await both[0], early = await Promise.race([both[1], new Promise(go => setTimeout(go, 2500))]);
+            if (!early && one.value) send(one, null, true);
+            const two = await both[1];
             if (one.reason && two.reason) throw one.reason;
-            const [first, second] = [one, two].map(({ value }) => value ? collect(value, metres) : []), made = build(join(first, second), metres);
-            postMessage({ id, ...made, part: !!(one.reason || two.reason) }, [made.data, made.corners.buffer, made.middles.buffer, made.firsts.buffer, made.ends.buffer]);
+            send(one, two, false);
         } catch (error) { postMessage({ id, error: String(error) }); }
     };
 }
@@ -5411,17 +5421,28 @@ function askForHomes(home) {
     if (!three.builder) {
         const url = URL.createObjectURL(new Blob([`(${homeBuilder})()`], { type: 'text/javascript' }));
         three.builder = new Worker(url); three.asked = new Map(); three.askedCount = 0;
-        three.builder.onerror = error => { console.debug('Buildings:', error.message); three.noHomes = true; if (land) land.homing = 0; };
+        three.builder.onerror = error => {      // a new helper, but not again and again
+            console.debug('Buildings:', error.message);
+            three.builder.terminate(); three.builder = null; three.broken = (three.broken || 0) + 1; three.noHomes = three.broken > 3;
+            if (land) { land.homing = 0; land.homes.forEach(one => { one.asked = false; }); }
+            redrawThree();
+        };
         three.builder.onmessage = ({ data }) => {
-            const [one, own] = three.asked.get(data.id);
-            three.asked.delete(data.id);
+            const [one, own] = three.asked.get(data.id), first = !one.answered;
+            if (!data.more) three.asked.delete(data.id);
             if (land !== own) return;
-            own.homing--; one.asked = false;
-            if (data.error) { one.tries = (one.tries || 0) + 1; one.again = performance.now() + Math.min(120000, 4000 * 3 ** one.tries); console.debug(data.error); }
-            else one.made = data;
+            if (first) own.homing--;
+            one.answered = data.more; one.asked = !!data.more;
+            if (own.homes.get(tileKey(PICTURE_LEVEL, one.x, one.y)) !== one) return;
+            // Something is missing: again after 5, 10 and 15 seconds, later every minute.
+            one.missing = !data.more && !!(data.error || data.part);
+            if (one.missing) { const wait = (one.tries = (one.tries || 0) + 1) > 8 ? 60000 : Math.min(15000, 5000 * one.tries); one.again = performance.now() + wait; setTimeout(() => land === own && redrawThree(), wait + 50); }
+            if (data.error) console.debug(data.error);
+            else if (!data.part || !one.spots && !one.made) one.made = data;
             redrawThree();
         };
     }
+    if (!home) return three.builder.postMessage({ id: 0 });
     home.asked = true; land.homing++;
     three.asked.set(++three.askedCount, [home, land]);
     three.builder.postMessage({ id: three.askedCount, z: PICTURE_LEVEL, x: roundWorld(PICTURE_LEVEL, home.x), y: home.y, metres: three.base.size / 2 ** PICTURE_LEVEL });
@@ -5438,6 +5459,7 @@ function dropHome(home) { const { gl } = land; [home.spots, home.corners, home.f
 function drawHomes(now, bright, haze, night, sunny) {
     const { base } = three, { homes, round } = land, above = cam.z - groundAt(cam.x, cam.y) * cam.tall, most = HOMES.most[Math.min(2, three.fewer || 0)];
     land.homed = false;
+    if (!three.opening && !three.noHomes && !three.builder && above < HOMES.high * 1.8 && window.Worker) askForHomes(null);      // coming down: the tables are fetched before they are needed
     if (three.opening || three.noHomes || !most || above > HOMES.high || !window.Worker) return false;
     land.wide ??= !!land.gl.getExtension('OES_element_index_uint');      // more than 65,536 points in one piece
     if (!land.wide) return false;
@@ -5459,11 +5481,13 @@ function drawHomes(now, bright, haze, night, sunny) {
         home.used = round;
         if (home.made && !fresh++) {      // one a picture
             const { made } = home;
+            if (home.spots) { dropHome(home); home.floors = home.hill = null; }      // now the full list
             Object.assign(home, { made: null, count: made.corners.length, middles: made.middles, firsts: made.firsts, ends: made.ends, points: made.points, born: now, spots: gl.createBuffer(), corners: gl.createBuffer() });
             gl.bindBuffer(gl.ARRAY_BUFFER, home.spots); gl.bufferData(gl.ARRAY_BUFFER, made.data, gl.STATIC_DRAW);
             gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, home.corners); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, made.corners, gl.STATIC_DRAW);
         } else if (home.made) fading = true;
-        if (!home.spots) { if (!home.made && !home.asked && !(home.tries > 4) && !(home.again > now) && land.homing < 4) askForHomes(home); continue; }
+        if ((!home.spots || home.missing) && !home.made && !home.asked && !(home.again > now) && land.homing < 5) askForHomes(home);
+        if (!home.spots) continue;
         // Far away only the larger ones, a few more with every step closer.
         let shown = home.count ? Math.ceil((home.firsts.length - 1) * between(.3, 1 - (away - 1200) / 4500, 1)) : 0;
         const room = HOMES.points - points;
@@ -7187,7 +7211,7 @@ function opened(now) {
     const { list } = land, waited = now - three.opening.from, sharp = list.filter(tile => tile.picture).length / (list.length || 1), hills = !land.heights && list.every(tile => tile.hill);
     const there = sharp === 1 && hills || waited > 700 && sharp > .9 && hills || waited > 2500 && sharp > .85 && hills && list.every(tile => pictureFor(tile)[4] < 5) || three.opening.late;
     if (!there && !grip) return true;
-    three.opening = null; three.late = 0;
+    three.opening = null; three.late = three.fewer = 0;
     waitThree(); playOn();
     if (three.mode === 'all' && !three.motion && !grip) {      // coming a little closer
         const view = overview();
@@ -7235,7 +7259,9 @@ function watchPace(dt) {
         if (three.worst > .5) { three.thin++; three.worst = 0; showAir(); }
         three.late = 0;
     } else if (three.late > .5 && land?.homed) {      // still too slow: fewer buildings, then none
-        three.fewer = (three.fewer || 0) + 1; three.late = 0;
+        three.fewer = Math.min(2, (three.fewer || 0) + 1); three.late = 0; three.fewerAt = now; three.fewerWait = Math.min(120000, (three.fewerWait || 5000) * 2);
+    } else if (three.fewer && three.late < .1 && now - three.fewerAt > three.fewerWait) {      // and back when it runs well again
+        three.fewer--; three.fewerAt = now;
     } else if (three.saving < 1 && three.late < .1 && now - three.savedAt > three.patience) {      // fast enough again: back to sharp
         three.saving = Math.min(1, Number((three.saving / .8).toFixed(3))); three.savedAt = now;
     }
