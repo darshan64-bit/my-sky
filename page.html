@@ -1383,6 +1383,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
                 <li><b>City lights in 3D</b><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>, Black Marble 2016.</li>
                 <li><b>Aircraft and routes</b><a href="https://github.com/darshan64-bit/my-sky-aircraft" target="_blank" rel="noopener">my-sky-aircraft</a>, made from the <a href="https://github.com/Mictronics/aircraft-database" target="_blank" rel="noopener">Mictronics aircraft database</a> (ODC-By 1.0). Routes: contains information from <a href="https://github.com/darshan64-bit/my-sky-routes" target="_blank" rel="noopener">my-sky-routes</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>, made from flight data of adsb.lol and overhead-routes and the standing data of Virtual Radar Server.</li>
                 <li><b>Weather on the map</b><a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>.</li>
+                <li><b>Runways in 3D</b><a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a>, public domain. The approach lights are a usual set, not the real one of each airport.</li>
                 <li><b>Weather in 3D</b><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). The clouds and the rain are drawn from it.</li>
             </ul>
             <p class="sub">Airline names belong to their owners. The services and companies named here have nothing to do with My Sky and do not endorse it.</p>
@@ -1474,6 +1475,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
                 <li><b>Satellite</b><span id="three-credit-long"></span></li>
                 <li><b>Buildings</b><span><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Where that has few: <a href="https://source.coop/vida/google-microsoft-osm-open-buildings" target="_blank" rel="noopener">VIDA</a>, with outlines from Google, Microsoft and OpenStreetMap. Both under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Most heights are estimated.</span></li>
                 <li><b>Hills</b><span><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others).</span></li>
+                <li><b>Runways</b><span><a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a>, public domain. The approach lights are a usual set, not the real one of each airport.</span></li>
                 <li id="three-air-long" hidden><b>Weather</b><span><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, from weather models. How much cloud and rain there is comes from the data, the single clouds are drawn.</span></li>
                 <li id="three-towns" hidden><b>City lights</b><span><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>, Black Marble 2016.</span></li>
             </ul></details></div></div>
@@ -4380,6 +4382,74 @@ void main() {
     float far = away / reach;
     gl_FragColor = vec4(mix(clamp(colour, 0., 1.), haze, 1. - exp(-far * far)), 1.);
 }`;
+// Runways are painted on the ground: the same pieces of ground are drawn once more, with this paint. So nothing floats or flickers.
+const STRIP_FRAGMENT = `
+uniform vec4 line; uniform vec4 size; uniform vec4 kind; uniform vec3 nameA; uniform vec3 nameB; uniform sampler2D signs;
+uniform float over; uniform float fade; uniform float point; uniform vec3 bright; uniform vec3 haze; uniform float reach; uniform vec4 lamp;
+varying vec2 place; varying vec2 slope; varying float away; varying vec2 here;
+// How much of a screen point this wide lies between two lines, or in a row of stripes.
+float band(float x, float from, float to, float w) { return clamp((min(to, x + w * .5) - max(from, x - w * .5)) / w, 0., 1.); }
+float filled(float x, float every, float long_) { return floor(x / every) * long_ + min(mod(x, every), long_); }
+float stripes(float x, float every, float long_, float w) { return clamp((filled(x + w * .5, every, long_) - filled(x - w * .5, every, long_)) / w, 0., 1.); }
+float inside(vec2 at) { return step(0., at.x) * step(at.x, 1.) * step(0., at.y) * step(at.y, 1.); }
+void main() {
+    vec2 q = here - line.xy; float s = dot(q, line.zw), c = dot(q, vec2(-line.w, line.z)), shift = size.z; vec3 name = nameA;
+    // Both halves are the same, seen from their own end: s is how far from it, c to the right.
+    if (s > size.x * .5) { s = size.x - s; c = -c; shift = size.w; name = nameB; }
+    float far = length(vec3(here, over)), fine = max(far * point, .02), low = max(over / far, .015); vec2 out_ = here / max(length(here), .01), side = vec2(-out_.y, out_.x), cross_ = vec2(-line.w, line.z);
+    float ws = length(vec2(dot(out_, line.zw) * fine / low, dot(side, line.zw) * fine)), wc = length(vec2(dot(out_, cross_) * fine / low, dot(side, cross_) * fine));
+    float body = band(s, 0., 1e6, ws) * band(c, -size.y, size.y, wc), t = s - shift, off = abs(c), half_ = size.y, paint = 0.;
+    if (body < .004) discard;
+    vec3 colour = vec3(.4, .43, .27); float cover = .3;
+    if (kind.x > .5) {
+        float big = half_ > 20. ? 1. : half_ > 13. ? .7 : .45, tall_ = 18. * big, wide_ = 6. * big, gap = 1.25 * big, first = kind.y > .5 ? 48. : 14.;
+        float number_ = first + (name.z >= 0. ? tall_ + 6. * big : 0.), start = number_ + tall_ + 12.;
+        paint = band(off, half_ - 1.4, half_ - .5, wc) * step(9., half_);
+        paint = max(paint, stripes(t - start, 50., 30., ws) * band(c, -.45, .45, wc) * band(t, start, 1e6, ws));
+        // The number at both ends, and the letter before it where runways lie side by side.
+        vec2 digit = vec2((off - gap) / wide_, (t - number_) / tall_); if (c < 0.) digit.x = 1. - digit.x;
+        vec2 letter = vec2(c / wide_ + .5, (t - first) / tall_);
+        float one = c < 0. ? name.x : name.y, a = texture2D(signs, vec2((one + .5 + (clamp(digit.x, 0., 1.) - .5) * .714) / 16., 1. - digit.y)).a, b = texture2D(signs, vec2((name.z + .5 + (clamp(letter.x, 0., 1.) - .5) * .714) / 16., 1. - letter.y)).a;
+        paint = max(paint, max(a * inside(digit) * step(0., one), b * inside(letter) * step(0., name.z)));
+        if (kind.y > .5) {
+            paint = max(paint, band(t, 6., 36., ws) * stripes(off - 1.8, 3.6, 1.8, wc) * band(off, 1.8, 1.8 + 3.6 * kind.z, wc));
+            float aim = kind.w, near_ = half_ * .4;
+            paint = max(paint, band(t, aim, aim + 45., ws) * band(off, near_, near_ + half_ * .28, wc));
+            if (half_ > 14. && size.x > 1500.) for (int i = 1; i < 7; i++) {
+                float at = float(i) * 150., many = i < 3 ? 3. : i < 5 ? 2. : 1.;
+                if (abs(at - aim) > 60. && at < size.x * .5 - shift - 100.) paint = max(paint, band(t, at, at + 22.5, ws) * stripes(off - near_, 3.3, 1.8, wc) * band(off, near_, near_ + 3.3 * many, wc));
+            }
+        }
+        // Where the landing zone begins later: a line across, and arrows that lead to it.
+        if (shift > 5.) {
+            paint = max(paint, band(t, -1.8, 0., ws));
+            if (t < -4.) { float y = mod(-t - 4., 60.); paint = max(paint, max(band(off, y * .35 - .5, y * .35 + .5, wc) * band(y, 0., 12., ws), band(c, -.45, .45, wc) * band(y, 0., 32., ws))); }
+        }
+        // Dark rubber where most wheels touch down.
+        float along_ = (t - kind.w - 60.) / 260., beside_ = (off - 4.) / 3.5, worn = exp(-along_ * along_ - beside_ * beside_) * kind.y;      // no pow() here: of a number below zero it is undefined, and phones differ
+        colour = mix(vec3(.225, .23, .24) * (1. - .4 * worn), vec3(.95, .95, .93), paint * (.92 - .25 * worn)); cover = .985;
+    }
+    vec3 own = colour;
+    colour *= bright * 1.25; colour = colour / (1. + .55 * colour);
+    if (lamp.w > 0.) colour += own * vec3(1., .95, .82) * lamp.w * exp(-dot(here - lamp.xy, here - lamp.xy) / (lamp.z * lamp.z));
+    float gone = far / reach;
+    gl_FragColor = vec4(mix(clamp(colour, 0., 1.), haze, 1. - exp(-gone * gone)), body * cover * (1. - smoothstep(fade * .75, fade, far)));
+}`;
+// The lights of a runway. Most shine only towards those who land there.
+const LAMP_VERTEX = `
+attribute vec3 spot; attribute vec4 tint; uniform mat4 look; uniform vec3 shift; uniform vec2 way; uniform float tall; uniform float lens; uniform float ratio; uniform float power; uniform float fade; uniform float reach; varying vec3 colour;
+void main() {
+    vec3 p = vec3(spot.xy + shift.xy, spot.z * tall - shift.z); float d = length(p), kind = abs(tint.a), sign_ = tint.a < 0. ? -1. : 1.;
+    float shown = kind < .5 ? 1. : max(smoothstep(0., .06, dot(p.xy, way) * sign_ / d), kind < 1.5 ? .55 * smoothstep(.75, .95, -p.z / d) : 0.), strong = 1.; colour = tint.rgb;
+    if (kind > 1.5) {      // the four lights beside the runway: white from above their angle, red from below
+        float up = degrees(atan(-p.z / tall, length(p.xy))); colour = mix(vec3(1., .06, .03), vec3(1., .97, .9), smoothstep(-.04, .04, up - tint.r)); strong = 2.2;
+    }
+    float gone = d / reach, size = lens * (kind > 1.5 ? 2.4 : 1.5) / d;
+    colour *= shown * max(power, kind > 1.5 ? .8 : 0.) * strong * exp(-gone * gone) * clamp(size / ratio * .8 + .4, 0., 1.) * (1. - smoothstep(fade * .7, fade * .95, d));
+    gl_Position = look * vec4(p * .985, 1.); gl_PointSize = clamp(size, 2.2 * ratio, 11. * ratio);
+    if (dot(colour, vec3(1.)) < .02) gl_Position = vec4(2., 2., 2., 1.);
+}`;
+const LAMP_FRAGMENT = `varying vec3 colour; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(colour * (exp(-d * d * 5.) + exp(-d * d * 30.)) * (1. - smoothstep(.7, 1., d)), 1.); }`;
 // Weather. The ground's distance first, then clouds and haze in a small picture that is laid over the view.
 const FAR_VERTEX = `
 attribute vec2 spot; attribute vec3 rise; uniform mat4 look; uniform vec4 tile; uniform float tall; varying float away;
@@ -4776,7 +4846,7 @@ function dropLand() {
     const { gl, tiles, hills, earth, skin, grain, spots, corners, flat, screen, strips, ground, sky, line, curtain, plane, spark, sparks, towns } = land;
     [...tiles.values(), ...hills.values(), ...towns.values()].forEach(tile => tile.stop?.abort());
     towns.forEach(({ picture }) => picture && gl.deleteTexture(picture)); three.light = null;
-    dropAir(land); land.homes.forEach(dropHome); if (land.home) gl.deleteProgram(land.home.program);
+    dropAir(land); dropRunways(land); land.homes.forEach(dropHome); if (land.home) gl.deleteProgram(land.home.program);
     land = null;
     gl.deleteTexture(earth); [skin, grain].forEach(picture => picture && gl.deleteTexture(picture));
     [spots, corners, flat, screen, strips, sparks, three.body?.buffer].forEach(buffer => buffer && gl.deleteBuffer(buffer));
@@ -5449,9 +5519,9 @@ function askForHomes(home) {
 }
 // How high the ground is below each building.
 function groundHomes(home, hill) {
-    const { gl } = land, { middles, firsts, points } = home, floors = new Float32Array(points), up = 2 ** (PICTURE_LEVEL - hill.z), share = 256 / up, left = (home.x - hill.x * up) * share - .5, top = (home.y - hill.y * up) * share - .5;
-    for (let i = 0; i < firsts.length - 1; i++) floors.fill(riseIn(hill, left + middles[i * 2] * share, top + middles[i * 2 + 1] * share), firsts[i], firsts[i + 1]);
-    home.hill = hill;
+    const { gl } = land, { middles, firsts, points } = home, floors = new Float32Array(points), gone = onRunway(home), up = 2 ** (PICTURE_LEVEL - hill.z), share = 256 / up, left = (home.x - hill.x * up) * share - .5, top = (home.y - hill.y * up) * share - .5;
+    for (let i = 0; i < firsts.length - 1; i++) floors.fill(gone?.(middles[i * 2], middles[i * 2 + 1]) ? -9999 : riseIn(hill, left + middles[i * 2] * share, top + middles[i * 2 + 1] * share), firsts[i], firsts[i + 1]);
+    home.hill = hill; home.strips = land.runwaysFor;
     home.floors ||= gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, home.floors); gl.bufferData(gl.ARRAY_BUFFER, floors, gl.STATIC_DRAW);
 }
@@ -5495,7 +5565,7 @@ function drawHomes(now, bright, haze, night, sunny) {
         if (!seen || shown < 1) continue;
         points += home.firsts[shown];
         const hill = hillFor(PICTURE_LEVEL, x, y, HEIGHT_LEVEL);
-        if (hill && hill !== home.hill && (!home.hill || fresh++ < 2)) groundHomes(home, hill);
+        if (hill && (hill !== home.hill || home.strips !== land.runwaysFor) && (!home.hill || fresh++ < 2)) groundHomes(home, hill);
         if (!home.hill) continue;
         if (!at) {
             at = land.home ||= laterProgram(gl, ['spot', 'normal', 'floor_'], HOME_VERTEX, HOME_FRAGMENT);
@@ -5521,6 +5591,159 @@ function drawHomes(now, bright, haze, night, sunny) {
     land.homed = !!at;
     if (homes.size > most + 8) [...homes].filter(([, one]) => one.used !== round && !one.asked).sort(([, a], [, b]) => a.used - b.used).slice(0, homes.size - most - 4).forEach(([key, one]) => { dropHome(one); homes.delete(key); });
     return fading;
+}
+/* ---------- Runways ---------- */
+/* Both ends of the runways of the world, from OurAirports, in small files: https://github.com/darshan64-bit/my-sky-runways
+   Only the files around the view are read. The markings follow the usual rules for a runway of this size. No free list says which
+   approach lights stand where: a usual set is drawn where the list says that a runway has lights. */
+const RUNWAYS = { from: 'https://raw.githubusercontent.com/darshan64-bit/my-sky-runways/main/runways/', signs: '0123456789LRCGTW', high: 250000, far: 30000, most: 6 };
+const runwayFields = new Map();
+function askRunways(now, above) {
+    if (now - (three.fieldsAt || -5000) < 1000) return;
+    three.fieldsAt = now;
+    const { base } = three, lon = (cam.x / base.size + base.x) * 360 - 180, lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (cam.y / base.size + base.y)))) / RAD, wide = .22 / Math.max(.2, Math.cos(lat * RAD)), names = new Set(), spots = [];
+    for (const y of [lat - .22, lat + .22]) for (const x of [lon - wide, lon + wide]) spots.push([y, x]);
+    if (above > 15000 && three.tip) spots.push(latLonOf(three.tip[0], three.tip[1]));      // from high up the aircraft can be far from below the camera
+    for (const [y, x] of spots) {
+        const south = Math.floor(between(-90, y, 89.9) / 2) * 2, west = Math.floor((((x + 540) % 360) - 180) / 2) * 2;
+        names.add(`${south < 0 ? 'S' : 'N'}${String(Math.abs(south)).padStart(2, '0')}${west < 0 ? 'W' : 'E'}${String(Math.abs(west)).padStart(3, '0')}`);
+    }
+    names.forEach(async name => {
+        if (name.includes('NaN')) return;
+        const known = runwayFields.get(name);
+        if (known && !(known.again < now)) return;
+        const field = { rows: known?.rows || [] };
+        runwayFields.set(name, field);
+        try {
+            const answer = await fetch(`${RUNWAYS.from}${name}.csv`, { signal: AbortSignal.timeout(15000) });
+            if (!answer.ok && answer.status !== 404) throw new Error('Runways ' + answer.status);
+            field.rows = answer.ok ? readRunways(await answer.text()) : [];      // no file: no runway there
+            three.runwaysRound = (three.runwaysRound || 0) + 1;
+            if (land) redrawThree();
+        } catch (error) { console.debug(error); field.again = performance.now() + 20000; }
+    });
+    if (runwayFields.size > 40) [...runwayFields.keys()].slice(0, runwayFields.size - 30).forEach(name => names.has(name) || runwayFields.delete(name));
+}
+function readRunways(text) {
+    const [head, ...lines] = text.trim().split('\n').map(line => line.split(','));
+    return lines.map(line => Object.fromEntries(line.map((value, i) => [head[i], value]))).filter(row => row.surface !== 'water' && row.b_lon).map(row => ({
+        long: row.length_ft * .3048, half: (Number(row.width_ft) || (row.surface === 'hard' ? 75 : 100)) * .1524, hard: row.surface === 'hard', lights: row.lights === '1',
+        ends: ['a', 'b'].map(one => ({ name: row[one + '_name'], lat: Number(row[one + '_lat']), lon: Number(row[one + '_lon']), shift: row[one + '_shift_ft'] * .3048 }))
+    }));
+}
+// Where they lie in this view. Its metres are those of the middle of the view.
+function placeRunways() {
+    const { base } = three, stamp = `${three.runwaysRound || 0}/${base.x}/${base.y}/${base.size}`;
+    if (land.runwaysFor === stamp) return;
+    land.runwaysFor = stamp;
+    (land.runways || []).forEach(({ buffer }) => buffer && land.gl.deleteBuffer(buffer));
+    const at = ({ lat, lon }) => [((lon + 180) / 360 - base.x + 1.5) % 1 - .5, (1 - Math.asinh(Math.tan(lat * RAD)) / Math.PI) / 2 - base.y].map(v => v * base.size);
+    const sign = name => { const two = name.slice(0, 2), letter = RUNWAYS.signs.indexOf(name[2] || '?'); return /^\d\d$/.test(two) ? [...two].map(Number).concat(letter) : [-1, -1, -1]; };
+    land.runways = [...runwayFields.values()].flatMap(field => field.rows).map(row => {
+        const [a, b] = row.ends.map(at), long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        return { ...row, a, b, long, way: [(b[0] - a[0]) / long, (b[1] - a[1]) / long], signs: row.ends.map(end => sign(end.name)), aim: row.long >= 2400 ? 400 : row.long >= 1200 ? 300 : row.long >= 800 ? 250 : 150 };
+    });
+}
+// All lights of a runway, from its end a. The last number: 0 seen from everywhere, 1 by those who fly from a to b, -1 the other way, 2 the slope lights.
+function lampsOf({ a, way, long, half, ends, aim }) {
+    const list = [], put = (s, c, colour, kind, up = .6) => { const x = way[0] * s - way[1] * c, y = way[1] * s + way[0] * c; list.push(x, y, groundAt(a[0] + x, a[1] + y) + up, ...colour, kind); };
+    const white = [1, .93, .8], yellow = [1, .68, .2], green = [.1, 1, .45], red = [1, .08, .04], every = long / Math.max(1, Math.round(long / 60)), edge = half + 1.5, full = long >= 1500 && half > 14;
+    for (let s = 0; s <= long + 1; s += every) for (const c of [-edge, edge]) {
+        const late = long >= 1800 ? 600 : long / 3;
+        put(s, c, long - s < late ? yellow : white, 1); put(s, c, s < late ? yellow : white, -1);
+    }
+    [1, -1].forEach((to, i) => {
+        const from = s => to > 0 ? s : long - s, begin = ends[i].shift || 0, across = Math.max(4, Math.round(half * 2 / (full ? 3 : 6)));
+        for (let k = 0; k <= across; k++) { const c = (k / across * 2 - 1) * half; put(from(begin - 1), c, green, to); put(from(long + 1), c, red, to); }
+        // Approach: a row of lights that leads in, with a bar across 300 metres before the runway.
+        const reach_ = long < 800 ? 0 : full ? 900 : 420;
+        for (let d = full ? 30 : 60; d <= reach_; d += full ? 30 : 60) for (const c of full ? [-1.6, 0, 1.6] : [0]) put(from(begin - d), c, white, to, 1.5);
+        if (reach_) for (let c = -15; c <= 15; c += 3) put(from(begin - 300), c, white, to, 1.5);
+        // The slope lights stand on the left: two white and two red on the right way down, 3 degrees.
+        if (long >= 1000) [3.5, 3.17, 2.83, 2.5].forEach((angle, k) => put(from(begin + aim), -to * (half + 15 + k * 9), [angle, 0, 0], to * 2, .8));
+    });
+    return new Float32Array(list);
+}
+function drawRunways(now, bright, haze, night) {
+    const above = cam.z - groundAt(cam.x, cam.y) * cam.tall;
+    if (three.opening || three.noRunways || above > RUNWAYS.high) return;
+    askRunways(now, above);
+    placeRunways();
+    // From high up it is drawn wider than it is, so that it stays a line that can be seen. Then only the long ones, but more of them.
+    const { gl } = land, { ahead, lens, tall } = cam, far = Math.max(RUNWAYS.far, above * 2.5), least = above > 6000 ? above * 1.3 / lens : 0;
+    const near = land.runways.filter(one => above < 30000 || one.hard && one.long >= 1400).map(one => {
+        const x = one.a[0] - cam.x, y = one.a[1] - cam.y, s = between(0, -(x * one.way[0] + y * one.way[1]), one.long), at = [x + one.way[0] * s, y + one.way[1] * s];
+        return { one, x, y, away: Math.hypot(...at, above), front: [[x, y], [x + one.way[0] * one.long, y + one.way[1] * one.long]].some(p => p[0] * ahead[0] + p[1] * ahead[1] - above * ahead[2] > -1500) };
+    }).filter(({ away, front }) => front && away < far).sort((p, q) => p.away - q.away).slice(0, above > 15000 ? RUNWAYS.most * 3 : RUNWAYS.most);
+    three.runwaysNear = near.length;
+    if (!near.length) return;
+    try {
+        land.strip ||= laterProgram(gl, ['spot', 'rise'], GROUND_VERTEX, STRIP_FRAGMENT); land.lamps ||= laterProgram(gl, ['spot', 'tint'], LAMP_VERTEX, LAMP_FRAGMENT);
+        if (![land.strip, land.lamps].map(at => readyProgram(gl, at)).every(Boolean)) { redrawThree(); return; }
+    } catch (error) { console.warn(error); three.noRunways = String(error.message || error).slice(0, 90) || true; return; }
+    if (!land.signs) makeSigns();
+    const at = land.strip;
+    useProgram(at, land.spots, [2]); gl.enableVertexAttribArray(1); land.arrays = 2;
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.corners); gl.enable(gl.BLEND); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2);
+    gl.uniformMatrix4fv(at.look, false, cam.look); gl.uniform1f(at.tall, tall); gl.uniform1f(at.reach, cam.reach); gl.uniform1f(at.point, 1 / (lens * three.ratio));
+    gl.uniform3f(at.haze, ...haze); gl.uniform3f(at.bright, ...bright); gl.uniform4f(at.lamp, ...landingSpot());
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, land.signs); gl.uniform1i(at.signs, 0);
+    gl.uniform1f(at.fade, far);
+    for (const { one, x, y } of near) {
+        const { way, long } = one, half = Math.max(one.half, least), middle = [one.a[0] + way[0] * long / 2, one.a[1] + way[1] * long / 2], marked = one.hard && long >= 1000 && half > 8 && half === one.half;
+        gl.uniform4f(at.line, x, y, ...way); gl.uniform4f(at.size, long, half, one.ends[0].shift || 0, one.ends[1].shift || 0);
+        gl.uniform4f(at.kind, one.hard ? 1 : 0, marked ? 1 : 0, Math.floor((half - 1.2) / 3.6 + .2), one.aim); gl.uniform3f(at.nameA, ...one.signs[0]); gl.uniform3f(at.nameB, ...one.signs[1]);
+        gl.uniform1f(at.over, Math.max(1, cam.z - groundAt(...middle) * tall));
+        for (const tile of land.list) {
+            const u = tile.west + tile.size / 2 - x, v = tile.north + tile.size / 2 - y, s = u * way[0] + v * way[1], c = v * way[0] - u * way[1], room = tile.size * .7072;
+            if (Math.abs(c) > half + room || s < -room || s > long + room) continue;
+            gl.uniform4f(at.tile, tile.west, tile.north, tile.size, cam.z);
+            gl.bindBuffer(gl.ARRAY_BUFFER, tile.mesh || land.flat); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+            drawTile(tile, three.plain && !three.posing ? 5 : 2);
+        }
+    }
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    // At night all the lights, by day hardly more than the slope lights.
+    const lamp = land.lamps;
+    gl.useProgram(lamp.program); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.uniformMatrix4fv(lamp.look, false, cam.look); gl.uniform1f(lamp.tall, tall); gl.uniform1f(lamp.lens, lens * three.ratio); gl.uniform1f(lamp.ratio, three.ratio); gl.uniform1f(lamp.power, .22 + .78 * night); gl.uniform1f(lamp.fade, far); gl.uniform1f(lamp.reach, cam.reach);
+    for (const { one, x, y } of near) {
+        if (!one.lights) continue;
+        if (!one.buffer || one.hillRound !== land.hillRound && now - one.lit > 1500) {
+            const data = lampsOf(one);
+            one.buffer ||= gl.createBuffer(); one.hillRound = land.hillRound; one.lit = now; one.count = data.length / 7;
+            gl.bindBuffer(gl.ARRAY_BUFFER, one.buffer); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        }
+        useProgram(lamp, one.buffer, [3, 4]);
+        gl.uniform3f(lamp.shift, x, y, cam.z); gl.uniform2f(lamp.way, ...one.way);
+        gl.drawArrays(gl.POINTS, 0, one.count);
+    }
+    gl.depthMask(true); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.disable(gl.BLEND);
+}
+// The numbers and letters, side by side in one small picture.
+function makeSigns() {
+    const { gl } = land, sheet = document.createElement('canvas'), pen = sheet.getContext('2d');
+    sheet.width = 1024; sheet.height = 128; pen.fillStyle = '#fff'; pen.textAlign = 'center'; pen.textBaseline = 'alphabetic';
+    pen.font = '700 150px Arial, Helvetica, sans-serif';
+    [...RUNWAYS.signs].forEach((sign, i) => {
+        const box = pen.measureText(sign), left = box.actualBoundingBoxLeft, right = box.actualBoundingBoxRight, up = box.actualBoundingBoxAscent, down = box.actualBoundingBoxDescent, wide = sign === '1' ? 21 : 40;      // with room around each, else the neighbour shows at its edge from far away
+
+        pen.save(); pen.translate(i * 64 + 32, 124); pen.scale(wide / (left + right), 120 / (up + down)); pen.fillText(sign, (left - right) / 2, -down); pen.restore();
+    });
+    land.signs = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, land.signs); gl.texImage2D(gl.TEXTURE_2D, 0, gl.ALPHA, gl.ALPHA, gl.UNSIGNED_BYTE, sheet);
+    [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(kind => gl.texParameteri(gl.TEXTURE_2D, kind, gl.CLAMP_TO_EDGE));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D);
+    if (land.sharper) gl.texParameterf(gl.TEXTURE_2D, land.sharper.TEXTURE_MAX_ANISOTROPY_EXT, land.sharpest);
+}
+// The lists of buildings take some things on a runway for houses. Nothing is built there: those go under the ground.
+function onRunway(home) {
+    const { base } = three, n = 2 ** PICTURE_LEVEL, [west, north] = [((home.x / n - base.x + 1.5) % 1 - .5) * base.size, (home.y / n - base.y) * base.size], size = base.size / n;
+    const near = (land.runways || []).filter(({ a, b, half }) => Math.min(a[0], b[0]) < west + size + half + 90 && Math.max(a[0], b[0]) > west - half - 90 && Math.min(a[1], b[1]) < north + size + half + 90 && Math.max(a[1], b[1]) > north - half - 90);
+    return near.length ? (u, v) => near.some(({ a, way, long, half, hard }) => { const x = west + u * size - a[0], y = north + v * size - a[1], s = x * way[0] + y * way[1], beside = hard ? 25 : 5; return s > -beside * 2 && s < long + beside * 2 && Math.abs(y * way[0] - x * way[1]) < half + beside; }) : null;
+}
+function dropRunways({ gl, runways, strip, lamps, signs }) {
+    (runways || []).forEach(({ buffer }) => buffer && gl.deleteBuffer(buffer)); [strip, lamps].forEach(at => at && gl.deleteProgram(at.program)); if (signs) gl.deleteTexture(signs);
 }
 function drawLand(now) {
     const { gl } = land, { haze, zenith, ground: bright, night, sunny } = airLight(lightNow()), { right, down, ahead, lens, wide, high, midX, midY } = cam;
@@ -5585,6 +5808,7 @@ function drawLand(now) {
         gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
         if (!three.opening?.drawn) drawTile(tile, three.plain && !three.posing ? 5 : 2);
     }
+    drawRunways(now, bright, haze, night);
     if (drawHomes(now, bright, haze, night, sunny)) fading = true;
     const sky = land.sky, mix = (x, y) => ahead.map((v, i) => v + right[i] * x + down[i] * y);
     useProgram(sky, land.screen, [2]);

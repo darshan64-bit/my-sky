@@ -6,6 +6,13 @@ your settings and history stay.
 
 ## Not released yet
 
+- 3D: runways are drawn with their markings and numbers. At night they have edge lights, approach lights and the four lights
+  beside the runway that show red or white, depending on the height of the plane. No free list says which approach lights an airport has, so
+  a usual set is drawn. Many small airfields and some larger airports are missing, because their exact place is not in the list.
+- Runways that were made longer lately can still have their old length.
+- The list of runways is [my own](https://github.com/darshan64-bit/my-sky-runways), made from OurAirports. Your browser loads
+  only the part around the view. Nothing of it is saved on the computer that runs My Sky.
+- 3D: buildings that stood on a runway by mistake are gone.
 - 3D: the button with the cloud shows the weather: clouds, rain, snow, haze and fog, at their height above the sea. In a replay
   it is the weather at the time of the flight. It is a forecast, so it does not match every cloud, and a cloud can be some
   hundred feet higher or lower than in reality. It starts off.
