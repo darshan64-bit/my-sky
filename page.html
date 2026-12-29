@@ -701,7 +701,16 @@ tbody tr:last-child td { border-bottom: 0; }
 .three.is-day #three-note.lost { color: #a3480b; }
 .three.is-night #three-note.lost { color: #ffad70; }
 .three .three-about .badge { color: var(--ink); text-shadow: none; }
-.three-foot p { margin: 0; font-size: 11px; }
+.three-foot p, .three-credits { margin: 0; font-size: 11px; }
+/* The full credits open above the panel, so that nothing below them moves. */
+.three-more { display: inline; }
+.three-more summary { display: inline-block; pointer-events: auto; cursor: pointer; padding: 5px 4px; margin: -5px 0; font-weight: 700; text-decoration: underline; list-style: none; }
+.three-more summary::-webkit-details-marker { display: none; }
+.three-more ul { position: absolute; z-index: 3; left: 0; right: 0; bottom: calc(100% + 8px); max-height: 50vh; overflow: auto; margin: 0; padding: 12px 16px; list-style: none; pointer-events: auto; border: 1px solid var(--edge-line); border-radius: 18px; background: var(--surface); box-shadow: var(--float); font-size: 12px; line-height: 1.45; }
+.three-more li + li, .credit-list li + li { margin-top: 9px; }
+.credit-list { margin: 0 0 14px; padding: 0; list-style: none; }
+.credit-list b { display: block; }
+.three-more b { display: block; color: var(--ink); }
 
 /* ---------- The film of a day: always dark, light or not ---------- */
 .film-from { display: flex; align-items: flex-end; gap: 14px 22px; }
@@ -1358,11 +1367,16 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
             <h2>About this data</h2>
             <p>A hobby station. It only receives signals that aircraft broadcast openly. It never transmits.</p>
             <p>Positions, routes and times are approximate. Not for navigation or safety use.</p>
-            <p class="sub">Map: &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>@@MAP_CREDIT@@.
-                3D view: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2016 and 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017, and 2025; the 2025 pictures are <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>, non-commercial use only), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>. Hills: <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS, with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">others</a>. Place names: OpenStreetMap contributors.
-                Aircraft: <a href="https://github.com/darshan64-bit/my-sky-aircraft" target="_blank" rel="noopener">my-sky-aircraft</a>, made from the <a href="https://github.com/Mictronics/aircraft-database" target="_blank" rel="noopener">Mictronics aircraft database</a> (ODC-By 1.0).
-                Routes: contains information from <a href="https://github.com/darshan64-bit/my-sky-routes" target="_blank" rel="noopener">my-sky-routes</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>, made from flight data of adsb.lol and overhead-routes and the standing data of Virtual Radar Server.
-                <a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>. Airline names belong to their owners.</p>
+            <ul class="credit-list sub">
+                <li><b>Map</b>&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>@@MAP_CREDIT@@.</li>
+                <li><b>Satellite pictures in 3D</b><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2016 and 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017, and 2025; the 2025 pictures are <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>, non-commercial use only), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>.</li>
+                <li><b>Buildings in 3D</b><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Where that has few: <a href="https://source.coop/vida/google-microsoft-osm-open-buildings" target="_blank" rel="noopener">VIDA</a>, with outlines from Google, Microsoft and OpenStreetMap. Both under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Most heights are estimated.</li>
+                <li><b>Hills and place names in 3D</b><a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS, with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">others</a>. Place names: OpenStreetMap contributors.</li>
+                <li><b>City lights in 3D</b><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>, Black Marble 2016.</li>
+                <li><b>Aircraft and routes</b><a href="https://github.com/darshan64-bit/my-sky-aircraft" target="_blank" rel="noopener">my-sky-aircraft</a>, made from the <a href="https://github.com/Mictronics/aircraft-database" target="_blank" rel="noopener">Mictronics aircraft database</a> (ODC-By 1.0). Routes: contains information from <a href="https://github.com/darshan64-bit/my-sky-routes" target="_blank" rel="noopener">my-sky-routes</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>, made from flight data of adsb.lol and overhead-routes and the standing data of Virtual Radar Server.</li>
+                <li><b>Weather</b><a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>.</li>
+            </ul>
+            <p class="sub">Airline names belong to their owners. The services and companies named here have nothing to do with My Sky and do not endorse it.</p>
             <p class="sub">The 3D aircraft are my own drawings, made independently. Their colours only hint at the airlines. No airline has made, checked or endorsed them.</p>
             <p class="sub">My Sky is free and open source, under the MIT licence.</p>
         </div>
@@ -1446,7 +1460,13 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
         </div>
         <div class="three-views three-seats" id="three-seats" hidden><div class="pair" role="group" aria-label="Seat"><button type="button" data-seat="cockpit" title="Out of the front">Cockpit</button><button type="button" data-seat="left" title="Window seat on the left">Left</button><button type="button" data-seat="right" title="Window seat on the right">Right</button></div></div>
         <div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div>
-        <dl id="three-facts"></dl><p class="three-key" id="three-key"></p><p class="sub"><span id="three-help"></span> <span id="three-credit"></span><span id="three-towns" hidden> City lights: <a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>.</span> Hills: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others)</p>
+        <dl id="three-facts"></dl><p class="three-key" id="three-key"></p><div class="sub three-credits"><span id="three-help"></span> <span id="three-credit"></span> Buildings: <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap</a>, VIDA.
+            <details class="three-more" id="three-more"><summary>All credits</summary><ul>
+                <li><b>Satellite</b><span id="three-credit-long"></span></li>
+                <li><b>Buildings</b><span><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Where that has few: <a href="https://source.coop/vida/google-microsoft-osm-open-buildings" target="_blank" rel="noopener">VIDA</a>, with outlines from Google, Microsoft and OpenStreetMap. Both under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Most heights are estimated.</span></li>
+                <li><b>Hills</b><span><a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a> (USGS, Copernicus EU-DEM and others).</span></li>
+                <li id="three-towns" hidden><b>City lights</b><span><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>, Black Marble 2016.</span></li>
+            </ul></details></div>
     </div>
     <div class="catching" aria-hidden="true"><i></i><span>Loading…</span></div>
     <div class="three-card" id="three-card" hidden>
@@ -4081,6 +4101,8 @@ try { three.year = LOOKS[localStorage.getItem('ground3dYear')] ? localStorage.ge
 function showYear() {
     setText('three-year', 'Sat ' + three.year);
     const { data, licence } = LOOKS[three.year];
+    const by = licence.replace('CC ', '');
+    $('three-credit-long').innerHTML = `<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless ${three.year} https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data ${data}), <a href="https://creativecommons.org/licenses/${by.toLowerCase()}/4.0/" target="_blank" rel="noopener">CC ${by} 4.0</a>${by === 'BY' ? '' : ', non-commercial use only'}.`;
     $('three-credit').innerHTML = `Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless ${three.year}</a> by EOX (Copernicus Sentinel data ${data}), ` +
         `<a href="https://creativecommons.org/licenses/${licence.toLowerCase()}/4.0/" target="_blank" rel="noopener">CC ${licence} 4.0</a>${licence === 'BY' ? '' : ', non-commercial use only'}.`;
 }
@@ -4260,7 +4282,7 @@ void main() {
 }`;
 const GROUND_FRAGMENT = `
 uniform sampler2D now; uniform sampler2D before; uniform vec3 part; uniform vec3 partBefore; uniform float fresh;
-uniform float close; uniform float grain; uniform vec3 shade; uniform vec3 shadeBefore; uniform vec3 crisp; uniform float reach; uniform vec3 haze; uniform sampler2D grains; uniform sampler2D trees; uniform float grainy;
+uniform float close; uniform float grain; uniform vec3 shade; uniform vec3 shadeBefore; uniform vec3 crisp; uniform float reach; uniform vec3 haze; uniform sampler2D grains; uniform float grainy;
 uniform vec4 sunny; uniform sampler2D towns; uniform vec3 townPart; uniform float dark; uniform float dim; uniform vec4 lamp;
 varying vec2 place; varying vec2 slope; varying float away; varying vec2 here;
 float lit(vec2 at, float level) { return dot(texture2D(now, at, level).rgb, vec3(.3, .59, .11)); }
@@ -4283,9 +4305,9 @@ void main() {
     // Clearer: every point moves away from the average around it.
     colour += (colour - around) * crisp.x;
     if (close > .5) {
-        // Closer than the pictures are sharp, trees and rough ground made here take over, a little more with every step down.
+        // Closer than the pictures are sharp, rough ground made here takes over, a little more with every step down.
         float near = smoothstep(2., 8., larger) * grainy;
-        vec3 uneven = vec3(0.), tree = vec3(0.); vec2 small = vec2(0.);
+        vec3 uneven = vec3(0.); vec2 small = vec2(0.);
         if (near > 0.) {
             // Whole numbers of repeats for every tile, so that no seams show: about 450 m, 100 m and 24 m wide.
             vec2 p = place;
@@ -4293,19 +4315,14 @@ void main() {
             vec2 wide = texture2D(grains, vec2(5. * p.x - 2. * p.y, 2. * p.x + 5. * p.y)).rg - .5, middle = texture2D(grains, vec2(23. * p.x + 7. * p.y, 23. * p.y - 7. * p.x), 1.5).rg - .5;
             // A second pattern that never lines up with the first, so that no repeats show.
             small = (small + texture2D(grains, vec2(61. * p.x + 41. * p.y, 61. * p.y - 41. * p.x)).gr - .5) * smoothstep(5., 30., larger);
-            tree = texture2D(trees, vec2(23. * p.x + 7. * p.y, 23. * p.y - 7. * p.x)).rgb;
             uneven = vec3(wide * .8 + middle * 1.4, wide.x * .25 + middle.x * .35 + small.x * .85) * near;
         }
         // Edges of fields become a little uneven instead of soft.
         colour = mix(colour, enlarged(at + uneven.xy / 256., 1. + more), smoothstep(1., 1.8, larger));
-        float land_ = 1. - smoothstep(0., .03, colour.b - max(colour.r, colour.g));       // water stays calm
-        colour *= max(.35, 1. + uneven.z * land_);
-        // Trees stand where the picture is green and darker than what is around it. Each has its own chance: g of the pattern, with its light in r and its shadow in b.
-        float dark = dot(around, vec3(.3, .59, .11));
-        vec3 calm = texture2D(now, at + uneven.xy / 256., more).rgb;      // without the grain, so that a tree is there as a whole or not at all
-        float wood = smoothstep(.0, .025, calm.g - max(calm.r, calm.b)) * smoothstep(.06, .4, 1. - dot(calm, vec3(.3, .59, .11)) / max(dark, .01)), chance = land_ * near * .85 * wood;
-        colour *= 1. - .5 * smoothstep(1. - chance, 1.04 - chance, tree.b);
-        colour = mix(colour, vec3(.72, 1.05, .48) * dark * (.35 + 1.0 * tree.r) * (1. + small.x * .5), smoothstep(1. - chance, 1.04 - chance, tree.g));
+        // Water stays calm. Ponds can be as green as a meadow, so green ground stays calm too.
+        vec3 calm = texture2D(now, at, more + 1.).rgb;
+        float land_ = 1. - smoothstep(0., .03, colour.b - max(colour.r, colour.g)), green = smoothstep(0., .015, calm.g - max(calm.r, calm.b));
+        colour *= max(.35, 1. + uneven.z * land_ * (1. - green));
     }
     // Fields, roads and rivers stand out from what is around them. From high up they are only a few points wide and need more of it.
     float high = smoothstep(3000., 8000., away);
@@ -4334,6 +4351,43 @@ void main() {
     }
     // The landing lights shine on the ground.
     if (lamp.w > 0.) colour += own * vec3(1., .95, .82) * lamp.w * exp(-dot(here - lamp.xy, here - lamp.xy) / (lamp.z * lamp.z));
+    float far = away / reach;
+    gl_FragColor = vec4(mix(clamp(colour, 0., 1.), haze, 1. - exp(-far * far)), 1.);
+}`;
+// Buildings: walls and flat roofs. The roof has the colour of the satellite picture.
+const HOME_VERTEX = `
+attribute vec4 spot; attribute vec4 normal; attribute float floor_;
+uniform mat4 look; uniform vec4 tile; uniform float tall; uniform float grow; uniform float limit;
+varying vec2 place; varying vec3 facing; varying float up; varying float away; varying float tone;
+void main() {
+    place = spot.xy / 16384.; up = spot.z / 10.; facing = normal.xyz; tone = normal.w;
+    vec3 p = vec3(tile.xy + place * tile.z, floor_ * tall - tile.w);
+    // Far away they sink into the ground, so that none comes or goes at once.
+    float k = grow * (1. - smoothstep(limit * .7, limit, length(p)));
+    p.z += (up * k - (up < .1 ? 12. : 0.) - (1. - k) * 4.) * tall;
+    away = length(p); gl_Position = look * vec4(p, 1.);
+}`;
+const HOME_FRAGMENT = `
+uniform sampler2D now; uniform vec3 part; uniform vec3 shade; uniform vec3 bright; uniform vec4 sunny; uniform float vivid; uniform float dim; uniform float metres; uniform vec3 haze; uniform float reach;
+varying vec2 place; varying vec3 facing; varying float up; varying float away; varying float tone;
+void main() {
+    vec3 own = texture2D(now, part.xy + clamp(place, 0., 1.) * part.z, 1.).rgb * shade, weigh = vec3(.3, .59, .11), colour, glow = vec3(0.);
+    if (facing.z > .5) { colour = own * (.95 + .3 * tone); glow = vec3(1., .72, .4) * dim * .05; }
+    else {
+        vec3 n = normalize(facing);
+        colour = mix(own, mix(vec3(1.02, .95, .83), vec3(.84, .85, .86), fract(tone * 7.)) * (.8 + .3 * tone) * bright, .6);
+        colour *= (.6 + .6 * max(0., dot(n, sunny.xyz))) * mix(.72, 1., smoothstep(0., 8., up));
+        // Windows, 3 m apart. Too small to see from farther away.
+        vec2 at = vec2(dot(place * metres, vec2(-n.y, n.x)) / 3., up / 3.2), cell = floor(at), f = at - cell;
+        float detail = 1. - smoothstep(350. + 500. * dim, 1100. + 1500. * dim, away), window = step(.25, f.x) * step(f.x, .75) * step(.3, f.y) * step(f.y, .78);
+        float lit = step(.62, fract(sin(dot(cell, vec2(12.9898, 78.233)) + tone * 51.) * 43758.5453));
+        colour *= 1. - .38 * window * detail;
+        // At night light in some windows, and the glow of the street on the lowest floors.
+        glow = vec3(1., .74, .42) * dim * (mix(.2 * (.6 + .8 * fract(tone * 13.)), 1.1 * window * lit, detail) + .3 * exp(-up / 7.));
+    }
+    colour /= 1. + dim * 1.7 * dot(colour, weigh);
+    colour = colour / (1. + .55 * colour);
+    colour = mix(vec3(dot(colour, weigh)), colour, vivid) + glow;
     float far = away / reach;
     gl_FragColor = vec4(mix(clamp(colour, 0., 1.), haze, 1. - exp(-far * far)), 1.);
 }`;
@@ -4488,7 +4542,7 @@ function startLand() {
         ground: makeProgram(gl, ['spot', 'rise'], GROUND_VERTEX, GROUND_FRAGMENT), sky: makeProgram(gl, ['corner'], SKY_VERTEX, SKY_FRAGMENT),
         line: makeProgram(gl, ['from', 'to', 'tint', 'corner'], LINE_VERTEX, LINE_FRAGMENT), curtain: makeProgram(gl, ['from', 'to', 'tint', 'corner'], CURTAIN_VERTEX, CURTAIN_FRAGMENT),
         plane: makeProgram(gl, ['spot', 'normal', 'tint', 'uv'], PLANE_VERTEX, PLANE_FRAGMENT),
-        spark: makeProgram(gl, ['spot', 'tint'], SPARK_VERTEX, SPARK_FRAGMENT), sparks: gl.createBuffer(), towns: new Map(), asking: 0,
+        spark: makeProgram(gl, ['spot', 'tint'], SPARK_VERTEX, SPARK_FRAGMENT), sparks: gl.createBuffer(), towns: new Map(), asking: 0, homes: new Map(), homing: 0,
         sharper, sharpest: sharper ? Math.min(8, gl.getParameter(sharper.MAX_TEXTURE_MAX_ANISOTROPY_EXT)) : 0,
         pen: sheet.getContext('2d', { willReadFrequently: true }), arrays: 0, strips: null,
         tiles: new Map(), hills: new Map(), arrived: [], wanted: [], list: [], round: 0, hillRound: 0, pictures: 0, heights: 0, coarse: 1
@@ -4506,11 +4560,12 @@ function startLand() {
 // Give all memory back when 3D closes.
 function dropLand() {
     if (!land) return;
-    const { gl, tiles, hills, earth, skin, grain, trees, spots, corners, flat, screen, strips, ground, sky, line, curtain, plane, spark, sparks, towns } = land;
+    const { gl, tiles, hills, earth, skin, grain, spots, corners, flat, screen, strips, ground, sky, line, curtain, plane, spark, sparks, towns } = land;
     [...tiles.values(), ...hills.values(), ...towns.values()].forEach(tile => tile.stop?.abort());
     towns.forEach(({ picture }) => picture && gl.deleteTexture(picture)); three.light = null;
+    land.homes.forEach(dropHome); if (land.home) gl.deleteProgram(land.home.program);
     land = null;
-    gl.deleteTexture(earth); [skin, grain, trees].forEach(picture => picture && gl.deleteTexture(picture));
+    gl.deleteTexture(earth); [skin, grain].forEach(picture => picture && gl.deleteTexture(picture));
     [spots, corners, flat, screen, strips, sparks, three.body?.buffer].forEach(buffer => buffer && gl.deleteBuffer(buffer));
     [ground, sky, line, curtain, plane, spark].forEach(({ program }) => gl.deleteProgram(program));
     tiles.forEach(tile => { [tile.picture, tile.older].forEach(picture => picture && gl.deleteTexture(picture)); if (tile.mesh) gl.deleteBuffer(tile.mesh); });
@@ -4633,34 +4688,6 @@ function makeGrain() {
     land.grain = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, land.grain);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, size, size, 0, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    if (land.sharpest) gl.texParameterf(gl.TEXTURE_2D, land.sharper.TEXTURE_MAX_ANISOTROPY_EXT, 2);
-}
-// About 100 m of ground with trees, drawn here once: red = light on the leaves, green = the tree's own number, blue = its shadow with the same number.
-function makeTrees() {
-    const { gl } = land, size = 512, sheet = document.createElement('canvas'), trees = [];
-    let seed = 11;
-    const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    sheet.width = sheet.height = size;
-    const pen = sheet.getContext('2d'), disc = (x, y, r) => {      // what leaves on one side comes in on the other
-        for (const i of [-size, 0, size]) for (const j of [-size, 0, size]) if (x + i > -r && x + i < size + r && y + j > -r && y + j < size + r) { pen.beginPath(); pen.arc(x + i, y + j, r, 0, 7); pen.fill(); }
-    };
-    pen.fillStyle = '#000'; pen.fillRect(0, 0, size, size);
-    for (let n = 0; n < 420; n++) {
-        const r = 9 + 15 * chance() ** 1.5, own = Math.round(30 + 225 * n / 420), x = chance() * size, y = chance() * size;
-        trees.push({ x, y, r, own, leaves: Array.from({ length: 9 }, () => { const a = chance() * 6.3, far = r * .75 * Math.sqrt(chance()); return [Math.cos(a) * far, Math.sin(a) * far, r * (.3 + .25 * chance())]; }) });
-    }
-    trees.forEach(({ x, y, r, own }) => { pen.fillStyle = `rgb(0,0,${own})`; disc(x + r * .75, y + r * .4, r * .95); });
-    // From the shaded side to the bright one, so that the light leaves lie on top.
-    trees.forEach(({ x, y, r, own, leaves }) => leaves.sort((a, b) => a[0] * .88 + a[1] * .47 < b[0] * .88 + b[1] * .47 ? 1 : -1).forEach(([i, j, wide]) => {
-        const light = between(0, .5 - (i * .88 + j * .47) / r * .55, 1);
-        pen.fillStyle = `rgb(${Math.round(light * 190)},${own},0)`; disc(x + i, y + j, wide);
-        pen.fillStyle = `rgb(${Math.round(light * 190 + 65)},${own},0)`; disc(x + i - wide * .25, y + j - wide * .14, wide * .6);
-    }));
-    land.trees = gl.createTexture();
-    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, land.trees);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     if (land.sharpest) gl.texParameterf(gl.TEXTURE_2D, land.sharper.TEXTURE_MAX_ANISOTROPY_EXT, 2);
@@ -4936,6 +4963,300 @@ function drawStars() {
     drawSparks(stars.map(({ at, size }) => [...at.map(v => v * far), ...[.9, .95, 1].map(v => v * bright * between(.25, size / 2.2, 1)), size * 2.6 * dots]));
     if (up > 0 && night > .3) drawSparks([[...moon.map(v => v * far), ...[.95, .93, .86].map(v => v * bright * (.35 + .65 * lit)), 15 * dots]], 1);
 }
+/* ---------- Buildings ---------- */
+/* Real outlines, from OpenStreetMap through OpenFreeMap. Where nobody has drawn them, those that Google and Microsoft found on
+   satellite pictures, put together by VIDA. Few come with a height: the others get a likely one, from the size of the outline. Only from low down and close by. A helper beside the page unpacks them, so that the picture never stops for it. */
+const HOMES = { far: 5200, high: 3000, most: [10, 5, 0], points: matchMedia('(pointer: coarse)').matches ? 1000000 : 1800000 };
+function homeBuilder() {      // runs on its own, without anything of this page
+    let address = null;
+    const find = () => address ||= fetch('https://tiles.openfreemap.org/planet').then(answer => { if (!answer.ok) throw new Error('Buildings ' + answer.status); return answer.json(); }).then(about => about.tiles[0]).catch(error => { address = null; throw error; });
+    // The second list is one very large file with a table of contents. Only the few pieces that are needed are read.
+    const BIG = 'https://data.source.coop/vida/google-microsoft-osm-open-buildings/pmtiles/goog_msft_osm.pmtiles', tables = new Map();
+    let start = null;
+    const piece = async (from, long) => {
+        const answer = await fetch(BIG, { headers: { Range: `bytes=${from}-${from + long - 1}` }, signal: AbortSignal.timeout(20000) });
+        if (answer.status !== 206) throw new Error('More buildings ' + answer.status);
+        return answer.arrayBuffer();
+    };
+    const unpack = async packed => new Uint8Array(await new Response(new Blob([packed]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+    const readTable = plain => {
+        bytes = plain;
+        const at = { i: 0 }, n = number(at), ids = [], runs = [], longs = [], froms = [];
+        for (let k = 0, id = 0; k < n; k++) ids.push(id += number(at));
+        for (let k = 0; k < n; k++) runs.push(number(at));
+        for (let k = 0; k < n; k++) longs.push(number(at));
+        for (let k = 0; k < n; k++) { const from = number(at); froms.push(from || !k ? from - 1 : froms[k - 1] + longs[k - 1]); }
+        return { ids, runs, longs, froms };
+    };
+    const begin = () => start ||= (async () => {
+        const head = await piece(0, 16384), view = new DataView(head), big = at => view.getUint32(at, true) + view.getUint32(at + 4, true) * 2 ** 32;
+        if (view.getUint8(7) !== 3 || view.getUint8(97) !== 2 || view.getUint8(98) !== 2) throw new Error('More buildings: another kind of file');
+        return { leaves: big(40), data: big(56), root: readTable(await unpack(head.slice(big(8), big(8) + big(16)))) };
+    })().catch(error => { start = null; throw error; });
+    // Squares are numbered along a line that winds through all of them.
+    const numberOf = (z, x, y) => {
+        let sum = (4 ** z - 1) / 3;
+        for (let s = 2 ** (z - 1); s >= 1; s /= 2) {
+            const right = x & s ? 1 : 0, low = y & s ? 1 : 0;
+            sum += s * s * (3 * right ^ low);
+            if (!low) { if (right) { x = 2 ** z - 1 - x; y = 2 ** z - 1 - y; } [x, y] = [y, x]; }
+        }
+        return sum;
+    };
+    const more = async (z, x, y) => {
+        if (typeof DecompressionStream === 'undefined') return null;
+        const { leaves, data, root } = await begin(), id = numberOf(z, x, y);
+        for (let table = root, deep = 0; deep < 4; deep++) {
+            let low = 0, high = table.ids.length - 1;
+            while (low < high) { const middle = (low + high + 1) >> 1; if (table.ids[middle] <= id) low = middle; else high = middle - 1; }
+            if (!table.ids.length || table.ids[low] > id) return null;
+            const from = table.froms[low], long = table.longs[low];
+            if (table.runs[low]) return id - table.ids[low] < table.runs[low] ? unpack(await piece(data + from, long)) : null;
+            if (!tables.has(from)) { if (tables.size > 12) tables.delete(tables.keys().next().value); tables.set(from, piece(leaves + from, long).then(unpack).then(readTable).catch(error => { tables.delete(from); throw error; })); }
+            table = await tables.get(from);
+        }
+        return null;
+    };
+    // The files are lists of numbered fields: a number, or a piece of so many bytes.
+    let bytes, words = new TextDecoder();
+    const number = at => { let value = 0, by = 1, byte; do { byte = bytes[at.i++]; value += (byte & 127) * by; by *= 128; } while (byte > 127); return value; };
+    const fields = (from, to, take) => {
+        const at = { i: from };
+        while (at.i < to) {
+            const key = number(at), kind = key & 7;
+            if (kind === 0) take(key >> 3, number(at), 0);
+            else if (kind === 2) { const long = number(at); take(key >> 3, at.i, at.i + long); at.i += long; }
+            else { take(key >> 3, at.i, -1); at.i += kind === 1 ? 8 : 4; }
+        }
+    };
+    const text = (from, to) => words.decode(bytes.subarray(from, to));
+    const areaOf = ring => { let sum = 0; for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) sum += ring[j] * ring[i + 1] - ring[i] * ring[j + 1]; return sum / 2; };
+    // Points in a straight line are left out.
+    const tidy = ring => {
+        const kept = [];
+        for (let i = 0, n = ring.length; i < n; i += 2) {
+            const a = kept.length ? kept.length - 2 : -1, px = a < 0 ? ring[n - 2] : kept[a], py = a < 0 ? ring[n - 1] : kept[a + 1], x = ring[i], y = ring[i + 1], nx = ring[(i + 2) % n], ny = ring[(i + 3) % n];
+            if ((x !== px || y !== py) && Math.abs((x - px) * (ny - y) - (y - py) * (nx - x)) > 1) kept.push(x, y);
+        }
+        return kept;
+    };
+    // A roof is cut into triangles, corner by corner. Yards are joined to the outline with a cut first.
+    const roofOf = rings => {
+        let line = rings[0].map(p => p);
+        for (const hole of rings.slice(1)) {
+            let best = Infinity, a = 0, b = 0;
+            for (let i = 0; i < line.length; i++) for (let j = 0; j < hole.length; j++) { const d = (line[i].x - hole[j].x) ** 2 + (line[i].y - hole[j].y) ** 2; if (d < best) { best = d; a = i; b = j; } }
+            line = [...line.slice(0, a + 1), ...hole.slice(b), ...hole.slice(0, b + 1), ...line.slice(a)];
+        }
+        const out = [], cross = (a, b, c) => (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+        for (let i = 0, idle = 0; line.length > 3 && idle < line.length * 2;) {
+            const n = line.length, a = line[(i + n - 1) % n], b = line[i % n], c = line[(i + 1) % n], turn = cross(a, b, c);
+            const free = turn > 0 && !line.some(p => p !== a && p !== b && p !== c && !(p.x === a.x && p.y === a.y || p.x === b.x && p.y === b.y || p.x === c.x && p.y === c.y) && cross(a, b, p) >= 0 && cross(b, c, p) >= 0 && cross(c, a, p) >= 0);
+            if (free || turn === 0 || idle >= n) { if (turn > 0) out.push(a.k, b.k, c.k); line.splice(i % n, 1); idle = 0; i = i % n; } else { i++; idle++; }
+        }
+        if (line.length === 3) out.push(line[0].k, line[1].k, line[2].k);
+        return out;
+    };
+    const collect = (file, metres) => {
+        const homes = [];
+        bytes = file;
+        fields(0, bytes.length, (field, from, to) => {
+            if (field !== 3) return;
+            let name = '', extent = 4096;
+            const keys = [], values = [], shapes = [];
+            fields(from, to, (f, a, b) => {
+                if (f === 1) name = text(a, b); else if (f === 2) shapes.push([a, b]); else if (f === 3) keys.push(text(a, b)); else if (f === 5) extent = a;
+                else if (f === 4) {
+                    let value = null;
+                    fields(a, b, (kind, v) => { if (kind === 6) value = v % 2 ? -(v + 1) / 2 : v / 2; else if (kind === 2) value = new DataView(bytes.buffer, bytes.byteOffset + v, 4).getFloat32(0, true); else if (kind === 3) value = new DataView(bytes.buffer, bytes.byteOffset + v, 8).getFloat64(0, true); else if (kind !== 1) value = v; });
+                    values.push(value);
+                }
+            });
+            if (name !== 'building' && !name.startsWith('goog')) return;
+            for (const [a, b] of shapes) {
+                const about = {}, rings = [];
+                let kind = 0;
+                fields(a, b, (f, x, y) => {
+                    if (f === 3) kind = x;
+                    if (f === 2) for (const at = { i: x }; at.i < y;) { const key = keys[number(at)]; about[key] = values[number(at)]; }
+                    if (f === 4) {
+                        const at = { i: x }, step = () => { const v = number(at); return v % 2 ? -(v + 1) / 2 : v / 2; };
+                        let px = 0, py = 0, ring = null;
+                        while (at.i < y) {
+                            const order = number(at), what = order & 7;
+                            if (what === 7) { if (ring) rings.push(ring); ring = null; continue; }
+                            for (let n = order >> 3; n > 0; n--) { px += step(); py += step(); if (what === 1) ring = []; ring.push(px, py); }
+                        }
+                    }
+                });
+                if (kind !== 3 || about.hide_3d) continue;
+                let home = null;
+                for (const raw of rings) {
+                    const ring = tidy(raw.map(v => Math.round(v * 16384 / extent))), area = areaOf(ring);
+                    if (ring.length < 6) { if (areaOf(raw) > 0) home = null; continue; }
+                    if (area > 0) {
+                        const middle = [0, 1].map(k => { let sum = 0; for (let i = k; i < ring.length; i += 2) sum += ring[i]; return sum * 2 / ring.length; });
+                        // On the border between two squares each one takes its own.
+                        home = middle.every(v => v >= 0 && v < 16384) ? { rings: [ring], middle, area: area * (metres / 16384) ** 2, height: about.render_height, low: about.render_min_height || 0 } : null;
+                        if (home) homes.push(home);
+                    } else if (home && home.rings.length < 12) home.rings.push(ring);
+                }
+            }
+        });
+        return homes;
+    };
+    // What both lists have is taken from the first one: it knows heights and yards.
+    const inside = (ring, x, y) => { let odd = false; for (let i = 0, j = ring.length - 2; i < ring.length; j = i, i += 2) if (ring[i + 1] > y !== ring[j + 1] > y && x < (ring[j] - ring[i]) * (y - ring[i + 1]) / (ring[j + 1] - ring[i + 1]) + ring[i]) odd = !odd; return odd; };
+    const join = (first, second) => {
+        const cells = new Map(), cell = 256, put = (x, y, home) => { const key = x * 1000 + y; if (cells.has(key)) cells.get(key).push(home); else cells.set(key, [home]); };
+        for (const home of first) {
+            let [west, north, east, south] = [1e9, 1e9, -1e9, -1e9];
+            const [ring] = home.rings;
+            for (let i = 0; i < ring.length; i += 2) { west = Math.min(west, ring[i]); east = Math.max(east, ring[i]); north = Math.min(north, ring[i + 1]); south = Math.max(south, ring[i + 1]); }
+            for (let x = Math.floor(west / cell); x <= east / cell; x++) for (let y = Math.floor(north / cell); y <= south / cell; y++) put(x, y, home);
+        }
+        const fresh = second.filter(({ middle: [x, y], rings }) => {
+            const u = Math.floor(x / cell), v = Math.floor(y / cell);
+            for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const home of cells.get((u + i) * 1000 + v + j) || []) if (inside(home.rings[0], x, y) || inside(rings[0], ...home.middle)) return false;
+            return true;
+        });
+        return [...first, ...fresh];
+    };
+    const build = (homes, metres) => {
+        homes.sort((a, b) => b.area - a.area);      // large ones first: far away the small ones are left out
+        const dense = Math.min(1, homes.length / (metres / 1000) ** 2 / 900);
+        let points = 0;
+        homes.forEach(({ rings }) => rings.forEach(ring => { points += ring.length / 2 * 5; }));
+        const data = new ArrayBuffer(points * 12), spots = new Int16Array(data), normals = new Int8Array(data), corners = [], middles = new Float32Array(homes.length * 2), firsts = new Uint32Array(homes.length + 1), ends = new Uint32Array(homes.length + 1);
+        let n = 0;
+        homes.forEach((home, at) => {
+            const { rings, middle: [mx, my], area } = home, seed = Math.abs(Math.sin(mx * 12.9898 + my * 78.233) * 43758.5453) % 1, likely = Math.floor(seed * 1e4) % 100 / 100;
+            // Without a height the list says 5 m. Then: sheds, houses, blocks and halls, higher where they stand close together.
+            const floors = area < 45 ? 1 : area < 260 ? 1 + likely * (1.2 + 1.8 * dense) : area < 1500 ? 2 + likely * (2 + 3.5 * dense) : 2 + likely * 2.5;
+            const top = home.height > 0 && home.height !== 5 ? home.height : Math.round(floors) * 3.2 + .6 + seed * .8, low = Math.min(home.low, top - 1), tone = Math.round(seed * 127);
+            const put = (x, y, up, a, b, c) => { spots[n * 6] = x; spots[n * 6 + 1] = y; spots[n * 6 + 2] = Math.min(32000, up * 10); normals[n * 12 + 8] = a; normals[n * 12 + 9] = b; normals[n * 12 + 10] = c; normals[n * 12 + 11] = tone; return n++; };
+            firsts[at] = n; middles[at * 2] = mx / 16384; middles[at * 2 + 1] = my / 16384;
+            const roof = rings.map(ring => {
+                const line = [];
+                for (let i = 0; i < ring.length; i += 2) {
+                    const x = ring[i], y = ring[i + 1], u = ring[(i + 2) % ring.length], v = ring[(i + 3) % ring.length], long = Math.hypot(u - x, v - y) || 1, a = Math.round((v - y) / long * 127), b = Math.round((x - u) / long * 127);
+                    const k = put(x, y, low, a, b, 0); put(u, v, low, a, b, 0); put(x, y, top, a, b, 0); put(u, v, top, a, b, 0);
+                    corners.push(k, k + 1, k + 2, k + 2, k + 1, k + 3);
+                    line.push({ x, y, k: put(x, y, top, 0, 0, 127) });
+                }
+                return line;
+            });
+            for (const k of roofOf(roof)) corners.push(k);
+            ends[at + 1] = corners.length;
+        });
+        firsts[homes.length] = n;
+        return { data, corners: new Uint32Array(corners), middles, firsts, ends, points: n };
+    };
+    onmessage = async ({ data: { id, z, x, y, metres } }) => {
+        try {
+            const drawn = async () => {
+                const answer = await fetch((await find()).replace('{z}', z).replace('{x}', x).replace('{y}', y));
+                if (!answer.ok && answer.status !== 404) throw new Error('Buildings ' + answer.status);
+                return answer.ok ? new Uint8Array(await answer.arrayBuffer()) : null;
+            };
+            const [one, two] = await Promise.allSettled([drawn(), more(z, x, y)]);
+            if (one.reason && two.reason) throw one.reason;
+            const [first, second] = [one, two].map(({ value }) => value ? collect(value, metres) : []), made = build(join(first, second), metres);
+            postMessage({ id, ...made, part: !!(one.reason || two.reason) }, [made.data, made.corners.buffer, made.middles.buffer, made.firsts.buffer, made.ends.buffer]);
+        } catch (error) { postMessage({ id, error: String(error) }); }
+    };
+}
+// Ask the helper for one square.
+function askForHomes(home) {
+    if (!three.builder) {
+        const url = URL.createObjectURL(new Blob([`(${homeBuilder})()`], { type: 'text/javascript' }));
+        three.builder = new Worker(url); three.asked = new Map(); three.askedCount = 0;
+        three.builder.onerror = error => { console.debug('Buildings:', error.message); three.noHomes = true; if (land) land.homing = 0; };
+        three.builder.onmessage = ({ data }) => {
+            const [one, own] = three.asked.get(data.id);
+            three.asked.delete(data.id);
+            if (land !== own) return;
+            own.homing--; one.asked = false;
+            if (data.error) { one.tries = (one.tries || 0) + 1; one.again = performance.now() + Math.min(120000, 4000 * 3 ** one.tries); console.debug(data.error); }
+            else one.made = data;
+            redrawThree();
+        };
+    }
+    home.asked = true; land.homing++;
+    three.asked.set(++three.askedCount, [home, land]);
+    three.builder.postMessage({ id: three.askedCount, z: PICTURE_LEVEL, x: roundWorld(PICTURE_LEVEL, home.x), y: home.y, metres: three.base.size / 2 ** PICTURE_LEVEL });
+}
+// How high the ground is below each building.
+function groundHomes(home, hill) {
+    const { gl } = land, { middles, firsts, points } = home, floors = new Float32Array(points), up = 2 ** (PICTURE_LEVEL - hill.z), share = 256 / up, left = (home.x - hill.x * up) * share - .5, top = (home.y - hill.y * up) * share - .5;
+    for (let i = 0; i < firsts.length - 1; i++) floors.fill(riseIn(hill, left + middles[i * 2] * share, top + middles[i * 2 + 1] * share), firsts[i], firsts[i + 1]);
+    home.hill = hill;
+    home.floors ||= gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, home.floors); gl.bufferData(gl.ARRAY_BUFFER, floors, gl.STATIC_DRAW);
+}
+function dropHome(home) { const { gl } = land; [home.spots, home.corners, home.floors].forEach(buffer => buffer && gl.deleteBuffer(buffer)); }
+function drawHomes(now, bright, haze, night, sunny) {
+    const { base } = three, { homes, round } = land, above = cam.z - groundAt(cam.x, cam.y) * cam.tall, most = HOMES.most[Math.min(2, three.fewer || 0)];
+    land.homed = false;
+    if (three.opening || three.noHomes || !most || above > HOMES.high || !window.Worker) return false;
+    land.wide ??= !!land.gl.getExtension('OES_element_index_uint');      // more than 65,536 points in one piece
+    if (!land.wide) return false;
+    const { gl } = land, n = 2 ** PICTURE_LEVEL, size = base.size / n, { right, down, ahead, lens, midX, midY, wide, high } = cam;
+    const side = (a, by, plus) => a.map((v, i) => v * by + ahead[i] * plus), sides = [side(right, lens, midX), side(right, -lens, wide - midX), side(down, lens, midY), side(down, -lens, high - midY), ahead];
+    const cx = (cam.x / base.size + base.x) * n, cy = (cam.y / base.size + base.y) * n, wideBy = HOMES.far / size, near = [];
+    for (let y = Math.max(0, Math.floor(cy - wideBy)); y <= Math.min(n - 1, cy + wideBy); y++) for (let x = Math.floor(cx - wideBy); x <= cx + wideBy; x++) {
+        const west = (x - cx) * size, north = (y - cy) * size, away = Math.hypot(Math.max(west, 0, -west - size), Math.max(north, 0, -north - size), above);
+        if (away > HOMES.far) continue;
+        const floor = -above - 400, roof = -above + 900, seen = sides.every(([a, b, c]) => (a > 0 ? west + size : west) * a + (b > 0 ? north + size : north) * b + (c > 0 ? roof : floor) * c >= 0);
+        near.push({ x, y, west, north, seen, away, score: away + (seen ? 0 : HOMES.far) });
+    }
+    near.sort((a, b) => a.score - b.score);
+    let fading = false, points = 0, fresh = 0, at = null;
+    for (const { x, y, west, north, seen, away } of near.slice(0, most)) {
+        const key = tileKey(PICTURE_LEVEL, x, y);
+        let home = homes.get(key);
+        if (!home) homes.set(key, home = { x, y });
+        home.used = round;
+        if (home.made && !fresh++) {      // one a picture
+            const { made } = home;
+            Object.assign(home, { made: null, count: made.corners.length, middles: made.middles, firsts: made.firsts, ends: made.ends, points: made.points, born: now, spots: gl.createBuffer(), corners: gl.createBuffer() });
+            gl.bindBuffer(gl.ARRAY_BUFFER, home.spots); gl.bufferData(gl.ARRAY_BUFFER, made.data, gl.STATIC_DRAW);
+            gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, home.corners); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, made.corners, gl.STATIC_DRAW);
+        } else if (home.made) fading = true;
+        if (!home.spots) { if (!home.made && !home.asked && !(home.tries > 4) && !(home.again > now) && land.homing < 4) askForHomes(home); continue; }
+        // Far away only the larger ones, a few more with every step closer.
+        let shown = home.count ? Math.ceil((home.firsts.length - 1) * between(.3, 1 - (away - 1200) / 4500, 1)) : 0;
+        const room = HOMES.points - points;
+        if (shown && home.firsts[shown] > room) shown = Math.floor(shown * room / home.firsts[shown]);      // no more than the chip can take
+        if (!seen || shown < 1) continue;
+        points += home.firsts[shown];
+        const hill = hillFor(PICTURE_LEVEL, x, y, HEIGHT_LEVEL);
+        if (hill && hill !== home.hill && (!home.hill || fresh++ < 2)) groundHomes(home, hill);
+        if (!home.hill) continue;
+        if (!at) {
+            at = land.home ||= makeProgram(gl, ['spot', 'normal', 'floor_'], HOME_VERTEX, HOME_FRAGMENT);
+            gl.useProgram(at.program);
+            [0, 1, 2].forEach(i => gl.enableVertexAttribArray(i)); for (let i = 3; i < land.arrays; i++) gl.disableVertexAttribArray(i);
+            land.arrays = 3;
+            gl.uniformMatrix4fv(at.look, false, cam.look); gl.uniform1f(at.tall, cam.tall); gl.uniform1f(at.limit, HOMES.far); gl.uniform1f(at.metres, size); gl.uniform1f(at.reach, cam.reach);
+            gl.uniform1i(at.now, 0); gl.uniform4f(at.sunny, ...sunny); gl.uniform1f(at.dim, night); gl.uniform3f(at.haze, ...haze); gl.uniform3f(at.bright, ...bright);
+            gl.activeTexture(gl.TEXTURE0);
+        }
+        const [picture, u, v, share, , year] = pictureFor(land.tiles.get(key) || { z: PICTURE_LEVEL, x, y }), look = LOOKS[year], grown = between(0, (now - home.born) / 700, 1);
+        if (grown < 1) fading = true;
+        gl.bindTexture(gl.TEXTURE_2D, picture);
+        gl.uniform3f(at.part, u, v, share); gl.uniform3f(at.shade, ...look.shade.map((v, i) => v * bright[i])); gl.uniform1f(at.vivid, look.vivid);
+        gl.uniform4f(at.tile, west, north, size, cam.z); gl.uniform1f(at.grow, ease(grown));
+        gl.bindBuffer(gl.ARRAY_BUFFER, home.spots);
+        gl.vertexAttribPointer(0, 4, gl.SHORT, false, 12, 0); gl.vertexAttribPointer(1, 4, gl.BYTE, true, 12, 8);
+        gl.bindBuffer(gl.ARRAY_BUFFER, home.floors); gl.vertexAttribPointer(2, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, home.corners);
+        gl.drawElements(gl.TRIANGLES, home.ends[shown], gl.UNSIGNED_INT, 0);
+    }
+    land.homed = !!at;
+    if (homes.size > most + 8) [...homes].filter(([, one]) => one.used !== round && !one.asked).sort(([, a], [, b]) => a.used - b.used).slice(0, homes.size - most - 4).forEach(([key, one]) => { dropHome(one); homes.delete(key); });
+    return fading;
+}
 function drawLand(now) {
     const { gl } = land, { haze, zenith, ground: bright, night, sunny } = lightNow(), { right, down, ahead, lens, wide, high, midX, midY } = cam;
     gl.viewport(0, 0, $('three-canvas').width, $('three-canvas').height);
@@ -4955,10 +5276,9 @@ function drawLand(now) {
     gl.uniformMatrix4fv(at.look, false, cam.look);
     gl.uniform1f(at.tall, cam.tall); gl.uniform1f(at.reach, cam.reach);
     gl.uniform3f(at.haze, ...haze);
-    gl.uniform1i(at.now, 0); gl.uniform1i(at.before, 1); gl.uniform1i(at.grains, 2); gl.uniform1i(at.trees, 3); gl.uniform1i(at.towns, 4);
+    gl.uniform1i(at.now, 0); gl.uniform1i(at.before, 1); gl.uniform1i(at.grains, 2); gl.uniform1i(at.towns, 4);
     gl.uniform4f(at.sunny, ...sunny); gl.uniform1f(at.dim, night); gl.uniform4f(at.lamp, ...landingSpot());
-    if (!land.grain) { makeGrain(); makeTrees(); }
-    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, land.trees);
+    if (!land.grain) makeGrain();
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, land.grain);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land.earth);      // never empty, or browsers complain
     let shaped = 0, fading = false;
@@ -4995,6 +5315,7 @@ function drawLand(now) {
         gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
         if (!three.opening?.drawn) gl.drawElements(gl.TRIANGLES, land.count, gl.UNSIGNED_SHORT, 0);
     }
+    if (drawHomes(now, bright, haze, night, sunny)) fading = true;
     const sky = land.sky, mix = (x, y) => ahead.map((v, i) => v + right[i] * x + down[i] * y);
     useProgram(sky, land.screen, [2]);
     gl.uniform3f(sky.middle, ...mix((wide / 2 - midX) / lens, (high / 2 - midY) / lens));
@@ -6307,7 +6628,7 @@ function drawThree() {
     if (three.posing) {
         // Everything has to be there and at rest for a moment: ground, hills and the lights of the towns.
         const time = performance.now(), { from } = three.posing;
-        if (fades || land.waiting + land.pictures + land.heights + land.arrived.length + land.asking) three.posing.quiet = time;
+        if (fades || land.waiting + land.pictures + land.heights + land.arrived.length + land.asking + land.homing) three.posing.quiet = time;
         clearTimeout(three.later);
         if (time - from > 20000 || time - from > 500 && time - (three.posing.quiet || 0) > 350) printCard();      // right after drawing: later the picture is gone
         else three.later = setTimeout(redrawThree, 60);
@@ -6361,6 +6682,8 @@ function watchPace(dt) {
     if (three.late > .5 && three.saving > .85) {
         three.saving = Number((three.saving * .8).toFixed(3)); three.late = 0;
         three.savedAt = now; three.patience = Math.min(120000, (three.patience || 3000) * 2);
+    } else if (three.late > .5 && land?.homed) {      // still too slow: fewer buildings, then none
+        three.fewer = (three.fewer || 0) + 1; three.late = 0;
     } else if (three.saving < 1 && three.late < .1 && now - three.savedAt > three.patience) {      // fast enough again: back to sharp
         three.saving = Math.min(1, Number((three.saving / .8).toFixed(3))); three.savedAt = now;
     }
@@ -6739,7 +7062,7 @@ function printCard() {
         write(about, wide - 24, y + 30, 15, 380, { ...soft, align: 'right' }); write(numbers, wide - 24, y + 56, 15, 350, { ...soft, align: 'right' });
     }
     // The pictures belong to others, so their credit goes along.
-    const { data, licence } = LOOKS[three.year], credit = `Satellite: EOxCloudless ${three.year} (cloudless.eox.at) by EOX, contains modified Copernicus Sentinel data ${data}, CC ${licence} 4.0.${$('three-towns').hidden ? '' : ' City lights: NASA GIBS.'} Hills: Terrain Tiles (USGS, Copernicus EU-DEM and others).`;
+    const { data, licence } = LOOKS[three.year], credit = `Satellite: EOxCloudless ${three.year} (cloudless.eox.at) by EOX, contains modified Copernicus Sentinel data ${data}, CC ${licence} 4.0.${$('three-towns').hidden ? '' : ' City lights: NASA GIBS.'} Buildings: OpenFreeMap © OpenMapTiles, data from OpenStreetMap, and VIDA (Google, Microsoft, OpenStreetMap; ODbL). Hills: Terrain Tiles (USGS, Copernicus EU-DEM and others).`;
     pen.font = '400 9px "B612", sans-serif'; pen.fillStyle = '#b4bec3'; pen.textAlign = 'left';
     const rows = credit.split(' ').reduce((list, word) => { const longer = `${list[list.length - 1]} ${word}`.trim(); if (pen.measureText(longer).width > wide - 48) list.push(word); else list[list.length - 1] = longer; return list; }, ['']);
     rows.forEach((row, i) => pen.fillText(row, 24, high - 14 - (rows.length - 1 - i) * 12));

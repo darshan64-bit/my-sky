@@ -29,8 +29,8 @@ Small things in My Sky that are good to know.
   5,000 feet.
 - The camera button in 3D makes a postcard of the flight at this moment, to keep or to share. The credit for the
   satellite pictures is on it, so please leave it there.
-- The 3D view is there to show how high a plane is above the hills around you. The free satellite
-  pictures show mountains, rivers and cities, but no single buildings.
+- The 3D view is there to show how high a plane is above the hills around you. Near the ground
+  there are buildings too. Their outlines are real, but most heights are estimated.
 - Distances, altitudes and speeds are in NM, ft and kt, as in aviation. At the top of Settings you
   can switch to km, m and km/h. That is only for your own browser and needs no code.
 - An aircraft that sends 7500 (hijack), 7600 (radio failure) or 7700 (emergency) turns red on the

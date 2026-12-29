@@ -16,7 +16,7 @@
 
 ## Fly along in 3D
 
-Open any plane in 3D and follow it over the real hills, live or as a replay. You can zoom in close, or
+Open any plane in 3D and follow it over real hills and towns, live or as a replay. You can zoom in close, or
 look out from the cockpit or a window seat. Airliners have their own shapes, and colours inspired by their airline.
 
 ![Right beside an Airbus A380 in 3D, over the Alps](docs/3d-close.webp)

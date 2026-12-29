@@ -16,22 +16,41 @@ else, please keep those credits with it.
 
 ## From others
 
+### Map and weather
+
 | What | From | How My Sky gets it | Terms in short |
 |---|---|---|---|
 | Map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official OpenStreetMap tile server, only the part you look at | ODbL, credit on the map. [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/): no bulk downloads |
+| Cleaner map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
+| Weather (optional) | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
+
+### 3D view
+
+| What | From | How My Sky gets it | Terms in short |
+|---|---|---|---|
 | Satellite pictures in 3D ("Sat 2016") | [EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2016 & 2017), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit whenever shown |
 | Satellite pictures in 3D ("Sat 2025") | [EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2025), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial use only. Credit whenever shown, also on screenshots |
+| Buildings in 3D | [OpenFreeMap](https://openfreemap.org) [© OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright) | OpenFreeMap's public map service, only for the area below a low plane | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) for the data, credit whenever shown |
+| More buildings in 3D, where OpenStreetMap has few | [Google-Microsoft-OSM Open Buildings, combined by VIDA](https://source.coop/vida/google-microsoft-osm-open-buildings): outlines from [Google Open Buildings](https://sites.research.google/open-buildings/), [Microsoft Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) and OpenStreetMap | A public file on Source Cooperative, only the small parts for that area | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), credit whenever shown. Google, Microsoft and VIDA have nothing to do with My Sky and do not endorse it |
 | Hills in 3D | [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and [others](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) | Public files on Amazon's open data registry | Credit the data sources |
 | Lights of the towns in 3D at night | Black Marble 2016 by NASA, through [NASA GIBS](https://nasa-gibs.github.io/gibs-api-docs/) | NASA's public map service, only at night | Free to use, credit asked for. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). NASA does not endorse My Sky |
-| Map program | [Leaflet](https://leafletjs.com) | Version 1.9.4, included with My Sky | BSD 2-Clause |
-| Website program | [Flask](https://flask.palletsprojects.com) | Installed from Debian, not included | BSD 3-Clause |
-| Font | [B612](https://fonts.google.com/specimen/B612) | Included with My Sky | SIL Open Font License |
+| Town names (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official Overpass API, once during setup | ODbL, credit |
+
+### Aircraft and routes
+
+| What | From | How My Sky gets it | Terms in short |
+|---|---|---|---|
 | Aircraft types and registrations (optional) | [my-sky-aircraft](https://github.com/darshan64-bit/my-sky-aircraft), made from the [Mictronics aircraft database](https://github.com/Mictronics/aircraft-database) | My own list on GitHub, renewed every week | [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/), credit |
 | Which rare type is a jet, a propeller aircraft or a helicopter, for the shapes on the map | [Mictronics aircraft database](https://github.com/Mictronics/aircraft-database) | A short list, included with My Sky | [ODC-By 1.0](https://opendatacommons.org/licenses/by/1-0/), credit |
 | Routes and airline names (optional) | [my-sky-routes](https://github.com/darshan64-bit/my-sky-routes), made from [overhead-routes](https://github.com/GumDropSoftware/overhead-routes) (flights heard by [adsb.lol](https://www.adsb.lol)) and the [standing data of Virtual Radar Server](https://github.com/vradarserver/standing-data) | My own list on GitHub, renewed every day | [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), credit |
-| Town names (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official Overpass API, once during setup | ODbL, credit |
-| Cleaner map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
-| Weather (optional) | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
+
+### Programs and font
+
+| What | From | How My Sky gets it | Terms in short |
+|---|---|---|---|
+| Map program | [Leaflet](https://leafletjs.com) | Version 1.9.4, included with My Sky | BSD 2-Clause |
+| Website program | [Flask](https://flask.palletsprojects.com) | Installed from Debian, not included | BSD 3-Clause |
+| Font | [B612](https://fonts.google.com/specimen/B612) | Included with My Sky | SIL Open Font License |
 
 You choose the optional ones during setup, and can change your mind later on the Settings page.
 Aircraft details, routes and town names are part of the recommended settings. The cleaner map

@@ -4,6 +4,17 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## Not released yet
+
+- 3D: towns and villages have buildings. The outlines are real. They come from OpenStreetMap, and where that has few, from
+  lists that Google and Microsoft made from satellite pictures. Few buildings have a known height, so most heights are estimated
+  from the size of the building. You see them near planes that fly lower than about 10,000 feet above the ground.
+- At night the windows of the buildings light up.
+- 3D: the drawn trees and the drawn grass are gone. They also stood in green ponds and lakes.
+- The credits are in groups now, in 3D and on the About page. In 3D the full list opens with "All credits".
+- The buildings are loaded by your browser. Nothing of them is saved on the computer that runs My Sky. A phone that is too
+  slow for them shows fewer, or none.
+
 ## 0.9.34 (29 December 2026)
 
 - 3D follows the real sun. In the evening the sun goes down, and at night the ground is dark, with stars and moonlight. In a
