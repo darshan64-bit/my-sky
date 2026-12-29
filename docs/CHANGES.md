@@ -13,6 +13,14 @@ your settings and history stay.
 - The list of runways is [my own](https://github.com/darshan64-bit/my-sky-runways), made from OurAirports and OpenStreetMap. Your browser loads
   only the part around the view. Nothing of it is saved on the computer that runs My Sky.
 - 3D: buildings that stood on a runway by mistake are gone.
+- The weather on the map needs no key any more. It comes from Open-Meteo, like the weather in 3D. Your OpenWeather key is not used
+  any longer, and is deleted with the next change of your settings. The new "Weather" switch on the Settings page removes the
+  weather buttons. After an update it is on. Open-Meteo is free for 10,000 places a day, for all devices of a home together. A view of
+  the map needs about 60, an aircraft in 3D with weather about 100. If they are used up, the Layers panel says so.
+- 3D: with your own free key from Esri the ground is much sharper, about 60 cm a point in many places instead of 10 m. The button at
+  the top changes between Esri, 2025 and 2016. By day no buildings are drawn on Esri's
+  pictures, because they show the real ones. 3D works without a key as before. [How to get one](INSTALL.md#step-4-optional-keys)
+- 3D: new pieces of ground no longer blink when they appear.
 - 3D runs more evenly. Everything it hides, such as the map and the list, is no longer drawn behind it.
 - Replays in 3D no longer wait for a moment at every point of the path.
 - Weather in 3D: clouds stay in their place while the view turns, and have finer edges. They throw shadows on the ground, and an

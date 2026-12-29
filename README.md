@@ -57,8 +57,8 @@ history stays on your own computer. See [what others get to see](docs/DETAILS.md
 [everything My Sky saves](docs/DETAILS.md#what-it-saves).
 
 At first it shows only the live map. On the Settings page you turn on what you like: history and heatmap, plane types and
-routes, town names, and charts of your reception. With a free key you also get clouds and rain
-([OpenWeather](https://openweathermap.org/price)) or another map ([CARTO](https://www.carto.com/basemaps/apikey/)).
+routes, town names, and charts of your reception. Clouds and rain need no key. With a free
+key you also get another map ([CARTO](https://www.carto.com/basemaps/apikey/)) or sharper ground in 3D ([Esri](docs/INSTALL.md#step-4-optional-keys)).
 
 ## What you need
 

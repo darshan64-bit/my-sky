@@ -22,12 +22,13 @@ else, please keep those credits with it.
 |---|---|---|---|
 | Map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official OpenStreetMap tile server, only the part you look at | ODbL, credit on the map. [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/): no bulk downloads |
 | Cleaner map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
-| Weather on the map (optional) | [Weather data provided by OpenWeather](https://openweathermap.org/) | Their map service, with your own key | Credit with the free plan |
+| Weather on the map (optional) | [Weather data by Open-Meteo.com](https://open-meteo.com/) | Open-Meteo's free service, without a key, only while the weather button is on: about 60 places for the map you see, each at most once in three hours | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), free for non-commercial use |
 
 ### 3D view
 
 | What | From | How My Sky gets it | Terms in short |
 |---|---|---|---|
+| Sharper pictures in 3D (optional) | [Powered by Esri](https://www.esri.com). Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community | Esri's World Imagery, with your own key | [ArcGIS Location Platform Agreement](https://www.esri.com/en-us/legal/requirements/arcgis-location-platform-agreement) |
 | Satellite pictures in 3D ("Sat 2016") | [EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2016 & 2017), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit whenever shown |
 | Satellite pictures in 3D ("Sat 2025") | [EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2025), via [EOX::Maps](https://maps.eox.at) | EOX's public map service | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial use only. Credit whenever shown, also on screenshots |
 | Buildings in 3D | [OpenFreeMap](https://openfreemap.org) [© OpenMapTiles](https://www.openmaptiles.org/), data from [OpenStreetMap](https://www.openstreetmap.org/copyright) | OpenFreeMap's public map service, only for the area below a low plane | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) for the data, credit whenever shown |
@@ -56,7 +57,7 @@ else, please keep those credits with it.
 
 You choose the optional ones during setup, and can change your mind later on the Settings page.
 Aircraft details, routes and town names are part of the recommended settings. The cleaner map
-and the weather need your own free key.
+and the sharper pictures in 3D need your own free key.
 
 Airline names belong to the airlines. This project is not connected with any of them.
 

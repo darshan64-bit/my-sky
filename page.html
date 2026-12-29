@@ -305,11 +305,7 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 /* OpenStreetMap has no dark map: turn the light one dark, keeping water blue. */
 .osm-day { filter: saturate(.8) contrast(.96); }
 [data-theme="night"] .osm-night { filter: invert(1) hue-rotate(180deg) brightness(.92) contrast(.9) saturate(.55); }
-.weather-cloud-layer, .weather-precip-layer { animation: rise .6s; }
-[data-theme="day"] .weather-cloud-layer { filter: brightness(.42) sepia(1) hue-rotate(170deg) saturate(1.1) opacity(.75); }
-[data-theme="day"] .weather-precip-layer { filter: saturate(2.6) contrast(1.4) brightness(.8); }
-[data-theme="night"] .weather-cloud-layer { filter: grayscale(1) contrast(2) brightness(1.05) opacity(.95); }
-[data-theme="night"] .weather-precip-layer { filter: saturate(2) contrast(1.45) brightness(.9) opacity(.9); }
+.weather-layer { animation: rise .6s; }
 /* Over the heatmap: the map steps back, and the circles can be read on everything */
 .heat { position: absolute; left: 0; top: 0; max-width: none; pointer-events: none; will-change: transform; }
 .leaflet-heat-pane { transition: opacity .3s; }
@@ -1115,7 +1111,7 @@ tbody tr:last-child td { border-bottom: 0; }
 
 /* ---------- For people who prefer less movement ---------- */
 @media (prefers-reduced-motion: reduce) {
-    .view.page, .leaflet-popup, .plane .turn, .plane::before, .plane::after, .station-pin::after, .row, .weather-cloud-layer, .weather-precip-layer, #theme button::before,
+    .view.page, .leaflet-popup, .plane .turn, .plane::before, .plane::after, .station-pin::after, .row, .weather-layer, #theme button::before,
     .sheet-card, .sheet-card > *, .sheet-card .two, .sift[open], .traffic > *, .stats, .trip svg, .trip .ahead::before, .beaten .lane::after { animation: none !important; }
     .plane .rotor svg { animation: none !important; }
     .plane .turn, .tabs::before, .tabs svg, .traffic, .leaflet-bottom, .lane, .lane i { transition: none !important; }
@@ -1275,6 +1271,7 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
                 <button class="switch" id="weather-toggle" type="button" aria-pressed="false" title="Clouds and rain">Weather</button>
                 <button class="switch" id="labels-toggle" type="button" aria-pressed="true" title="Flight numbers beside the aircraft">Labels</button>
             </div>
+            <p class="heat-key" id="weather-says" role="status" hidden></p>
             <label class="light-line"><span>Map brightness <output id="light-now"></output></span><input type="range" id="map-light" min="30" max="170" step="5" value="100"></label>
             <button type="button" class="btn kiosk-open" id="kiosk-open" title="Only the map and the numbers of the station, for a screen on the wall">Kiosk mode</button>
         </div></dialog>
@@ -1378,13 +1375,13 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
             <ul class="credit-list sub">
                 <li><b>Map</b>&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>@@MAP_CREDIT@@.</li>
                 <li><b>Satellite pictures in 3D</b><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2016 and 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017, and 2025; the 2025 pictures are <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>, non-commercial use only), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>.</li>
+                <li><b>Sharper pictures in 3D</b>Only with a key: <a href="https://www.esri.com" target="_blank" rel="noopener">Powered by Esri</a>. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community. <a href="https://www.esri.com/en-us/legal/requirements/arcgis-location-platform-agreement" target="_blank" rel="noopener">Esri's terms</a> apply to whoever looks at them.</li>
                 <li><b>Buildings in 3D</b><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Where that has few: <a href="https://source.coop/vida/google-microsoft-osm-open-buildings" target="_blank" rel="noopener">VIDA</a>, with outlines from Google, Microsoft and OpenStreetMap. Both under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Most heights are estimated.</li>
                 <li><b>Hills and place names in 3D</b><a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS, with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">others</a>. Place names: OpenStreetMap contributors.</li>
                 <li><b>City lights in 3D</b><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>, Black Marble 2016.</li>
                 <li><b>Aircraft and routes</b><a href="https://github.com/darshan64-bit/my-sky-aircraft" target="_blank" rel="noopener">my-sky-aircraft</a>, made from the <a href="https://github.com/Mictronics/aircraft-database" target="_blank" rel="noopener">Mictronics aircraft database</a> (ODC-By 1.0). Routes: contains information from <a href="https://github.com/darshan64-bit/my-sky-routes" target="_blank" rel="noopener">my-sky-routes</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>, made from flight data of adsb.lol and overhead-routes and the standing data of Virtual Radar Server.</li>
-                <li><b>Weather on the map</b><a href="https://openweathermap.org/" target="_blank" rel="noopener">Weather data provided by OpenWeather</a>.</li>
                 <li><b>Runways in 3D</b><a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> (public domain) and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. The approach lights are a usual set, not the real one of each airport.</li>
-                <li><b>Weather in 3D</b><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). The clouds and the rain are drawn from it.</li>
+                <li><b>Weather</b><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). The clouds and the rain are drawn from it.</li>
             </ul>
             <p class="sub">Airline names belong to their owners. The services and companies named here have nothing to do with My Sky and do not endorse it.</p>
             <p class="sub">The 3D aircraft are my own drawings, made independently. Their colours only hint at the airlines. No airline has made, checked or endorsed them.</p>
@@ -1439,11 +1436,12 @@ body:has(#three[open]) .blade { animation-play-state: paused; }
                 <label class="set-row"><span><b>Routes</b><small>From and to, from My Sky's own list on GitHub. GitHub sees the airline, not the flight.</small></span><input type="checkbox" class="toggle" name="route_lookups"></label>
                 <label class="set-row"><span><b>Town names in 3D</b><small>Asked once. Sends your location, rounded to about 10 km, to OpenStreetMap servers.</small></span><input type="checkbox" class="toggle" name="place_names"></label>
                 <label class="set-row"><span><b>Update reminder</b><small>A notice here when a new version is out. Your Pi then asks GitHub once a week, and sends nothing about your station. Off: GitHub is not asked, and you look for new versions yourself.</small></span><input type="checkbox" class="toggle" name="update_reminder"></label>
-                <p class="sub">The map, satellite, hill and weather pictures, and the weather in 3D, always come from their own services.</p>
+                <label class="set-row"><span><b>Weather</b><small>A button for clouds and rain on the map and in 3D, from Open-Meteo, without a key. Your browser asks only while that button is on. Off: there is no weather.</small></span><input type="checkbox" class="toggle" name="weather"></label>
+                <p class="sub">The map, satellite and hill pictures always come from their own services.</p>
             </fieldset>
             <fieldset><legend>Keys</legend>
                 <div class="set-row"><span><b>CARTO map key</b><small id="set-map-state"></small></span><span class="set-line"><input name="map_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New CARTO key"><button type="button" class="btn" data-remove="map_key">Remove</button></span></div>
-                <div class="set-row"><span><b>OpenWeather key</b><small id="set-weather-state"></small></span><span class="set-line"><input name="weather_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New OpenWeather key"><button type="button" class="btn" data-remove="weather_key">Remove</button></span></div>
+                <div class="set-row"><span><b>Esri key</b><small id="set-esri-state"></small></span><span class="set-line"><input name="esri_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New Esri key"><button type="button" class="btn" data-remove="esri_key">Remove</button></span></div>
                 <p class="sub">Anyone who can open this website can read these keys, so please use free ones.</p>
             </fieldset>
             <div class="set-save"><button class="btn primary" type="submit" id="set-save">Save</button><button class="btn" type="button" id="set-close">Close</button><small>After Close, this page asks for the code again.</small></div>
@@ -1531,7 +1529,8 @@ const STATION_NAME = @@NAME_SCRIPT@@;
 const receiverLat = @@LATITUDE@@;
 const receiverLon = @@LONGITUDE@@;
 const CARTO_KEY = @@MAP_KEY@@;
-const OPENWEATHER_API_KEY = @@WEATHER_KEY@@;
+const ESRI_KEY = @@ESRI_KEY@@;       // optional: sharper pictures of the ground in 3D
+const WEATHER = @@WEATHER@@;
 // English texts, with numbers and dates the way the visitor's browser writes them.
 const LOCALE = /^en\b/.test(navigator.language || '') ? navigator.language : 'en-GB';
 // Until the owner has saved the settings for the first time, only the basics are on.
@@ -1814,6 +1813,7 @@ function applyTheme() {
     themedMaps.forEach(paintBase);
     setLight();
     restyleCoverage();
+    if (skies.sheet && skies.night !== window.isNightNow()) paintSkies();
     if (heat.sheet && heat.night !== window.isNightNow()) { showHeat(); paintHeatKey(); }
     drawTrail();
 }
@@ -1907,7 +1907,7 @@ if (SHOW_STATION) L.marker([receiverLat, receiverLon], {
 /* ---------- What lies over the map, and the menu for it ---------- */
 const layer = {};       // what is switched on
 const remember = (name, value) => { try { localStorage.setItem(name, value); } catch (_) { /* private mode */ } };
-// One tile of the menu. All are remembered in this browser, except the weather: it would ask OpenWeather on every visit.
+// One tile of the menu. All are remembered in this browser, except the weather: it would ask Open-Meteo on every visit.
 function layerButton(name, usual, show) {
     const button = $(name + '-toggle');
     const set = on => { layer[name] = on; button.setAttribute('aria-pressed', String(on)); };
@@ -2015,24 +2015,107 @@ if (SHOW_STATION) {
 } else $('circles-toggle').hidden = true;
 
 /* ---------- Weather (off by default) ---------- */
-let weatherLayers = [];
-// One OpenWeather tile layer.
-function weatherLayer(name, pane, className, opacity, label) {
-    return L.tileLayer(`https://tile.openweathermap.org/map/${name}/{z}/{x}/{y}.png?appid=${encodeURIComponent(OPENWEATHER_API_KEY)}&v=${Math.floor(Date.now() / TEN_MINUTES)}`, {
-        opacity, pane, className, maxZoom: 18, updateWhenIdle: true, keepBuffer: 1, attribution: `${label}: <a href="https://openweathermap.org/">Weather data provided by OpenWeather</a>`
-    });
+/* From Open-Meteo, without a key: how much of the sky is covered and how much rain falls, at the corners of a grid. Between them it is
+   painted smoothly. Open-Meteo counts every corner and gives 10,000 a day for
+   free, to all devices of a home together. So few are asked for, for three hours at once, and the browser keeps them that long. */
+const SKY_STEPS = [.25, .5, 1, 2, 4, 8, 16], SKY_MOST = 60, SKY_HOURS = 3;      // every step twice the one before: zooming finds many corners again
+const skies = { known: new Map(), sheet: null, timer: null, busy: false, again: 0, night: false };
+try { skies.known = new Map(JSON.parse(localStorage.getItem('skies') || '[]')); } catch (_) { /* asked for again */ }
+const HOUR = 3600000, northOf = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360));
+// Rain in millimetres an hour: red, green, blue, and how much of the map it covers.
+const RAIN = [[.1, 96, 178, 255, 0], [.4, 70, 152, 250, .5], [2, 28, 98, 226, .74], [6, 244, 190, 40, .85], [16, 226, 58, 44, .9]];
+function skyGrid() {
+    const seen = map.getBounds(), low = Math.max(-84, seen.getSouth()), high = Math.min(84, seen.getNorth()), west = seen.getWest(), east = Math.min(seen.getEast(), west + 360);
+    for (const step of SKY_STEPS) {
+        const grid = { step, left: Math.floor(west / step), right: Math.ceil(east / step), bottom: Math.floor(low / step), top: Math.ceil(high / step) };
+        grid.wide = grid.right - grid.left + 1; grid.high = grid.top - grid.bottom + 1;
+        if (grid.wide * grid.high <= SKY_MOST || step === 16) return grid;
+    }
 }
-// Renew weather tiles when they are out of date.
+const roundEarth = lon => ((lon + 540) % 360 + 360) % 360 - 180;
+const skyKey = (step, i, j) => `${roundEarth(i * step)},${j * step}`;
+const skyFits = one => one && Date.now() >= one.hour * HOUR && Date.now() < (one.hour + SKY_HOURS) * HOUR;
+const skySays = text => { $('weather-says').textContent = text; $('weather-says').hidden = !text; };
+async function askSkies() {
+    clearTimeout(skies.timer);
+    if (!layer.weather || skies.busy || document.hidden || Date.now() < skies.again) return;
+    const { step, left, right, bottom, top } = skyGrid(), hour = Math.floor(Date.now() / HOUR), missing = new Map();
+    for (let j = bottom; j <= top; j++) for (let i = left; i <= right; i++) { const key = skyKey(step, i, j); if (!skyFits(skies.known.get(key))) missing.set(key, [between(-90, j * step, 90), roundEarth(i * step)]); }
+    if (!missing.size) return paintSkies();
+    skies.busy = true;
+    try {
+        const places = [...missing.values()], text = h => new Date(h * HOUR).toISOString().slice(0, 16);
+        const answer = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${places.map(p => p[0])}&longitude=${places.map(p => p[1])}&hourly=cloud_cover,precipitation&start_hour=${text(hour)}&end_hour=${text(hour + SKY_HOURS)}&timezone=GMT`, { signal: AbortSignal.timeout(15000) });
+        if (!answer.ok) throw Object.assign(new Error('Weather ' + answer.status), { full: answer.status === 429 && /daily/i.test(await answer.text()) });
+        const got = [await answer.json()].flat();
+        if (got.length !== places.length) throw new Error('Weather: not complete');
+        // Rain is the sum of the hour before the time it is given for.
+        [...missing.keys()].forEach((key, k) => { const { cloud_cover: cloud, precipitation: rain } = got[k].hourly; skies.known.set(key, { hour, cloud: cloud.map(v => v ?? 0), rain: rain.map(v => v ?? 0) }); });
+        for (const [key, one] of skies.known) if (!skyFits(one)) skies.known.delete(key);
+        try { localStorage.setItem('skies', JSON.stringify([...skies.known].slice(-600))); } catch (_) { /* full or private */ }
+        skySays('');
+    } catch (error) {
+        console.info(String(error));
+        const wait = error.full ? 1800000 : 60000;
+        skies.again = Date.now() + wait; skies.timer = setTimeout(askSkies, wait + 500);
+        if (error.full) skySays(`No weather now: the free answers for today are used up. They start again at ${new Date(Math.ceil(Date.now() / 86400000) * 86400000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`);
+        else skySays('The weather did not answer. It is asked again in a minute.');
+    } finally { skies.busy = false; }
+    if (!layer.weather) return;
+    paintSkies();
+    // The map may have been moved in the meantime.
+    if (Date.now() >= skies.again) skies.timer = setTimeout(askSkies, 1200);
+}
+// A smooth line through four values, never beyond the two in the middle.
+const smoothly = (a, b, c, d, t) => between(Math.min(b, c), b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))), Math.max(b, c));
+function paintSkies() {
+    const { step, left, bottom, top, wide, high } = skyGrid(), part = Date.now() / HOUR % 1, clouds = new Float32Array(wide * high), rains = new Float32Array(wide * high);
+    for (let j = 0, k = 0; j < high; j++) for (let i = 0; i < wide; i++, k++) {
+        const one = skies.known.get(skyKey(step, left + i, bottom + j));
+        if (!skyFits(one)) return;      // still on its way: what is painted stays until then
+        const h = between(0, Math.floor(Date.now() / HOUR) - one.hour, one.cloud.length - 2);
+        clouds[k] = one.cloud[h] + (one.cloud[h + 1] - one.cloud[h]) * part; rains[k] = Math.sqrt(one.rain[h + 1]);
+    }
+    const night = skies.night = window.isNightNow(), size = Math.min(24, Math.floor(360 / Math.max(wide, high))), across = (wide - 1) * size, low = Math.max(-85, bottom * step), up = Math.min(85, top * step);
+    const south = northOf(low), north = northOf(up), down = Math.max(2, Math.round((north - south) / (step * Math.PI / 180) * size)), picture = new ImageData(across, down), dots = picture.data;
+    const colour = night ? [206, 216, 226] : [92, 108, 124], most = night ? .42 : .36, rows = [new Float32Array(across * high), new Float32Array(across * high)];
+    // First along every row of the grid, then between the rows.
+    [clouds, rains].forEach((field, n) => { for (let j = 0; j < high; j++) for (let x = 0; x < across; x++) {
+        const u = (x + .5) / size, i = Math.floor(u), at = k => field[j * wide + between(0, k, wide - 1)];
+        rows[n][j * across + x] = smoothly(at(i - 1), at(i), at(i + 1), at(i + 2), u - i);
+    } });
+    for (let y = 0, at = 0; y < down; y++) {
+        const lat = Math.atan(Math.sinh(north - (y + .5) / down * (north - south))) * 180 / Math.PI, v = between(0, lat / step - bottom, high - 1.001), j = Math.floor(v), t = v - j, line = k => between(0, j + k, high - 1) * across;
+        const [a, b, c, d] = [line(-1), line(0), line(1), line(2)];
+        for (let x = 0; x < across; x++, at += 4) {
+            const [cloud, root] = rows.map(row => smoothly(row[a + x], row[b + x], row[c + x], row[d + x], t)), rain = root * root;
+            const thick = between(0, (cloud - 12) / 88, 1), grey = most * thick * (.55 + .45 * thick);
+            let red = colour[0], green = colour[1], blue = colour[2], solid = grey;
+            if (rain > RAIN[0][0]) {
+                const n = Math.max(1, RAIN.findIndex(([much]) => much >= rain) === -1 ? RAIN.length - 1 : RAIN.findIndex(([much]) => much >= rain)), from = RAIN[n - 1], to = RAIN[n], s = between(0, (rain - from[0]) / (to[0] - from[0]), 1);
+                const [r, g, b_, cover] = [1, 2, 3, 4].map(k => from[k] + (to[k] - from[k]) * s);
+                solid = cover + grey * (1 - cover);
+                [red, green, blue] = [[r, red], [g, green], [b_, blue]].map(([wet, dry]) => (wet * cover + dry * grey * (1 - cover)) / solid);
+            }
+            dots[at] = red; dots[at + 1] = green; dots[at + 2] = blue; dots[at + 3] = solid * 255;
+        }
+    }
+    const canvas = document.createElement('canvas'), old = skies.sheet;
+    canvas.width = across; canvas.height = down; canvas.getContext('2d').putImageData(picture, 0, 0);
+    skies.sheet = L.imageOverlay(canvas.toDataURL(), [[low, left * step], [up, (left + wide - 1) * step]], { pane: 'weatherCloudPane', className: old ? '' : 'weather-layer', interactive: false,
+        attribution: 'Weather: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)' });
+    if (old) skies.sheet.once('load', () => map.removeLayer(old));
+    skies.sheet.addTo(map);
+}
+// Also called every ten minutes, for as long as it is switched on.
 function refreshWeather() {
-    const old = weatherLayers;
-    weatherLayers = layer.weather ? [
-        weatherLayer('clouds_new', 'weatherCloudPane', 'weather-cloud-layer', .88, 'Clouds'),
-        weatherLayer('precipitation_new', 'weatherRadarPane', 'weather-precip-layer', .9, 'Precipitation')
-    ] : [];
-    weatherLayers.forEach(tiles => tiles.addTo(map));
-    old.forEach(tiles => map.removeLayer(tiles));
+    if (layer.weather) return askSkies();
+    clearTimeout(skies.timer); skies.again = 0; skySays('');
+    if (skies.sheet) map.removeLayer(skies.sheet);
+    skies.sheet = null;
 }
-$('weather-toggle').hidden = !OPENWEATHER_API_KEY;       // no key, no weather
+map.on('moveend', () => { if (layer.weather) { clearTimeout(skies.timer); skies.timer = setTimeout(askSkies, 1200); } });
+$('weather-toggle').hidden = !WEATHER;
 layerButton('weather', false, refreshWeather);
 
 /* ---------- The heatmap ---------- */
@@ -4123,27 +4206,41 @@ const ease = t => t * t * (3 - 2 * t);
 // Names written on the ground, the most useful first.
 const PLACES = @@PLACES@@;
 
-// Two satellite years: 2025 (much more detail, non-commercial use only) and 2016 (any use). The choice is remembered.
-// Both come with their own brightness of red, green and blue, with the sharpening they need (finest level, other levels,
+// Two satellite years: 2025 (much more detail, non-commercial use only) and 2016 (any use). And the sharp pictures of Esri, for
+// whoever has a key: down to 60 cm a point instead of 10 m. The choice is remembered. All come with their own brightness of red, green and blue, with the sharpening they need (finest level, other levels,
 // enlarged), and with how vivid the colours are.
 const LOOKS = {
     2025: { shade: [2.6, 2.6, 2.6], crisp: [.1, .1, 1.1], vivid: .92, data: '2025', licence: 'BY-NC-SA' },
+    esri: { shade: [1.35, 1.35, 1.35], crisp: [.05, .05, 1], vivid: 1.04, level: 18 },
     2016: { shade: [2, 1.95, 1.8], crisp: [.75, .35, 1.5], vivid: 1.12, data: '2016 & 2017', licence: 'BY' }
 };
-try { three.year = LOOKS[localStorage.getItem('ground3dYear')] ? localStorage.getItem('ground3dYear') : '2025'; } catch (_) { /* private mode */ }
+const YEARS = ESRI_KEY ? ['esri', '2025', '2016'] : ['2025', '2016'];
+three.year = YEARS[0];
+try {
+    // A new key is used at once, whatever was chosen before.
+    if (ESRI_KEY && !localStorage.getItem('ground3dSharp')) { localStorage.setItem('ground3dSharp', '1'); localStorage.removeItem('ground3dYear'); }
+    if (YEARS.includes(localStorage.getItem('ground3dYear'))) three.year = localStorage.getItem('ground3dYear');
+} catch (_) { /* private mode */ }
+const sharpest = () => LOOKS[three.year].level || PICTURE_LEVEL;
+const ESRI_BY = 'Esri, Vantor, Earthstar Geographics, and the GIS User Community';
 function showYear() {
-    setText('three-year', 'Sat ' + three.year);
+    const sharp = three.year === 'esri';
+    setText('three-year', sharp ? 'Esri' : 'Sat ' + three.year);
+    $('three-year').title = ESRI_KEY ? 'Sharp pictures from Esri, or free ones from 2025 or 2016. Tap to switch.' : 'Satellite pictures from 2016 or 2025. Tap to switch.';
+    $('three-credit').innerHTML = sharp ? '<a href="https://www.esri.com" target="_blank" rel="noopener">Powered by Esri</a>' : '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a>';
+    if (sharp) { $('three-credit-long').innerHTML = `<a href="https://www.esri.com" target="_blank" rel="noopener">Powered by Esri</a>. Sources: ${ESRI_BY}. <a href="https://www.esri.com/en-us/legal/requirements/arcgis-location-platform-agreement" target="_blank" rel="noopener">Esri's terms</a> apply to whoever looks at them.`; return; }
     const { data, licence } = LOOKS[three.year];
     const by = licence.replace('CC ', '');
     $('three-credit-long').innerHTML = `<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless ${three.year} https://cloudless.eox.at</a> by <a href="https://eox.at" target="_blank" rel="noopener">EOX IT Services GmbH</a> (contains modified Copernicus Sentinel data ${data}), <a href="https://creativecommons.org/licenses/${by.toLowerCase()}/4.0/" target="_blank" rel="noopener">CC ${by} 4.0</a>${by === 'BY' ? '' : ', non-commercial use only'}.`;
 }
 showYear();
 $('three-year').addEventListener('click', () => {
-    three.year = three.year === '2016' ? '2025' : '2016';
+    three.year = YEARS[(YEARS.indexOf(three.year) + 1) % YEARS.length]; three.refused = 0;
     try { localStorage.setItem('ground3dYear', three.year); } catch (_) { /* private mode */ }
     showYear();
     // Pictures of the other year stay until the new ones are here.
     land?.tiles.forEach(tile => { tile.tries = tile.again = 0; });
+    land?.runways?.forEach(one => { one.photo = false; });
     redrawThree();
 });
 
@@ -4364,7 +4461,16 @@ void main() {
     colour += clear * (.75 - .6 * crisp.x) * (.45 + .55 * high) + (colour - texture2D(now, at, 1.2 + more).rgb) * .5 * high;
     vec3 own = max(colour, 0.);
     colour = own * shade / (1. + dim * 1.7 * dot(own, vec3(.3, .59, .11)));      // at night sand and roofs do not stand out so much
-    if (fresh < 1.) colour = mix(texture2D(before, partBefore.xy + place * partBefore.z).rgb * shadeBefore, colour, fresh);
+    if (fresh < 1.) {      // the picture from before, treated in the same way: otherwise the tile would blink
+        vec2 was = partBefore.xy + place * partBefore.z;
+        float moreWas = log2(max(1., grain * part.z / partBefore.z / away));
+        vec3 old = texture2D(before, was).rgb, oldAround = texture2D(before, was, 2.5 + moreWas).rgb;
+        old += (old - oldAround) * crisp.x;
+        vec3 oldClear = old - oldAround;
+        oldClear = mix(vec3(dot(oldClear, vec3(.3, .59, .11))), oldClear, .5 + .5 * high);
+        old = max(old + oldClear * (.75 - .6 * crisp.x) * (.45 + .55 * high) + (old - texture2D(before, was, 1.2 + moreWas).rgb) * .5 * high, 0.);
+        colour = mix(old * shadeBefore / (1. + dim * 1.7 * dot(old, vec3(.3, .59, .11))), colour, fresh);
+    }
     // Light from the upper left, as on a map. From where the sun really is when it is low.
     float light = dot(normalize(vec3(-slope * 1.6, 1.)), sunny.xyz) - sunny.z;
     colour *= max(.15, 1. + sunny.w * light);
@@ -4760,7 +4866,7 @@ const PICTURE_LEVEL = 14;    // the free satellite pictures are not sharper than
 const HEIGHT_LEVEL = 11;     // about 75 m between two heights, as fine as the grid of the finest tiles
 const PATCH = 32;            // steps along the side of one tile
 const PICTURES_AT_ONCE = 20, HEIGHTS_AT_ONCE = 6;      // many at once help on days when the server is slow
-const pictureUrl = (z, x, y) =>
+const pictureUrl = (z, x, y) => three.year === 'esri' ? `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?blankTile=false&token=${encodeURIComponent(ESRI_KEY)}` :
     `https://tiles.maps.eox.at/wmts/1.0.0/${three.year === '2016' ? 's2cloudless_3857' : 's2cloudless-2025_3857'}/default/g/${z}/${y}/${x}.jpg`;
 const heightUrl = (z, x, y) => `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`;
 
@@ -4893,7 +4999,7 @@ const tileKey = (z, x, y) => ((x + 16384) * 65536 + y + 16384) * 16 + z;
 const roundWorld = (z, x) => ((x % 2 ** z) + 2 ** z) % 2 ** z;      // west of the first tile comes the last one
 async function loadBitmap(url, signal) {
     const answer = await fetch(url, { signal });
-    if (!answer.ok) throw new Error('Picture ' + answer.status);
+    if (!answer.ok) throw Object.assign(new Error('Picture ' + answer.status), { status: answer.status });
     const file = await answer.blob();
     if (window.createImageBitmap) return createImageBitmap(file);
     const image = new Image();
@@ -4902,6 +5008,15 @@ async function loadBitmap(url, signal) {
     return image;
 }
 // Load one tile. After a failure it is asked for again, with longer and longer pauses.
+// A wrong or used up key: the free pictures take over. The choice stays, so the next visit tries again.
+function noSharp() {
+    if (three.year !== 'esri' || navigator.onLine === false || (three.refused = (three.refused || 0) + 1) < 8) return;
+    three.year = '2025'; showYear();
+    $('three-year').title = 'Esri did not send its pictures. Is the key right, and allowed for this address? These are the free ones.';
+    setText('three-year', 'No Esri');
+    land.tiles.forEach(tile => { tile.tries = tile.again = 0; });
+    redrawThree();
+}
 async function loadTile(tile, kind, url, done) {
     const own = land, stop = tile.stop = new AbortController();
     own[kind]++;
@@ -4912,10 +5027,12 @@ async function loadTile(tile, kind, url, done) {
     } catch (error) {
         if (!stop.signal.aborted) {
             tile.tries = (tile.tries || 0) + 1;
-            const wait = Math.min(60000, 500 * 3 ** tile.tries);
+            // Esri has no sharper picture of this place: the one above it stays.
+            const none = kind === 'pictures' && error.status === 404 && three.year === 'esri', wait = none ? 1e9 : Math.min(60000, 500 * 3 ** tile.tries);
+            if (none) tile.none = true; else if (kind === 'pictures' && land === own) noSharp();
             tile.again = performance.now() + wait;
-            setTimeout(redrawThree, wait + 20);
-            console.debug('Ground:', url, error);
+            if (!none) setTimeout(redrawThree, wait + 20);
+            console.debug('Ground:', url.split('?')[0], error);
         }
     } finally {
         tile.stop = null; own[kind]--;
@@ -4938,7 +5055,7 @@ function askForTiles() {
         if (!mayAsk(tile)) continue;
         const year = three.year;
         tile.askedAt = tile.began = now;
-        loadTile(tile, 'pictures', pictureUrl(tile.z, roundWorld(tile.z, tile.x), tile.y), bitmap => { tile.coming = true; land.arrived.push({ tile, bitmap, year }); });
+        loadTile(tile, 'pictures', pictureUrl(tile.z, roundWorld(tile.z, tile.x), tile.y), bitmap => { if (year === 'esri') three.refused = -1e9; tile.coming = true; land.arrived.push({ tile, bitmap, year }); });
     }
     land.waiting = wanted.filter(({ tile }) => mayAsk(tile)).length;
     wanted.length = 0;
@@ -5138,6 +5255,7 @@ function walkGround(use, wider = 0) {      // wider: on every side, in pictures 
     const { right, down, ahead, lens, midX, midY, wide, high, reach, tall } = cam, { base } = three, { tiles } = land, fine = (wider || 1) * three.fine * land.coarse * three.rush * (three.opening ? 1.4 : 1);      // while the view opens fewer pictures, so that it is complete soon
     const side = (a, by, b, plus) => a.map((v, i) => v * by + b[i] * plus);
     const sides = wider ? [] : [side(right, lens, ahead, midX), side(right, -lens, ahead, wide - midX), side(down, lens, ahead, midY), side(down, -lens, ahead, high - midY)];
+    const top = sharpest(), { round } = land, cuts = land.cuts ||= new Map(), steady = three.year === 'esri' && !three.ahead && !three.opening;
     const visit = (z, x, y) => {
         const n = 2 ** z, size = base.size / n, west = (x / n - base.x) * base.size - cam.x, north = (y / n - base.y) * base.size - cam.y;
         const roof = (tiles.get(tileKey(z, x, y))?.hill?.high ?? Math.max(1200, z > 6 ? groundAt(west + cam.x + size / 2, north + cam.y + size / 2) + Math.min(1500, size * .5) : 5000)) * tall - cam.z, floor = -300 - cam.z;
@@ -5146,7 +5264,10 @@ function walkGround(use, wider = 0) {      // wider: on every side, in pictures 
         if (away > reach * 2) return;
         // Size of one picture point on the screen. Ground seen at a low angle needs less.
         const point = size / 256 * lens / away * (.45 + .55 * Math.sqrt(Math.min(1, Math.max(0, -roof) / away)));
-        if (z < PICTURE_LEVEL && point > fine) {
+        // What was cut stays cut until it is clearly too fine: a small move does not change the pictures back and forth.
+        const cut = steady && !wider && cuts.get(tileKey(z, x, y)) >= round - 2;
+        if (z < top && point > (cut ? fine * .68 : fine) && !(z > PICTURE_LEVEL && tiles.get(tileKey(z, x, y))?.none)) {
+            if (steady && !wider) cuts.set(tileKey(z, x, y), round);
             const ex = -west > size / 2 ? 1 : 0, ey = -north > size / 2 ? 1 : 0;      // the nearest quarter first
             for (const [i, j] of [[ex, ey], [1 - ex, ey], [ex, 1 - ey], [1 - ex, 1 - ey]]) visit(z + 1, x * 2 + i, y * 2 + j);
         } else if (y >= 0 && y < n) use(tileAt(z, x, y), west, north, size, away);
@@ -5191,21 +5312,26 @@ function chooseTiles() {
     // Never more than the chip can take: very many tiles get a little coarser.
     if (list.length > 170) land.coarse = Math.min(3, land.coarse * 1.1); else if (list.length < 120 && land.coarse > 1) land.coarse = Math.max(1, land.coarse * .97);
 }
-// Zooming out: the sharper pictures from before are drawn until the wider ones are here.
+// The sharper pictures from before are drawn until the wider one is here. Where one of the four is missing, the best there is.
 function fillGaps() {
-    const { tiles } = land;
-    land.list = land.list.flatMap(tile => {
-        if (tile.picture || tile.z >= PICTURE_LEVEL) return [tile];
-        const kids = [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => tiles.get(tileKey(tile.z + 1, tile.x * 2 + i, tile.y * 2 + j)));
-        if (!kids.every(kid => kid?.picture)) return [tile];
+    const { tiles, round } = land, kidsOf = tile => [[0, 0], [1, 0], [0, 1], [1, 1]].map(([i, j]) => [tile.z + 1, tile.x * 2 + i, tile.y * 2 + j]);
+    const finer = (tile, deep) => {
+        if (tile.picture || tile.z >= sharpest()) return [tile];
+        const places = kidsOf(tile), kids = places.map(place => tiles.get(tileKey(...place)));
+        const has = kid => kid?.picture || deep && kid && kidsOf(kid).some(place => tiles.get(tileKey(...place))?.picture);
+        if (three.year === 'esri' ? !kids.some(has) : !kids.every(kid => kid?.picture)) return [tile];
         const size = tile.size / 2;
-        kids.forEach((kid, k) => Object.assign(kid, { used: land.round, west: tile.west + (k & 1) * size, north: tile.north + (k >> 1) * size, size, away: tile.away }));
-        return kids;
-    });
+        return places.flatMap((place, k) => finer(Object.assign(kids[k] || tileAt(...place), { used: round, west: tile.west + (k & 1) * size, north: tile.north + (k >> 1) * size, size, away: tile.away }), deep - 1));
+    };
+    land.list = land.list.flatMap(tile => finer(tile, 1));
+    // A sharper picture that was here already comes in softly too, instead of at once.
+    if (three.year === 'esri' && !three.opening) land.list.forEach(tile => { if (tile.picture && tile.shown < round - 1 && tiles.get(tileKey(tile.z - 1, tile.x >> 1, tile.y >> 1))?.shown === round - 1) tile.born = performance.now(); });
+    land.list.forEach(tile => { tile.shown = round; });
+    if (land.cuts?.size > 1500) land.cuts.forEach((last, key) => { if (last < round - 2) land.cuts.delete(key); });
 }
 // Forget what has not been seen for the longest time.
 function tidyTiles() {
-    const { gl, tiles, hills, list, round } = land, keep = Math.max(230, list.length * 1.5, list.length + land.around + 20);
+    const { gl, tiles, hills, list, round } = land, keep = Math.max(three.year === 'esri' && !onTv ? 300 : 230, list.length * 1.5, list.length + land.around + 20);
     if (tiles.size > keep + 20) {
         [...tiles.values()].filter(tile => tile.used !== round && !tile.stop && !tile.coming).sort((a, b) => (a.used || 0) - (b.used || 0)).slice(0, tiles.size - keep).forEach(tile => {
             [tile.picture, tile.older].forEach(picture => picture && gl.deleteTexture(picture));
@@ -5550,6 +5676,7 @@ function dropHome(home) { const { gl } = land; [home.spots, home.corners, home.f
 function drawHomes(now, bright, haze, night, sunny) {
     const { base } = three, { homes, round } = land, above = cam.z - groundAt(cam.x, cam.y) * cam.tall, most = HOMES.most[Math.min(2, three.fewer || 0)];
     land.homed = false;
+    if (three.year === 'esri' && night < .5) return false;      // the photo shows the real ones. At night it is dark, and these have lit windows
     if (!three.opening && !three.noHomes && !three.builder && above < HOMES.high * 1.8 && window.Worker) askForHomes(null);      // coming down: the tables are fetched before they are needed
     if (three.opening || three.noHomes || !most || above > HOMES.high || !window.Worker) return false;
     land.wide ??= !!land.gl.getExtension('OES_element_index_uint');      // more than 65,536 points in one piece
@@ -5598,6 +5725,8 @@ function drawHomes(now, bright, haze, night, sunny) {
             gl.uniform1i(at.now, 0); gl.uniform4f(at.sunny, ...sunny); gl.uniform1f(at.dim, night); gl.uniform3f(at.haze, ...haze); gl.uniform3f(at.bright, ...bright);
             gl.activeTexture(gl.TEXTURE0);
         }
+        // The roofs take their colour from this picture, also where the ground shows sharper ones.
+        if (three.year === 'esri') { const own = tileAt(PICTURE_LEVEL, x, y); own.used = round; if (own.year !== 'esri' && !own.coming && mayAsk(own)) land.wanted.push({ tile: own, score: .5 }); }
         const [picture, u, v, share, , year] = pictureFor(land.tiles.get(key) || { z: PICTURE_LEVEL, x, y }), look = LOOKS[year], grown = between(0, (now - home.born) / 700, 1);
         if (grown < 1) fading = true;
         gl.bindTexture(gl.TEXTURE_2D, picture);
@@ -5718,6 +5847,14 @@ function drawRunways(now, bright, haze, night) {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, land.signs); gl.uniform1i(at.signs, 0);
     gl.uniform1f(at.fade, far);
     for (const { one, x, y } of near) {
+        if (three.year === 'esri' && night < .5 && least <= one.half) {
+            one.photo ||= land.list.some(tile => {
+                const u = tile.west + tile.size / 2 - x, v = tile.north + tile.size / 2 - y, s = u * one.way[0] + v * one.way[1], c = v * one.way[0] - u * one.way[1];
+                if (Math.abs(c) > one.half + tile.size * .5 || s < 0 || s > one.long) return false;
+                const [, , , , up, year] = pictureFor(tile); return year === 'esri' && tile.z - up > 15;
+            });
+            if (one.photo) continue;
+        }
         const { way, long } = one, half = Math.max(one.half, least), middle = [one.a[0] + way[0] * long / 2, one.a[1] + way[1] * long / 2], marked = one.hard && long >= 1000 && half > 8 && half === one.half;
         gl.uniform4f(at.line, x, y, ...way); gl.uniform4f(at.size, long, half, one.ends[0].shift || 0, one.ends[1].shift || 0);
         gl.uniform4f(at.kind, one.hard ? 1 : 0, marked ? 1 : 0, Math.floor((half - 1.2) / 3.6 + .2), one.aim); gl.uniform3f(at.nameA, ...one.signs[0]); gl.uniform3f(at.nameB, ...one.signs[1]);
@@ -5808,7 +5945,7 @@ function drawLand(now) {
         if (tile.hillRound !== land.hillRound) {
             const hill = hillFor(tile.z, tile.x, tile.y, between(0, tile.z - 3, HEIGHT_LEVEL));
             if (!hill || hill === tile.hill) tile.hillRound = land.hillRound;
-            else if (shaped++ < (three.opening ? 10 : 4) && (three.opening || shaped < 2 || performance.now() - began < 3)) { shapeTile(tile, hill); tile.hillRound = land.hillRound; } else fading = true;
+            else if (!tile.mesh || shaped++ < (three.opening ? 10 : 4) && (three.opening || shaped < 2 || performance.now() - began < 3)) { shapeTile(tile, hill); tile.hillRound = land.hillRound; } else fading = true;
         }
         gl.activeTexture(gl.TEXTURE4);
         const town = townsFor(tile, now);
@@ -5820,10 +5957,10 @@ function drawLand(now) {
         gl.uniform3f(at.part, x, y, share);
         gl.uniform1f(at.fresh, fresh);
         gl.uniform3f(at.shade, ...look.shade.map((v, i) => v * bright[i]));
-        gl.uniform3f(at.crisp, look.crisp[tile.z - up === PICTURE_LEVEL ? 0 : 1], look.crisp[2], look.vivid);
+        gl.uniform3f(at.crisp, look.crisp[tile.z - up >= PICTURE_LEVEL ? 0 : 1], look.crisp[2], look.vivid);
         // Screen points per picture point, at one metre away.
         const grain = tile.size / 256 / share * lens * three.ratio;
-        gl.uniform1f(at.grain, grain); gl.uniform1f(at.grainy, tile.z === PICTURE_LEVEL && grain > tile.away * 2 ? 1 : 0); gl.uniform1f(at.close, picture !== land.earth && grain > tile.away ? 1 : 0);
+        gl.uniform1f(at.grain, grain); gl.uniform1f(at.grainy, tile.z === PICTURE_LEVEL && year !== 'esri' && grain > tile.away * 2 ? 1 : 0); gl.uniform1f(at.close, picture !== land.earth && grain > tile.away ? 1 : 0);
         if (fresh < 1) {
             const [older, u, v, part, , yearBefore] = tile.older ? [tile.older, 0, 0, 1, 0, tile.olderYear] : pictureFor(tile, 1);
             fading = true;
@@ -5859,7 +5996,7 @@ const AIR = { grid: 5, sizes: [460000, 225000, 120000], steps: [38, 26, 18], eve
     // How much cloud there is at these pressures, and how high above the sea they usually are, in metres.
     levels: [[1000, 110], [975, 320], [950, 540], [925, 760], [900, 990], [850, 1460], [800, 1950], [700, 3010], [600, 4200], [500, 5570], [400, 7180], [300, 9160], [250, 10360], [200, 11770], [150, 13600]] };
 AIR.values.push(...AIR.levels.map(([p]) => `cloud_cover_${p}hPa`));
-three.airOn = localStorage.getItem('weather3d') === 'on'; three.thin = onTv ? 2 : 1;
+three.airOn = WEATHER && localStorage.getItem('weather3d') === 'on'; $('three-weather').hidden = !WEATHER; three.thin = onTv ? 2 : 1;
 const airTime = () => three.pb ? three.pb.three.points[three.pb.index][0] * 1000 : Date.now();
 // A shower is often only a few kilometres wide and would fall between the places of the wide grid. So the rain is asked for along
 // the path itself, and in the air a bit ahead: about every 8 km, at most 40 places.
@@ -5888,7 +6025,7 @@ async function askAir(when) {
     try {
         const ask = async (some, what) => {
             const answer = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${some.map(p => p[0].toFixed(2))}&longitude=${some.map(p => (((p[1] + 540) % 360) - 180).toFixed(2))}&hourly=${what}&start_hour=${text(from)}&end_hour=${text(to)}&timezone=GMT`, { signal: AbortSignal.timeout(15000) });
-            if (!answer.ok) throw new Error('Weather ' + answer.status);
+            if (!answer.ok) throw Object.assign(new Error('Weather ' + answer.status), { full: answer.status === 429 && /daily/i.test(await answer.text()) });
             return answer.json();
         };
         // The heights of the pressures change little from place to place: one place is enough. Without them the usual ones do.
@@ -5898,7 +6035,7 @@ async function askAir(when) {
         air.ups = AIR.levels.map(([p, usual]) => (high_?.hourly?.[`geopotential_height_${p}hPa`] || []).map(v => v ?? usual)); air.known = got.some(({ hourly }) => AIR.levels.some(([p]) => hourly[`cloud_cover_${p}hPa`]?.some(v => v !== null)));
         air.rows = got.map(({ hourly, elevation }) => ({ floor: Number(elevation) || 0, ...Object.fromEntries(AIR.values.map(name => [name, (hourly[name] || hourly.precipitation.map(() => null)).map(v => v ?? (name === 'visibility' ? 24000 : name === 'boundary_layer_height' ? 1000 : 0))])) }));
         if (air.rows.length !== n * n || !air.rows[0].cloud_cover_low.length) throw new Error('Weather: not complete');
-    } catch (error) { air.rows = null; air.failed = true; console.info(String(error)); }
+    } catch (error) { air.rows = null; air.failed = true; air.full = error.full; console.info(String(error)); }
     if (land) land.airing = false;
     if (three.air === air) { showAir(); redrawThree(); }
 }
@@ -5975,7 +6112,7 @@ function airWords() {
     const { air } = three, h = air?.here;
     if (!three.airOn) return '';
     if (three.thin > 2) return 'Weather: too much for this device';
-    if (air?.failed) return 'No weather for this time';
+    if (air?.failed) return air.full ? 'Weather: used up for today' : 'No weather for this time';
     if (!h) return 'Loading weather…';
     const { low, middle, ice } = h.layers, cover = 100 - 100 * [low, middle, ice].reduce((clear, one, i) => clear * (1 - (one?.cover || 0) / 100 * (i > 1 ? .6 : 1)), 1), sky = cover > 85 ? 'Overcast' : cover > 50 ? 'Cloudy' : cover > 15 ? 'Some clouds' : low || middle || ice ? 'Few clouds' : 'Clear sky';
     // Above the sea, like the altitude of the aircraft.
@@ -7939,7 +8076,7 @@ function printCard() {
         write(about, wide - 24, y + 30, 15, 380, { ...soft, align: 'right' }); write(numbers, wide - 24, y + 56, 15, 350, { ...soft, align: 'right' });
     }
     // The pictures belong to others, so their credit goes along.
-    const { data, licence } = LOOKS[three.year], credit = `Satellite: EOxCloudless ${three.year} (cloudless.eox.at) by EOX, contains modified Copernicus Sentinel data ${data}, CC ${licence} 4.0.${$('three-towns').hidden ? '' : ' City lights: NASA GIBS.'}${land?.airy ? ' Weather: Open-Meteo.com (CC BY 4.0), clouds are drawn.' : ''} Buildings: OpenFreeMap © OpenMapTiles, data from OpenStreetMap, and VIDA (Google, Microsoft, OpenStreetMap; ODbL). Hills: Terrain Tiles (USGS, Copernicus EU-DEM and others).`;
+    const { data, licence } = LOOKS[three.year], credit = `${three.year === 'esri' ? `Satellite: Powered by Esri. Sources: ${ESRI_BY}.` : `Satellite: EOxCloudless ${three.year} (cloudless.eox.at) by EOX, contains modified Copernicus Sentinel data ${data}, CC ${licence} 4.0.`}${$('three-towns').hidden ? '' : ' City lights: NASA GIBS.'}${land?.airy ? ' Weather: Open-Meteo.com (CC BY 4.0), clouds are drawn.' : ''} Buildings: OpenFreeMap © OpenMapTiles, data from OpenStreetMap, and VIDA (Google, Microsoft, OpenStreetMap; ODbL). Hills: Terrain Tiles (USGS, Copernicus EU-DEM and others).`;
     pen.font = '400 9px "B612", sans-serif'; pen.fillStyle = '#b4bec3'; pen.textAlign = 'left';
     const rows = credit.split(' ').reduce((list, word) => { const longer = `${list[list.length - 1]} ${word}`.trim(); if (pen.measureText(longer).width > wide - 48) list.push(word); else list[list.length - 1] = longer; return list; }, ['']);
     rows.forEach((row, i) => pen.fillText(row, 24, high - 14 - (rows.length - 1 - i) * 12));
@@ -9503,7 +9640,7 @@ document.querySelectorAll('#units button').forEach(button => {
 if (METRIC) $('legend').querySelectorAll('span').forEach((span, i) => { if (BANDS[i]) span.textContent = BANDS[i] + (i === 3 ? ' km' : ''); });
 const setForm = $('set-form');
 let saved = null;                       // what the Pi has now
-const SWITCHES = ['history', 'trends', 'aircraft_lookups', 'route_lookups', 'place_names', 'show_station', 'update_reminder'];
+const SWITCHES = ['history', 'trends', 'aircraft_lookups', 'route_lookups', 'place_names', 'weather', 'show_station', 'update_reminder'];
 // This device knows its time zone. Some browsers still use an old name for it.
 const ZONE_NAMES = { 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Rangoon': 'Asia/Yangon', 'Asia/Saigon': 'Asia/Ho_Chi_Minh',
     'Europe/Kiev': 'Europe/Kyiv', 'America/Buenos_Aires': 'America/Argentina/Buenos_Aires', 'Atlantic/Faeroe': 'Atlantic/Faroe', 'America/Godthab': 'America/Nuuk' };
@@ -9556,9 +9693,9 @@ function fillSettings(data) {
     SWITCHES.forEach(name => { f[name].checked = data[name] || WELCOME && name !== 'update_reminder'; });       // at first everything that is recommended
     paintSize();
     $('set-map-state').textContent = data.map_key ? 'Set. A cleaner map with a proper dark version.' : 'Not set. The map uses OpenStreetMap.';
-    $('set-weather-state').textContent = data.weather_key ? 'Set. The Weather button works.' : 'Not set. There is no weather on the map.';
+    $('set-esri-state').textContent = data.esri_key ? 'Set. 3D shows sharp pictures from Esri. The free ones are one tap away.' : 'Not set. 3D works without it. A key only adds finer detail, about 60 cm a point instead of 10 m.';
     document.querySelectorAll('[data-remove]').forEach(b => { b.hidden = !data[b.dataset.remove]; });
-    f.map_key.value = f.weather_key.value = '';
+    f.map_key.value = f.esri_key.value = '';
     $('set-lock').hidden = true;
     setForm.hidden = false;
     if (WELCOME) $('set-sub').textContent = 'Choose what My Sky does. You can change all of it later.';
@@ -9582,7 +9719,7 @@ async function openSettings(code = codeStore.get()) {
 async function saveSettings(change) {
     const buttons = setForm.querySelectorAll('button');
     buttons.forEach(b => { b.disabled = true; });
-    setNote(change.map_key || change.weather_key ? 'Checking the key and saving…' : 'Saving…');
+    setNote(change.map_key ? 'Checking the key and saving…' : 'Saving…');
     try {
         const data = await askSettings(codeStore.get(), change);
         if (change.code) codeStore.set(change.code);
@@ -9616,7 +9753,7 @@ function whatChanged() {
     SWITCHES.forEach(name => {
         if (f[name].checked !== saved[name]) change[name] = f[name].checked;
     });
-    ['map_key', 'weather_key', 'code'].forEach(name => { if (f[name].value.trim()) change[name] = f[name].value.trim(); });
+    ['map_key', 'esri_key', 'code'].forEach(name => { if (f[name].value.trim()) change[name] = f[name].value.trim(); });
     if (WELCOME) { change.days = Number(f.days.value); SWITCHES.forEach(name => { change[name] = f[name].checked; }); }
     return change;
 }

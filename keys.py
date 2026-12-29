@@ -1,11 +1,10 @@
-"""Checks the optional map and weather keys, for setup.py and the Settings page."""
+"""Checks the optional keys, for the Settings page."""
 
 from urllib.parse import urlencode
 
 import web
 
 TILE = "https://basemaps.cartocdn.com/rastertiles/voyager/3/4/3.png"
-CLOUDS = "https://tile.openweathermap.org/map/clouds_new/1/1/1.png"
 
 
 def tidy(key):
@@ -29,11 +28,3 @@ def carto_works(key):
     if status in (401, 403) or (status == 200 and with_key == without):
         return False
     return True if status == 200 else None
-
-
-def weather_works(key):
-    """True or False, or None when OpenWeather could not say. A new key can take a few hours."""
-    try:
-        return web.fetch(CLOUDS + "?" + urlencode({"appid": key}))[0] == 200
-    except OSError:
-        return None

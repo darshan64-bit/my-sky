@@ -97,10 +97,20 @@ You can skip this step and add keys later.
 2. Fill in the form. The key comes by email.
 3. Keep the email open. You need the key in step 7.
 
-**Would you also like clouds and rain on the map?** This is optional. Create a free
-account at [OpenWeather](https://openweathermap.org/price) and copy the key from
-[this page](https://home.openweathermap.org/api_keys). A new key can take a few hours
-to work.
+**Would you also like sharper ground in 3D?** **3D works without any key.** An Esri key only adds finer
+detail: about 60 cm a point in many places instead of 10 m.
+
+1. Sign up at [location.arcgis.com/sign-up](https://location.arcgis.com/sign-up/). Leave pay-as-you-go off: 2 million small pictures
+   a month are free.
+2. Open [location.arcgis.com/credentials](https://location.arcgis.com/credentials/) and create an **API key**.
+3. "Where will you use these credentials?" Choose **Public application**, never one of the private ones.
+4. Choose the latest end date. After that day you need a new key.
+5. Referrer: the address of your My Sky, such as `https://sky.example.com`. Only on your home network? Leave it empty.
+6. Location services: tick only **Basemaps**. Skip the items, give it a name, and copy the key.
+7. Paste it in My Sky under **Settings → Keys**. In 3D, the button at the top now says **Esri**.
+
+Without a referrer the key works on any website, so do not share it. By using it you accept
+[Esri's terms](https://www.esri.com/en-us/legal/requirements/arcgis-location-platform-agreement).
 
 ## Step 5: Find your location
 

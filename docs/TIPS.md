@@ -75,7 +75,7 @@ If you forgot your settings code, this shows it again:
 sudo my-sky-setup code
 ```
 
-To add a map or weather key, paste it on the Settings page.
+To add a key for the map or for sharper ground in 3D, paste it on the Settings page.
 [This is how you get one](INSTALL.md#step-4-optional-keys).
 
 ## Update

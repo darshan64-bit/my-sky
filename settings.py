@@ -81,9 +81,9 @@ def time_zone(name):
 MOST_DAYS = 30      # of history. 7 are recommended.
 
 # What the owner may switch off. Everything is on until they do.
-SWITCHES = ("history", "trends", "aircraft_lookups", "route_lookups", "place_names", "show_station")
+SWITCHES = ("history", "trends", "aircraft_lookups", "route_lookups", "place_names", "weather", "show_station")
 # These save something or ask other services. A new installation leaves them off until the owner has said yes.
-ASKED_FIRST = SWITCHES[:5]
+ASKED_FIRST = SWITCHES[:6]
 # Off until the owner switches it on.
 UPDATE_SWITCH = "update_reminder"
 
@@ -122,8 +122,8 @@ def tidy_code(text):
 def load():
     """Read the settings file. Both programs call this again when it changes."""
     global STATION_NAME, HAS_LOCATION, LATITUDE, LONGITUDE
-    global MAP_KEY, WEATHER_KEY, HOME_NETWORK, TIME_ZONE, PORT, SOURCE, CODE, RECORDS_RESET
-    global HISTORY, HISTORY_DAYS, HISTORY_SINCE, KEEP_DAYS, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES
+    global MAP_KEY, ESRI_KEY, HOME_NETWORK, TIME_ZONE, PORT, SOURCE, CODE, RECORDS_RESET
+    global HISTORY, HISTORY_DAYS, HISTORY_SINCE, KEEP_DAYS, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, WEATHER
     global WELCOME, SHOW_STATION, UPDATE_REMINDER, _stamp
 
     _stamp = _file_stamp()
@@ -137,7 +137,8 @@ def load():
 
     STATION_NAME = str(saved.get("name") or "My Sky")
     MAP_KEY = str(saved.get("map_key") or "")
-    WEATHER_KEY = str(saved.get("weather_key") or "")
+    # For sharper pictures of the ground in 3D.
+    ESRI_KEY = str(saved.get("esri_key") or "")
     HOME_NETWORK = saved.get("home_network") is True
     TIME_ZONE = time_zone(saved.get("time_zone"))
     PORT = saved.get("port") if isinstance(saved.get("port"), int) else 5000
@@ -147,7 +148,7 @@ def load():
     # A new installation: every visit starts on the Settings page, until the owner has entered the code and saved.
     WELCOME = saved.get("welcome") is True
 
-    HISTORY, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, SHOW_STATION = (
+    HISTORY, TRENDS, AIRCRAFT_LOOKUPS, ROUTE_LOOKUPS, PLACE_NAMES, WEATHER, SHOW_STATION = (
         saved.get(name) is not False for name in SWITCHES)
     UPDATE_REMINDER = saved.get(UPDATE_SWITCH) is True
     # Days of history to keep. The choice is remembered while the history is off.
@@ -207,6 +208,7 @@ def change(**answers):
             old = {}
         if old.get("history") is False and answers.get("history") is True:
             answers["history_since"] = time.time()
+        old.pop("weather_key", None)     # up to 0.9.34 the weather needed a key
         save(SETTINGS_FILE, {**old, **answers})
 
 

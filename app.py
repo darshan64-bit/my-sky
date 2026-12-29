@@ -359,7 +359,8 @@ def page():
         "LONGITUDE": for_script(RECEIVER_LON),
         "TIME_ZONE": for_script(settings.TIME_ZONE.key),
         "MAP_KEY": for_script(settings.MAP_KEY),
-        "WEATHER_KEY": for_script(settings.WEATHER_KEY),
+        "ESRI_KEY": for_script(settings.ESRI_KEY),
+        "WEATHER": for_script(settings.WEATHER),
         "PLACES": for_script(settings.read_json(settings.PLACES_FILE, []) if settings.PLACE_NAMES else []),
         "AIRLINES": for_script(settings.read_json(settings.FOLDER / "airlines.json", {})),
         "SHAPES": for_script(settings.read_json(settings.FOLDER / "aircraft-shapes.json", [])),
@@ -1093,7 +1094,8 @@ def shown_settings():
         "show_station": settings.SHOW_STATION,
         "update_reminder": settings.UPDATE_REMINDER,
         "map_key": bool(settings.MAP_KEY),
-        "weather_key": bool(settings.WEATHER_KEY),
+        "esri_key": bool(settings.ESRI_KEY),
+        "weather": settings.WEATHER,
         "usual_day": usual_day(),
         "gigabytes_free": round(shutil.disk_usage(settings.DATA).free / 1e9, 1),
     }
@@ -1105,7 +1107,7 @@ WRONG_ANSWERS = {
     "days": f"Please choose 1 to {settings.MOST_DAYS} days.",
     "time_zone": "This time zone does not exist. Examples: Europe/London, America/New_York, Asia/Tokyo.",
     "map_key": "CARTO does not accept this key. Please check it.",
-    "weather_key": "This does not look like a key. Please copy it again.",
+    "esri_key": "This does not look like a key. Please copy it again.",
     **{name: "Please choose on or off." for name in (*settings.SWITCHES, settings.UPDATE_SWITCH)},
 }
 
@@ -1130,12 +1132,8 @@ def checked_setting(name, value, remarks):
         if works is None:
             remarks.append("CARTO could not check the key now. It is saved as it is.")
         return key
-    if name == "weather_key":
-        key = keys.tidy(value)
-        if key and not keys.weather_works(key):
-            remarks.append("OpenWeather does not accept the weather key yet. A new key can take a few "
-                           "hours. It is saved as it is.")
-        return key
+    if name == "esri_key":      # only a browser can try it: the key may be allowed for this website alone
+        return keys.tidy(value)
     if not isinstance(value, bool):
         raise ValueError(name)
     return value

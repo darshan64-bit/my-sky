@@ -180,18 +180,19 @@ This is what they get:
 |---|---|
 | The first three characters of the codes of aircraft on your map, and of past flights that you look at | GitHub, where My Sky reads its [list of aircraft](https://github.com/darshan64-bit/my-sky-aircraft) |
 | The three letters of the airline when you open a flight, or the first letter when only its name is missing | GitHub, where My Sky reads its [list of routes](https://github.com/darshan64-bit/my-sky-routes) |
-| The map area you are looking at, also in "Day in 60 seconds" | The map, satellite, hill and weather services, from your browser |
+| The map area you are looking at, also in "Day in 60 seconds" | The map, satellite and hill services, from your browser. With an Esri key also Esri (`ibasemaps-api.arcgis.com`) |
+| Only with the weather button on the map on: a grid of places over the map you are looking at. Your browser keeps the answers for three hours | Open-Meteo (`api.open-meteo.com`), for clouds and rain, from your browser |
 | In 3D, only where it is night: roughly the area you are looking at, in pieces of about 100 km and more | NASA (`gibs.earthdata.nasa.gov`), for the lights of the towns, from your browser |
 | In 3D, only near the ground: the area you are looking at, in pieces of about 2 km | OpenFreeMap (`tiles.openfreemap.org`) and Source Cooperative (`data.source.coop`), for the buildings, from your browser |
 | In 3D: the area you are looking at, in squares of 2 degrees (up to about 220 km) | GitHub (`raw.githubusercontent.com`), for the runways, from your browser |
 | In 3D, only with the weather button on: places around the flight and along its path, rounded to about 1 km, and the hours of the flight | Open-Meteo (`api.open-meteo.com`), for clouds, rain and haze, from your browser |
 | Your location, rounded to about 10 km | OpenStreetMap servers (for town names), until one of them answers |
 | That a My Sky is running, at most once a week, only with the update reminder | GitHub, to see if there is a newer version. [Exactly what is sent](#the-look-for-a-new-version) |
-| Your map and weather keys, if you use them | CARTO and OpenWeather, who gave them to you |
+| Your keys for the map and for sharper pictures, if you use them | CARTO and Esri, who gave them to you |
 | Your internet address | All of them, as with every website |
 
-On the Settings page you can switch off the aircraft lookups, the route lookups and the town
-names. A new installation does none of them until you have saved the settings once. Without them,
+On the Settings page you can switch off the aircraft lookups, the route lookups, the town
+names and the weather. A new installation does none of them until you have saved the settings once. Without them,
 only the map, satellite, hill and night pictures and the buildings come
 from outside, the weather if you use it (on the map or in 3D), and the weekly look for a newer version if you switched that on. The page's fonts and map code come from your Pi, and
 the time zone is found on the Pi too, without asking anyone.
@@ -224,8 +225,8 @@ Without the reminder you look for updates yourself, on the
 
 A few more things to know:
 
-- Anyone who can open your website can also read your map and weather keys, so
-  please use free keys.
+- Anyone who can open your website can also read your CARTO and Esri keys, so
+  please use free keys. An Esri key can be limited to the address of your website.
 - The map shows your station exactly where you entered it, to everyone who can
   open your website. On the Settings page you can hide it. The dot, the circles
   and the name in 3D are then gone, and the map no longer opens right above it.
