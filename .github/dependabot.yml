@@ -1,4 +1,4 @@
-# Offers updates for the GitHub actions used to build and check My Sky.
+# Offers updates for the parts of the program, and for the GitHub actions used to build and check it.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -7,6 +7,13 @@ updates:
       interval: monthly
     groups:
       actions:
+        patterns: ["*"]
+  - package-ecosystem: cargo
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      parts:
         patterns: ["*"]
   - package-ecosystem: docker
     directory: /docker

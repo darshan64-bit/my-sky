@@ -1,0 +1,29 @@
+[Unit]
+Description=My Sky, an aircraft radar website
+Documentation=https://github.com/darshan64-bit/my-sky
+After=network.target
+
+[Service]
+User=my-sky
+ExecStart=/usr/bin/my-sky
+StateDirectory=my-sky
+StateDirectoryMode=0700
+Restart=always
+RestartSec=10
+# When it stops, it first saves the last seconds of every flight.
+TimeoutStopSec=30
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

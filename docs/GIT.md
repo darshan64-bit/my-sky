@@ -1,12 +1,14 @@
-# Installing with git
+# Building My Sky yourself
 
-This is optional. Most people should use the [normal installation](INSTALL.md).
+This is optional. Most people should use the [normal installation](INSTALL.md): it is the same program, built by GitHub.
 
-You can also run My Sky directly from a folder. It is the same program, and this is
-the easier way if you want to change the code.
+My Sky is one program, written in Rust. I never build it on my Raspberry Pi 3A+, because 512 MB of memory
+is too little for that. Use a PC, or a Pi with more memory.
+
+You need git, a C compiler, and [Rust](https://rustup.rs) 1.89 or newer. The Rust of Debian is too old.
 
 ```bash
-sudo apt install git python3-flask
+sudo apt install git build-essential
 ```
 
 ```bash
@@ -14,36 +16,40 @@ git clone https://github.com/darshan64-bit/my-sky.git ~/my-sky
 ```
 
 ```bash
-cd ~/my-sky && python3 setup.py
+cd ~/my-sky && cargo build --release
 ```
 
-To update:
+To see it without installing anything, start it in this folder. The website is then at `http://localhost:5000`,
+and everything it saves is in the folder `data`. Put your own location into the first command:
 
 ```bash
-cd ~/my-sky && git pull && python3 setup.py
-```
-
-To stop it and remove the services:
-
-```bash
-sudo systemctl disable --now my-sky-web my-sky-collector
+mkdir -p data && echo '{"latitude": 51.5074, "longitude": -0.1278, "home_network": false}' > data/settings.json
 ```
 
 ```bash
-sudo rm /etc/systemd/system/my-sky-web.service /etc/systemd/system/my-sky-collector.service
+MY_SKY_DATA=$PWD/data target/release/my-sky
 ```
 
-Your settings and history are in `~/my-sky/data`. Delete the `my-sky` folder if you
-no longer need them.
+To install what you built, make a package of it. Then go on as in the [installation guide](INSTALL.md):
+
+```bash
+packaging/build.sh 99.0 target/release/my-sky $(dpkg --print-architecture) && sudo apt install ./dist/my-sky-$(dpkg --print-architecture).deb && sudo my-sky-setup
+```
+
+The number 99.0 is higher than every release, so `sudo my-sky-update` leaves it alone.
 
 ## Changing from git to the package
 
-1. Stop the git version with the two commands above.
-2. Install the package, without starting the setup yet:
+Until version 0.9.36, My Sky was written in Python and could also run from a folder. That is over. Your history and settings come with you:
+
+1. Stop the old version:
 
 ```bash
-wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt-get update -q && sudo apt install -y --no-install-recommends /tmp/my-sky.deb
+sudo systemctl disable --now my-sky-web my-sky-collector && sudo rm /etc/systemd/system/my-sky-web.service /etc/systemd/system/my-sky-collector.service && sudo systemctl daemon-reload
 ```
+
+2. Install the package with the command from [step 6 of the guide](INSTALL.md#step-6-install-my-sky). When it asks the
+   first question, press Ctrl + C.
 
 3. Copy your settings and history:
 

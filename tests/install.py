@@ -4,9 +4,13 @@
 GitHub runs this before a version is published. Do not run it on a Pi that you use:
 it creates made-up aircraft and removes My Sky with all its data at the end.
 
-    sudo python3 tests/install.py dist/my-sky_0.9.0_all.deb
+    sudo python3 tests/install.py dist/my-sky-amd64.deb [LAST_IN_PYTHON.deb dist/my-sky.deb]
+
+With the two packages behind it, it also tests the change from Python: my-sky.deb is the one that those versions update with.
 """
 
+import hashlib
+import http.server
 import json
 import os
 import pty
@@ -22,9 +26,10 @@ from pathlib import Path
 
 DATA = Path("/var/lib/my-sky")
 READSB = Path("/run/readsb")
-SERVICES = ("my-sky-web", "my-sky-collector")
+SERVICES = ("my-sky",)
+BEFORE = ("my-sky-web", "my-sky-collector")       # of the versions in Python
 SITE = "http://127.0.0.1:5000"
-PIP = Path(f"/usr/local/lib/python3.{sys.version_info.minor}/dist-packages")     # where "sudo pip" puts packages
+GITHUB = 8099        # the port of the made-up GitHub
 ANSWERS = ("51.50735, -0.12776", "Test Sky", "")
 OPTIONS = ("history", "trends", "aircraft_lookups", "route_lookups", "place_names")
 
@@ -34,7 +39,7 @@ def run(*command, ok=True):
     result = subprocess.run(command, text=True, capture_output=True)
     print(result.stdout[-3000:], result.stderr[-3000:], flush=True)
     if ok:
-        check(result.returncode == 0, f"{command[0]} {command[1]} works")
+        check(result.returncode == 0, f"{' '.join(command[:2])} works")
     return result
 
 
@@ -88,16 +93,6 @@ def fake_receiver():
         time.sleep(1)
 
 
-def broken_pip_packages():
-    """What a Pi can look like after "sudo pip install": versions that do not work."""
-    for name in ("flask", "werkzeug"):
-        folder = PIP / name
-        folder.mkdir(parents=True)
-        (folder / "__init__.py").write_text("raise ImportError('the wrong copy was used')\n")
-    result = subprocess.run(["/usr/bin/python3", "-c", "import flask"], capture_output=True, text=True)
-    check("the wrong copy" in result.stderr, "other programs would use the broken Flask")
-
-
 def get(path):
     with urllib.request.urlopen(SITE + path, timeout=20) as reply:
         return reply.status, reply.read().decode()
@@ -139,31 +134,99 @@ def wait_for_site():
     check(False, "the website answers")
 
 
-def stored():
+def stored(what="SELECT count(*) FROM positions"):
     conn = sqlite3.connect(f"file:{DATA / 'flights.db'}?mode=ro", uri=True)
     try:
-        return conn.execute("SELECT count(*) FROM positions").fetchone()[0]
+        return conn.execute(what).fetchone()[0]
     finally:
         conn.close()
+
+
+def paths():
+    """The number of positions in the replay of each flight."""
+    return [len(json.loads(get(f"/api/history/session/{one['session_id']}")[1])) for one in json.loads(get("/api/aircraft?limit=100")[1])["items"]]
 
 
 def active(name):
     return subprocess.run(["systemctl", "is-active", "--quiet", name]).returncode == 0
 
 
+def fake_github(package, version):
+    """Answers the old updater the way GitHub does."""
+    content = Path(package).read_bytes()
+    place = f"/releases/download/v{version}/my-sky.deb"
+    files = {f"/releases/tag/v{version}": b"the page of a release", place: content,
+             f"{place}.sha256": f"{hashlib.sha256(content).hexdigest()}  my-sky.deb\n".encode()}
+
+    class Answer(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            answer = files.get(self.path)
+            self.send_response(302 if self.path == "/releases/latest" else 200 if answer else 404)
+            if self.path == "/releases/latest":
+                self.send_header("Location", f"/releases/tag/v{version}")
+            self.send_header("Content-Length", str(len(answer or b"")))
+            self.end_headers()
+            self.wfile.write(answer or b"")
+
+    http.server.ThreadingHTTPServer(("127.0.0.1", GITHUB), Answer).serve_forever()
+
+
+def change_from_python(old, new, package):
+    """An update from the last version in Python, and the way back. The flights stay, and the owner has to do nothing."""
+    print("\n== change from Python", flush=True)
+    run("apt-get", "install", "-y", "--no-install-recommends", old)
+    check(answer(["my-sky-setup"], ANSWERS)[0] == 0, "the version in Python is set up")
+    wait_for_site()
+    code = json.loads((DATA / "settings.json").read_text())["code"]
+    check(settings_page(code, {"history": True, "days": 7, "trends": True})[1]["history"] is True, "it keeps a history")
+    time.sleep(70)
+    before = paths()
+    check(len(before) == 2 and min(before) > 6, f"it has two flights ({before})")
+    # The updater of the old version does it, with a GitHub on this computer.
+    updater, version = Path("/usr/bin/my-sky-update"), subprocess.check_output(["dpkg-deb", "-f", new, "Version"], text=True).strip()
+    threading.Thread(target=fake_github, args=(new, version), daemon=True).start()
+    text = updater.read_text()
+    check(text.count("https://github.com/darshan64-bit/my-sky/releases") == 1, "the address of the releases is in the old updater")
+    updater.write_text(text.replace("https://github.com/darshan64-bit/my-sky/releases", f"http://127.0.0.1:{GITHUB}/releases"))
+    check(f"My Sky {version} is installed." in run("my-sky-update").stdout, "the old updater installs the new version")
+    wait_for_site()
+    check(active("my-sky") and not any(active(name) for name in BEFORE), "after the update one service runs, and the old ones do not")
+    check(settings_page(code)[1]["days"] == 7, "the settings and the code are the same")
+    time.sleep(40)
+    after = paths()
+    check(len(after) == 2 and min(after) > min(before) + 25, f"the same flights go on, now with a position every second ({after})")
+    run("systemctl", "restart", "my-sky")
+    wait_for_site()
+    check(min(paths()) >= min(after), "also after a restart")
+    check(os.path.islink("/usr/bin/my-sky"), "this was the package that fits every computer")
+    run("apt-get", "install", "-y", "--reinstall", package)
+    wait_for_site()
+    check(not os.path.islink("/usr/bin/my-sky") and not os.path.exists("/usr/lib/my-sky"), "the one for this kind of computer takes its place")
+    check(active("my-sky") and min(paths()) >= min(after), "and the same flights go on")
+    run("apt-get", "install", "-y", "--allow-downgrades", old)
+    wait_for_site()
+    time.sleep(12)
+    check(all(active(name) for name in BEFORE) and not active("my-sky"), "the way back: the old services run again")
+    back = paths()
+    check(min(back) >= min(before), f"the flights of the old version are all there ({back})")
+    run("apt-get", "purge", "-y", "my-sky")
+    check(not DATA.exists(), "gone")
+
+
 def main():
-    if os.geteuid() or len(sys.argv) != 2 or DATA.exists():
+    if os.geteuid() or len(sys.argv) not in (2, 4) or DATA.exists():
         raise SystemExit(__doc__)
     package = os.path.abspath(sys.argv[1])
     threading.Thread(target=fake_receiver, daemon=True).start()
+    if len(sys.argv) == 4:
+        change_from_python(os.path.abspath(sys.argv[2]), os.path.abspath(sys.argv[3]), package)
 
-    broken_pip_packages()
     run("apt-get", "install", "-y", "--no-install-recommends", package)
     check(not any(active(name) for name in SERVICES), "nothing starts before the setup")
 
     status, text, left = answer(["my-sky-setup"], ANSWERS)
     check(status == 0 and not left and "Done. My Sky is running." in text, "the setup finishes")
-    check(all(active(name) for name in SERVICES), "both services run")
+    check(all(active(name) for name in SERVICES), "the service runs")
     page = wait_for_site()[1]
     code = json.loads((DATA / "settings.json").read_text())["code"]
     check("Link   http://" in text and ":5000" in text and f"Code   {code}" in text, "it shows the link and the code")
@@ -177,26 +240,30 @@ def main():
     check("51.50735" in page and "-0.12776" in page, "the station is exactly where it was entered")
     check("TST1" in get("/api/live")[1], "the live map has the aircraft")
     check((DATA.stat().st_mode & 0o777) == 0o700, "only My Sky can read its data")
-    owner = subprocess.run(["ps", "-o", "user=", "-C", "python3"], text=True, capture_output=True).stdout
-    check("my-sky" in owner, "the services do not run as root")
+    owner = subprocess.run(["ps", "-o", "user=", "-C", "my-sky"], text=True, capture_output=True).stdout.split()
+    check(owner == ["my-sky"], f"one program runs, and not as root ({owner})")
 
     time.sleep(45)
     before = stored()
-    check(before > 0, f"positions are stored ({before})")
+    check(before > 0, f"positions are stored ({before} rows)")
+    seconds = paths()
+    check(len(seconds) == 2 and min(seconds) > 30, f"the replay has a position every second ({seconds})")
 
     quiet.set()
     time.sleep(3)
     check("TST2" in get("/api/live")[1], "a callsign stays when the receiver drops it")
-    run("systemctl", "restart", "my-sky-web")
+    run("systemctl", "restart", "my-sky")
     wait_for_site()
-    check("TST2" in get("/api/live")[1], "also after the website was restarted")
+    check("TST2" in get("/api/live")[1], "also after a restart")
+    after = paths()
+    check(len(after) == 2 and min(after) >= min(seconds) - 3, f"a restart loses nothing, and the flights go on ({after})")
     quiet.clear()
 
     print("\n== settings page", flush=True)
     check(settings_page("0000-000")[0] == 403, "a wrong code is refused")
     check(settings_page(code)[1]["name"] == "Test Sky", "the right code shows the settings")
     page = get("/")[1]
-    check("<code>sudo my-sky-setup location</code>" in page and "setup.py" not in page, "it names the commands of the installed program")
+    check("<code>sudo my-sky-setup location</code>" in page and "MY_SKY" not in page, "it names the commands of the installed program")
     check(settings_page(code, {"time_zone": "Asia/Kolkata"})[1]["time_zone"] == "Asia/Kolkata", "the time zone can be changed")
     check(settings_page(code, {"history": False})[0] == 200, "the history can be switched off")
     check("const HISTORY = false" in get("/")[1], "the page follows at once")
@@ -238,15 +305,16 @@ def main():
         check(run(browser, script, SITE, fresh, ok=False).returncode == 0, "the page works in Chrome")
 
     print("\n== update", flush=True)
+    check(settings_page(fresh, {"history": True})[1]["history"] is True, "the history is on")
     run("apt-get", "install", "-y", "--reinstall", package)
     wait_for_site()
-    check(all(active(name) for name in SERVICES), "both services run after an update")
-    check(stored() >= before, "the history is kept")
+    check(all(active(name) for name in SERVICES), "the service runs after an update")
+    check(max(paths()) >= max(after), "the history is kept")
     check("Test Sky" in get("/")[1], "the settings are kept")
 
     print("\n== a damaged file", flush=True)
-    page = Path("/usr/share/my-sky/page.html")
-    page.write_text("damaged")
+    run("systemctl", "stop", "my-sky")
+    Path("/usr/bin/my-sky").write_text("damaged")
     run("apt-get", "install", "-y", "--reinstall", package)
     check("Test Sky" in wait_for_site()[1], "installing again repairs it")
 
@@ -256,8 +324,7 @@ def main():
     check((DATA / "flights.db").exists(), "remove keeps the history")
     run("apt-get", "purge", "-y", "my-sky")
     check(not DATA.exists(), "purge deletes the history")
-    check(not Path("/usr/share/my-sky").exists(), "no program files are left")
-    check((PIP / "flask/__init__.py").exists(), "packages of the owner are not touched")
+    check(not any(Path("/usr/bin").glob("my-sky*")) and not Path("/usr/share/doc/my-sky").exists(), "no program files are left")
     print("\nAll checks passed.")
 
 

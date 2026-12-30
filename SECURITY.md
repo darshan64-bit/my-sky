@@ -30,12 +30,6 @@ Only the newest version. To update:
 sudo my-sky-update
 ```
 
-With git:
-
-```bash
-cd ~/my-sky && git pull && python3 setup.py
-```
-
 ## What to know before you use it
 
 My Sky is made for your own local network. Looking needs no login. Changing something on
@@ -50,11 +44,11 @@ the Settings page needs your settings code.
   use free keys with no payment method attached.
 - **Your location.** The map shows your station exactly where you entered it, to everyone
   who can open the website. If you do not want that, run `sudo my-sky-setup location` and
-  enter a place nearby. The folder `/var/lib/my-sky` (with git, `~/my-sky/data`) holds your
+  enter a place nearby. The folder `/var/lib/my-sky` holds your
   location, your keys and your settings code, so please do not share it.
 
-Please also keep Raspberry Pi OS up to date. Flask and the other system packages
-get their security fixes from there:
+Please also keep Raspberry Pi OS up to date. The certificates for safe connections, the
+time zones and the rest of the system get their fixes from there:
 
 ```bash
 sudo apt update && sudo apt full-upgrade

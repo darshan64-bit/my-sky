@@ -1,5 +1,13 @@
 #!/bin/sh
 set -e
-if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
-    systemctl disable --now --quiet my-sky-web my-sky-collector || true
+if [ -L /usr/bin/my-sky ]; then rm -f /usr/bin/my-sky; fi       # postinst made it
+[ -d /run/systemd/system ] || exit 0
+if [ "$1" = remove ]; then
+    systemctl disable --now --quiet my-sky || true
+elif [ "$1" = upgrade ] && dpkg --compare-versions "$2" lt 0.9.37 && systemctl --quiet is-enabled my-sky 2>/dev/null; then
+    # Back to a version in Python: it has two services, and its own script starts them when they are switched on.
+    systemctl disable --now --quiet my-sky || true
+    for name in my-sky-web my-sky-collector; do
+        ln -sf "/usr/lib/systemd/system/$name.service" "/etc/systemd/system/multi-user.target.wants/$name.service"
+    done
 fi

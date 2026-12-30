@@ -52,8 +52,8 @@ records and the health of your receiver.
 
 ## Small and private
 
-I use it on a Raspberry Pi 3A+ with 512 MB of memory. There is no account and no tracking, and your
-history stays on your own computer. See [what others get to see](docs/DETAILS.md#privacy) and
+I use it on a Raspberry Pi 3A+ with 512 MB of memory, and it needs only 5 to 7 MB of that. There is no account
+and no tracking, and your history stays on your own computer. See [what others get to see](docs/DETAILS.md#privacy) and
 [everything My Sky saves](docs/DETAILS.md#what-it-saves).
 
 At first it shows only the live map. On the Settings page you turn on what you like: history and heatmap, plane types and
@@ -79,7 +79,7 @@ If Linux is new to you, use the [step by step guide](docs/INSTALL.md).
 Copy this into a terminal on your Pi or PC:
 
 ```bash
-wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt-get update -q && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
+cd /tmp && F=my-sky-$(dpkg --print-architecture).deb && U=https://github.com/darshan64-bit/my-sky/releases/latest/download && wget -q --show-progress --connect-timeout=10 -O $F $U/$F && wget -q --connect-timeout=10 -O $F.sha256 $U/$F.sha256 && sha256sum -c $F.sha256 && sudo apt-get update -q && sudo apt install -y --no-install-recommends ./$F && sudo my-sky-setup
 ```
 
 It downloads My Sky, checks the file and installs it. Then it asks you three things: your

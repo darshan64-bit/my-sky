@@ -4,6 +4,22 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.10.0 (31 December 2026)
+
+- My Sky is one small program now, written in Rust instead of Python. It looks and works as before, and your settings, records and
+  flights stay. It needs 5 to 7 MB of memory instead of 39 MB.
+- Flights are saved with a position every second instead of every 5 seconds. So replays, on the map and in 3D, show every turn as it was
+  flown. Older flights stay as they are.
+- It writes only about half as much to the card as before, although it saves five times as many positions. The history needs less than
+  half the space.
+- In a replay 1× is real time now. The other speeds are 2×, 5× and 10×.
+- One service, `my-sky`, does everything. Before there were two. To see its messages: `sudo journalctl -u my-sky`.
+- There is a package for each kind of computer: 64-bit, 32-bit and PC. `sudo my-sky-update` finds the right one.
+- With the history off, the path of an aircraft is only in memory and never on the card.
+- Fixed: with weather in 3D, single pieces of the ground flickered for a moment, most of all with the sharp pictures from Esri.
+- Python and Flask are not needed any more. If nothing else uses them, `sudo apt autoremove` removes them.
+- If you ran My Sky from a folder with git, please [change to the package](GIT.md#changing-from-git-to-the-package).
+
 ## 0.9.36 (30 December 2026)
 
 - Everything runs more smoothly: moving and zooming the map, the list and the card, the filter, the heatmap, History with many flights,

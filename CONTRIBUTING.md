@@ -28,10 +28,10 @@ A change can be taken in when:
   memory. No new database server, no new heavy libraries, and nothing that writes to the
   SD card more often.
 - **It is tested.** New features and fixes come with a test where one is possible: in
-  `tests/install.py` for anything about installing, setting up or updating, and in
-  `tests/fuzz_parsers.py` for code that reads data from outside.
+  `tests/install.py` for anything about installing, setting up or updating, in
+  `src/strange.rs` for code that reads data from outside, and beside the code for everything else.
 - **The checks pass.** GitHub runs them on every change: the install tests, the Debian
-  tests, CodeQL, Pyflakes and the fuzz tests.
+  tests, CodeQL, Clippy and the tests with strange data.
 - **It respects other services.** Use official APIs and published files only, keep their
   credits, and do not ask them more often than needed. See the [credits](docs/CREDITS.md).
 - **It keeps privacy.** Nothing about the user leaves their Pi unless a feature needs it,
@@ -41,11 +41,10 @@ Write code and text in plain, simple English. Aircraft open on click, never on h
 
 ## Running it from source
 
-The [git guide](docs/GIT.md) shows how to run My Sky directly from a folder. To try the
-fuzz tests without extra tools:
+The [guide for building it](docs/GIT.md) shows how. To run the tests:
 
 ```bash
-python3 tests/fuzz_parsers.py --quick
+cargo test
 ```
 
 ## Licence

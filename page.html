@@ -490,6 +490,7 @@ tbody tr:last-child td { border-bottom: 0; }
 .pb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .pb-map { height: clamp(280px, 52vh, 500px); border-radius: 6px; border: 1px solid var(--line); background: var(--surface); isolation: isolate; }
 .pb-controls { display: flex; align-items: center; gap: 12px; margin: 12px 0; flex-wrap: wrap; }
+@media (max-width: 480px) { .pb-controls { gap: 8px; } .pb-controls .seg.seg { flex: 1 1 92px; display: flex; } .pb-controls .seg.seg button { flex: 1 1 auto; min-width: 0; padding: 9px 0; text-align: center; } .pb-controls .btn.btn { min-width: 92px; padding-left: 10px; padding-right: 10px; } }      /* all on one line: the speeds take what is left */
 .pb-controls .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 104px; }
 .seg { display: inline-flex; gap: 2px; padding: 4px; overflow: hidden; border-radius: 999px; background: var(--surface); }
 .seg button { padding: 7px 11px; border: 0; border-radius: 999px; background: none; font-size: 12px; color: var(--ink-2); }
@@ -1417,7 +1418,7 @@ body:has(#three[open]) :is(.map-wrap, .leaflet-container) { visibility: hidden; 
                     <div><dt>Receiver</dt><dd>Radio (SDR), 1090 MHz</dd></div>
                     <div><dt>Decoder</dt><dd>@@DECODER@@</dd></div>
                     <div><dt>Database</dt><dd>SQLite, keeps @@KEEPS@@</dd></div>
-                    <div><dt>Web</dt><dd>Flask and Leaflet</dd></div>
+                    <div><dt>Program</dt><dd>Rust, with Leaflet for the map</dd></div>
                     <div><dt>My Sky</dt><dd>Version @@VERSION@@</dd></div>
                 </dl>
             </div>
@@ -1587,7 +1588,7 @@ const num = (v, unit = '', digits = 0) => v == null || v === '' || !Number.isFin
     : (numbers[digits] ??= new Intl.NumberFormat(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits })).format(v) + unit;
 const away = (km, digits = 0) => num(km == null ? km : km / UNIT_KM, ' ' + UNIT, digits);
 const scaledBy = (v, by) => v == null || v === '' ? v : v * by;
-// 1 is an aircraft in the air at 0 ft by the air pressure, see collector.py.
+// 1 is an aircraft in the air at 0 ft by the air pressure, see src/sky.rs.
 const feet = v => v === 'ground' ? 'Ground' : num(v === 1 ? 0 : scaledBy(v, FOOT), METRIC ? ' m' : ' ft');
 const speedText = (v, digits = 0) => num(scaledBy(v, METRIC ? 1.852 : 1), METRIC ? ' km/h' : ' kt', digits);
 // Somebody may read this page through the translator of a browser, which puts its own words in the place of these. So what was
@@ -5561,6 +5562,7 @@ function shapeTile(tile, hill) {
 const sight = ({ z, ahead }) => Math.max(1150 * Math.sqrt(Math.max(400, z)), 2.4 * z / Math.max(.35, -ahead[2]));
 /* The tiles that this camera needs. It starts with the whole world and cuts a tile into four as long as its picture
    would look coarse on the screen. What is out of sight or lost in the haze is left out. */
+const awayFrom = (west, north, size, roof) => Math.max(1, Math.hypot(Math.max(west, 0, -west - size), Math.max(north, 0, -north - size), Math.max(0, -roof)));
 function walkGround(use, wider = 0) {      // wider: on every side, in pictures so many times coarser
     const { right, down, ahead, lens, midX, midY, wide, high, reach, tall } = cam, { base } = three, { tiles } = land, fine = (wider || 1) * three.fine * land.coarse * three.rush * (three.opening ? 1.4 : 1);      // while the view opens fewer pictures, so that it is complete soon
     const side = (a, by, b, plus) => a.map((v, i) => v * by + b[i] * plus);
@@ -5570,7 +5572,7 @@ function walkGround(use, wider = 0) {      // wider: on every side, in pictures 
         const n = 2 ** z, size = base.size / n, west = (x / n - base.x) * base.size - cam.x, north = (y / n - base.y) * base.size - cam.y;
         const roof = (tiles.get(tileKey(z, x, y))?.hill?.high ?? Math.max(1200, z > 6 ? groundAt(west + cam.x + size / 2, north + cam.y + size / 2) + Math.min(1500, size * .5) : 5000)) * tall - cam.z, floor = -300 - cam.z;
         for (const [a, b, c] of sides) if ((a > 0 ? west + size : west) * a + (b > 0 ? north + size : north) * b + (c > 0 ? roof : floor) * c < 0) return;
-        const away = Math.max(1, Math.hypot(Math.max(west, 0, -west - size), Math.max(north, 0, -north - size), Math.max(0, -roof)));
+        const away = awayFrom(west, north, size, roof);
         if (away > reach * 2) return;
         // Size of one picture point on the screen. Ground seen at a low angle needs less.
         const point = size / 256 * lens / away * (.45 + .55 * Math.sqrt(Math.min(1, Math.max(0, -roof) / away)));
@@ -5607,7 +5609,7 @@ function chooseTiles() {
     land.around = 0;
     const list = land.list = [], { round } = land, there = three.ahead;
     walkGround((tile, west, north, size, away) => {
-        list.push(Object.assign(tile, { used: round, west, north, size, away }));
+        list.push(Object.assign(tile, { used: round, west, north, size, away, guess: !tile.hill }));
         if (!there || three.peeks) want(tile, west, north, size);
     });
     if (!there && !three.opening) around(7, true);
@@ -5631,7 +5633,7 @@ function fillGaps() {
         const has = kid => kid?.picture || deep && kid && kidsOf(kid).some(place => tiles.get(tileKey(...place))?.picture);
         if (three.year === 'esri' ? !kids.some(has) : !kids.every(kid => kid?.picture)) return [tile];
         const size = tile.size / 2;
-        return places.flatMap((place, k) => finer(Object.assign(kids[k] || tileAt(...place), { used: round, west: tile.west + (k & 1) * size, north: tile.north + (k >> 1) * size, size, away: tile.away }), deep - 1));
+        return places.flatMap((place, k) => finer(Object.assign(kids[k] || tileAt(...place), { used: round, west: tile.west + (k & 1) * size, north: tile.north + (k >> 1) * size, size, away: tile.away, guess: false }), deep - 1));
     };
     land.list = land.list.flatMap(tile => finer(tile, 1));
     // A sharper picture that was here already comes in softly too, instead of at once.
@@ -6220,6 +6222,21 @@ function onRunway(home) {
 function dropRunways({ gl, runways, strip, lamps, signs }) {
     (runways || []).forEach(({ buffer }) => buffer && gl.deleteBuffer(buffer)); [strip, lamps].forEach(at => at && gl.deleteProgram(at.program)); if (signs) gl.deleteTexture(signs);
 }
+// Every piece of the ground gets its hills, before anything is drawn: the weather measures how far away the ground is, and a new piece that
+// is still flat would get the wrong haze and shadows for a moment. True when some wait for the next picture: for those it is only a finer shape.
+function shapeTiles() {
+    const began = performance.now();
+    let shaped = 0, waiting = false;
+    for (const tile of land.list) {
+        if (tile.hillRound === land.hillRound) continue;
+        const hill = hillFor(tile.z, tile.x, tile.y, between(0, tile.z - 3, HEIGHT_LEVEL));
+        if (!hill || hill === tile.hill) tile.hillRound = land.hillRound;
+        else if (!tile.mesh || shaped++ < (three.opening ? 10 : 4) && (three.opening || shaped < 2 || performance.now() - began < 3)) { shapeTile(tile, hill); tile.hillRound = land.hillRound; } else waiting = true;
+        // How far away it is was only a guess without its hills. With another distance it would look different in the next picture.
+        if (tile.guess && tile.hill) { tile.away = awayFrom(tile.west, tile.north, tile.size, tile.hill.high * cam.tall - cam.z); tile.guess = false; }
+    }
+    return waiting;
+}
 function drawLand(now) {
     const { gl } = land, { haze, zenith, ground: bright, night, sunny } = airLight(lightNow()), { right, down, ahead, lens, wide, high, midX, midY } = cam;
     gl.viewport(0, 0, $('three-canvas').width, $('three-canvas').height);
@@ -6228,7 +6245,7 @@ function drawLand(now) {
     chooseTiles();
     askForTiles();
     fillGaps();
-    const drifting = paintAir(now);
+    const waiting = shapeTiles(), drifting = paintAir(now);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.BLEND);
 
@@ -6249,14 +6266,8 @@ function drawLand(now) {
     if (!land.grain) makeGrain();
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, land.grain);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, land.earth);      // never empty, or browsers complain
-    let shaped = 0, fading = drifting;
-    const began = performance.now();
+    let fading = drifting || waiting;
     for (const tile of land.list) {
-        if (tile.hillRound !== land.hillRound) {
-            const hill = hillFor(tile.z, tile.x, tile.y, between(0, tile.z - 3, HEIGHT_LEVEL));
-            if (!hill || hill === tile.hill) tile.hillRound = land.hillRound;
-            else if (!tile.mesh || shaped++ < (three.opening ? 10 : 4) && (three.opening || shaped < 2 || performance.now() - began < 3)) { shapeTile(tile, hill); tile.hillRound = land.hillRound; } else fading = true;
-        }
         gl.activeTexture(gl.TEXTURE4);
         const town = townsFor(tile, now);
         gl.bindTexture(gl.TEXTURE_2D, town ? town[0] : land.earth);
@@ -8212,18 +8223,18 @@ function updateReplay3d(pb) {
     $('three-slider').value = pb.index;
     const running = pb.timer || pb.held, label = running ? 'Pause' : 'Play';
     if (isNew($('three-toggle'), label)) $('three-toggle').innerHTML = (running ? PAUSE_ICON : PLAY_ICON) + label;
-    setText('three-speed', pb.speed / 5 + '×');
+    setText('three-speed', pb.speed + '×');
     redrawThree();
 }
 // Open the 3D view of the replay that is open in History.
-/* Recorded times are only right to a second or three, and some positions carry no altitude. Drawn as they are, the aircraft
+/* Recorded places and times are not exact to the metre, and some positions carry no altitude. Drawn as they are, the aircraft
    would surge and brake, and the line would have kinks. So the way flown gets an even pace, and position and altitude a smooth
    curve along it. For the 3D view only: nothing recorded changes. */
 function evenFlight(points, known) {
     // The value at x of a line (power 1) or a curve (power 2) laid through the values around it. Near ones count more.
-    const fit = (from, to, x, reach, power, along, value, counts) => {
+    const fit = (from, to, step, x, reach, power, along, value, counts) => {
         const m = Array(5).fill(0), v = Array(3).fill(0);
-        for (let i = from; i <= to; i++) {
+        for (let i = Math.ceil(from / step) * step; i <= to; i += step) {
             if (counts && !counts[i]) continue;
             const u = (along[i] - x) / reach, w = Math.exp(-u * u / 2);
             for (let k = 0, uk = w; k < 5; k++, uk *= u) { m[k] += uk; if (k < 3) v[k] += uk * value[i]; }
@@ -8240,21 +8251,25 @@ function evenFlight(points, known) {
     for (let start = 0, end; start <= last; start = end + 1) {
         for (end = start; end < last && times[end + 1] - times[end] <= 90;) end++;
         if (end - start < 5) continue;
+        // Older flights have a position every 5 seconds, newer ones every second. The view is a minute to both sides for the pace and for
+        // the height, where every fifth second is enough. The place of a newer flight comes from all positions of the nearest 10 seconds.
+        const dense = Math.max(1, Math.round(5 * (end - start) / (times[end] - times[start]))), near = Math.max(2, dense);
         for (let i = start, before = way[start]; i <= end; i++) {
-            const from = Math.max(start, i - 12), to = Math.min(end, i + 12), a = Math.max(start, i - 2), b = Math.min(end, i + 2);
-            const at = before = between(before, fit(from, to, times[i], Math.max(15, (times[b] - times[a]) / 3), 1, times, way), way[end]);
-            const reach = Math.max(300, (way[b] - way[a]) / 3);
-            for (let k = 1; k < 4; k++) even[i][k] = fit(from, to, at, k < 3 ? reach : reach * 1.5, 2, way, columns[k], k === 3 ? known : null) ?? points[i][k];
+            const view = (step, count) => [Math.max(start, i - step * count), Math.min(end, i + step * count), step], far = view(dense, 12), a = Math.max(start, i - near), b = Math.min(end, i + near);
+            const at = before = between(before, fit(...far, times[i], Math.max(15, (times[b] - times[a]) / 3), 1, times, way), way[end]);
+            const reach = Math.max(300, (way[b] - way[a]) / 3), close = dense > 1 ? view(1, 2 * dense) : far;
+            for (let k = 1; k < 3; k++) even[i][k] = fit(...close, at, reach, 2, way, columns[k]) ?? points[i][k];
+            even[i][3] = fit(...far, at, reach * (dense > 1 ? 3 : 1.5), 2, way, columns[3], known) ?? points[i][3];
             if (!points[i][3]) even[i][3] = 0;
         }
     }
     return even;
 }
-/* Positions come every few seconds, so a turn would be a few straight pieces with corners. The way flown is one round curve instead:
+/* Between two positions there is a second or more, so a turn would be a few straight pieces with corners. The way flown is one round curve instead:
    it bends evenly, passes close to every position, and keeps the pace. Returned are places on that curve. */
 function roundFlight(points) {
     if (points.length < 3) return points;
-    const step = Math.max(5, (points[points.length - 1][0] - points[0][0]) / 1200), out = [];
+    const long = points[points.length - 1][0] - points[0][0], step = Math.max(long / points.length > 2.5 ? 5 : 3, long / 1200), out = [];
     for (let start = 0, end; start < points.length; start = end + 1) {
         for (end = start; end < points.length - 1 && points[end + 1][0] - points[end][0] <= 90;) end++;
         const from = points[start][0], count = Math.round((points[end][0] - from) / step);
@@ -8263,8 +8278,8 @@ function roundFlight(points) {
         for (let k = 0, i = start; k <= count; k++) {
             const time = Math.min(from + k * gap, points[end][0]);
             while (i < end - 1 && points[i + 1][0] <= time) i++;
-            const a = points[i], b = points[i + 1], c = points[Math.max(start, i - 1)], d = points[Math.min(end, i + 2)], long = b[0] - a[0] || 1, t = (time - a[0]) / long, u = 1 - t;
-            knots.push([1, 2, 3].map(j => a[j] * (1 + 2 * t) * u * u + (b[j] - c[j]) * long / (b[0] - c[0] || 1) * t * u * u + b[j] * t * t * (3 - 2 * t) - (d[j] - a[j]) * long / (d[0] - a[0] || 1) * t * t * u));
+            const a = points[i], b = points[i + 1], c = points[Math.max(start, i - 1)], d = points[Math.min(end, i + 2)], apart = b[0] - a[0] || 1, t = (time - a[0]) / apart, u = 1 - t;
+            knots.push([1, 2, 3].map(j => a[j] * (1 + 2 * t) * u * u + (b[j] - c[j]) * apart / (b[0] - c[0] || 1) * t * u * u + b[j] * t * t * (3 - 2 * t) - (d[j] - a[j]) * apart / (d[0] - a[0] || 1) * t * t * u));
         }
         // Heights come in uneven steps: evened out over some 20 seconds.
         const heights = knots.map(v => v[2]), end_ = heights.length - 1, height = k => k < 0 ? 2 * heights[0] - heights[Math.min(end_, -k)] : k > end_ ? 2 * heights[end_] - heights[Math.max(0, 2 * end_ - k)] : heights[k];
@@ -8316,7 +8331,7 @@ function openReplay3d(pb) {
 $('three-toggle').addEventListener('click', () => {
     if (three.opening && three.pb) { three.pb.held = !three.pb.held; updateReplay3d(three.pb); } else three.pb?.toggle();
 });
-$('three-speed').addEventListener('click', () => three.pb?.setSpeed({ 5: 10, 10: 25, 25: 5 }[three.pb.speed]));
+$('three-speed').addEventListener('click', () => three.pb?.setSpeed(SPEEDS[(SPEEDS.indexOf(three.pb.speed) + 1) % SPEEDS.length]));
 $('three-slider').addEventListener('input', event => three.pb?.seek(Number(event.target.value)));
 
 // Airline, route and aircraft, in the corner of the 3D view. Redrawn only when something changed.
@@ -9620,6 +9635,7 @@ addEventListener('resize', () => { if ($('film').open) filmSize(); });
 
 /* ---------- Playback ---------- */
 let playback = null;
+const SPEEDS = [1, 2, 5, 10];         // 1 is real time
 // Close the open replay.
 function closePlayback() {
     if (!playback) return;
@@ -9647,7 +9663,7 @@ async function playHistory(id, icao) {
             <div class="pb-controls">
                 <button type="button" class="btn primary" data-toggle></button>
                 <div class="seg" role="group" aria-label="Replay speed">
-                    <button type="button" data-speed="5">1×</button><button type="button" data-speed="10">2×</button><button type="button" data-speed="25">5×</button>
+                    ${SPEEDS.map(speed => `<button type="button" data-speed="${speed}">${speed}×</button>`).join('')}
                 </div>
                 <button type="button" class="btn view3d" data-three title="Fly along in 3D"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.6c.9 0 1.5 1.5 1.5 3.4v3.6l8.6 5.3v2.3l-8.6-2.7v4.6l2.6 2v1.7L12 20.7l-4.1 1.1v-1.7l2.6-2v-4.6l-8.6 2.7v-2.3l8.6-5.3V5c0-1.9.6-3.4 1.5-3.4Z"/></svg>3D view</button>
             </div>
@@ -9658,7 +9674,7 @@ async function playHistory(id, icao) {
         </div></div></td>`;
     flight.after(row);
     const find = selector => row.querySelector(selector);
-    const pb = playback = { id, row, timer: null, index: 0, part: 0, speed: 5, map: null };
+    const pb = playback = { id, row, timer: null, index: 0, part: 0, speed: SPEEDS[0], map: null };
     find('[data-close]').onclick = closePlayback;
     // Looked up while the positions load, so the replay can start with the right shape.
     const shapeJob = pastFlight(id).then(data => silhouette(typeOf(data)))
@@ -9689,7 +9705,15 @@ async function playHistory(id, icao) {
     enableTrackpad(pb.map);
     L.polyline(path, { color: '#ffffff', weight: 7, opacity: .75, interactive: false }).addTo(pb.map);
     L.polyline(path, { color: '#5b7fa8', weight: 3.5, interactive: false }).addTo(pb.map);
-    const flown = L.polyline([path[0]], { color: '#d1307f', weight: 4, interactive: false }).addTo(pb.map);
+    // The part flown is two lines: the second one has only the newest positions, because drawing thousands of them again at every step is slow.
+    const [flown, fresh] = [0, 1].map(() => L.polyline([path[0]], { color: '#d1307f', weight: 4, interactive: false }).addTo(pb.map));
+    let joint = 0;
+    const drawFlown = () => {
+        const whole = pb.index - pb.index % 200;
+        if (whole !== joint) flown.setLatLngs(path.slice(0, whole + 1));
+        joint = whole;
+        fresh.setLatLngs(path.slice(whole, pb.index + 1));
+    };
     const planeIcon = look => {
         const heading = points.slice(0, pb.index + 1).findLast?.(p => p.heading_deg != null) || points.find(p => p.heading_deg != null);
         return L.divIcon({ className: 'plane', iconSize: [look[1], look[1]], html: planeHtml(look, heading?.heading_deg, '') });
@@ -9707,7 +9731,8 @@ async function playHistory(id, icao) {
     find('.pb-scale .sub').textContent = !anyHeight ? 'Not received'
         : lowest === highest ? `Level at ${feet(highest || 'ground')}` : `${feet(lowest || 'ground')} to ${feet(highest)}`;
     const x = i => last ? i / last * 1000 : 0;
-    find('.pb-profile path').setAttribute('d', 'M-5 105 ' + altitudes.map((v, i) => `L${x(i).toFixed(1)} ${(92 - (v - floor) / span * 84).toFixed(1)}`).join(' ') + ' L1005 105Z');
+    const thin = Math.ceil(points.length / 1000);
+    find('.pb-profile path').setAttribute('d', 'M-5 105 ' + altitudes.map((v, i) => i % thin && i < last ? '' : `L${x(i).toFixed(1)} ${(92 - (v - floor) / span * 84).toFixed(1)}`).join(' ') + ' L1005 105Z');
     const cursor = find('.pb-profile line'), slider = find('input'), toggle = find('[data-toggle]'), info = find('.pb-info');
     slider.max = last;
 
@@ -9758,7 +9783,7 @@ async function playHistory(id, icao) {
         const p = points[pb.index];
         if (three.pb === pb && $('three').open) { updateReplay3d(pb); return; }      // the map behind it cannot be seen
         if (!pb.timer) glide();
-        flown.setLatLngs(path.slice(0, pb.index + 1));
+        drawFlown();
         // Counted on past 360°, so that it does not spin all the way round when it crosses north.
         if (p.heading_deg != null) marker.getElement().querySelector('.turn').style.transform = `rotate(${heading += turnBy(Number(p.heading_deg), heading)}deg)`;
         slider.value = pb.index;
@@ -9784,8 +9809,8 @@ async function playHistory(id, icao) {
         const gap = Math.max(.2, points[pb.index + 1].timestamp - points[pb.index].timestamp);
         // A step begins where the last one ended, so that small delays do not add up to a stutter.
         const now = performance.now(), due = pb.stepAt + pb.stepFor;
-        // On the map a long wait is cut short. In 3D that would look like a sudden rush, so only times without signal are.
-        pb.stepFor = Math.max(40, Math.min(three.pb === pb && gap <= 90 ? Infinity : 2000, gap * 1000 / pb.speed));
+        // A time without signal is cut short. On the map that begins earlier: in 3D it would look like a sudden rush.
+        pb.stepFor = Math.max(40, Math.min(gap <= (three.pb === pb ? 90 : 15) ? Infinity : 2000, gap * 1000 / pb.speed));
         pb.stepAt = on === true && now - due < 100 ? due : now - pb.part * pb.stepFor;
         pb.part = 0;
         pb.step = () => { clearTimeout(pb.timer); pb.index++; paint(); schedule(true); };
@@ -10115,14 +10140,14 @@ function lockSettings() {
     setForm.hidden = true;
     $('set-lock').hidden = false;
 }
-// How much of the card the chosen days need, in megabytes a day for 1,000 flights. Usually a flight is heard about 50 times.
-// The worst case is an antenna that hears every flight for half an hour, all the time.
-const USUAL_DAY = 8, WORST_DAY = 54;
+// How much of the card the chosen days need, in megabytes a day for 1,500 flights. Usually a flight is heard for some 6 minutes, with a
+// position every second. The worst case is an antenna that hears every flight for half an hour, all the time.
+const USUAL_DAY = 5, WORST_DAY = 16;
 function paintSize() {
     const f = setForm.elements, days = Number(f.days.value), day = saved.usual_day, free = saved.gigabytes_free, need = days * (day.megabytes || WORST_DAY) / 1000;
     const size = v => v >= 1 ? num(v, ' GB', 1) : num(Math.max(1, Number((v * 1000).toPrecision(2))), ' MB');
     f.days.disabled = !f.history.checked;
-    $('set-size').textContent = !f.history.checked ? '' : `1,000 flights a day need about ${size(days * USUAL_DAY / 1000)} for ${days === 1 ? '1 day' : days + ' days'}, and ${size(days * WORST_DAY / 1000)} in the worst case.`
+    $('set-size').textContent = !f.history.checked ? '' : `1,500 flights a day need about ${size(days * USUAL_DAY / 1000)} for ${days === 1 ? '1 day' : days + ' days'}, and ${size(days * WORST_DAY / 1000)} in the worst case.`
         + (day.flights ? ` Your station has about ${num(day.flights)} a day: about ${size(need)}.` : '') + ` Your card has ${size(free)} free.`
         + (need > free * .8 ? ' That may not fit: please choose fewer days.' : days > 7 ? ' More days fill more of the card, and the history gets slower.' : '');
 }

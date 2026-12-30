@@ -3,30 +3,33 @@
 ## How much it uses
 
 I use a Raspberry Pi 3A+, which has only 512 MB of memory, with a SanDisk 64 GB
-card. These numbers come from tests on it:
+card. These numbers come from tests with made-up aircraft:
 
 | | 6 aircraft | 100 aircraft |
 |---|---|---|
-| Memory, website and history together | about 39 MB | not measured |
-| Written to the card | about 0.2 GB a day | about 0.8 GB a day |
-| Sent to your browser while you watch | about 4 MB an hour | about 30 MB an hour |
+| Memory, for everything together | 5 to 7 MB | 5 to 7 MB |
+| Written to the card | about 0.1 GB a day | about 0.4 GB a day |
+| Sent to your browser while you watch | about 4 MB an hour | about 25 MB an hour |
 
-**How much space does the history need?** Each position takes about 150 bytes, and on my station a
-flight has about 50 of them. With a very good antenna it can be a lot more. The worst case is a
-flight that you receive for half an hour without a gap.
+With 300 aircraft at once and a very full week in the history it needed 11 MB of memory.
 
-| 1,000 flights a day | Usually | Worst case |
+**How much space does the history need?** A flight that you hear for 6 minutes has about 300 positions and
+takes about 3 KB. With a very good antenna it can be more. The worst case is a flight that you receive for half an
+hour without a gap, about 10 KB. I measured this with made-up flights.
+
+| 1,500 flights a day | Usually | Worst case |
 |---|---|---|
-| 7 days, recommended | 56 MB | 380 MB |
-| 14 days | 110 MB | 760 MB |
-| 30 days | 240 MB | 1.6 GB |
+| 7 days, recommended | 35 MB | 115 MB |
+| 14 days | 70 MB | 225 MB |
+| 30 days | 150 MB | 480 MB |
 
-The Settings page shows these numbers too, and after a day also what your own station needs. The more
-days you keep, the more of the card is used, and the slower the history gets.
+Flights that were saved before version 0.10.0 take more space until they are deleted. The Settings page shows
+these numbers too, and after a day also what your own station needs. The more days you keep, the more of the card
+is used, and the slower the history gets.
 
-Positions are read every 5 seconds but saved together every 30 seconds, which
-is much gentler on the card. If the power goes out, you may lose the last half
-minute.
+Every aircraft is saved with a position every second. My Sky collects them in memory and writes them
+together every 30 seconds, which is much gentler on the card. If the power goes out, you may lose the last
+half minute. When a flight is over, its path is packed into one small piece.
 
 **How long will the card last?** Nobody can promise a number. It depends on the
 quality of the card, what else runs on the Pi, how full the card is, and the
@@ -74,16 +77,16 @@ README does this check by itself. To do it by hand, first download the package w
 installing it:
 
 ```bash
-wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb
+cd /tmp && F=my-sky-$(dpkg --print-architecture).deb && wget -q --show-progress https://github.com/darshan64-bit/my-sky/releases/latest/download/$F https://github.com/darshan64-bit/my-sky/releases/latest/download/$F.sha256
 ```
 
 Then check it:
 
 ```bash
-wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256)
+cd /tmp && sha256sum -c my-sky-$(dpkg --print-architecture).deb.sha256
 ```
 
-It should say `my-sky.deb: OK`. `sudo my-sky-update` does this check by itself, and
+It should say `OK` behind the name. `sudo my-sky-update` does this check by itself, and
 installs nothing if the file does not match.
 
 **The build certificate** proves that GitHub built this exact file from this repository.
@@ -92,12 +95,12 @@ It needs a GitHub account and the [GitHub command line tool](https://cli.github.
 the check on another computer:
 
 ```bash
-gh attestation verify /tmp/my-sky.deb --repo darshan64-bit/my-sky
+gh attestation verify /tmp/my-sky-$(dpkg --print-architecture).deb --repo darshan64-bit/my-sky
 ```
 
 You can also see every certificate on the
 [attestations page](https://github.com/darshan64-bit/my-sky/attestations). From 0.9.22 on,
-each release also carries it as a file, `my-sky.deb.intoto.jsonl`, and releases are
+each release also carries it as a file, now `my-sky.intoto.jsonl`, and releases are
 locked once published, so their files cannot be swapped later.
 
 The **Verified build** badge in the README comes from GitHub itself. It says *passing*
@@ -108,15 +111,16 @@ when the newest build, its tests and these checks all worked. Every run is publi
 
 | What | Where |
 |---|---|
-| The program | `/usr/share/my-sky` |
-| Commands | `/usr/bin/my-sky-setup`, `/usr/bin/my-sky-update` |
-| Services | `my-sky-web` (the website) and `my-sky-collector` (the history), in `/usr/lib/systemd/system` |
+| The program | `/usr/bin/my-sky`, one file. The page, the lists and the pictures are inside |
+| Commands | `/usr/bin/my-sky-setup` and `/usr/bin/my-sky-update`. Both are links to the program |
+| Service | `my-sky`, in `/usr/lib/systemd/system`. It records the flights and shows the website |
+| Licences | `/usr/share/doc/my-sky/copyright`, of My Sky and of everything inside the program |
 | User | `my-sky`, a system user without a login. It is added to the `video` group, only to read the Pi's power warnings |
 | Your data | `/var/lib/my-sky`. [Everything that is saved there](#what-it-saves) |
 | Network | The website on port 5000, or the next free port up to 5049. Everyone on your home network can open it. To allow only the Pi itself, run `sudo my-sky-setup network` |
 | Other programs | Nothing is changed. My Sky only reads the data that your decoder already writes |
 
-The services run with extra protection from systemd: they cannot gain new rights and
+The service runs with extra protection from systemd: it cannot gain new rights and
 cannot change system files or home folders.
 
 `sudo apt remove my-sky` removes the program but keeps `/var/lib/my-sky`.
@@ -125,13 +129,13 @@ cannot change system files or home folders.
 ## What it saves
 
 This is everything My Sky writes to the disk of your Pi while it runs. It is all in the folder
-`/var/lib/my-sky` (with git: `~/my-sky/data`). These files stay on your Pi. What is asked at other
+`/var/lib/my-sky`. These files stay on your Pi. What is asked at other
 services is under [Privacy](#privacy). The About page of your website shows the same list, as you
 have set it.
 
 | What | File | How long it stays |
 |---|---|---|
-| Every position of each aircraft, every 5 seconds: time, aircraft code, flight number, place, altitude, speed, direction, climb, signal, distance and squawk | `flights.db` | As many days as your history has, 1 to 30. With the history off, about 15 minutes after the last signal |
+| Every position of each aircraft, every second: time, aircraft code, flight number, place, altitude, speed, direction, signal and squawk | `flights.db` | As many days as your history has, 1 to 30. Nothing with the history off |
 | One line for each flight: when and where it was first and last heard, and its farthest, highest, lowest (or that it was on the ground) and fastest | `flights.db` | The same |
 | Your records: farthest, highest and fastest with flight number and time, and the busiest day | `flights.db` | Until you reset them |
 | The farthest distance in each of 72 directions, without saying which aircraft it was | `flights.db` | Today and yesterday |
@@ -152,9 +156,8 @@ remembers a few lines, about the aircraft on the map and the flights you opened 
 after a restart. My Sky does not save who opens your website either.
 
 **With the history off**, the range on the map and the direction chart in Trends come from the
-farthest distances above, and "Flights today" and the busiest day from the number of flights. It
-saves space, but it does not write much less: the path of an aircraft in range is still saved for
-as long as you can see it.
+farthest distances above, and "Flights today" and the busiest day from the number of flights. The path
+of an aircraft in range is then only in memory, until about 15 minutes after its last signal.
 
 **In your browser:** the light or dark look, the units, the order of the list, whether Technical data is open,
 what you chose in the Layers menu, also the brightness of the map, the Map and Labels buttons of "Day in 60 seconds", the ground you chose in 3D, whether you closed the settings at
@@ -170,7 +173,7 @@ history nor Trends until you have saved the settings once.
 
 There is no account, no tracking, no advertising and no statistics. Your
 history and your settings stay on your Pi, in the folder `/var/lib/my-sky`
-(with git: `~/my-sky/data`). Please do not upload that folder. [What it saves](#what-it-saves)
+. Please do not upload that folder. [What it saves](#what-it-saves)
 lists every file.
 
 To show maps, routes and aircraft details, the Pi and your browser ask other services.

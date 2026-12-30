@@ -1,8 +1,14 @@
 #!/bin/sh
 set -e
-# The git version has services with the same names. Both cannot run together.
-if [ -e /etc/systemd/system/my-sky-web.service ]; then
-    echo "My Sky is already installed with git." >&2
-    echo "Please see docs/GIT.md first: https://github.com/darshan64-bit/my-sky/blob/main/docs/GIT.md" >&2
-    exit 1
-fi
+case "$(dpkg --print-architecture)" in
+    arm64 | armhf | amd64) ;;
+    *) echo "There is no My Sky for this kind of computer ($(dpkg --print-architecture)). Nothing was changed." >&2; exit 1 ;;
+esac
+# The git version of My Sky has services with the same names. Both cannot run together.
+for name in my-sky my-sky-web; do
+    if [ -e "/etc/systemd/system/$name.service" ]; then
+        echo "My Sky is already installed with git." >&2
+        echo "Please see docs/GIT.md first: https://github.com/darshan64-bit/my-sky/blob/main/docs/GIT.md" >&2
+        exit 1
+    fi
+done

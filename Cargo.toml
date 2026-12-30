@@ -1,0 +1,47 @@
+[package]
+name = "my-sky"
+version = "0.10.0"
+edition = "2021"
+rust-version = "1.89"
+description = "Your own aircraft radar website: a live map, 3D and a history of the aircraft that your antenna receives"
+license = "MIT"
+repository = "https://github.com/darshan64-bit/my-sky"
+publish = false
+
+[lib]
+name = "my_sky"
+
+# The made-up sky for trials uses the program itself.
+[[example]]
+name = "sky"
+
+[[bin]]
+name = "my-sky"
+path = "src/main.rs"
+
+# Few and well-kept building blocks: SQLite for the flights, hyper for the website, rustls for safe connections.
+[dependencies]
+flate2 = { version = "1", default-features = false, features = ["zlib-rs"] }
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1", "server"] }
+hyper-util = { version = "0.1", default-features = false, features = ["tokio"] }
+jiff = { version = "0.2", default-features = false, features = ["std", "tzdb-zoneinfo"] }
+libc = "0.2"
+rusqlite = { version = "0.37", features = ["bundled"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["raw_value"] }
+tokio = { version = "1", default-features = false, features = ["net", "rt", "signal", "sync", "time"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+# Not "abort": when an answer of the website fails, the recording has to go on.
+panic = "unwind"
+
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"

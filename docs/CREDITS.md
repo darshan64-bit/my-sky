@@ -52,7 +52,7 @@ else, please keep those credits with it.
 | What | From | How My Sky gets it | Terms in short |
 |---|---|---|---|
 | Map program | [Leaflet](https://leafletjs.com) | Version 1.9.4, included with My Sky | BSD 2-Clause |
-| Website program | [Flask](https://flask.palletsprojects.com) | Installed from Debian, not included | BSD 3-Clause |
+| Parts of the program | [SQLite](https://sqlite.org), [hyper](https://hyper.rs), [tokio](https://tokio.rs), [rustls](https://github.com/rustls/rustls), [ring](https://github.com/briansmith/ring), [rusqlite](https://github.com/rusqlite/rusqlite), [jiff](https://github.com/BurntSushi/jiff), [serde](https://serde.rs), [zlib-rs](https://github.com/trifectatechfoundation/zlib-rs) and [musl](https://musl.libc.org) | Inside the program | Public domain, MIT, Apache 2.0, ISC and similar. All texts are in `/usr/share/doc/my-sky/copyright` |
 | Font | [B612](https://fonts.google.com/specimen/B612) | Included with My Sky | SIL Open Font License |
 
 You choose the optional ones during setup, and can change your mind later on the Settings page.

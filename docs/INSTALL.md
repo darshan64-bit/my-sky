@@ -146,10 +146,10 @@ My Sky uses maps and data from other services. See
 Copy this one command:
 
 ```bash
-wget -q --show-progress --connect-timeout=10 -O /tmp/my-sky.deb https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb && wget -q --connect-timeout=10 -O /tmp/my-sky.deb.sha256 https://github.com/darshan64-bit/my-sky/releases/latest/download/my-sky.deb.sha256 && (cd /tmp && sha256sum -c my-sky.deb.sha256) && sudo apt-get update -q && sudo apt install -y --no-install-recommends /tmp/my-sky.deb && sudo my-sky-setup
+cd /tmp && F=my-sky-$(dpkg --print-architecture).deb && U=https://github.com/darshan64-bit/my-sky/releases/latest/download && wget -q --show-progress --connect-timeout=10 -O $F $U/$F && wget -q --connect-timeout=10 -O $F.sha256 $U/$F.sha256 && sha256sum -c $F.sha256 && sudo apt-get update -q && sudo apt install -y --no-install-recommends ./$F && sudo my-sky-setup
 ```
 
-It downloads the package, checks it (you see `my-sky.deb: OK`) and installs it. If one of
+It downloads the package, checks it (you see `OK` behind its name) and installs it. If one of
 the servers does not answer, it tries the next one after 10 seconds.
 
 Then setup asks three short questions. Type the answer and press Enter. If there is something
@@ -229,7 +229,7 @@ makes a new one. `sudo my-sky-setup` alone asks the three questions again. Your 
 | No aircraft and no message | Wait a few minutes, then check the antenna and its cable |
 | Phones and computers cannot open the website | Run `sudo my-sky-setup network` and answer `y` |
 | There is no history and no heatmap, and aircraft have no type | They are off until you have saved the settings once. Open **Settings** and enter your code |
-| The page does not open | Run `sudo journalctl -u my-sky-web -n 20` to see the reason |
+| The page does not open | Run `sudo journalctl -u my-sky -n 20` to see the reason |
 
 If you are still stuck, please [open an issue](https://github.com/darshan64-bit/my-sky/issues).
 For a security problem, please read [SECURITY.md](../SECURITY.md) first.
@@ -254,5 +254,4 @@ To remove everything, including your settings, history and records. This cannot 
 sudo apt purge my-sky
 ```
 
-Type `y` when it asks. Your receiver and feeders keep running as before. `python3-flask` stays on
-the Pi, because other programs may use it.
+Type `y` when it asks. Your receiver and feeders keep running as before.

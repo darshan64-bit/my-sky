@@ -1,5 +1,7 @@
 #!/bin/sh
 set -e
+# The package that fits every computer brings three programs. This one is used.
+if [ -d /usr/lib/my-sky ]; then ln -sf "../lib/my-sky/$(dpkg --print-architecture)" /usr/bin/my-sky; fi
 if [ "$1" = configure ]; then
     if ! getent passwd my-sky >/dev/null; then
         adduser --system --group --quiet --home /var/lib/my-sky --no-create-home my-sky
@@ -7,22 +9,22 @@ if [ "$1" = configure ]; then
     # The video group may read the power warnings of the Pi.
     if getent group video >/dev/null; then adduser --quiet my-sky video; fi
     install -d -o my-sky -g my-sky -m 700 /var/lib/my-sky
-    rm -f /var/lib/my-sky/admin-key.txt     # versions before 0.9.6
 
     if [ -d /run/systemd/system ]; then
         systemctl daemon-reload
+        # Versions in Python had two services. From now on it is one.
+        started=/etc/systemd/system/multi-user.target.wants
+        if [ -L "$started/my-sky-web.service" ]; then
+            systemctl stop my-sky-web my-sky-collector 2>/dev/null || true
+            rm -f "$started/my-sky-web.service" "$started/my-sky-collector.service"
+            systemctl enable --quiet my-sky
+        fi
         # After an update. A first installation starts with my-sky-setup.
-        for name in my-sky-web my-sky-collector; do
-            if systemctl --quiet is-enabled "$name" 2>/dev/null; then systemctl restart "$name"; fi
-        done
+        if systemctl --quiet is-enabled my-sky 2>/dev/null; then systemctl restart my-sky; fi
     fi
     if [ ! -e /var/lib/my-sky/settings.json ]; then
         echo
         echo "My Sky is installed. To set it up, run: sudo my-sky-setup"
-        echo
-    elif ! grep -q '"code"' /var/lib/my-sky/settings.json; then
-        echo
-        echo "New: a Settings page on the website. Its code is shown by: sudo my-sky-setup code"
         echo
     fi
 fi

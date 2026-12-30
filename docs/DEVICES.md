@@ -30,8 +30,8 @@ My Sky needs Raspberry Pi OS or Debian, version 12 (Bookworm) or newer. On other
 
 - **Memory:** keep about 100 MB free for My Sky. `free -m` shows it under "available". With
   several feeders on a computer with 512 MB it still runs, but pages can open more slowly.
-- **System:** I use the 64-bit version of Raspberry Pi OS Bookworm. The package is the same
-  for 32-bit, which I have not tested. The Lite version, without a desktop, is best for 512 MB.
+- **System:** I use the 64-bit version of Raspberry Pi OS Bookworm. There is a package for 32-bit too. GitHub
+  tests that one with the processor of the first Pi, only simulated. I have not used it on a real one. The Lite version, without a desktop, is best for 512 MB.
 - **Phones and computers** only need a browser. They draw the map and the 3D view, not the computer that runs My Sky.
 
 If it runs on yours, please [tell me](https://github.com/darshan64-bit/my-sky/issues), and I will update the table.
