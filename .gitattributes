@@ -1,0 +1,2 @@
+# The one test that drives a real browser is not a part of My Sky, so GitHub does not count it among the languages.
+tests/browser.py -linguist-detectable

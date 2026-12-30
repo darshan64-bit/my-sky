@@ -40,7 +40,7 @@ jobs:
       - name: Build
         run: |
           PATH="/tmp/zig/bin:$PATH" cargo zigbuild --release --locked --target ${{ matrix.target }} --bin my-sky
-          packaging/licences.py ${{ matrix.target }} > copyright
+          rustc --edition 2021 -o /tmp/licences examples/licences.rs && /tmp/licences ${{ matrix.target }} > copyright
           packaging/build.sh "$MY_SKY_VERSION" target/${{ matrix.target }}/release/my-sky ${{ matrix.architecture }} copyright
           cp target/${{ matrix.target }}/release/my-sky copyright dist/
           ls -l dist
@@ -98,7 +98,8 @@ jobs:
       # A real Chrome opens every page. Only the PC of GitHub has one.
       - if: matrix.architecture == 'amd64'
         run: python3 -m venv /tmp/browser && /tmp/browser/bin/pip install -q --require-hashes -r tests/browser-requirements.txt && echo "BROWSER_PYTHON=/tmp/browser/bin/python" >> "$GITHUB_ENV"
-      - run: sudo BROWSER_PYTHON="$BROWSER_PYTHON" python3 -u tests/install.py dist/my-sky-${{ matrix.architecture }}.deb /tmp/before.deb dist/my-sky.deb
+      - run: cargo build --locked --example install
+      - run: sudo BROWSER_PYTHON="$BROWSER_PYTHON" target/debug/examples/install dist/my-sky-${{ matrix.architecture }}.deb /tmp/before.deb dist/my-sky.deb
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && matrix.architecture == 'amd64'
         with:

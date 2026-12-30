@@ -28,7 +28,7 @@ A change can be taken in when:
   memory. No new database server, no new heavy libraries, and nothing that writes to the
   SD card more often.
 - **It is tested.** New features and fixes come with a test where one is possible: in
-  `tests/install.py` for anything about installing, setting up or updating, in
+  `examples/install.rs` for anything about installing, setting up or updating, in
   `src/strange.rs` for code that reads data from outside, and beside the code for everything else.
 - **The checks pass.** GitHub runs them on every change: the install tests, the Debian
   tests, CodeQL, Clippy and the tests with strange data.
