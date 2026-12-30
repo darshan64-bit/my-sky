@@ -33,4 +33,4 @@ jobs:
         with:
           persist-credentials: false
       - run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends pyflakes3
-      - run: pyflakes3 setup.py tests/*.py packaging/licences.py
+      - run: pyflakes3 tests/*.py packaging/licences.py

@@ -4,6 +4,12 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## Next version
+
+- Replays: the clock and the slider run on smoothly, on the map and in 3D. Before, they stood still when the next position came two or
+  three seconds later, although the aircraft flew on.
+- Replays: the slider can be dragged smoothly. The replay waits for your finger and goes on when you lift it.
+
 ## 0.10.0 (31 December 2026)
 
 - My Sky is one small program now, written in Rust instead of Python. It looks and works as before, and your settings, records and

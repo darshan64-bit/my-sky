@@ -1545,7 +1545,7 @@ body:has(#three[open]) :is(.map-wrap, .leaflet-container) { visibility: hidden; 
             <div class="pair" role="group" aria-label="View"><button type="button" id="three-all" aria-pressed="true" title="The whole path">Overview</button><button type="button" id="three-follow" aria-pressed="false" title="Close behind the aircraft">Follow</button><button type="button" id="three-inside" aria-pressed="false" title="Out of the aircraft">Inside</button></div>
         </div>
         <div class="three-views three-seats" id="three-seats" hidden><div class="pair" role="group" aria-label="Seat"><button type="button" data-seat="cockpit" title="Out of the front">Cockpit</button><button type="button" data-seat="left" title="Window seat on the left">Left</button><button type="button" data-seat="right" title="Window seat on the right">Right</button></div></div>
-        <div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div>
+        <div class="three-replay" id="three-replay" hidden><button type="button" class="btn primary" id="three-toggle"></button><input type="range" min="0" value="0" id="three-slider" step="any" aria-label="Position in flight"><button type="button" class="btn" id="three-speed" aria-label="Replay speed"></button></div>
         <dl id="three-facts"></dl><p class="three-key" id="three-key"></p><div class="sub three-credits"><span id="three-help"></span>
             <div class="three-fine">&copy; <span id="three-credit"><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a></span> &middot; <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> &middot; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> &middot; VIDA<span id="three-air-credit" hidden> &middot; <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a></span> &middot; <details class="three-more" id="three-more"><summary>Credits</summary><ul>
                 <li><b>Satellite</b><span id="three-credit-long"></span></li>
@@ -8107,7 +8107,9 @@ function leanOnLine(time) {
 function moveTip(dt) {
     const old = three.tip && raised(three.tip);
     if (three.pb) {
-        const now = replayNow(three.pb), { at } = three.pb.three, next = three.points[at + 1];
+        const now = replayNow(three.pb), { at } = three.pb.three;
+        if (three.pb.timer) showMoment(three.pb, $('three-slider'), $('three-facts'), three.pb.partNow());
+        const next = three.points[at + 1];
         three.part = next ? between(0, (now[0] - three.points[at][0]) / Math.max(.001, next[0] - three.points[at][0]), 1) : 0;
         three.tip = next ? along(at, three.part) : [...three.spots[at]];
         three.tip.feet = now[3];
@@ -8423,8 +8425,25 @@ function distanceBetween(p, q) {
     const rad = Math.PI / 180;
     return Math.hypot(q[1] - p[1], (q[2] - p[2]) * Math.cos(p[1] * rad)) * rad * 6371000;
 }
+/* The clock and the slider run on between two positions, like the aircraft. The other numbers are only the received ones.
+   The slider counts seconds without the silences, which the replay skips. */
+function showMoment(pb, slider, facts, part) {
+    const i = pb.index, next = Math.min(i + 1, pb.points.length - 1), way = pb.still ? 0 : part, mix = (a, b) => a + (b - a) * way;
+    const at = mix(pb.played[i], pb.played[next]), clock = facts.querySelector('dd');
+    const text = new Date(mix(pb.points[i].timestamp, pb.points[next].timestamp) * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (clock && clock.textContent !== text) clock.textContent = text;
+    if (Math.abs(at - slider.at) <= pb.played[pb.played.length - 1] / 1500) return false;      // less than can be seen
+    slider.at = at;
+    if (!pb.dragged) slider.value = at;
+    return true;
+}
+// A finger on the slider: the replay follows it, waits while it rests, and goes on when it is lifted.
+function followSlider(slider, replay) {
+    slider.addEventListener('input', () => replay()?.drag(Number(slider.value)));
+    for (const end of ['change', 'pointerup', 'pointercancel', 'keyup', 'blur']) slider.addEventListener(end, () => replay()?.drop());
+}
 // Show the current moment of a replay in the 3D view.
-function updateReplay3d(pb) {
+function updateReplay3d(pb, part = pb.partNow()) {
     if (three.pb !== pb || !$('three').open) return;
     const p = pb.points[pb.index], { points } = pb.three, { before, after } = replayClimb(points, pb.index);
     const rate = (after[3] - before[3]) / Math.max(1, after[0] - before[0]) * 60;
@@ -8434,8 +8453,8 @@ function updateReplay3d(pb) {
         ['Distance', away(distanceKm(points[pb.index][1], points[pb.index][2]), 1)]]
         .map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''));
     setGlass(speedText(p.speed_kt), pb.three.anyHeight ? feet(pb.three.feet[pb.index] || 'ground') : '–', rate);
-    $('three-slider').value = pb.index;
-    const running = pb.timer || pb.held, label = running ? 'Pause' : 'Play';
+    showMoment(pb, $('three-slider'), $('three-facts'), part);
+    const running = pb.timer || pb.held || pb.dragged, label = running ? 'Pause' : 'Play';
     if (isNew($('three-toggle'), label)) $('three-toggle').innerHTML = (running ? PAUSE_ICON : PLAY_ICON) + label;
     setText('three-speed', pb.speed + '×');
     redrawThree();
@@ -8530,7 +8549,7 @@ function openReplay3d(pb) {
     pb.three.at = 0;
     if (pb.timer) { pb.toggle(); pb.held = true; }
     $('three-replay').hidden = false;
-    $('three-slider').max = points.length - 1;
+    Object.assign($('three-slider'), { max: pb.played[pb.played.length - 1], at: -1e9 });
     setText('three-name', pb.callsign || pb.icao);
     const about = busy => { if (three.pb === pb) showAbout(pastDetails.get(pb.id) || {}, pb.callsign, pb.icao, busy); };
     about(true);
@@ -8548,7 +8567,7 @@ $('three-toggle').addEventListener('click', () => {
     if (three.opening && three.pb) { three.pb.held = !three.pb.held; updateReplay3d(three.pb); } else three.pb?.toggle();
 });
 $('three-speed').addEventListener('click', () => three.pb?.setSpeed(SPEEDS[(SPEEDS.indexOf(three.pb.speed) + 1) % SPEEDS.length]));
-$('three-slider').addEventListener('input', event => three.pb?.seek(Number(event.target.value)));
+followSlider($('three-slider'), () => three.pb);
 
 // Airline, route and aircraft, in the corner of the 3D view. Redrawn only when something changed.
 let aboutShown = '';
@@ -9887,7 +9906,7 @@ async function playHistory(id, icao) {
             </div>
             <div class="pb-scale"><b>Altitude</b><span class="sub"></span></div>
             <svg class="pb-profile" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path/><line y1="0" y2="100"/></svg>
-            <input type="range" min="0" value="0" aria-label="Position in flight">
+            <input type="range" min="0" step="any" value="0" aria-label="Position in flight">
             <dl class="pb-info"></dl>
         </div></div></td>`;
     flight.after(row);
@@ -9953,11 +9972,13 @@ async function playHistory(id, icao) {
     const span = Math.max(highest - lowest, 2000), floor = (lowest + highest - span) / 2;
     find('.pb-scale .sub').textContent = !anyHeight ? 'Not received'
         : lowest === highest ? `Level at ${feet(highest || 'ground')}` : `${feet(lowest || 'ground')} to ${feet(highest)}`;
-    const x = i => last ? i / last * 1000 : 0;
+    pb.points = points; pb.played = [0];
+    for (let i = 1; i <= last; i++) pb.played.push(pb.played[i - 1] + (silent(i - 1) ? 0 : Math.max(0, points[i].timestamp - points[i - 1].timestamp)));
+    const whole = pb.played[last] || 1, x = i => pb.played[i] / whole * 1000;
     const thin = Math.ceil(points.length / 1000);
     find('.pb-profile path').setAttribute('d', 'M-5 105 ' + altitudes.map((v, i) => i % thin && i < last ? '' : `L${x(i).toFixed(1)} ${(92 - (v - floor) / span * 84).toFixed(1)}`).join(' ') + ' L1005 105Z');
     const cursor = find('.pb-profile line'), slider = find('input'), toggle = find('[data-toggle]'), info = find('.pb-info');
-    slider.max = last;
+    slider.max = pb.played[last]; slider.at = -1e9;
 
     // The same flight for the 3D view: [time, latitude, longitude, feet] and a heading for every position.
     let turn = Number(points.find(p => p.heading_deg != null)?.heading_deg) || 0;
@@ -9977,7 +9998,7 @@ async function playHistory(id, icao) {
     let heading = Number(points.find(p => p.heading_deg != null)?.heading_deg) || 0, flying = [], behind = [0, 0];
     tail.className = 'pb-tail leaflet-zoom-animated';
     // How much of the way to the next position is flown. After a pause it goes on from there.
-    const partNow = () => pb.timer ? Math.min(1, (performance.now() - pb.stepAt) / pb.stepFor) : pb.part;
+    const partNow = pb.partNow = () => pb.timer ? between(0, (performance.now() - pb.stepAt) / pb.stepFor, 1) : pb.part;
     const stretch = grow => { tail.style.transform = `rotate(${behind[0]}rad) scaleX(${behind[1] * grow})`; };
     const place = part => {
         if (pb.map._animatingZoom) return;
@@ -10002,23 +10023,31 @@ async function playHistory(id, icao) {
     };
     pb.map.on('zoomstart', hold).on('zoom', () => place(partNow())).on('zoomend viewreset', glide);
     pb.map.on('zoomanim', ({ zoom }) => stretch(pb.map.getZoomScale(zoom)));
-    const paint = () => {
+    const moment = part => {
+        if (showMoment(pb, slider, info, part)) for (const end of ['x1', 'x2']) cursor.setAttribute(end, slider.at / whole * 1000);
+    };
+    const tick = () => {
+        pb.frame = 0;
+        if (playback !== pb || !pb.timer) return;
+        if (!(three.pb === pb && $('three').open)) moment(partNow());
+        pb.frame = requestAnimationFrame(tick);
+    };
+    const paint = (part = partNow()) => {
         const p = points[pb.index];
         pb.still = silent(pb.index);
-        if (three.pb === pb && $('three').open) { updateReplay3d(pb); return; }      // the map behind it cannot be seen
+        if (three.pb === pb && $('three').open) { updateReplay3d(pb, part); return; }      // the map behind it cannot be seen
         if (!pb.timer) glide();
         drawFlown();
         // Counted on past 360°, so that it does not spin all the way round when it crosses north.
         if (p.heading_deg != null) marker.getElement().querySelector('.turn').style.transform = `rotate(${heading += turnBy(Number(p.heading_deg), heading)}deg)`;
-        slider.value = pb.index;
-        cursor.setAttribute('x1', x(pb.index)); cursor.setAttribute('x2', x(pb.index));
         fill(info, [
             ['Time', new Date(p.timestamp * 1000).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit', second: '2-digit' })],
             ['Altitude', anyHeight ? feet(altitudes[pb.index] || 'ground') : '–'], ['Speed', speedText(p.speed_kt, 1)],
             ['Distance', away(distanceKm(...path[pb.index]), 1)], ['Heading', num(p.heading_deg, '°')],
             ['Signal', signalHtml(p.rssi)], ['Squawk', squawkHtml(p.squawk)], ['Position', path[pb.index].map(v => v.toFixed(5)).join(', ')]
         ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''));
-        updateReplay3d(pb);
+        moment(part);
+        updateReplay3d(pb, part);
     };
     pb.paint = () => { if (marker.getElement()) { paint(); glide(); } };     // not when it was closed in the same moment
     const paintControls = () => {
@@ -10042,14 +10071,23 @@ async function playHistory(id, icao) {
             pb.leapt = pb.still;
             pb.index++;
             if (!pb.leapt && silent(pb.index)) { pb.index++; pb.leapt = true; }
-            paint(); schedule(true);
+            paint(0); schedule(true);
         };
         pb.timer = setTimeout(pb.step, pb.stepFor - (now - pb.stepAt));
+        pb.frame ||= requestAnimationFrame(tick);
         glide();
     };
     const start = () => { if (pb.index >= last) { pb.index = pb.part = 0; paint(); } schedule(); paintControls(); };
     pb.toggle = () => pb.timer ? pause() : start();
-    pb.seek = index => { pb.index = index; pb.part = 0; paint(); if (pb.timer) { clearTimeout(pb.timer); schedule(); } };
+    pb.seek = (index, part = 0) => { pb.index = index; pb.part = part; pb.leapt = true; paint(part); if (pb.timer) { clearTimeout(pb.timer); schedule(); } else glide(); };
+    pb.drag = at => {
+        if (pb.timer) { clearTimeout(pb.timer); pb.timer = null; pb.dragged = true; }
+        let low = 0, high = last;        // the last position before this moment
+        while (low < high) { const mid = (low + high + 1) >> 1; if (pb.played[mid] <= at) low = mid; else high = mid - 1; }
+        const long = low < last ? pb.played[low + 1] - pb.played[low] : 0;
+        pb.seek(low, long ? between(0, (at - pb.played[low]) / long, 1) : 0);
+    };
+    pb.drop = () => { if (!pb.dragged) return; pb.dragged = false; if (playback === pb) { schedule(); paintControls(); } };
     pb.setSpeed = speed => {
         if (three.pb === pb && three.mode === 'chase') three.depthGoal = between(closest(), three.depthGoal * speed / pb.speed, farthest());
         pb.part = partNow();
@@ -10058,7 +10096,7 @@ async function playHistory(id, icao) {
         paintControls();
     };
     toggle.onclick = pb.toggle;
-    slider.oninput = () => pb.seek(Number(slider.value));
+    followSlider(slider, () => pb);
     row.querySelectorAll('[data-speed]').forEach(b => {
         b.onclick = () => pb.setSpeed(Number(b.dataset.speed));
     });
