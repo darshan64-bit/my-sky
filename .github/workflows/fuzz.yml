@@ -1,10 +1,10 @@
 name: Fuzz
 
-# Feeds everything that reads data from outside with strange texts, thousands a second, for three minutes (src/strange.rs).
+# Feeds everything that reads data from outside with strange texts for three minutes (src/strange.rs), with libFuzzer.
 on:
   push:
     branches: [main]
-    paths: ["src/**", Cargo.lock, .github/workflows/fuzz.yml]
+    paths: ["src/**", "fuzz/**", Cargo.lock, .github/workflows/fuzz.yml]
   schedule:
     - cron: "40 5 * * 0"
   workflow_dispatch:
@@ -20,6 +20,5 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: cargo test --locked strange -- --nocapture
-        env:
-          STRANGE_SECONDS: 180
+      - run: rustup toolchain install nightly --profile minimal && cargo install --locked --version 0.13.2 cargo-fuzz
+      - run: mkdir -p fuzz/corpus/strange && cargo +nightly fuzz run strange fuzz/corpus/strange fuzz/seeds -- -max_total_time=180 -max_len=4096

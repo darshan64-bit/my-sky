@@ -88,7 +88,12 @@ jobs:
         with: { name: "${{ matrix.architecture }}", path: dist }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with: { name: universal, path: dist }
-      - run: wget -nv -O /tmp/before.deb https://github.com/darshan64-bit/my-sky/releases/download/v0.9.36/my-sky.deb
+      - name: The last version in Python, for the test of the update
+        run: |
+          gh release download v0.9.36 --repo darshan64-bit/my-sky --pattern my-sky.deb --output /tmp/before.deb
+          echo "d293754acdd41cbe3912e2ef94b57788ce15bd7935bd0422c6c3b5be46b5825d  /tmp/before.deb" | sha256sum -c
+        env:
+          GH_TOKEN: ${{ github.token }}
       - run: sudo apt-get update -q
       # A real Chrome opens every page. Only the PC of GitHub has one.
       - if: matrix.architecture == 'amd64'

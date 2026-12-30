@@ -1,0 +1,22 @@
+[package]
+name = "my-sky-fuzz"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4.13"
+my-sky = { path = ".." }
+
+[[bin]]
+name = "strange"
+path = "fuzz_targets/strange.rs"
+test = false
+doc = false
+bench = false
+
+# Not a part of the program: only the checks on GitHub use it.
+[workspace]

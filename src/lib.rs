@@ -22,8 +22,8 @@ pub mod sky;
 pub mod start;
 pub mod station;
 pub mod store;
-#[cfg(test)]
-mod strange;
+#[cfg(any(test, fuzzing))]
+pub mod strange;
 pub mod trends;
 pub mod updates;
 pub mod upgrade;

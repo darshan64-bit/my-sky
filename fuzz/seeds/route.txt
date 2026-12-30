@@ -1,0 +1,4 @@
+LOWI	INN	47.26	11.344	AT	Innsbruck	Innsbruck Airport
+LOWW	VIE	48.11	16.57	AT	Vienna	Vienna International Airport
+
+TST1	LOWI	LOWW	5	2027-01-01	1
