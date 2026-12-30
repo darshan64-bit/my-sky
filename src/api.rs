@@ -233,6 +233,31 @@ pub fn track(app: &App, icao: &str) -> Fallible<Reply> {
     Ok(Reply::json(&chosen))
 }
 
+/// The paths of all flights in progress, for the map: a row of whole numbers for each aircraft, four for every place. These are the seconds
+/// since the place before, latitude and longitude in ten thousandths of a degree, and the altitude in hundreds of feet. What a long flight
+/// has in the database already is left out, so that this stays light. One answer is good for ten seconds, for all visitors together.
+pub fn tracks(app: &App) -> Fallible<Reply> {
+    let mut last = app.tracks.lock().unwrap_or_else(|broken| broken.into_inner());
+    if last.0.is_none_or(|made| made.elapsed() >= Duration::from_secs(10)) {
+        let flights = lock_sky(&app.sky).view();
+        *last = (Some(std::time::Instant::now()), gzip(&serde_json::to_vec(&rows(flights))?, 5));
+    }
+    Ok(Reply::packed("application/json", last.1.clone()))
+}
+
+fn rows(mut flights: Vec<crate::sky::View>) -> BTreeMap<String, Vec<Option<i64>>> {
+    flights.sort_by_key(|view| view.last().map(|point| point.time)); // of two flights of one aircraft, the newer one stays
+    flights.iter().map(|view| {
+        let mut time = 0;
+        let row = crate::paths::thinned(view.points(), |_| false).flat_map(|point| {
+            let ((lat, lon), before) = (point.place(), std::mem::replace(&mut time, point.time.div_euclid(10)));
+            let whole = |degrees: f64| Some((degrees * 1e4).round() as i64);
+            [Some(point.time.div_euclid(10) - before), whole(lat), whole(lon), point.altitude.map(|feet| i64::from(feet).div_euclid(100))]
+        });
+        (view.about.icao.to_string(), row.collect())
+    }).collect()
+}
+
 // ---------- History ----------
 
 /// All positions of one flight, for the replay.
@@ -589,14 +614,15 @@ fn shown_settings(app: &App) -> Value {
         "name": settings.name, "history": settings.history, "days": settings.history_days, "trends": settings.trends,
         "aircraft_lookups": settings.aircraft_lookups, "route_lookups": settings.route_lookups, "place_names": settings.place_names,
         "time_zone": settings.zone_name, "show_station": settings.show_station, "update_reminder": settings.update_reminder,
-        "map_key": !settings.map_key.is_empty(), "esri_key": !settings.esri_key.is_empty(), "weather": settings.weather,
+        "map_key": !settings.map_key.is_empty(), "esri_key": !settings.esri_key.is_empty(),
+        "openweather_key": !settings.openweather_key.is_empty(), "weather": settings.weather,
         "usual_day": usual_day(app, &settings).unwrap_or_else(|_| json!({})),
         "gigabytes_free": rounded(app.owner.space().map_or(0.0, |(_, free)| free as f64) / 1e9, 1),
     })
 }
 
-/// One answer that may be saved, or what is wrong with it. Remarks are shown after saving.
-async fn checked(client: &Client, name: &str, value: &Value, remarks: &mut Vec<&'static str>) -> Result<Value, String> {
+/// One answer that may be saved, or what is wrong with it. Remarks are shown after saving, and which new keys work.
+pub async fn checked(client: &Client, name: &str, value: &Value, remarks: &mut Vec<&'static str>, works: &mut Vec<&'static str>) -> Result<Value, String> {
     let text = value.as_str();
     let wrong = |text: &str| Err(text.to_string());
     match name {
@@ -611,8 +637,21 @@ async fn checked(client: &Client, name: &str, value: &Value, remarks: &mut Vec<&
             let Some(key) = text.and_then(|text| settings::tidy_key(text).ok()) else { return wrong(WRONG) };
             match if key.is_empty() { Some(true) } else { carto_works(client, &key).await } {
                 Some(false) => return wrong(WRONG),
-                Some(true) => {}
+                Some(true) if key.is_empty() => {}
+                Some(true) => works.push("CARTO"),
                 None => remarks.push("CARTO could not check the key now. It is saved as it is."),
+            }
+            Ok(key.into())
+        }
+        "openweather_key" => {
+            let Some(key) = text.and_then(|text| settings::tidy_key(text).ok()) else { return wrong("This does not look like a key. Please copy it again.") };
+            if !key.is_empty() {
+                let address = format!("https://tile.openweathermap.org/map/clouds_new/0/0/0.png?appid={}", encoded(&key));
+                match client.fetch(&address, None, Duration::from_secs(15), 1_000_000).await {
+                    Ok((200, _)) => works.push("OpenWeather"),
+                    Ok((401 | 403, _)) => remarks.push("OpenWeather does not accept the key yet. A new one needs up to two hours. If it still does not work then, please check it."),
+                    _ => remarks.push("OpenWeather could not check the key now. It is saved as it is."),
+                }
             }
             Ok(key.into())
         }
@@ -639,7 +678,7 @@ pub async fn settings(app: &Arc<App>, from: IpAddr, code: &str, sent: Option<Byt
     if let Some(problem) = code_problem(app, from, code) {
         return problem;
     }
-    let mut remarks = Vec::new();
+    let (mut remarks, mut works) = (Vec::new(), Vec::new());
     if let Some(sent) = &sent {
         let bad = |text: &str| Reply::error(StatusCode::BAD_REQUEST, text);
         let Ok(Value::Object(wanted)) = serde_json::from_slice(sent) else { return bad("Nothing was sent.") };
@@ -653,7 +692,7 @@ pub async fn settings(app: &Arc<App>, from: IpAddr, code: &str, sent: Option<Byt
                 answers.insert("records_reset".into(), clock::now().into());
                 continue;
             }
-            match checked(&app.client, name, value, &mut remarks).await {
+            match checked(&app.client, name, value, &mut remarks, &mut works).await {
                 Ok(value) => answers.insert(name.clone(), value),
                 Err(text) => return bad(&text),
             };
@@ -669,6 +708,7 @@ pub async fn settings(app: &Arc<App>, from: IpAddr, code: &str, sent: Option<Byt
         let mut answer = shown_settings(app);
         if changed {
             answer["remarks"] = json!(remarks);
+            answer["works"] = json!(works);
         }
         Ok(Reply::json(&answer))
     }).await
@@ -689,6 +729,24 @@ mod tests {
     fn words_to_find() {
         assert!(is_word("AUA") && is_word("~2AB123") && is_word("12"));
         assert!(!is_word("A") && !is_word("") && !is_word("AB%") && !is_word("ABCDEFGHI") && !is_word("ab"));
+    }
+
+    #[test]
+    fn all_paths_are_rows_of_four_numbers() {
+        use crate::sky::tests::{plane, ready, settings, START};
+        let mut sky = ready();
+        for second in 0..100 {
+            let now = START + f64::from(second);
+            sky.hear(&plane(now, second), now, &settings());
+        }
+        let (rows, view) = (rows(sky.view()), sky.view().remove(0));
+        let (row, last) = (&rows["4ca123"], view.last().unwrap());
+        assert!(rows.len() == 1 && row.len() % 4 == 0 && (5..12).contains(&(row.len() / 4)), "{row:?}");
+        // The seconds add up to the time of the newest place, and that one is always there.
+        assert_eq!(row.iter().step_by(4).flatten().sum::<i64>(), last.time.div_euclid(10));
+        let place = |at: usize| row[row.len() - 4 + at].unwrap() as f64;
+        assert!((place(1) / 1e4 - last.place().0).abs() < 1e-4 && (place(2) / 1e4 - last.place().1).abs() < 1e-4);
+        assert_eq!(place(3), 109.0);
     }
 
     #[test]

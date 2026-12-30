@@ -155,6 +155,8 @@ are aircraft types and routes. My Sky reads them from its own lists on GitHub an
 remembers a few lines, about the aircraft on the map and the flights you opened last. They are gone
 after a restart. My Sky does not save who opens your website either.
 
+A replay shows only positions that were received. A silence of more than 12 seconds is skipped.
+
 **With the history off**, the range on the map and the direction chart in Trends come from the
 farthest distances above, and "Flights today" and the busiest day from the number of flights. The path
 of an aircraft in range is then only in memory, until about 15 minutes after its last signal.
@@ -183,15 +185,17 @@ This is what they get:
 |---|---|
 | The first three characters of the codes of aircraft on your map, and of past flights that you look at | GitHub, where My Sky reads its [list of aircraft](https://github.com/darshan64-bit/my-sky-aircraft) |
 | The three letters of the airline when you open a flight, or the first letter when only its name is missing | GitHub, where My Sky reads its [list of routes](https://github.com/darshan64-bit/my-sky-routes) |
-| The map area you are looking at, also in "Day in 60 seconds" | The map, satellite and hill services, from your browser. With an Esri key also Esri (`ibasemaps-api.arcgis.com`) |
-| Only with the weather button on the map on: a grid of places over the map you are looking at. Your browser keeps the answers for three hours | Open-Meteo (`api.open-meteo.com`), for clouds and rain, from your browser |
+| The map area you are looking at, also in "Day in 60 seconds" | The map, satellite and hill services, from your browser: OpenStreetMap or CARTO, and EOX for satellite pictures. With an Esri key also Esri (`ibasemaps-api.arcgis.com`) |
+| Only with Radar chosen in Layers: the map area you are looking at | RainViewer (`api.rainviewer.com`, `tilecache.rainviewer.com`), from your browser |
+| Only with OpenWeather chosen in Layers: the map area you are looking at, and your key | OpenWeather (`tile.openweathermap.org`), from your browser |
+| Only with Forecast chosen in Layers: a grid of places over the map you are looking at. Your browser keeps the answers for three hours | Open-Meteo (`api.open-meteo.com`), for clouds and rain, from your browser |
 | In 3D, only where it is night: roughly the area you are looking at, in pieces of about 100 km and more | NASA (`gibs.earthdata.nasa.gov`), for the lights of the towns, from your browser |
 | In 3D, only near the ground: the area you are looking at, in pieces of about 2 km | OpenFreeMap (`tiles.openfreemap.org`) and Source Cooperative (`data.source.coop`), for the buildings, from your browser |
 | In 3D: the area you are looking at, in squares of 2 degrees (up to about 220 km) | GitHub (`raw.githubusercontent.com`), for the runways, from your browser |
 | In 3D, only with the weather button on: places around the flight and along its path, and the six hours that the flight is in. The places are the corners of a fixed grid, so the next aircraft nearby needs only a few new ones. Your browser keeps the answers, and asks again for hours to come after three hours | Open-Meteo (`api.open-meteo.com`), for clouds, rain and haze, from your browser |
 | Your location, rounded to about 10 km | OpenStreetMap servers (for town names), until one of them answers |
 | That a My Sky is running, at most once a week, only with the update reminder | GitHub, to see if there is a newer version. [Exactly what is sent](#the-look-for-a-new-version) |
-| Your keys for the map and for sharper pictures, if you use them | CARTO and Esri, who gave them to you |
+| Your keys for the map, sharper pictures and weather, if you use them | CARTO, Esri and OpenWeather, who gave them to you |
 | Your internet address | All of them, as with every website |
 
 On the Settings page you can switch off the aircraft lookups, the route lookups, the town
@@ -228,7 +232,7 @@ Without the reminder you look for updates yourself, on the
 
 A few more things to know:
 
-- Anyone who can open your website can also read your CARTO and Esri keys, so
+- Anyone who can open your website can also read your CARTO, Esri and OpenWeather keys, so
   please use free keys. An Esri key can be limited to the address of your website.
 - The map shows your station exactly where you entered it, to everyone who can
   open your website. On the Settings page you can hide it. The dot, the circles

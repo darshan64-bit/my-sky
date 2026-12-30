@@ -47,8 +47,9 @@ On Debian and Raspberry Pi OS you can also [install My Sky without Docker](INSTA
    docker exec my-sky my-sky-setup code
    ```
 
-5. Open `http://` and the address of that computer, then `:5000`. Enter the code there and turn on what you like: the
-   history, the heatmap, aircraft types, routes. Until then My Sky shows only the live map.
+5. Open `http://` and the address of that computer, then `:5000`. Enter the code there. Types, routes, weather and town names
+   are on already. If you want a history with replays and a heatmap, switch it on under **Flights**. Then press
+   **Save and start**. Until then My Sky shows only the live map.
 
 ## What you can set
 
@@ -59,7 +60,11 @@ On Debian and Raspberry Pi OS you can also [install My Sky without Docker](INSTA
 | `MY_SKY_SOURCE` | Where the aircraft data is. For an ultrafeeder on another computer, its address and `/data/`, for example `http://192.168.1.50:8080/data/` |
 | `MY_SKY_NAME` | The name of your station, for the first start. Later you change it on the Settings page |
 
-What is set here counts at every start. Everything else is on the Settings page.
+What is set here counts at every start. Everything else is on the Settings page. You can change it in a terminal too:
+
+```bash
+docker exec -it my-sky my-sky-setup
+```
 
 Is port 5000 used by another program? Change the first number, for example `"5001:5000"`.
 

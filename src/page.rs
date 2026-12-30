@@ -75,6 +75,7 @@ fn value(name: &str, owner: &Owner, settings: &Settings, decoder: &str) -> Optio
         "TIME_ZONE" => script(&settings.zone_name),
         "MAP_KEY" => script(&settings.map_key),
         "ESRI_KEY" => script(&settings.esri_key),
+        "OPENWEATHER_KEY" => script(&settings.openweather_key),
         "WEATHER" => script(settings.weather),
         "PLACES" => script(read_json(&owner.places()).filter(|_| settings.place_names).unwrap_or_else(|| serde_json::json!([]))),
         "AIRLINES" => AIRLINES.replace('<', "\\u003c"),
@@ -100,6 +101,7 @@ fn value(name: &str, owner: &Owner, settings: &Settings, decoder: &str) -> Optio
         }
         "CODE_COMMAND" => html(&format!("{} code", settings::run_setup())),
         "SETUP_COMMAND" => html(settings::run_setup()),
+        "MENU_COMMAND" => html(&settings::run_setup().replace("exec", "exec -it")),
         "DECODER" => html(decoder),
         "VERSION" => html(settings::version()),
         "MAP_CREDIT" => {

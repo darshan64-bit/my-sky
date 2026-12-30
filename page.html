@@ -263,7 +263,7 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .switch[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--accent); }
 .switch[aria-pressed="true"]::before { background: var(--accent); }
 #sky-toggle { order: -1; --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 18.5h19M5.5 18.5a6.5 6.5 0 0 1 13 0M12 9V3.5M8.8 6.5 12 3.3l3.2 3.2'/%3E%3C/svg%3E"); }
-#weather-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 16.5a4 4 0 0 1-.4-8A5.6 5.6 0 0 1 17.3 8a4.3 4.3 0 0 1-.3 8.5Z'/%3E%3Cpath d='M9 19.5v1M12.5 19.5v1.5M16 19.5v1'/%3E%3C/svg%3E"); }
+#paths-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 18.5c6.5 0 5-6.5 9.5-6.5S14 5 21 5M3 9c3.5 0 4 1.5 6 3.5M15 15c1.5 2.5 3 3.5 6 3.5'/%3E%3C/svg%3E"); }
 #labels-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 4.7v6.6a2 2 0 0 0 .6 1.4l7.4 7.4a2 2 0 0 0 2.8 0l5.8-5.8a2 2 0 0 0 0-2.8l-7.4-7.4a2 2 0 0 0-1.4-.6H4.7a1.2 1.2 0 0 0-1.2 1.2Z'/%3E%3Ccircle cx='8.2' cy='8.2' r='1.1' fill='%23000'/%3E%3C/svg%3E"); }
 #range-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3 19 6.5 21 13l-5 6.5-7 1L4 15 3 9l4-3.5Z'/%3E%3Ccircle cx='12' cy='12' r='1.6' fill='%23000'/%3E%3C/svg%3E"); }
 #circles-toggle { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Ccircle cx='12' cy='12' r='4.7'/%3E%3Ccircle cx='12' cy='12' r='.6' fill='%23000'/%3E%3C/svg%3E"); }
@@ -539,7 +539,32 @@ tbody tr:last-child td { border-bottom: 0; }
 .chain li::before { content: ""; position: absolute; top: -7px; left: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--magenta); }
 .chain b { display: block; }
 /* Settings */
-#view-settings { max-width: 760px; }
+#view-settings { max-width: 980px; }
+#view-settings > .set-form fieldset, #set-lock, .set-first { max-width: 720px; }
+/* Four groups. On a phone each opens below its name, on a wide screen the names stay on the left. */
+.set-parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.set-part { position: relative; display: block; padding: 11px 40px 12px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); text-align: left; }
+.set-part b, .set-part small { display: block; }
+.set-part small { font-size: 12px; color: var(--ink-2); }
+.set-part::after { content: ''; position: absolute; right: 19px; top: 50%; width: 8px; height: 8px; margin-top: -7px; border: solid var(--ink-2); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform .2s; }
+.set-part[aria-expanded="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
+.set-part[aria-expanded="true"]::after { margin-top: -2px; transform: rotate(225deg); }
+.set-panel { min-width: 0; padding: 4px 18px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.set-panel > .sub { margin: 0; padding: 0 0 12px; }
+@media (min-width: 900px) {
+    .set-parts { grid-template: repeat(4, max-content) 1fr / 230px minmax(0, 1fr); gap: 6px 18px; }
+    .set-part { grid-column: 1; }
+    .set-part::after, .set-part[aria-expanded="true"]::after { margin-top: -4px; transform: rotate(-45deg); }
+    .set-panel { grid-column: 2; grid-row: 1 / span 5; min-height: 420px; }
+}
+.set-row.key .set-line { align-items: center; }
+.set-row .dots { min-width: 112px; letter-spacing: 2px; color: var(--ink-2); }
+.set-row.is-new { box-shadow: -18px 0 0 -15px var(--accent); }
+.sift.how { inset: 0; width: min(440px, 100vw - 32px); height: fit-content; max-height: calc(100dvh - 32px); margin: auto; }
+.how ol { margin: 4px 0 0; padding-left: 20px; }
+.how li { padding: 5px 0; line-height: 1.5; }
+.how .sub { margin: 10px 0 4px; }
+@media (max-width: 899px) and (orientation: portrait), (max-width: 639px) { .sift.how { inset: auto 10px calc(10px + var(--safe)); width: auto; margin: 0 auto; } }
 .set-note { margin-bottom: 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--blue-wash); }
 .set-note.bad { background: none; border-color: var(--bad); color: var(--bad); }
 .set-lock { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
@@ -570,8 +595,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .toggle::before { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--raised); transition: left .15s; }
 .toggle:checked { background: var(--good); }
 .toggle:checked::before { left: 23px; }
-.set-save { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 26px; }
-.set-save small { color: var(--ink-2); font-size: 12px; }
+.set-save { position: sticky; z-index: 6; bottom: 12px; display: flex; align-items: center; gap: 10px; margin: 14px 0 26px; padding: 9px 10px 9px 18px; border: 1px solid var(--edge-line); border-radius: 18px; background: var(--surface); box-shadow: var(--float); }
+#set-changed { flex: 1; min-width: 0; font-size: 13px; line-height: 1.3; color: var(--ink-2); }
 .set-commands li { padding: 5px 0; }
 .set-commands code, .set-lock code { margin-right: 8px; font-family: var(--mono); font-weight: 700; }
 .foot { display: flex; justify-content: space-between; gap: 6px 24px; flex-wrap: wrap; padding: 0 var(--pad) 9px; font-size: 12px; color: var(--ink-2); }
@@ -950,6 +975,7 @@ tbody tr:last-child td { border-bottom: 0; }
 @media (max-width: 899px) and (orientation: portrait), (max-width: 639px) {
     body:not(.on-live) { padding-top: calc(62px + var(--safe-top)); padding-bottom: calc(80px + var(--safe)); }
     body:not(.on-live) .hero, body:not(.on-live) .stats { display: none; }
+    .set-save { bottom: calc(70px + var(--safe)); }
     /* Name, theme and menu stay in place on every page. 100vw also counts the scroll bar of a narrow window. */
     .top { position: fixed; left: 10px; width: calc(100vw - 20px); margin: 0; }
     body:not(.thin) .hero { margin: -2px 0; }
@@ -1115,7 +1141,8 @@ tbody tr:last-child td { border-bottom: 0; }
 
 /* ---------- Brightness of the map, link to an aircraft, kiosk ---------- */
 [data-lit] .osm-day { filter: saturate(.8) contrast(.96) brightness(var(--map-light)); }
-[data-lit] .day-base-map-layer { filter: brightness(var(--map-light)); }
+[data-lit] .day-base-map-layer, .satellite-day { filter: brightness(var(--map-light, 1)); }
+.satellite-night { filter: brightness(calc(.8 * var(--map-light, 1))) saturate(.9); }
 [data-lit][data-theme="night"] .osm-night { filter: invert(1) hue-rotate(180deg) brightness(calc(.92 * var(--map-light))) contrast(.9) saturate(.55); }
 [data-lit][data-theme="night"] .night-base-map-layer { filter: brightness(calc(1.5 * var(--map-light))) contrast(1.02); }
 .light-line { display: block; margin-top: 12px; font-size: 11px; color: var(--ink-2); }
@@ -1265,7 +1292,7 @@ body:has(#three[open]) :is(.map-wrap, .leaflet-container) { visibility: hidden; 
                 <div id="sky-view" hidden><i id="sky-air"></i><i id="sky-land"></i><canvas id="sky-canvas" tabindex="0" role="img" aria-label="The sky around the station, with every aircraft in its true direction. Drag, swipe with two fingers or use the arrow keys to turn around. The list has the same aircraft."></canvas></div>
                 <div class="layers">
                     <button class="switch" id="sky-toggle" type="button" aria-pressed="false" title="Look up: the sky around the station">Look up</button>
-                    <button class="switch" id="layers-open" type="button" aria-haspopup="dialog" title="Heatmap, range, circles, weather and labels">Layers</button>
+                    <button class="switch" id="layers-open" type="button" aria-haspopup="dialog" title="Map, heatmap, weather, range, paths and more">Layers</button>
                     <button class="full-toggle" id="full-toggle" type="button" aria-pressed="false" aria-label="Full-screen map" title="Full-screen map">
                         <svg class="grow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>
                         <svg class="shrink" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>
@@ -1283,19 +1310,30 @@ body:has(#three[open]) :is(.map-wrap, .leaflet-container) { visibility: hidden; 
         </div></dialog>
         <dialog class="sift menu" id="layers-menu" aria-labelledby="layers-title"><div class="sift-in">
             <div class="trends-head"><h2 id="layers-title">Layers</h2><button type="button" id="layers-close" aria-label="Close">×</button></div>
+            <div role="group" aria-label="Map" id="map-kinds" style="--n:3"><h3>Map</h3>
+                <button type="button" class="chip" value="carto">CARTO</button>
+                <button type="button" class="chip" value="osm">OpenStreetMap</button>
+                <button type="button" class="chip" value="satellite">Satellite</button>
+            </div>
             <div role="group" aria-label="Heatmap" id="heat-modes" style="--n:3"><h3>Heatmap <span id="heat-days"></span></h3>
                 <button type="button" class="chip" value="" aria-pressed="true">Off</button>
                 <button type="button" class="chip" value="traffic" aria-pressed="false">Traffic</button>
                 <button type="button" class="chip" value="altitude" aria-pressed="false">Altitude</button>
             </div>
             <div class="heat-key" id="heat-key" role="status"></div>
+            <div role="group" aria-label="Weather" id="weather-kinds" style="--n:4"><h3>Weather <span id="weather-when"></span></h3>
+                <button type="button" class="chip" value="" aria-pressed="true">Off</button>
+                <button type="button" class="chip" value="radar" aria-pressed="false">Radar</button>
+                <button type="button" class="chip" value="forecast" aria-pressed="false">Forecast</button>
+                <button type="button" class="chip" value="openweather" aria-pressed="false">OpenWeather</button>
+            </div>
+            <p class="heat-key" id="weather-says" role="status" hidden></p>
             <div role="group" aria-label="On the map" class="tiles"><h3>On the map</h3>
                 <button class="switch" id="range-toggle" type="button" aria-pressed="true" title="Area covered by this receiver in the last @@DAYS_TEXT@@">Range</button>
                 <button class="switch" id="circles-toggle" type="button" aria-pressed="false" title="Distances around the station">Circles</button>
-                <button class="switch" id="weather-toggle" type="button" aria-pressed="false" title="Clouds and rain">Weather</button>
+                <button class="switch" id="paths-toggle" type="button" aria-pressed="false" title="The path of every aircraft on the map">Paths</button>
                 <button class="switch" id="labels-toggle" type="button" aria-pressed="true" title="Flight numbers beside the aircraft">Labels</button>
             </div>
-            <p class="heat-key" id="weather-says" role="status" hidden></p>
             <label class="light-line"><span>Map brightness <output id="light-now"></output></span><input type="range" id="map-light" min="30" max="170" step="5" value="100"></label>
             <button type="button" class="btn kiosk-open" id="kiosk-open" title="Only the map and the numbers of the station, for a screen on the wall">Kiosk mode</button>
         </div></dialog>
@@ -1393,19 +1431,24 @@ body:has(#three[open]) :is(.map-wrap, .leaflet-container) { visibility: hidden; 
             </ol>
             <h2>On-demand flight details</h2>
             <p>Click or tap an aircraft to see its type, airline and route, the path it has flown within range, and a dotted line straight to its destination when that is known. The receiver data itself stays local and lightweight.</p>
+            <h2>Layers</h2>
+            <p>Layers on the map has more to choose from: a street map or satellite pictures, the rain that a radar sees now or a forecast with clouds, the paths of all aircraft, the range of the antenna and a heatmap of the last days.</p>
+            <h2>Replays</h2>
+            <p>A saved flight can be flown again, on the map and in 3D. Only what the receiver heard is saved and shown. Where it heard nothing the line is dashed, and the replay goes straight on to the next position.</p>
             <h2>About this data</h2>
             <p>A hobby station. It only receives signals that aircraft broadcast openly. It never transmits.</p>
             <p>Positions, routes and times are approximate. Not for navigation or safety use.</p>
             <ul class="credit-list sub">
                 <li><b>Map</b>&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>@@MAP_CREDIT@@.</li>
-                <li><b>Satellite pictures in 3D</b><a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2016 and 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017, and 2025; the 2025 pictures are <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>, non-commercial use only), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>.</li>
+                <li><b>Satellite pictures</b>On the map (2025) and in 3D: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless</a> 2016 and 2025 by EOX IT Services GmbH (contains modified Copernicus Sentinel data 2016 &amp; 2017, and 2025; the 2025 pictures are <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>, non-commercial use only), <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, via <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX::Maps</a>.</li>
                 <li><b>Sharper pictures in 3D</b>Only with a key: <a href="https://www.esri.com" target="_blank" rel="noopener">Powered by Esri</a>. Sources: Esri, Vantor, Earthstar Geographics, and the GIS User Community. <a href="https://www.esri.com/en-us/legal/requirements/arcgis-location-platform-agreement" target="_blank" rel="noopener">Esri's terms</a> apply to whoever looks at them.</li>
                 <li><b>Buildings in 3D</b><a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">&copy; OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. Where that has few: <a href="https://source.coop/vida/google-microsoft-osm-open-buildings" target="_blank" rel="noopener">VIDA</a>, with outlines from Google, Microsoft and OpenStreetMap. Both under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>. Most heights are estimated.</li>
                 <li><b>Hills and place names in 3D</b><a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a> on AWS, with data from the U.S. Geological Survey (SRTM, GMTED2010, 3DEP), Copernicus EU-DEM and <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">others</a>. Place names: OpenStreetMap contributors.</li>
                 <li><b>City lights in 3D</b><a href="https://nasa-gibs.github.io/gibs-api-docs/" target="_blank" rel="noopener">NASA GIBS</a>, Black Marble 2016.</li>
                 <li><b>Aircraft and routes</b><a href="https://github.com/darshan64-bit/my-sky-aircraft" target="_blank" rel="noopener">my-sky-aircraft</a>, made from the <a href="https://github.com/Mictronics/aircraft-database" target="_blank" rel="noopener">Mictronics aircraft database</a> (ODC-By 1.0). Routes: contains information from <a href="https://github.com/darshan64-bit/my-sky-routes" target="_blank" rel="noopener">my-sky-routes</a>, available under the <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">Open Database License</a>, made from flight data of adsb.lol and overhead-routes and the standing data of Virtual Radar Server.</li>
                 <li><b>Runways in 3D</b><a href="https://ourairports.com/data/" target="_blank" rel="noopener">OurAirports</a> (public domain) and <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>. The approach lights are a usual set, not the real one of each airport.</li>
-                <li><b>Weather</b><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>). The clouds and the rain are drawn from it.</li>
+                <li><b>Names on the satellite map</b>Data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, drawn by <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX</a>.</li>
+                <li><b>Weather</b>Forecast and 3D: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>), the clouds and the rain are drawn from it. Radar: weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>. Only with a key: weather data provided by <a href="https://openweathermap.org/" target="_blank" rel="noopener">OpenWeather</a>.</li>
             </ul>
             <p class="sub">Airline names belong to their owners. The services and companies named here have nothing to do with My Sky and do not endorse it.</p>
             <p class="sub">The 3D aircraft are my own drawings, made independently. Their colours only hint at the airlines. No airline has made, checked or endorsed them.</p>
@@ -1441,42 +1484,53 @@ body:has(#three[open]) :is(.map-wrap, .leaflet-container) { visibility: hidden; 
             <div class="set-line"><input id="set-code" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="0000-0000" maxlength="40"><button class="btn primary" type="submit">Open</button><button class="btn" type="button" data-later hidden>Cancel</button></div>
             <p class="sub">The setup showed it at the end. Forgotten? This shows it again, in a terminal on the Pi: <code>@@CODE_COMMAND@@</code></p>
         </form>
-        <form class="set-form" id="set-form" hidden>
-            <div class="set-first" id="set-first" hidden><p><b>The recommended settings are on already.</b> Save them as they are, or change what you like below.</p><div class="set-line"><button class="btn primary" type="submit">Save and start</button><button class="btn" type="button" data-later>Cancel</button></div></div>
-            <fieldset><legend>Station</legend>
-                <label class="set-row"><span><b>Name</b><small>At the top of the page</small></span><input name="name" maxlength="30" required></label>
-                <label class="set-row"><span><b>Station on the map</b><small>A dot where your antenna is. Off: the dot, the circles and the name in 3D are gone. Distances stay exact, so somebody who knows how can still work out the place.</small></span><input type="checkbox" class="toggle" name="show_station"></label>
-                <label class="set-row"><span><b>Time zone</b><small>For the clock, "today" and the night colours. <button type="button" class="text-button" id="set-zone" hidden></button><span id="set-zone-hint" hidden>Press Save to keep it.</span></small></span><input name="time_zone" maxlength="40" spellcheck="false" autocapitalize="off" required></label>
-                <label class="set-row"><span><b>Your own code</b><small>To open this page, instead of the one from the setup. At least 6 letters or numbers.</small></span><input name="code" maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="New code"></label>
-            </fieldset>
-            <fieldset><legend>What is saved</legend>
-                <label class="set-row"><span><b>Keep a history</b><small>Past flights, their replay and the heatmap. Off: an aircraft keeps its whole path while you receive it, and about 15 minutes after its last signal it is deleted. Records stay.</small></span><input type="checkbox" class="toggle" name="history"></label>
-                <label class="set-row"><span><b>Days to keep</b><small>7 days are recommended. Older flights are deleted for good.</small></span><select name="days"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7 days</option><option value="10">10 days</option><option value="14">14 days</option><option value="21">21 days</option><option value="30">30 days</option></select><small id="set-size"></small></label>
-                <label class="set-row"><span><b>Trends</b><small>Charts on the Station page. For reception and temperature, one reading every 5 minutes is saved, for 7 days. Off: these readings are deleted.</small></span><input type="checkbox" class="toggle" name="trends"></label>
-                <div class="set-row"><span><b>Records</b><small>Farthest, highest, fastest and the busiest day. Start again after moving the antenna.</small></span><button type="button" class="btn" id="set-reset">Reset</button></div>
-            </fieldset>
-            <fieldset><legend>Online lookups</legend>
-                <label class="set-row"><span><b>Aircraft</b><small>Type, shape and registration, from My Sky's own list on GitHub. GitHub sees the first 3 characters of an aircraft code. Off: many aircraft show a plain shape.</small></span><input type="checkbox" class="toggle" name="aircraft_lookups"></label>
-                <label class="set-row"><span><b>Routes</b><small>From and to, from My Sky's own list on GitHub. GitHub sees the airline, not the flight.</small></span><input type="checkbox" class="toggle" name="route_lookups"></label>
-                <label class="set-row"><span><b>Town names in 3D</b><small>Asked once. Sends your location, rounded to about 10 km, to OpenStreetMap servers.</small></span><input type="checkbox" class="toggle" name="place_names"></label>
-                <label class="set-row"><span><b>Update reminder</b><small>A notice here when a new version is out. Your Pi then asks GitHub once a week, and sends nothing about your station. Off: GitHub is not asked, and you look for new versions yourself.</small></span><input type="checkbox" class="toggle" name="update_reminder"></label>
-                <label class="set-row"><span><b>Weather</b><small>A button for clouds and rain on the map and in 3D, from Open-Meteo, without a key. Your browser asks only while that button is on. Off: there is no weather.</small></span><input type="checkbox" class="toggle" name="weather"></label>
-                <p class="sub">The map, satellite and hill pictures always come from their own services.</p>
-            </fieldset>
-            <fieldset><legend>Keys</legend>
-                <div class="set-row"><span><b>CARTO map key</b><small id="set-map-state"></small></span><span class="set-line"><input name="map_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New CARTO key"><button type="button" class="btn" data-remove="map_key">Remove</button></span></div>
-                <div class="set-row"><span><b>Esri key</b><small id="set-esri-state"></small></span><span class="set-line"><input name="esri_key" autocomplete="off" spellcheck="false" placeholder="Paste a new key" aria-label="New Esri key"><button type="button" class="btn" data-remove="esri_key">Remove</button></span></div>
-                <p class="sub">Anyone who can open this website can read these keys, so please use free ones.</p>
-            </fieldset>
-            <div class="set-save"><button class="btn primary" type="submit" id="set-save">Save</button><button class="btn" type="button" id="set-close">Close</button><small>After Close, this page asks for the code again.</small></div>
-            <fieldset><legend>Only on the Pi</legend>
-                <p class="sub">A mistake here could lock you out or stop the aircraft, so these three are changed in a terminal on the Pi.</p>
-                <ul class="set-commands"><li><code>@@SETUP_COMMAND@@ location</code> Place of the antenna</li><li><code>@@SETUP_COMMAND@@ network</code> Phones and computers at home, or this Pi only</li><li><code>@@SETUP_COMMAND@@ receiver</code> Where the aircraft data comes from</li></ul>
-            </fieldset>
+        <form class="set-form" id="set-form" novalidate hidden>
+            <div class="set-first" id="set-first" hidden><p><b>Ready to start.</b> Types, routes, weather and town names are switched on. The history is off: switch it on if you want past flights, replays and the heatmap.</p></div>
+            <div class="set-parts">
+                <button type="button" class="set-part" id="part-station" aria-expanded="false" aria-controls="panel-station"><b>Station</b><small>Name, time zone, your code</small></button>
+                <div class="set-panel" id="panel-station" role="group" aria-labelledby="part-station" hidden>
+                    <div class="set-row"><span><label for="set-name"><b>Name</b></label><small>At the top of the page</small></span><input name="name" id="set-name" maxlength="30" required></div>
+                    <div class="set-row"><span><label for="set-show_station"><b>Station on the map</b></label><small>A dot where your antenna is. <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> Off: the dot, the circles and the name in 3D are gone. Distances stay exact, so somebody who knows how can still work out the place.</span></small></span><input type="checkbox" class="toggle" name="show_station" id="set-show_station"></div>
+                    <div class="set-row"><span><label for="set-time_zone"><b>Time zone</b></label><small>For the clock, "today" and the night colours. <button type="button" class="text-button" id="set-zone" hidden></button><span id="set-zone-hint" hidden>Press Save to keep it.</span></small></span><input name="time_zone" id="set-time_zone" maxlength="40" spellcheck="false" autocapitalize="off" required></div>
+                    <div class="set-row"><span><label for="set-own_code"><b>Your own code</b></label><small>Opens this page, instead of the one from the setup. <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> At least 6 letters or numbers.</span></small></span><input name="code" id="set-own_code" maxlength="40" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="New code"></div>
+                </div>
+                <button type="button" class="set-part" id="part-maps" aria-expanded="false" aria-controls="panel-maps"><b>Map &amp; weather</b><small>Keys, weather, town names</small></button>
+                <div class="set-panel" id="panel-maps" role="group" aria-labelledby="part-maps" hidden>
+                    <div class="set-row key" data-name="map_key"><span><label for="set-map_key"><b>CARTO key</b></label><small>A cleaner map with a proper dark version. <button type="button" class="text-button" data-how="map_key">How to get one</button></small></span><span class="set-line"><input name="map_key" id="set-map_key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the key"><span class="dots" aria-label="A key is saved" hidden>••••••••••</span><button type="button" class="btn" data-key="replace" hidden>Replace</button><button type="button" class="btn" data-key="remove" hidden>Remove</button><button type="button" class="btn" data-key="" hidden>Undo</button></span></div>
+                    <div class="set-row key" data-name="esri_key"><span><label for="set-esri_key"><b>Esri key</b></label><small>Sharper ground in 3D: about 60 cm a point in many places, instead of 10 m. <button type="button" class="text-button" data-how="esri_key">How to get one</button></small></span><span class="set-line"><input name="esri_key" id="set-esri_key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the key"><span class="dots" aria-label="A key is saved" hidden>••••••••••</span><button type="button" class="btn" data-key="replace" hidden>Replace</button><button type="button" class="btn" data-key="remove" hidden>Remove</button><button type="button" class="btn" data-key="" hidden>Undo</button></span></div>
+                    <div class="set-row key" data-name="openweather_key"><span><label for="set-openweather_key"><b>OpenWeather key</b></label><small>One more choice of weather on the map. <button type="button" class="text-button" data-how="openweather_key">How to get one</button></small></span><span class="set-line"><input name="openweather_key" id="set-openweather_key" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the key"><span class="dots" aria-label="A key is saved" hidden>••••••••••</span><button type="button" class="btn" data-key="replace" hidden>Replace</button><button type="button" class="btn" data-key="remove" hidden>Remove</button><button type="button" class="btn" data-key="" hidden>Undo</button></span></div>
+                    <p class="sub">My Sky works without any key. Map keys are used by the browser, so a free one is best. <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> Anyone who can open this website can also read them. The pictures of the map, the satellite and the hills always come from their own services.</span></p>
+                    <div class="set-row"><span><label for="set-weather"><b>Weather</b></label><small>Rain radar and forecast on the map, clouds and rain in 3D. <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> From RainViewer and Open-Meteo, without a key. Your browser asks them only while you have the weather switched on. Off: there is no weather.</span></small></span><input type="checkbox" class="toggle" name="weather" id="set-weather"></div>
+                    <div class="set-row"><span><label for="set-place_names"><b>Town names in 3D</b></label><small>Asked once, from OpenStreetMap servers. <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> This sends them your location, rounded to about 10 km.</span></small></span><input type="checkbox" class="toggle" name="place_names" id="set-place_names"></div>
+                </div>
+                <button type="button" class="set-part" id="part-flights" aria-expanded="false" aria-controls="panel-flights"><b>Flights</b><small>History, trends, types, routes</small></button>
+                <div class="set-panel" id="panel-flights" role="group" aria-labelledby="part-flights" hidden>
+                    <div class="set-row"><span><label for="set-history"><b>Keep a history</b></label><small>Past flights and their replays, the heatmap and "Day in 60 seconds". <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> Off: an aircraft keeps its whole path while you receive it, and about 15 minutes after its last signal it is deleted. Records stay.</span></small></span><input type="checkbox" class="toggle" name="history" id="set-history"></div>
+                    <p class="sub">Without a history, these do not work. The live map, live 3D and Look up work without it.</p>
+                    <div class="set-row"><span><label for="set-days"><b>Days to keep</b></label><small>7 days are recommended. Older flights are deleted for good.</small></span><select name="days" id="set-days"><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option><option value="5">5 days</option><option value="6">6 days</option><option value="7">7 days</option><option value="10">10 days</option><option value="14">14 days</option><option value="21">21 days</option><option value="30">30 days</option></select><small id="set-size"></small></div>
+                    <div class="set-row"><span><label for="set-trends"><b>Trends</b></label><small>Charts on the Station page. <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> For reception and temperature, one reading every 5 minutes is saved, for 7 days. Off: these readings are deleted.</span></small></span><input type="checkbox" class="toggle" name="trends" id="set-trends"></div>
+                    <div class="set-row"><span><label for="set-aircraft_lookups"><b>Aircraft types</b></label><small>Type, shape and registration. <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> From My Sky's own list on GitHub. GitHub sees the first 3 characters of an aircraft code. Off: many aircraft show a plain shape.</span></small></span><input type="checkbox" class="toggle" name="aircraft_lookups" id="set-aircraft_lookups"></div>
+                    <div class="set-row"><span><label for="set-route_lookups"><b>Routes</b></label><small>From and to. <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> From My Sky's own list on GitHub. GitHub sees the airline, not the flight.</span></small></span><input type="checkbox" class="toggle" name="route_lookups" id="set-route_lookups"></div>
+                    <div class="set-row"><span><b>Records</b><small id="set-records">Farthest, highest, fastest and the busiest day. Start again after moving the antenna.</small></span><button type="button" class="btn" id="set-reset" aria-pressed="false">Reset</button></div>
+                </div>
+                <button type="button" class="set-part" id="part-system" aria-expanded="false" aria-controls="panel-system"><b>System</b><small>Updates and the terminal</small></button>
+                <div class="set-panel" id="panel-system" role="group" aria-labelledby="part-system" hidden>
+                    <div class="set-row"><span><label for="set-update_reminder"><b>Update reminder</b></label><small>A notice here when a new version is out. <button type="button" class="text-button" data-more aria-expanded="false">More</button><span hidden> Your Pi then asks GitHub once a week, and sends nothing about your station. Off: GitHub is not asked, and you look for new versions yourself.</span></small></span><input type="checkbox" class="toggle" name="update_reminder" id="set-update_reminder"></div>
+                    <div class="set-row"><div><b>In a terminal on the Pi</b><p class="sub">Three things are only changed there, because a mistake could lock you out or stop the aircraft:</p>
+                        <ul class="set-commands"><li><code>@@SETUP_COMMAND@@ location</code> Place of the antenna</li><li><code>@@SETUP_COMMAND@@ network</code> Phones and computers at home, or this Pi only</li><li><code>@@SETUP_COMMAND@@ receiver</code> Where the aircraft data comes from</li></ul>
+                        <p class="sub">Would you rather do everything there? <code>@@MENU_COMMAND@@</code> shows all of this page.</p></div></div>
+                </div>
+            </div>
+            <div class="set-save"><span id="set-changed" role="status"></span><button class="btn" type="button" id="set-close">Close</button><button class="btn" type="button" data-later hidden>Cancel</button><button class="btn primary" type="submit" id="set-save">Save</button></div>
         </form>
     </section>
 </main>
 
+<dialog class="sift how" id="key-how" aria-labelledby="key-how-title"><div class="sift-in">
+    <div class="trends-head"><h2 id="key-how-title"></h2><button type="button" id="key-how-close" aria-label="Close">×</button></div>
+    <ol id="key-how-steps"></ol>
+    <p class="sub" id="key-how-note"></p>
+</div></dialog>
 <div class="catching" id="catching" aria-hidden="true"><i></i><span>Connecting…</span></div>
 <dialog class="three" id="three" aria-labelledby="three-name">
     <div class="three-stage" id="three-stage">
@@ -1554,6 +1608,7 @@ const receiverLat = @@LATITUDE@@;
 const receiverLon = @@LONGITUDE@@;
 const CARTO_KEY = @@MAP_KEY@@;
 const ESRI_KEY = @@ESRI_KEY@@;       // optional: sharper pictures of the ground in 3D
+const OPENWEATHER_KEY = @@OPENWEATHER_KEY@@;      // optional: clouds and rain from OpenWeather
 const WEATHER = @@WEATHER@@;
 // English texts, with numbers and dates the way the visitor's browser writes them.
 const LOCALE = /^en\b/.test(navigator.language || '') ? navigator.language : 'en-GB';
@@ -1845,7 +1900,9 @@ const canTint = typeof createImageBitmap === 'function' && 'filter' in CanvasRen
 const TINTS = {       // the contrast that comes after the brightness, and the whole of it
     'osm-day': [1, light => `saturate(.8) contrast(.96) brightness(${light})`],
     'osm-night': [.9, light => `invert(1) hue-rotate(180deg) brightness(${.92 * light}) contrast(.9) saturate(.55)`],
-    'night-base-map-layer': [1.02, light => `brightness(${1.5 * light}) contrast(1.02)`]
+    'night-base-map-layer': [1.02, light => `brightness(${1.5 * light}) contrast(1.02)`],
+    'satellite-day': [1, light => `brightness(${light})`],
+    'satellite-night': [1, light => `brightness(${.8 * light}) saturate(.9)`]
 };
 let mapLight = 1;       // how bright the map was made, see setLight
 // A map picture, unpacked beside the page. Where a filter in the home does not allow that, it comes the usual way.
@@ -1957,38 +2014,51 @@ const TintedMap = L.TileLayer.extend({
     }
 });
 const themedLayer = (name, address, options) => canTint && TINTS[name] ? new TintedMap(address, { ...options, tint: name, className: 'dyed' }) : L.tileLayer(address, { ...options, className: name });
-function baseLayer(night) {
-    // Without a CARTO key: the standard OpenStreetMap map, made dark at night.
-    if (!CARTO_KEY) return themedLayer(night ? 'osm-night' : 'osm-day', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-    });
-    return themedLayer(night ? 'night-base-map-layer' : 'day-base-map-layer', `https://basemaps.cartocdn.com/rastertiles/${night ? 'dark_all' : 'voyager'}/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_KEY)}`, {
-        maxZoom: 18,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attribution">CARTO</a>'
-    });
+/* The map below everything: CARTO, which needs a key, OpenStreetMap, or satellite pictures. Chosen in the menu, for this browser. By day and by
+   night the last two are the same pictures in other colours. */
+const OSM_CREDIT = '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors';
+const MAP_KINDS = {
+    ...(CARTO_KEY && { carto: night => [night ? 'night-base-map-layer' : 'day-base-map-layer', `https://basemaps.cartocdn.com/rastertiles/${night ? 'dark_all' : 'voyager'}/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_KEY)}`, {
+        maxZoom: 18, attribution: OSM_CREDIT + ' &copy; <a href="https://carto.com/attribution" target="_blank" rel="noopener">CARTO</a>'
+    }] }),
+    osm: night => [night ? 'osm-night' : 'osm-day', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: OSM_CREDIT }],
+    // One point is 10 m, so from level 14 on it only gets larger.
+    satellite: night => [night ? 'satellite-night' : 'satellite-day', 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/{z}/{y}/{x}.jpg', {
+        maxZoom: 18, maxNativeZoom: 14, attribution: '<a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless 2025</a> by EOX, contains modified Copernicus Sentinel data 2025 (<a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>)'
+    }]
+};
+let mapKind = Object.keys(MAP_KINDS)[0];
+try { if (MAP_KINDS[localStorage.getItem('map')]) mapKind = localStorage.getItem('map'); } catch (_) { /* private mode */ }
+const baseLayer = night => themedLayer(...MAP_KINDS[mapKind](night));
+// The satellite pictures know no names. These lie above them.
+function nameTowns(target) {
+    if (mapKind === 'satellite') target.__names ||= L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/overlay_bright_3857/default/g/{z}/{y}/{x}.png', {
+        zIndex: 2, maxZoom: 18, maxNativeZoom: 14, attribution: `Names ${OSM_CREDIT}, drawn by <a href="https://maps.eox.at" target="_blank" rel="noopener">EOX</a>`
+    }).addTo(target);
+    else if (target.__names) { target.removeLayer(target.__names); target.__names = null; }
 }
 const themedMaps = new Set();
 // Give a map the base layer of the current theme, and keep it in step.
 function addThemedBase(target) { target.__base = null; themedMaps.add(target); paintBase(target); }
 const atMost = (ms, job) => Promise.race([job, new Promise(done => setTimeout(done, ms))]);
-// Swap a map's base layer when the theme changes. It is shown when all of it is there, but nobody waits longer than a quarter of a second.
+// Swap a map's base layer when the theme changes, or for another map. It is shown when all of it is there, but nobody waits longer than a
+// quarter of a second for new colours, or three seconds for another map.
 async function paintBase(target) {
-    const night = window.isNightNow(), old = target.__base;
-    if (old && target.__night === night) return;
-    target.__night = night;
-    // OpenStreetMap is the same map by day and by night, in other colours.
-    if (!CARTO_KEY && old?.recolour) return old.recolour(night ? 'osm-night' : 'osm-day');
+    const night = window.isNightNow(), old = target.__base, kind = mapKind, other = target.__kind !== kind;
+    if (old && !other && target.__night === night) return;
+    target.__night = night; target.__kind = kind;
+    if (!other && kind !== 'carto' && old?.recolour) return old.recolour(`${kind}-${night ? 'night' : 'day'}`);
     const next = target.__base = baseLayer(night);
-    if (!old) return next.addTo(target);
+    if (!old) { next.addTo(target); return nameTowns(target); }
     const there = new Promise(done => next.once('load', done));
     next.hurry = true; target._fadeAnimated = false;
     next.addTo(target);
     next.getContainer().style.visibility = 'hidden';
-    await atMost(250, there);
+    await atMost(other ? 3000 : 250, there);
     next.hurry = false; target._fadeAnimated = target.options.fadeAnimation && L.Browser.any3d;
     if (next.getContainer()) next.getContainer().style.visibility = '';
     target.removeLayer(old);
+    nameTowns(target);
 }
 // Apply day or night to the page and every map. Asked every minute, because evening comes by itself: then there is mostly nothing to do.
 let themeNow = '';
@@ -2004,6 +2074,7 @@ function applyTheme() {
     if (skies.sheet && skies.night !== window.isNightNow()) paintSkies();
     if ((heat.sheet || heat.job) && heat.night !== window.isNightNow()) { showHeat(false, true); paintHeatKey(); }
     drawTrail();
+    recolourPaths();
     if (crowd.look) paintCrowd(); else drawCrowd();
     return atMost(250, Promise.all(maps));       // the new colours are shown as soon as the map has them too
 }
@@ -2016,7 +2087,7 @@ const cssVar = name => {
 // When the station is hidden, the middle of the map does not tell where it is.
 const map = L.map('map', { zoomControl: false, scrollWheelZoom: false }).setView([receiverLat, receiverLon].map(v => SHOW_STATION ? v : Math.round(v * 4) / 4), 8);
 L.control.zoom({ position: 'topleft' }).addTo(map);
-[['coveragePane', 300], ['heatPane', 310], ['circlePane', 320], ['weatherCloudPane', 330], ['weatherRadarPane', 340]].forEach(([name, z]) => {
+[['coveragePane', 300], ['heatPane', 310], ['circlePane', 320], ['weatherCloudPane', 330], ['weatherRadarPane', 340], ['pathPane', 350]].forEach(([name, z]) => {
     map.createPane(name).style.zIndex = z;
 });
 // Trackpad and mouse control. Two fingers sliding moves the map, pinching zooms at
@@ -2097,12 +2168,12 @@ if (SHOW_STATION) L.marker([receiverLat, receiverLon], {
 /* ---------- What lies over the map, and the menu for it ---------- */
 const layer = {};       // what is switched on
 const remember = (name, value) => { try { localStorage.setItem(name, value); } catch (_) { /* private mode */ } };
-// One tile of the menu. All are remembered in this browser, except the weather: it would ask Open-Meteo on every visit.
+// One tile of the menu, remembered in this browser.
 function layerButton(name, usual, show) {
     const button = $(name + '-toggle');
     const set = on => { layer[name] = on; button.setAttribute('aria-pressed', String(on)); };
     let kept = null;
-    try { if (name !== 'weather') kept = localStorage.getItem(name); } catch (_) { /* private mode */ }
+    try { kept = localStorage.getItem(name); } catch (_) { /* private mode */ }
     set(kept ? kept === '1' : usual);
     button.addEventListener('click', () => {
         set(!layer[name]);
@@ -2112,10 +2183,23 @@ function layerButton(name, usual, show) {
     });
 }
 // The button in the toolbar is lit while something lies on the map that is not there from the start.
-function litLayers() { $('layers-open').classList.toggle('lit', Boolean(heat.mode || layer.circles || layer.weather)); }
+function litLayers() { $('layers-open').classList.toggle('lit', Boolean(heat.mode || layer.circles || layer.weather || layer.paths)); }
 $('layers-open').addEventListener('click', () => $('layers-menu').showModal());
 $('layers-close').addEventListener('click', () => $('layers-menu').close());
 $('layers-menu').addEventListener('click', event => { if (event.target === $('layers-menu')) $('layers-menu').close(); });
+
+// Another map. The old one stays until the new one is there.
+function litMapKind() { $('map-kinds').querySelectorAll('.chip').forEach(chip => chip.setAttribute('aria-pressed', String(chip.value === mapKind))); }
+$('map-kinds').querySelectorAll('.chip').forEach(chip => { if (!MAP_KINDS[chip.value]) chip.remove(); });
+$('map-kinds').style.setProperty('--n', Object.keys(MAP_KINDS).length);
+$('map-kinds').addEventListener('click', event => {
+    const kind = event.target.closest('.chip')?.value;
+    if (!kind || kind === mapKind) return;
+    remember('map', mapKind = kind);
+    litMapKind();
+    themedMaps.forEach(paintBase);
+});
+litMapKind();
 
 // How bright the map itself is, for the day and for the night on their own. The aircraft and the page keep their colours.
 function setLight(percent) {
@@ -2228,7 +2312,7 @@ const skyFits = one => one && Date.now() >= one.hour * HOUR && Date.now() < (one
 const skySays = text => { $('weather-says').textContent = text; $('weather-says').hidden = !text; };
 async function askSkies() {
     clearTimeout(skies.timer);
-    if (!layer.weather || skies.busy || document.hidden || Date.now() < skies.again) return;
+    if (layer.weather !== 'forecast' || skies.busy || document.hidden || Date.now() < skies.again) return;
     const { step, left, right, bottom, top } = skyGrid(), hour = Math.floor(Date.now() / HOUR), missing = new Map();
     for (let j = bottom; j <= top; j++) for (let i = left; i <= right; i++) { const key = skyKey(step, i, j); if (!skyFits(skies.known.get(key))) missing.set(key, [between(-90, j * step, 90), roundEarth(i * step)]); }
     if (!missing.size) return paintSkies();
@@ -2252,7 +2336,7 @@ async function askSkies() {
         if (error.full) skySays(`No weather now: the free answers for today are used up. They start again at ${new Date(Math.ceil(Date.now() / 86400000) * 86400000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}.`);
         else skySays('The weather did not answer. It is asked again in a minute.');
     } finally { skies.busy = false; }
-    if (!layer.weather) return;
+    if (layer.weather !== 'forecast') return;
     paintSkies();
     // The map may have been moved in the meantime.
     if (Date.now() >= skies.again) skies.timer = setTimeout(askSkies, 1200);
@@ -2306,16 +2390,144 @@ function paintSkies() {
         attribution: 'Weather: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)' }).addTo(map);
     skies.painted = key;
 }
-// Also called every ten minutes, for as long as it is switched on.
-function refreshWeather() {
-    if (layer.weather) return askSkies();
-    clearTimeout(skies.timer); skies.again = 0; skySays('');
-    if (skies.sheet) map.removeLayer(skies.sheet);
-    skies.sheet = null;
+/* The rain that radars see, from RainViewer, without a key: the newest picture, looked for every five minutes. It is not finer than level 7. */
+const radar = { sheet: null, path: '', timer: null };
+async function askRadar() {
+    clearTimeout(radar.timer);
+    if (layer.weather !== 'radar' || document.hidden) return;
+    let wait = 300000;
+    try {
+        const answer = await fetch('https://api.rainviewer.com/public/weather-maps.json', { signal: AbortSignal.timeout(15000) });
+        if (!answer.ok) throw new Error('Radar ' + answer.status);
+        const { host, radar: { past } } = await answer.json(), { path, time } = past[past.length - 1], old = radar.sheet;
+        if (layer.weather !== 'radar') return;
+        if (path !== radar.path) {
+            radar.path = path;
+            radar.sheet = L.tileLayer(`${host}${path}/512/{z}/{x}/{y}/2/1_1.png`, { pane: 'weatherRadarPane', tileSize: 512, zoomOffset: -1, minZoom: 1, maxNativeZoom: 8, maxZoom: 19, opacity: .8,
+                updateWhenIdle: true, keepBuffer: 1, attribution: 'Weather data by <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>' });
+            if (old) radar.sheet.once('load', () => map.removeLayer(old));
+            radar.sheet.addTo(map);
+        }
+        setText('weather-when', 'rain at ' + new Date(time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+        skySays('');
+    } catch (error) {
+        console.info(String(error));
+        skySays('The radar did not answer. It is asked again in a minute.');
+        wait = 60000;
+    }
+    radar.timer = setTimeout(askRadar, wait);
 }
-map.on('moveend', () => { if (layer.weather) { clearTimeout(skies.timer); skies.timer = setTimeout(askSkies, 1200); } });
-$('weather-toggle').hidden = !WEATHER;
-layerButton('weather', false, refreshWeather);
+/* Clouds and rain from OpenWeather, only with the owner's own key: ready pictures, new every ten minutes. */
+const openWeather = { sheets: [], time: 0 };
+function showOpenWeather() {
+    const time = Math.floor(Date.now() / TEN_MINUTES);
+    if (time === openWeather.time) return;
+    openWeather.sheets.forEach(sheet => map.removeLayer(sheet));
+    openWeather.time = time;
+    openWeather.sheets = [['clouds_new', 'weatherCloudPane', .6], ['precipitation_new', 'weatherRadarPane', .85]].map(([name, pane, opacity]) =>
+        L.tileLayer(`https://tile.openweathermap.org/map/${name}/{z}/{x}/{y}.png?appid=${encodeURIComponent(OPENWEATHER_KEY)}&t=${time}`, { pane, opacity, maxZoom: 19, updateWhenIdle: true, keepBuffer: 1,
+            attribution: 'Weather data provided by <a href="https://openweathermap.org/" target="_blank" rel="noopener"><img src="https://openweathermap.org/payload/api/media/file/ow_logo.svg" alt="" height="11" style="vertical-align: -1px" onerror="this.remove()"> OpenWeather</a>' }).on('tileerror', () => skySays('OpenWeather did not answer. A new key needs up to two hours until it works.')).addTo(map));
+}
+// Also called every ten minutes, for as long as one is switched on.
+function refreshWeather() {
+    const kind = layer.weather;
+    if (kind !== 'forecast') {
+        clearTimeout(skies.timer); skies.again = 0;
+        if (skies.sheet) map.removeLayer(skies.sheet);
+        skies.sheet = null;
+    }
+    if (kind !== 'radar') {
+        clearTimeout(radar.timer);
+        if (radar.sheet) map.removeLayer(radar.sheet);
+        radar.sheet = null; radar.path = '';
+    }
+    if (kind !== 'openweather') { openWeather.sheets.forEach(sheet => map.removeLayer(sheet)); openWeather.sheets = []; openWeather.time = 0; }
+    if (kind === 'forecast') askSkies(); else if (kind === 'radar') askRadar(); else if (kind) showOpenWeather();
+}
+map.on('moveend', () => { if (layer.weather === 'forecast') { clearTimeout(skies.timer); skies.timer = setTimeout(askSkies, 1200); } });
+// Off at every visit: each of them asks a service on the internet.
+layer.weather = '';
+if (!OPENWEATHER_KEY) { $('weather-kinds').querySelector('[value="openweather"]').remove(); $('weather-kinds').style.setProperty('--n', 3); }
+$('weather-kinds').addEventListener('click', event => {
+    const chip = event.target.closest('.chip');
+    if (!chip || chip.value === layer.weather) return;
+    layer.weather = chip.value;
+    $('weather-kinds').querySelectorAll('.chip').forEach(each => each.setAttribute('aria-pressed', String(each === chip)));
+    setText('weather-when', chip.value === 'radar' ? 'rain' : chip.value ? 'clouds and rain now' : '');
+    skySays('');
+    litLayers();
+    refreshWeather();
+});
+$('weather-kinds').hidden = !WEATHER;
+
+/* ---------- The paths of all aircraft (off by default) ---------- */
+/* Loaded once, then every path goes on with the live list. One canvas has all of them, so it stays light with hundreds of aircraft. The open
+   aircraft has its own path above, see drawTrail. */
+const paths = { all: new Map(), sheet: L.canvas({ pane: 'pathPane', padding: .25 }), loaded: false, busy: false, seen: 0, again: 0 };
+const PATH_EVERY = 20, PATH_TURN = 10;       // a place is kept after so many seconds, or when it has turned by so many degrees
+// The next place of a path. After a gap, or in another colour, a new line begins.
+function growPath(path, time, lat, lon, alt, track, all) {
+    const colour = altitudeColor({ alt_baro: alt }), gap = time - path.time > 90;
+    let line = path.lines[path.lines.length - 1];
+    if (gap || line.colour !== colour) {
+        path.lines.push(line = { colour, places: gap ? [] : line.places.slice(-1), drawn: null });
+        path.kept = path.time;
+    } else if (all || line.places.length < 2 || path.time - path.kept >= PATH_EVERY || Math.abs((track - path.track + 540) % 360 - 180) >= PATH_TURN) { path.kept = path.time; path.track = track; }
+    else line.places.pop();       // only its tip moves
+    line.places.push([lat, lon]);
+    path.time = time;
+    return line;
+}
+function paintPath(line) {
+    if (line.drawn) line.drawn.setLatLngs(line.places);
+    else line.drawn = L.polyline(line.places, { renderer: paths.sheet, color: cssVar(line.colour.slice(4, -1)), weight: 2, opacity: .7, interactive: false }).addTo(map);
+}
+function hidePath(path) { path.lines.forEach(line => { line.drawn?.remove(); line.drawn = null; }); }
+function dropPaths() { paths.all.forEach(hidePath); paths.all.clear(); paths.loaded = false; }
+const newPath = () => ({ lines: [], time: 0, kept: 0, track: 0, out: false });
+async function loadPaths() {
+    if (paths.busy || Date.now() < paths.again) return;
+    paths.busy = true;
+    try {
+        const stored = await getJson('/api/tracks');
+        if (!layer.paths) return;
+        dropPaths();
+        // Four numbers for a place: seconds since the one before, latitude, longitude, and the altitude in hundreds of feet.
+        for (const [hex, row] of Object.entries(stored)) {
+            if (!planes.has(hex)) continue;
+            const path = newPath();
+            for (let i = 0, time = 0; i < row.length; i += 4) growPath(path, time += row[i], row[i + 1] / 1e4, row[i + 2] / 1e4, row[i + 3] == null ? null : row[i + 3] * 100, 0, true);
+            paths.all.set(hex, path);
+            path.lines.forEach(paintPath);
+        }
+        paths.loaded = true;
+    } catch (error) { console.debug('Paths failed:', error); paths.again = Date.now() + 10000; }
+    finally { paths.busy = false; }
+}
+// Called with every new list of aircraft.
+function followPaths() {
+    if (!layer.paths) return;
+    const now = Date.now(), slept = now - paths.seen > 60000;
+    paths.seen = now;
+    if (!paths.loaded || slept) return void loadPaths();
+    for (const [hex, plane] of planes) {
+        const { lat, lon, alt_baro: alt, track } = plane.a, age = ageOf(plane), out = Boolean(plane.out) && picked !== hex;
+        let path = paths.all.get(hex);
+        if (!path) paths.all.set(hex, path = newPath());
+        if (out !== path.out) { path.out = out; if (out) hidePath(path); else path.lines.forEach(paintPath); }
+        const last = path.lines[path.lines.length - 1]?.places.slice(-1)[0];
+        if (age > FADE_AFTER || last && Math.abs(last[0] - lat) < .0002 && Math.abs(last[1] - lon) < .0002) continue;
+        const line = growPath(path, now / 1000 - age, lat, lon, alt, track || 0);
+        if (!out) paintPath(line);
+    }
+    for (const [hex, path] of paths.all) if (!planes.has(hex)) { hidePath(path); paths.all.delete(hex); }
+}
+const recolourPaths = () => paths.all.forEach(path => path.lines.forEach(line => line.drawn?.setStyle({ color: cssVar(line.colour.slice(4, -1)) })));
+layerButton('paths', false, () => {
+    if (layer.paths) { paths.again = 0; paths.seen = Date.now(); return void loadPaths(); }
+    dropPaths();
+    paths.sheet.remove();
+});
 
 /* ---------- The heatmap ---------- */
 // The Pi sends how many flights crossed each small square in the last days, separately for the four altitude colours.
@@ -6704,7 +6916,8 @@ function sendLine(line, first, count) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, land.strips);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, corners, gl.STATIC_DRAW);
 }
-const isGap = i => three.points[i + 1][0] - three.points[i][0] > 90;
+// A silence in a replay is one that it skips, see SILENCE. The path of a live aircraft has fewer places, so there it takes longer.
+const isGap = i => three.points[i + 1][0] - three.points[i][0] > (three.pb?.quiet || 90);
 // A place between point i and the next one, t from 0 to 1. A curve that keeps the speed at both ends, as an aircraft flies.
 function along(i, t) {
     const { points, spots } = three, a = spots[i], b = spots[i + 1], time = points[i + 1][0] - points[i][0];
@@ -7899,8 +8112,9 @@ function moveTip(dt) {
         three.tip = next ? along(at, three.part) : [...three.spots[at]];
         three.tip.feet = now[3];
         leanOnLine(now[0]);
-        three.going = old && three.pb.timer ? [(three.tip[0] - old[0]) / dt, (three.tip[1] - old[1]) / dt] : [0, 0];
+        three.going = old && three.pb.timer && !three.pb.leapt ? [(three.tip[0] - old[0]) / dt, (three.tip[1] - old[1]) / dt] : [0, 0];
         three.speed = three.pb.timer ? Math.max(100, Math.hypot(...three.going) * 1000) : 0;
+        three.pb.leapt = false;
     } else {
         flyLive(dt);
     }
@@ -8178,7 +8392,7 @@ function showNote(lost = three.lostNote) {
 function replayNow(pb) {
     for (let k = 0; k < 8 && pb.timer && pb.step && frameNow() >= pb.stepAt + pb.stepFor; k++) pb.step();
     const { points, headings } = pb.three, i = pb.index, next = Math.min(i + 1, points.length - 1);
-    const part = pb.timer ? between(0, (frameNow() - pb.stepAt) / pb.stepFor, 1) : pb.part;
+    const part = pb.still ? 0 : pb.timer ? between(0, (frameNow() - pb.stepAt) / pb.stepFor, 1) : pb.part;
     const now = points[i].map((v, k) => v + (points[next][k] - v) * part);
     // The last point of the drawn path that the aircraft has passed.
     let at = Math.min(pb.three.at ?? 0, three.points.length - 1);
@@ -8230,7 +8444,7 @@ function updateReplay3d(pb) {
 /* Recorded places and times are not exact to the metre, and some positions carry no altitude. Drawn as they are, the aircraft
    would surge and brake, and the line would have kinks. So the way flown gets an even pace, and position and altitude a smooth
    curve along it. For the 3D view only: nothing recorded changes. */
-function evenFlight(points, known) {
+function evenFlight(points, known, quiet = 90) {
     // The value at x of a line (power 1) or a curve (power 2) laid through the values around it. Near ones count more.
     const fit = (from, to, step, x, reach, power, along, value, counts) => {
         const m = Array(5).fill(0), v = Array(3).fill(0);
@@ -8249,7 +8463,7 @@ function evenFlight(points, known) {
     const even = points.map(p => [...p]), last = points.length - 1, columns = [0, 1, 2, 3].map(k => points.map(p => p[k])), times = columns[0], way = [0];
     for (let i = 1; i <= last; i++) way.push(way[i - 1] + distanceBetween(points[i - 1], points[i]));
     for (let start = 0, end; start <= last; start = end + 1) {
-        for (end = start; end < last && times[end + 1] - times[end] <= 90;) end++;
+        for (end = start; end < last && times[end + 1] - times[end] <= quiet;) end++;
         if (end - start < 5) continue;
         // Older flights have a position every 5 seconds, newer ones every second. The view is a minute to both sides for the pace and for
         // the height, where every fifth second is enough. The place of a newer flight comes from all positions of the nearest 10 seconds.
@@ -8267,11 +8481,11 @@ function evenFlight(points, known) {
 }
 /* Between two positions there is a second or more, so a turn would be a few straight pieces with corners. The way flown is one round curve instead:
    it bends evenly, passes close to every position, and keeps the pace. Returned are places on that curve. */
-function roundFlight(points) {
+function roundFlight(points, quiet = 90) {
     if (points.length < 3) return points;
     const long = points[points.length - 1][0] - points[0][0], step = Math.max(long / points.length > 2.5 ? 5 : 3, long / 1200), out = [];
     for (let start = 0, end; start < points.length; start = end + 1) {
-        for (end = start; end < points.length - 1 && points[end + 1][0] - points[end][0] <= 90;) end++;
+        for (end = start; end < points.length - 1 && points[end + 1][0] - points[end][0] <= quiet;) end++;
         const from = points[start][0], count = Math.round((points[end][0] - from) / step);
         if (end - start < 2 || count < 2) { out.push(...points.slice(start, end + 1)); continue; }
         const gap = (points[end][0] - from) / count, knots = [];
@@ -8300,9 +8514,11 @@ function roundFlight(points) {
     return out;
 }
 function openReplay3d(pb) {
-    if (!pb.three.feet) { pb.three.feet = pb.three.points.map(p => p[3]); pb.three.points = evenFlight(pb.three.points, pb.three.known);
+    // A very long flight has fewer places on its line.
+    pb.quiet = Math.max(SILENCE, (pb.three.points[pb.three.points.length - 1][0] - pb.three.points[0][0]) / 1500);
+    if (!pb.three.feet) { pb.three.feet = pb.three.points.map(p => p[3]); pb.three.points = evenFlight(pb.three.points, pb.three.known, pb.quiet);
         // The direction of flight is the direction of this line, so the way ahead does not sway from side to side.
-        const line = pb.three.points, apart = (i, k) => !line[k] || Math.abs(line[k][0] - line[i][0]) > 90;
+        const line = pb.three.points, apart = (i, k) => !line[k] || Math.abs(line[k][0] - line[i][0]) > pb.quiet;
         pb.three.headings = line.map((p, i) => {
             const a = apart(i, i - 1) ? p : line[i - 1], b = apart(i, i + 1) ? p : line[i + 1];
             return distanceBetween(a, b) < 60 ? pb.three.headings[i] : (Math.atan2((b[2] - a[2]) * Math.cos(p[1] * RAD), b[1] - a[1]) / RAD + 360) % 360;
@@ -8310,7 +8526,7 @@ function openReplay3d(pb) {
     }
     const { points } = pb.three;
     Object.assign(three, { hex: null, pb, newest: null, live: null, base: null, lost: false, span: pb.size * 2.1, model: pb.model, ...pb.metres, paint: paintOf(pb.callsign), paintFor: null,
-        points: roundFlight(points) });
+        points: roundFlight(points, pb.quiet) });
     pb.three.at = 0;
     if (pb.timer) { pb.toggle(); pb.held = true; }
     $('three-replay').hidden = false;
@@ -8913,6 +9129,7 @@ function showAircraft(heard) {
         if (picked === hex) { sayGone(plane); unpick(); }
         map.removeLayer(plane.marker); plane.li.remove(); planes.delete(hex);
     }
+    try { followPaths(); } catch (error) { console.debug('Paths failed:', error); }
     if (!covered()) paintList();
     for (const hex of fresh.slice(0, 8)) { const plane = planes.get(hex); if (plane) { plane.fresh = performance.now(); markFresh(plane.marker.getElement()); markFresh(plane.li); } }
     if (picked) {
@@ -9634,6 +9851,7 @@ limitDates();
 addEventListener('resize', () => { if ($('film').open) filmSize(); });
 
 /* ---------- Playback ---------- */
+const SILENCE = 12;       // seconds: a longer time without a signal is skipped in a replay
 let playback = null;
 const SPEEDS = [1, 2, 5, 10];         // 1 is real time
 // Close the open replay.
@@ -9703,16 +9921,21 @@ async function playHistory(id, icao) {
     addThemedBase(pb.map);
     scaleWithZoom(pb.map);
     enableTrackpad(pb.map);
-    L.polyline(path, { color: '#ffffff', weight: 7, opacity: .75, interactive: false }).addTo(pb.map);
-    L.polyline(path, { color: '#5b7fa8', weight: 3.5, interactive: false }).addTo(pb.map);
+    // Only what was received is shown. A silence is dashed, and the replay goes straight to the next position.
+    const silent = i => i < points.length - 1 && points[i + 1].timestamp - points[i].timestamp > SILENCE;
+    const pieces = (from, to) => { const all = [[path[from]]]; for (let i = from + 1; i <= to; i++) if (silent(i - 1)) all.push([path[i]]); else all[all.length - 1].push(path[i]); return all; };
+    const heard = pieces(0, points.length - 1);
+    L.polyline(heard, { color: '#ffffff', weight: 7, opacity: .75, interactive: false }).addTo(pb.map);
+    L.polyline(heard.slice(1).map((piece, k) => [heard[k][heard[k].length - 1], piece[0]]), { color: '#5b7fa8', weight: 2, dashArray: '4 7', interactive: false }).addTo(pb.map);
+    L.polyline(heard, { color: '#5b7fa8', weight: 3.5, interactive: false }).addTo(pb.map);
     // The part flown is two lines: the second one has only the newest positions, because drawing thousands of them again at every step is slow.
     const [flown, fresh] = [0, 1].map(() => L.polyline([path[0]], { color: '#d1307f', weight: 4, interactive: false }).addTo(pb.map));
     let joint = 0;
     const drawFlown = () => {
         const whole = pb.index - pb.index % 200;
-        if (whole !== joint) flown.setLatLngs(path.slice(0, whole + 1));
+        if (whole !== joint) flown.setLatLngs(pieces(0, whole));
         joint = whole;
-        fresh.setLatLngs(path.slice(whole, pb.index + 1));
+        fresh.setLatLngs(pieces(whole, pb.index));
     };
     const planeIcon = look => {
         const heading = points.slice(0, pb.index + 1).findLast?.(p => p.heading_deg != null) || points.find(p => p.heading_deg != null);
@@ -9758,7 +9981,7 @@ async function playHistory(id, icao) {
     const stretch = grow => { tail.style.transform = `rotate(${behind[0]}rad) scaleX(${behind[1] * grow})`; };
     const place = part => {
         if (pb.map._animatingZoom) return;
-        const from = path[pb.index], to = path[Math.min(last, pb.index + 1)], at = L.latLng(from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part), spot = spotOf(at), back = spotOf(from).subtract(spot);
+        const from = path[pb.index], to = path[pb.still ? pb.index : Math.min(last, pb.index + 1)], at = L.latLng(from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part), spot = spotOf(at), back = spotOf(from).subtract(spot);
         marker.setLatLng(at);
         const el = marker.getElement();
         L.DomUtil.setPosition(el, spot);        // Leaflet itself puts it on whole points, which looks like trembling
@@ -9769,7 +9992,7 @@ async function playHistory(id, icao) {
     // The browser moves both by itself until the next position. The page has nothing to do meanwhile, and nothing it does can make them stutter.
     const glide = pb.glide = () => {
         hold();
-        if (playback !== pb || !pb.timer || calm.matches || pb.map._animatingZoom || three.pb === pb && $('three').open) return;
+        if (playback !== pb || !pb.timer || pb.still || calm.matches || pb.map._animatingZoom || three.pb === pb && $('three').open) return;
         const [from, to] = [0, 1].map(k => spotOf(path[pb.index + k])), turned = `rotate(${Math.atan2(from.y - to.y, from.x - to.x)}rad)`;
         flying = [[marker.getElement(), `translate3d(${from.x}px, ${from.y}px, 0)`, `translate3d(${to.x}px, ${to.y}px, 0)`], [tail, `${turned} scaleX(0)`, `${turned} scaleX(${from.distanceTo(to)})`]].map(([el, a, b]) => {
             const one = el.animate([{ transform: a }, { transform: b }], { duration: pb.stepFor, fill: 'both' });
@@ -9781,6 +10004,7 @@ async function playHistory(id, icao) {
     pb.map.on('zoomanim', ({ zoom }) => stretch(pb.map.getZoomScale(zoom)));
     const paint = () => {
         const p = points[pb.index];
+        pb.still = silent(pb.index);
         if (three.pb === pb && $('three').open) { updateReplay3d(pb); return; }      // the map behind it cannot be seen
         if (!pb.timer) glide();
         drawFlown();
@@ -9809,11 +10033,17 @@ async function playHistory(id, icao) {
         const gap = Math.max(.2, points[pb.index + 1].timestamp - points[pb.index].timestamp);
         // A step begins where the last one ended, so that small delays do not add up to a stutter.
         const now = performance.now(), due = pb.stepAt + pb.stepFor;
-        // A time without signal is cut short. On the map that begins earlier: in 3D it would look like a sudden rush.
-        pb.stepFor = Math.max(40, Math.min(gap <= (three.pb === pb ? 90 : 15) ? Infinity : 2000, gap * 1000 / pb.speed));
+        // A position that stands alone between two silences is seen for a second.
+        pb.stepFor = Math.max(40, (pb.still ? 1 : gap) * 1000 / pb.speed);
         pb.stepAt = on === true && now - due < 100 ? due : now - pb.part * pb.stepFor;
         pb.part = 0;
-        pb.step = () => { clearTimeout(pb.timer); pb.index++; paint(); schedule(true); };
+        pb.step = () => {
+            clearTimeout(pb.timer);
+            pb.leapt = pb.still;
+            pb.index++;
+            if (!pb.leapt && silent(pb.index)) { pb.index++; pb.leapt = true; }
+            paint(); schedule(true);
+        };
         pb.timer = setTimeout(pb.step, pb.stepFor - (now - pb.stepAt));
         glide();
     };
@@ -10105,12 +10335,15 @@ document.querySelectorAll('#units button').forEach(button => {
     const own = (button.dataset.units === 'metric') === METRIC;
     button.setAttribute('aria-pressed', String(own));
     if (!own) button.addEventListener('click', () => {
+        if (!setForm.hidden && Object.keys(whatChanged()).length && !confirm('Your changes are not saved yet, and they would be lost. Go on?')) return;
+        leaving = true;
         try { localStorage.setItem('units', button.dataset.units); location.reload(); } catch (_) { /* private mode */ }
     });
 });
 if (METRIC) $('legend').querySelectorAll('span').forEach((span, i) => { if (BANDS[i]) span.textContent = BANDS[i] + (i === 3 ? ' km' : ''); });
 const setForm = $('set-form');
 let saved = null;                       // what the Pi has now
+let leaving = false;                    // the page is loaded again on purpose
 const SWITCHES = ['history', 'trends', 'aircraft_lookups', 'route_lookups', 'place_names', 'weather', 'show_station', 'update_reminder'];
 // This device knows its time zone. Some browsers still use an old name for it.
 const ZONE_NAMES = { 'Asia/Calcutta': 'Asia/Kolkata', 'Asia/Katmandu': 'Asia/Kathmandu', 'Asia/Rangoon': 'Asia/Yangon', 'Asia/Saigon': 'Asia/Ho_Chi_Minh',
@@ -10148,7 +10381,7 @@ function paintSize() {
     const size = v => v >= 1 ? num(v, ' GB', 1) : num(Math.max(1, Number((v * 1000).toPrecision(2))), ' MB');
     f.days.disabled = !f.history.checked;
     $('set-size').textContent = !f.history.checked ? '' : `1,500 flights a day need about ${size(days * USUAL_DAY / 1000)} for ${days === 1 ? '1 day' : days + ' days'}, and ${size(days * WORST_DAY / 1000)} in the worst case.`
-        + (day.flights ? ` Your station has about ${num(day.flights)} a day: about ${size(need)}.` : '') + ` Your card has ${size(free)} free.`
+        + ` Your card has ${size(free)} free.`
         + (need > free * .8 ? ' That may not fit: please choose fewer days.' : days > 7 ? ' More days fill more of the card, and the history gets slower.' : '');
 }
 function fillSettings(data) {
@@ -10161,16 +10394,94 @@ function fillSettings(data) {
     f.time_zone.value = data.time_zone;
     $('set-zone').textContent = `Use the one of this device: ${deviceZone}`;
     $('set-zone').hidden = !deviceZone || deviceZone === data.time_zone;
-    SWITCHES.forEach(name => { f[name].checked = data[name] || WELCOME && name !== 'update_reminder'; });       // at first everything that is recommended
+    // At first everything but what saves something about the flights, and the reminder.
+    SWITCHES.forEach(name => { f[name].checked = data[name] || WELCOME && !['history', 'trends', 'update_reminder'].includes(name); });
     paintSize();
-    $('set-map-state').textContent = data.map_key ? 'Set. A cleaner map with a proper dark version.' : 'Not set. The map uses OpenStreetMap.';
-    $('set-esri-state').textContent = data.esri_key ? 'Set. 3D shows sharp pictures from Esri. The free ones are one tap away.' : 'Not set. 3D works without it. A key only adds finer detail, about 60 cm a point instead of 10 m.';
-    document.querySelectorAll('[data-remove]').forEach(b => { b.hidden = !data[b.dataset.remove]; });
-    f.map_key.value = f.esri_key.value = '';
+    keyRows.forEach(row => setKey(row, ''));
+    $('set-reset').setAttribute('aria-pressed', 'false');
     $('set-lock').hidden = true;
     setForm.hidden = false;
+    let part = '';
+    try { part = sessionStorage.getItem('settingsPart') || ''; } catch (_) { /* private mode */ }
+    if (WELCOME) openPart('flights'); else if (part || wideSettings.matches) openPart(part || 'station');
+    paintChanges();
     if (WELCOME) $('set-sub').textContent = 'Choose what My Sky does. You can change all of it later.';
 }
+// One group is open. On a phone its name stays under the finger when another one closes above it.
+const wideSettings = matchMedia('(min-width: 900px)'), parts = [...document.querySelectorAll('.set-part')];
+function openPart(name, toggle = false) {
+    const button = $('part-' + name) || parts[0], shut = toggle && !wideSettings.matches && button.getAttribute('aria-expanded') === 'true', before = button.getBoundingClientRect().top;
+    parts.forEach(part => { const open = part === button && !shut; part.setAttribute('aria-expanded', String(open)); $(part.getAttribute('aria-controls')).hidden = !open; });
+    if (toggle && !wideSettings.matches) scrollBy(0, button.getBoundingClientRect().top - before);
+    try { sessionStorage.setItem('settingsPart', shut ? '' : button.id.slice(5)); } catch (_) { /* private mode */ }
+}
+parts.forEach(part => part.addEventListener('click', () => openPart(part.id.slice(5), true)));
+wideSettings.addEventListener('change', () => { if (wideSettings.matches && !parts.some(part => part.getAttribute('aria-expanded') === 'true')) openPart('station'); });
+setForm.addEventListener('click', event => {
+    const button = event.target.closest('[data-more]');
+    if (!button) return;
+    const open = button.nextElementSibling.hidden;
+    button.nextElementSibling.hidden = !open;
+    button.textContent = open ? 'Less' : 'More';
+    button.setAttribute('aria-expanded', String(open));
+});
+// A saved key is never sent back, so only dots stand for it. Replace and Remove count when the page is saved.
+const keyRows = [...document.querySelectorAll('.set-row.key')];
+function setKey(row, now) {
+    const { name } = row.dataset, input = setForm.elements[name], there = saved[name];
+    row.dataset.now = now;
+    input.value = '';
+    input.hidden = there && now !== 'replace';
+    const dots = row.querySelector('.dots');
+    dots.hidden = !input.hidden;
+    dots.textContent = now === 'remove' ? 'Goes when you save' : '••••••••••';
+    dots.style.letterSpacing = now === 'remove' ? 0 : '';
+    row.querySelectorAll('[data-key]').forEach(button => { button.hidden = !there || (button.dataset.key ? Boolean(now) : !now); });
+    if (now === 'replace') input.focus();
+}
+setForm.addEventListener('click', event => {
+    const button = event.target.closest('[data-key]');
+    if (button) { setKey(button.closest('.key'), button.dataset.key); paintChanges(); }
+});
+// How to get a key, step by step. It lies over the page, so nothing that was typed is lost.
+const web = (address, text = address) => `<a href="https://${address}" target="_blank" rel="noopener">${text}</a>`;
+const HOW = {
+    map_key: ['A CARTO key', [`Open ${web('www.carto.com/basemaps/apikey/', 'carto.com/basemaps/apikey')}.`, 'Fill in the form. The key comes by email.', 'Paste it here and press Save.'],
+        'Free for non-commercial use. In Layers you can still choose the other maps.'],
+    esri_key: ['An Esri key', [`Sign up at ${web('location.arcgis.com/sign-up/', 'location.arcgis.com/sign-up')}. Leave pay-as-you-go off: 2 million small pictures a month are free. The address of the portal can be any name, but it stays for good.`,
+        `Open ${web('location.arcgis.com/credentials/', 'location.arcgis.com/credentials')} and create an <b>API key</b>.`, 'Where will you use it? Choose <b>Public application</b>, and the latest end date.',
+        'Referrer: the address of your My Sky. Only on your home network? Leave it empty.', 'Location services: tick only <b>Basemaps</b>. Give it a name, and copy the key at once: it is shown only one time.', 'Paste it here and press Save.'],
+        'In 3D, the button at the top then says Esri. After the end date you need a new key.'],
+    openweather_key: ['An OpenWeather key', [`Sign up at ${web('home.openweathermap.org/users/sign_up', 'openweathermap.org')}. The free plan is enough.`, 'Confirm the email that they send you.',
+        `Copy the key from ${web('home.openweathermap.org/api_keys', 'home.openweathermap.org/api_keys')}.`, 'Paste it here and press Save.'], 'A new key needs up to two hours until it works. Then choose OpenWeather in Layers.']
+};
+setForm.addEventListener('click', event => {
+    const how = HOW[event.target.closest('[data-how]')?.dataset.how];
+    if (!how) return;
+    $('key-how-title').textContent = how[0];
+    $('key-how-steps').innerHTML = how[1].map(step => `<li>${step}</li>`).join('');
+    $('key-how-note').textContent = how[2];
+    $('key-how').showModal();
+});
+$('key-how-close').addEventListener('click', () => $('key-how').close());
+$('key-how').addEventListener('click', event => { if (event.target === $('key-how')) $('key-how').close(); });
+// Only a browser can try a key of Esri: it may be allowed for this website alone. Says what is wrong, or nothing.
+async function esriSays(key) {
+    try {
+        const answer = await fetch('https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/3/3/4?blankTile=false&token=' + encodeURIComponent(key), { signal: AbortSignal.timeout(15000) });
+        if (answer.ok && (answer.headers.get('content-type') || '').startsWith('image/')) return '';
+        return 'Esri does not accept this key for this website. Please check that it is complete, that Basemaps is ticked, and that the referrer is empty or the address of this page.';
+    } catch (_) { return ''; }       // it could not be asked: the key is saved as it is
+}
+// What is not saved yet stands beside the button, which stays in sight.
+function paintChanges() {
+    const count = Object.keys(whatChanged()).length;
+    $('set-changed').textContent = WELCOME ? '' : count ? `${count === 1 ? '1 change' : count + ' changes'}, not saved yet` : 'Close locks this page again.';
+    $('set-save').textContent = WELCOME ? 'Save and start' : 'Save';
+    $('set-save').disabled = !WELCOME && !count;
+}
+['input', 'change'].forEach(kind => setForm.addEventListener(kind, () => { if (saved) paintChanges(); }));
+addEventListener('beforeunload', event => { if (saved && !leaving && !WELCOME && Object.keys(whatChanged()).length) event.preventDefault(); });
 async function openSettings(code = codeStore.get()) {
     let note = '';
     try { note = sessionStorage.getItem('settingsNote') || ''; sessionStorage.removeItem('settingsNote'); } catch (_) { /* private mode */ }
@@ -10190,13 +10501,16 @@ async function openSettings(code = codeStore.get()) {
 async function saveSettings(change) {
     const buttons = setForm.querySelectorAll('button');
     buttons.forEach(b => { b.disabled = true; });
-    setNote(change.map_key ? 'Checking the key and saving…' : 'Saving…');
+    setNote(keyRows.some(row => change[row.dataset.name]) ? 'Checking the key and saving…' : 'Saving…');
     try {
+        const wrong = change.esri_key && await esriSays(change.esri_key);
+        if (wrong) throw Object.assign(new Error(wrong), { status: 400 });
         const data = await askSettings(codeStore.get(), change);
         if (change.code) codeStore.set(change.code);
         // The first time it goes on with the map.
         if (WELCOME && !data.remarks.length) history.replaceState(null, '', '#live');
-        else try { sessionStorage.setItem('settingsNote', ['Saved.', ...data.remarks].join(' ')); } catch (_) { /* private mode */ }
+        else try { sessionStorage.setItem('settingsNote', ['Saved.', ...data.works.map(name => `The ${name} key works.`), ...data.remarks].join(' ')); } catch (_) { /* private mode */ }
+        leaving = true;
         location.reload();
     } catch (error) {
         buttons.forEach(b => { b.disabled = false; });
@@ -10206,7 +10520,7 @@ async function saveSettings(change) {
     }
 }
 $('set-lock').addEventListener('submit', event => { event.preventDefault(); openSettings($('set-code').value.trim()); });
-$('set-zone').addEventListener('click', event => { event.preventDefault(); setForm.elements.time_zone.value = deviceZone; $('set-zone').hidden = true; $('set-zone-hint').hidden = false; });
+$('set-zone').addEventListener('click', event => { event.preventDefault(); setForm.elements.time_zone.value = deviceZone; $('set-zone').hidden = true; $('set-zone-hint').hidden = false; paintChanges(); });
 // Close also locks the page. At the first visit it says what stays off.
 $('set-close').addEventListener('click', () => {
     if (WELCOME) return $('basics').showModal();
@@ -10224,23 +10538,28 @@ function whatChanged() {
     SWITCHES.forEach(name => {
         if (f[name].checked !== saved[name]) change[name] = f[name].checked;
     });
-    ['map_key', 'esri_key', 'code'].forEach(name => { if (f[name].value.trim()) change[name] = f[name].value.trim(); });
+    if (f.code.value.trim()) change.code = f.code.value.trim();
+    keyRows.forEach(({ dataset: { name, now } }) => { const typed = f[name].value.trim(); if (typed || now === 'remove') change[name] = typed; });
+    if ($('set-reset').getAttribute('aria-pressed') === 'true') change.reset_records = true;
     if (WELCOME) { change.days = Number(f.days.value); SWITCHES.forEach(name => { change[name] = f[name].checked; }); }
     return change;
 }
 setForm.addEventListener('submit', event => {
     event.preventDefault();
-    const f = setForm.elements, change = whatChanged();
+    const f = setForm.elements, change = whatChanged(), empty = [...f].find(field => !field.checkValidity());
+    if (empty) { openPart(empty.closest('.set-panel').id.slice(6)); return void empty.reportValidity(); }
     if (!Object.keys(change).length) return setNote('Nothing was changed.');
     const before = saved.history ? saved.days : 0, after = f.history.checked ? Number(f.days.value) : 0;
     if (after < before && !confirm(`This deletes all ${after ? `flights older than ${after === 1 ? '24 hours' : after + ' days'}` : 'saved flights'} for good. They cannot be brought back. Records stay.\n\nContinue?`)) return;
+    if (change.reset_records && !confirm('Delete all records and start again? They cannot be brought back.')) return;
     saveSettings(change);
 });
-document.querySelectorAll('[data-remove]').forEach(b => b.addEventListener('click', () => {
-    if (confirm('Remove this key from the Pi?')) saveSettings({ [b.dataset.remove]: '' });
-}));
 $('set-reset').addEventListener('click', () => {
-    if (confirm('Delete all records and start again? They cannot be brought back.')) saveSettings({ reset_records: true });
+    const on = $('set-reset').getAttribute('aria-pressed') !== 'true';
+    $('set-reset').setAttribute('aria-pressed', String(on));
+    $('set-reset').textContent = on ? 'Undo' : 'Reset';
+    $('set-records').textContent = on ? 'All records are deleted when you save, and start again.' : 'Farthest, highest, fastest and the busiest day. Start again after moving the antenna.';
+    paintChanges();
 });
 
 // A new installation runs with the basics only, and every visit starts here until the owner has saved. Whoever closes it is

@@ -27,8 +27,67 @@ def note(errors, text):
     errors.append(text)
 
 
+def open_group(page, name):
+    """Open one of the four groups on the Settings page."""
+    if page.get_attribute(f"#part-{name}", "aria-expanded") != "true":
+        page.click(f"#part-{name}", timeout=5000)
+
+
+def the_settings(page, size, errors):
+    """Four groups, of which one is open. Save says what is new, and nothing is lost when another group is opened."""
+    changed = lambda: page.inner_text("#set-changed")
+    if not page.is_disabled("#set-save"):
+        note(errors, f"{size}: Save can be pressed though nothing is new: {changed()!r}")
+    open_group(page, "maps")
+    open_ones = page.eval_on_selector_all(".set-panel", "panels => panels.filter(panel => !panel.hidden).map(panel => panel.id)")
+    if open_ones != ["panel-maps"]:
+        note(errors, f"{size}: these groups are open: {open_ones}")
+    page.screenshot(path=PICTURES / f"{size}-settings-maps.png")
+    for name in ("map_key", "esri_key", "openweather_key"):
+        page.click(f'[data-how="{name}"]', timeout=5000)
+        page.wait_for_timeout(300)
+        box = page.locator("#key-how").bounding_box()
+        if page.locator("#key-how-steps li").count() < 3 or box["x"] < 0 or box["y"] < 0 or box["y"] + box["height"] > page.viewport_size["height"]:
+            note(errors, f"{size}: the steps for {name} are not all in sight: {box}")
+        if name == "esri_key":
+            page.screenshot(path=PICTURES / f"{size}-settings-key.png")
+        page.click("#key-how-close")
+    page.fill("#set-esri_key", "typed-and-kept")
+    open_group(page, "flights")
+    page.screenshot(path=PICTURES / f"{size}-settings-flights.png")
+    page.click("#set-reset")
+    if not changed().startswith("2 changes"):
+        note(errors, f"{size}: two things are new, and it says {changed()!r}")
+    save = page.locator("#set-save").bounding_box()
+    if save["y"] < 0 or save["y"] + save["height"] > page.viewport_size["height"]:
+        note(errors, f"{size}: Save is not in sight: {save}")
+    open_group(page, "system")
+    page.screenshot(path=PICTURES / f"{size}-settings-system.png")
+    page.click("#part-flights")
+    page.click("#set-reset")
+    open_group(page, "maps")
+    if page.input_value("#set-esri_key") != "typed-and-kept":
+        note(errors, f"{size}: a typed key is lost when another group is opened")
+    page.fill("#set-esri_key", "")
+    # A saved key: only dots, and both buttons can be undone.
+    page.evaluate("saved.map_key = true; setKey(document.querySelector('[data-name=map_key]'), ''); paintChanges();")
+    row = page.locator('.set-row[data-name="map_key"]')
+    seen = lambda: [row.locator("input").is_visible(), *(row.locator(f'[data-key="{name}"]').is_visible() for name in ("replace", "remove", ""))]
+    states = [seen()]
+    for name in ("replace", "", "remove", ""):
+        row.locator(f'[data-key="{name}"]').click()
+        states.append(seen())
+        if name == "remove" and not changed().startswith("1 change"):
+            note(errors, f"{size}: a key that goes is no change: {changed()!r}")
+    dots, typing, going = [False, True, True, False], [True, False, False, True], [False, False, False, True]
+    if states != [dots, typing, dots, going, dots]:
+        note(errors, f"{size}: the buttons of a saved key are wrong: {states}")
+    page.evaluate("saved.map_key = false; setKey(document.querySelector('[data-name=map_key]'), ''); paintChanges();")
+
+
 def use_device_zone(page, size, errors):
     """The time zone button fills in the zone of this device, and opens nothing."""
+    open_group(page, "station")
     page.click("#set-zone", timeout=5000)
     zone = page.input_value("#set-form input[name=time_zone]")
     if zone != DEVICE_ZONE:
@@ -375,8 +434,11 @@ def switch_off(page, errors):
     page.goto(SITE + "/#settings")
     page.reload()
     page.wait_for_selector("#set-form", state="visible", timeout=8000)
-    for name in ("history", "trends", "aircraft_lookups", "route_lookups", "place_names"):
+    open_group(page, "flights")
+    for name in ("history", "trends", "aircraft_lookups", "route_lookups"):
         page.locator(f"#set-form input[name={name}]").uncheck()
+    open_group(page, "maps")
+    page.uncheck("#set-place_names")
     page.click("#set-save")
     page.wait_for_timeout(5000)
     print("after saving:", page.inner_text("#set-note"), flush=True)
@@ -433,6 +495,7 @@ def main():
                     page.fill("#set-code", CODE)
                     page.press("#set-code", "Enter")
                     page.wait_for_selector("#set-form", state="visible", timeout=5000)
+                    the_settings(page, size, errors)
                     use_device_zone(page, size, errors)
                 page.screenshot(path=PICTURES / f"{size}-{view}.png", full_page=True)
             page.goto(SITE + "/#live")

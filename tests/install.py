@@ -296,6 +296,10 @@ def main():
     status, shown, _ = answer(["my-sky-setup", "code", "new"], ())
     fresh = json.loads((DATA / "settings.json").read_text())["code"]
     check(status == 0 and fresh in shown and fresh != code, "a new code can be made")
+    status, shown, left = answer(["my-sky-setup"], ("17", "y", "99", "0", "0"))
+    check(status == 0 and "Keep a history" in shown and "from 0 to 19" in shown, "the terminal shows all settings")
+    check(settings_page(fresh)[1]["update_reminder"] is True, "and changes them")
+    settings_page(fresh, {"update_reminder": False})
     check(settings_page(code)[0] == 403 and settings_page(fresh)[0] == 200, "only the new code works")
 
     print("\n== in a browser", flush=True)

@@ -76,6 +76,7 @@ pub struct Settings {
     pub place: Option<(f64, f64)>,
     pub map_key: String,
     pub esri_key: String, // for sharper pictures of the ground in 3D
+    pub openweather_key: String, // for one more choice of weather on the map
     pub home_network: bool,
     pub zone: TimeZone,
     pub zone_name: String,
@@ -118,6 +119,7 @@ impl Settings {
             place: location_in(saved),
             map_key: text("map_key"),
             esri_key: text("esri_key"),
+            openweather_key: text("openweather_key"),
             home_network: on("home_network"),
             zone_name: if zone.is_some() { zone_name } else { "UTC".into() },
             zone: zone.unwrap_or(TimeZone::UTC),

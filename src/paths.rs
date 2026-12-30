@@ -416,7 +416,7 @@ const IN_A_TURN: i64 = 100;
 const TURNED: i32 = 120; // tenths of a degree
 
 /// The places of a path that its outline keeps: the first, the last, enough between them, and the ones that somebody needs.
-fn thinned(points: impl Iterator<Item = Point>, needed: impl Fn(&Point) -> bool) -> impl Iterator<Item = Point> {
+pub fn thinned(points: impl Iterator<Item = Point>, needed: impl Fn(&Point) -> bool) -> impl Iterator<Item = Point> {
     let (mut kept, mut waiting, mut points): (Option<Point>, Option<Point>, _) = (None, None, points.fuse());
     std::iter::from_fn(move || loop {
         let Some(point) = points.next() else {

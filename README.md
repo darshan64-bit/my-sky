@@ -56,9 +56,11 @@ I use it on a Raspberry Pi 3A+ with 512 MB of memory, and it needs only 5 to 7 M
 and no tracking, and your history stays on your own computer. See [what others get to see](docs/DETAILS.md#privacy) and
 [everything My Sky saves](docs/DETAILS.md#what-it-saves).
 
-At first it shows only the live map. On the Settings page you turn on what you like: history and heatmap, plane types and
-routes, town names, and charts of your reception. Clouds and rain need no key. With a free
-key you also get another map ([CARTO](https://www.carto.com/basemaps/apikey/)) or sharper ground in 3D ([Esri](docs/INSTALL.md#step-4-optional-keys)).
+At first it shows only the live map. On the Settings page you turn on what you like: plane types and routes, a history with
+replays and a heatmap, town names, and charts of your reception. Under Layers on the map you choose between a street map and
+satellite pictures, and switch on the rain or the paths of all planes. None of this needs a key. With
+[free keys](docs/INSTALL.md#step-4-optional-keys) you also get a cleaner map (CARTO), sharper ground in 3D (Esri) or one more
+choice of weather (OpenWeather).
 
 ## What you need
 
@@ -129,7 +131,7 @@ How to change your location or see your code again: [Change something later](doc
 - Plane types and routes come from two free lists that I keep on GitHub:
   [my-sky-aircraft](https://github.com/darshan64-bit/my-sky-aircraft) and
   [my-sky-routes](https://github.com/darshan64-bit/my-sky-routes).
-- Some maps and satellite pictures are only for non-commercial use. The [credits](docs/CREDITS.md) list everything.
+- Some maps, satellite pictures and weather services are only for non-commercial use. The [credits](docs/CREDITS.md) list everything.
 - The 3D aircraft are my own drawings, made independently. No airline has made, checked or endorsed them.
 - Please don't use My Sky for navigation or safety. Positions, routes and times can be wrong.
 

@@ -13,6 +13,17 @@ your settings and history stay.
 - It writes only about half as much to the card as before, although it saves five times as many positions. The history needs less than
   half the space.
 - In a replay 1× is real time now. The other speeds are 2×, 5× and 10×.
+- A replay shows only what was received. Where nothing was heard for more than 12 seconds, the line is dashed, and the replay goes
+  straight on to the next position, on the map and in 3D. Before, you had to wait.
+- Layers: choose your map. OpenStreetMap and satellite pictures need no key, CARTO needs your free key.
+- Layers: choose your weather. Radar shows where it rains now, Forecast shows clouds and rain from Open-Meteo. With your own free key
+  there is also OpenWeather. If you had entered such a key before version 0.9.35, please enter it again. The weather is off at each visit.
+- Layers: "Paths" draws the way of every plane on the map, not only of the one you picked.
+- A new Settings page with four groups: Station, Map & weather, Flights and System. Save stays in sight and says how many changes are
+  not saved yet. A saved key can be replaced or removed, and each key has a short guide how to get one. My Sky tries a new key before
+  it is saved.
+- `sudo my-sky-setup` shows all settings in the terminal, to look at and to change. `sudo my-sky-setup keys` asks only for the keys.
+- New installations start without a history. You switch it on in Settings, under Flights. Nothing changes for you if you update.
 - One service, `my-sky`, does everything. Before there were two. To see its messages: `sudo journalctl -u my-sky`.
 - There is a package for each kind of computer: 64-bit, 32-bit and PC. `sudo my-sky-update` finds the right one.
 - With the history off, the path of an aircraft is only in memory and never on the card.

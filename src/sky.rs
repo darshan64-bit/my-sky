@@ -410,13 +410,13 @@ pub mod tests {
         Snapshot::parse(json!({"now": now, "aircraft": [aircraft]}).to_string().into_bytes(), Some((50.0, 10.0)))
     }
 
-    fn plane(now: f64, second: i32) -> Snapshot {
+    pub fn plane(now: f64, second: i32) -> Snapshot {
         list(now, json!({"hex": "4ca123", "flight": "TST1", "lat": 50.0 + f64::from(second) * 0.002, "lon": 10.0, "alt_baro": 10000 + second * 10, "gs": 430.0, "track": 0.0, "rssi": -20.0, "seen_pos": 0.2}))
     }
 
-    const START: f64 = 1_798_000_000.0;
+    pub const START: f64 = 1_798_000_000.0;
 
-    fn ready() -> Sky {
+    pub fn ready() -> Sky {
         Sky { ready: true, next: 5, ..Sky::default() }
     }
 

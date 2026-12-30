@@ -2,7 +2,10 @@
 
 Small things in My Sky that are good to know.
 
-- Press Layers on the map. The heatmap shows where most planes flew in the last 7 days, or how
+- Press Layers on the map. At the top you choose the map: OpenStreetMap, satellite pictures, or CARTO with a free key. Below that
+  is the weather: the rain that a radar sees now, or a forecast with clouds. It is off again at your next visit.
+- "Paths" in Layers draws the way of every plane on the map, in the colour of its altitude.
+- The heatmap in Layers shows where most planes flew in the last 7 days, or how
   high they fly there. In the same menu you find how far your antenna really reaches in every
   direction, circles with the distance, and a button that hides the names when there are too many.
   There you also make the map darker or lighter, and start the kiosk mode for a screen on the wall.
@@ -31,6 +34,8 @@ Small things in My Sky that are good to know.
   satellite pictures is on it, so please leave it there.
 - The cloud button in 3D shows the weather around the flight. The line under the name says how high the clouds are, above the
   sea like the altitude of the plane. Switch it off to see the ground and the path clearly.
+- A replay shows only what your antenna heard. Where it heard nothing, the line is dashed and the replay goes straight on to the
+  next position.
 - The 3D view is there to show how high a plane is above the hills around you. Near the ground
   there are buildings too. Their outlines are real, but most heights are estimated.
 - Distances, altitudes and speeds are in NM, ft and kt, as in aviation. At the top of Settings you
@@ -54,8 +59,13 @@ their trails. All planes are still there.
 
 ## Change something later
 
-Most things are on the Settings page of the website. A few can only be changed on the Pi,
-because you could lock yourself out:
+Most things are on the Settings page of the website. If you would rather use a terminal, this shows all settings with a number:
+
+```bash
+sudo my-sky-setup
+```
+
+Three can only be changed on the Pi, because you could lock yourself out. They are in that list, and each has its own command:
 
 ```bash
 sudo my-sky-setup location
@@ -75,7 +85,7 @@ If you forgot your settings code, this shows it again:
 sudo my-sky-setup code
 ```
 
-To add a key for the map or for sharper ground in 3D, paste it on the Settings page.
+To add a key for the map, for sharper ground in 3D or for weather, paste it on the Settings page under Map & weather.
 [This is how you get one](INSTALL.md#step-4-optional-keys).
 
 ## Update

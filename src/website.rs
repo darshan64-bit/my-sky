@@ -67,6 +67,7 @@ pub struct App {
     pub airlines: Mutex<api::Airlines>,
     pub airline_names: Mutex<HashMap<String, Option<String>>>,
     pub wrong_codes: Mutex<HashMap<IpAddr, Vec<f64>>>,
+    pub tracks: Mutex<(Option<std::time::Instant>, Bytes)>, // when it was made
     page: Mutex<Option<Bytes>>,
     orders: Sender<Order>,
     changed: Notify,
@@ -178,6 +179,7 @@ impl App {
             processor: Processor::default(),
             now: Mutex::default(),
             heat: Mutex::default(),
+            tracks: Mutex::default(),
             airlines: Mutex::default(),
             airline_names: Mutex::default(),
             wrong_codes: Mutex::default(),
@@ -369,6 +371,7 @@ impl App {
                 self.beside(|app| api::coverage(app)).await
             }
             "/api/heatmap" => api::heatmap(self),
+            "/api/tracks" => self.beside(|app| api::tracks(app)).await,
             "/api/film" => self.beside(move |app| api::film(app, &query)).await,
             "/api/stats" => self.beside(|app| api::stats(app)).await,
             "/api/station-status" => api::station(self).await,

@@ -2,17 +2,18 @@
 
 use crate::fetch::Client;
 use crate::geo::distance_km;
-use crate::settings::{self, Answers, Owner, Settings, ASKED_FIRST};
-use crate::{clock, receiver};
+use crate::settings::{self, Answers, Owner, Settings, ASKED_FIRST, MOST_DAYS, SWITCHES, UPDATE_SWITCH};
+use crate::{api, clock, receiver};
 use serde_json::{json, Value};
 use std::io::{self, BufRead, Write};
 use std::net::{Ipv4Addr, SocketAddr, TcpListener, UdpSocket};
 use std::process::{Command, ExitCode};
 use std::time::Duration;
 
-const HELP: &str = "Asks for the settings, then starts My Sky. Run it again to change an answer.
+const HELP: &str = "The first time it asks three questions and starts My Sky. After that it shows all settings.
 
-  sudo my-sky-setup             all questions
+  sudo my-sky-setup             all settings, to look at and to change
+  sudo my-sky-setup keys        keys for the map, sharper ground in 3D and weather
   sudo my-sky-setup location    place of the antenna
   sudo my-sky-setup network     phones and computers at home, or only this Pi
   sudo my-sky-setup receiver    where the aircraft data comes from
@@ -20,6 +21,7 @@ const HELP: &str = "Asks for the settings, then starts My Sky. Run it again to c
   sudo my-sky-setup code        show the code for the Settings page
   sudo my-sky-setup code new    make a new code";
 const DOCKER_HELP: &str = "For Docker, the location and the receiver are in compose.yml. Change them there, then run: docker compose up -d
+All other settings:             docker exec -it my-sky my-sky-setup
 The code for the Settings page: docker exec my-sky my-sky-setup code";
 const SERVICE: &str = "my-sky";
 /// Where receivers usually keep their files, in the order they are tried.
@@ -226,6 +228,170 @@ pub fn first_answers() -> Answers {
     answers
 }
 
+// ---------- All settings ----------
+
+/// The same four groups as on the Settings page: the first word of a new group, the name of the setting, and what it is.
+const MENU: [(&str, &str, &str); 19] = [
+    ("Station", "name", "Name"),
+    ("", "location", "Place of the antenna"),
+    ("", "time_zone", "Time zone"),
+    ("", "show_station", "Station on the map"),
+    ("", "code", "Code for the Settings page"),
+    ("Map and weather", "map_key", "CARTO key, a cleaner map"),
+    ("", "esri_key", "Esri key, sharper ground in 3D"),
+    ("", "openweather_key", "OpenWeather key, more weather"),
+    ("", "weather", "Weather"),
+    ("", "place_names", "Town names in 3D"),
+    ("Flights", "history", "Keep a history"),
+    ("", "days", "Days to keep"),
+    ("", "trends", "Trends"),
+    ("", "aircraft_lookups", "Aircraft types"),
+    ("", "route_lookups", "Routes"),
+    ("", "reset_records", "Start the records again"),
+    ("System", "update_reminder", "Update reminder"),
+    ("", "network", "Open from your home network"),
+    ("", "receiver", "Where the aircraft data is"),
+];
+const KEYS: [&str; 3] = ["map_key", "esri_key", "openweather_key"];
+
+fn is_switch(name: &str) -> bool {
+    SWITCHES.contains(&name) || name == UPDATE_SWITCH
+}
+
+/// How a setting is now. A key is never shown.
+fn present(name: &str, settings: &Settings) -> String {
+    let on = |on: bool| if on { "on" } else { "off" }.to_string();
+    let key = |key: &str| if key.is_empty() { "none" } else { "saved" }.to_string();
+    match name {
+        "name" => settings.name.clone(),
+        "location" => settings.place.map(|(lat, lon)| format!("{lat}, {lon}")).unwrap_or_default(),
+        "time_zone" => settings.zone_name.clone(),
+        "code" => settings.code.clone(),
+        "map_key" => key(&settings.map_key),
+        "esri_key" => key(&settings.esri_key),
+        "openweather_key" => key(&settings.openweather_key),
+        "days" => settings.history_days.to_string(),
+        "receiver" => settings.source.clone(),
+        "network" => on(settings.home_network),
+        "show_station" => on(settings.show_station),
+        "weather" => on(settings.weather),
+        "place_names" => on(settings.place_names),
+        "history" => on(settings.history),
+        "trends" => on(settings.trends),
+        "aircraft_lookups" => on(settings.aircraft_lookups),
+        "route_lookups" => on(settings.route_lookups),
+        "update_reminder" => on(settings.update_reminder),
+        _ => String::new(),
+    }
+}
+
+/// Ask without showing what is typed, like for a password.
+fn unseen<T>(ask: impl FnOnce() -> T) -> T {
+    let mut before = std::mem::MaybeUninit::<libc::termios>::uninit();
+    // SAFETY: the structure is only used when the call has filled it in. 0 is the input of this program.
+    let before = unsafe {
+        if libc::tcgetattr(0, before.as_mut_ptr()) != 0 {
+            return ask(); // the answers do not come from a keyboard
+        }
+        before.assume_init()
+    };
+    let mut quiet = before;
+    quiet.c_lflag &= !libc::ECHO;
+    // SAFETY: both structures are complete, and the old one is put back.
+    unsafe { libc::tcsetattr(0, libc::TCSANOW, &quiet) };
+    let answer = ask();
+    unsafe { libc::tcsetattr(0, libc::TCSANOW, &before) };
+    println!();
+    answer
+}
+
+/// Ask for one setting and save it. The checks are the ones of the Settings page.
+async fn change_one(owner: &Owner, client: &Client, name: &str, title: &str) -> Step<()> {
+    let (old, before) = (owner.saved(), owner.get());
+    let mut answers = match name {
+        "location" | "receiver" | "network" if settings::in_docker() => {
+            println!("  For Docker this is in compose.yml. Change it there, then run: docker compose up -d");
+            return Ok(());
+        }
+        "location" => ask_location(owner, &old)?,
+        "receiver" => ask_receiver(client, &old).await?,
+        "network" => ask_network(&old)?,
+        "reset_records" => {
+            if !ask("Delete all records and start again? y or n", "n", yes_no)? {
+                return Ok(());
+            }
+            Answers::from_iter([("records_reset".into(), clock::now().into())])
+        }
+        _ => {
+            let now = present(name, &before);
+            let value: Value = if KEYS.contains(&name) {
+                println!("  {title}. Paste it and press Enter, it stays invisible. Enter alone changes nothing, a single - removes the key.");
+                match unseen(|| ask("Key", "", |text| Ok(text.to_string())))?.as_str() {
+                    "" => return Ok(()),
+                    "-" => "".into(),
+                    key => key.into(),
+                }
+            } else if is_switch(name) {
+                ask(&format!("{title}? y or n"), if now == "on" { "y" } else { "n" }, yes_no)?.into()
+            } else if name == "days" {
+                ask(&format!("{title}, 1 to {MOST_DAYS}"), &now, |text| text.parse::<i64>().map_err(|_| "Please type a number.".into()))?.into()
+            } else {
+                ask(title, &now, |text| Ok(text.to_string()))?.into()
+            };
+            let (mut remarks, mut works) = (Vec::new(), Vec::new());
+            match api::checked(client, name, &value, &mut remarks, &mut works).await {
+                Ok(value) => {
+                    works.iter().for_each(|service| println!("  The {service} key works."));
+                    remarks.iter().for_each(|remark| println!("  {remark}"));
+                    if name == "esri_key" && value != "" {
+                        println!("  Only a browser can try this key: open an aircraft in 3D. If it works, the button at the top says Esri.");
+                    }
+                    Answers::from_iter([(name.to_string(), value)])
+                }
+                Err(problem) => {
+                    println!("  {problem}");
+                    return Ok(());
+                }
+            }
+        }
+    };
+    let mut all = old;
+    all.extend(answers.clone());
+    let days = |settings: &Settings| if settings.history { settings.history_days } else { 0 };
+    if days(&Settings::from(&all)) < days(&before) && !ask("  This deletes older flights for good. Go on? y or n", "n", yes_no)? {
+        return Ok(());
+    }
+    if before.welcome && ASKED_FIRST.contains(&name) {
+        answers.insert("welcome".into(), false.into()); // the owner chooses here what is on, not on the first visit of the website
+    }
+    owner.change(answers)?;
+    println!("  Saved.");
+    Ok(())
+}
+
+async fn menu(owner: &Owner, client: &Client) -> Step<()> {
+    loop {
+        owner.refresh();
+        let now = owner.get();
+        println!("\n\nThe settings of My Sky");
+        for (number, (group, name, title)) in (1..).zip(MENU) {
+            if !group.is_empty() {
+                println!("\n{group}");
+            }
+            println!(" {number:>3}  {title:<32}{}", present(name, &now));
+        }
+        let wrong = || format!("Please type a number from 0 to {}.", MENU.len());
+        match ask("\nWhich one do you want to change? 0 ends this", "0", |text| text.parse().ok().filter(|number| *number <= MENU.len()).ok_or_else(wrong))? {
+            0 => return Ok(()),
+            number => {
+                let (_, name, title) = MENU[number - 1];
+                println!();
+                change_one(owner, client, name, title).await?;
+            }
+        }
+    }
+}
+
 /// All questions, or one of them.
 async fn questions(owner: &Owner, what: &[&str]) -> Step<()> {
     let (client, old) = (Client::default(), owner.saved());
@@ -233,6 +399,12 @@ async fn questions(owner: &Owner, what: &[&str]) -> Step<()> {
         return Err(Stop(format!("Please run the whole setup first: {}", settings::run_setup())));
     }
     match what {
+        ["keys"] => {
+            for (_, name, title) in MENU.iter().filter(|(_, name, _)| KEYS.contains(name)) {
+                change_one(owner, &client, name, title).await?;
+            }
+        }
+        [] if settings::in_docker() || settings::location_in(&old).is_some() && old.contains_key("code") => menu(owner, &client).await?,
         [] => {
             println!("\nMy Sky setup: three questions. Press Enter to take the answer in [brackets].\n\n1 of 3   Where is your antenna?\n");
             let mut answers = ask_location(owner, &old)?;
@@ -341,7 +513,7 @@ fn as_root(what: &[&str]) -> Step<()> {
 /// Setup, as the user or the package calls it.
 pub fn main(what: &[&str]) -> ExitCode {
     let done = match what {
-        [] | ["location" | "network" | "receiver" | "timezone" | "code"] | ["code", "new"] | ["--result"] => run(what),
+        [] | ["location" | "network" | "receiver" | "timezone" | "code" | "keys"] | ["code", "new"] | ["--result"] => run(what),
         _ => {
             println!("{}", if settings::in_docker() { DOCKER_HELP } else { HELP });
             return ExitCode::from(2);
@@ -359,7 +531,7 @@ pub fn main(what: &[&str]) -> ExitCode {
 }
 
 fn run(what: &[&str]) -> Step<()> {
-    if settings::in_docker() && what.first() != Some(&"code") {
+    if settings::in_docker() && !matches!(what, [] | ["code" | "keys", ..]) {
         return Err(Stop(DOCKER_HELP.into()));
     }
     // SAFETY: this only asks who runs the program.
@@ -438,6 +610,17 @@ pub fn prepare_docker() -> Step<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_menu_has_every_setting() {
+        let settings = Settings::from(&Answers::from_iter([("map_key".to_string(), "secret-1".into()), ("weather".into(), false.into()), ("days".into(), 14.into())]));
+        assert!(SWITCHES.iter().chain(&KEYS).chain([&UPDATE_SWITCH]).all(|name| MENU.iter().any(|(_, one, _)| one == name)));
+        assert_eq!(["map_key", "esri_key", "weather", "trends", "days"].map(|name| present(name, &settings)), ["saved", "none", "off", "on", "14"]);
+        // Nothing in the list is empty by mistake, and no key is ever shown.
+        let shown: Vec<String> = MENU.iter().map(|(_, name, _)| present(name, &settings)).collect();
+        assert_eq!(MENU.iter().zip(&shown).filter(|(_, text)| text.is_empty()).map(|((_, name, _), _)| *name).collect::<Vec<_>>(), ["location", "code", "reset_records"]);
+        assert!(!shown.iter().any(|text| text.contains("secret")));
+    }
 
     #[test]
     fn a_location_is_two_numbers() {

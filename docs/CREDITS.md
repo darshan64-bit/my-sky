@@ -22,7 +22,11 @@ else, please keep those credits with it.
 |---|---|---|---|
 | Map | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) | The official OpenStreetMap tile server, only the part you look at | ODbL, credit on the map. [Tile usage policy](https://operations.osmfoundation.org/policies/tiles/): no bulk downloads |
 | Cleaner map (optional) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), © [CARTO](https://carto.com/attribution) | CARTO's map service, with your own free key | Credit on the map. Free key for non-commercial use |
-| Weather on the map (optional) | [Weather data by Open-Meteo.com](https://open-meteo.com/) | Open-Meteo's free service, without a key, only while the weather button is on: about 60 places for the map you see, each at most once in three hours | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), free for non-commercial use |
+| Satellite map (optional) | [EOxCloudless https://cloudless.eox.at](https://cloudless.eox.at) by [EOX IT Services GmbH](https://eox.at) (Contains modified Copernicus Sentinel data 2025), via [EOX::Maps](https://maps.eox.at) | EOX's public map service, only while you have chosen Satellite | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/): non-commercial use only. Credit whenever shown, also on screenshots |
+| Names on the satellite map | Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), drawn by [EOX](https://maps.eox.at) | EOX's public map service, only while you have chosen Satellite | ODbL for the data, credit on the map |
+| Rain radar on the map (optional) | Weather data by [RainViewer](https://www.rainviewer.com/) | RainViewer's free service, without a key, only while Radar is on. Once in ten minutes it is asked for the newest picture | Free for personal, educational and small community use. Credit on the map |
+| Forecast on the map (optional) | [Weather data by Open-Meteo.com](https://open-meteo.com/) | Open-Meteo's free service, without a key, only while Forecast is on: about 60 places for the map you see, each at most once in three hours | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), free for non-commercial use |
+| OpenWeather on the map (optional) | Weather data provided by [OpenWeather](https://openweathermap.org/) | OpenWeather's map service, with your own free key, only while OpenWeather is on | [ODbL](https://opendatacommons.org/licenses/odbl/1-0/), credit on the map |
 
 ### 3D view
 
@@ -55,9 +59,9 @@ else, please keep those credits with it.
 | Parts of the program | [SQLite](https://sqlite.org), [hyper](https://hyper.rs), [tokio](https://tokio.rs), [rustls](https://github.com/rustls/rustls), [ring](https://github.com/briansmith/ring), [rusqlite](https://github.com/rusqlite/rusqlite), [jiff](https://github.com/BurntSushi/jiff), [serde](https://serde.rs), [zlib-rs](https://github.com/trifectatechfoundation/zlib-rs) and [musl](https://musl.libc.org) | Inside the program | Public domain, MIT, Apache 2.0, ISC and similar. All texts are in `/usr/share/doc/my-sky/copyright` |
 | Font | [B612](https://fonts.google.com/specimen/B612) | Included with My Sky | SIL Open Font License |
 
-You choose the optional ones during setup, and can change your mind later on the Settings page.
-Aircraft details, routes and town names are part of the recommended settings. The cleaner map
-and the sharper pictures in 3D need your own free key.
+You choose the optional ones in the Layers menu or on the Settings page, and can change your mind at any time.
+Aircraft details, routes, weather and town names are part of the recommended settings. The cleaner map,
+the sharper pictures in 3D and OpenWeather need your own free key.
 
 Airline names belong to the airlines. This project is not connected with any of them.
 

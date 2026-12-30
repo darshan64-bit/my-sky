@@ -88,8 +88,8 @@ firmly, restart the Pi and try again.
 
 ## Step 4: Optional keys
 
-The map works without any key, using [OpenStreetMap](https://www.openstreetmap.org).
-You can skip this step and add keys later.
+Everything works without a key: a street map from [OpenStreetMap](https://www.openstreetmap.org), satellite pictures, 3D, and
+rain and clouds. You can skip this step and add keys later.
 
 **Would you like a cleaner map with a proper dark version?** Get a free CARTO key:
 
@@ -107,10 +107,17 @@ detail: about 60 cm a point in many places instead of 10 m.
 4. Choose the latest end date. After that day you need a new key.
 5. Referrer: the address of your My Sky, such as `https://sky.example.com`. Only on your home network? Leave it empty.
 6. Location services: tick only **Basemaps**. Skip the items, give it a name, and copy the key.
-7. Paste it in My Sky under **Settings → Keys**. In 3D, the button at the top now says **Esri**.
+7. After the installation, paste it in My Sky under **Settings → Map & weather**. In 3D, the button at the top then says **Esri**.
 
 Without a referrer the key works on any website, so do not share it. By using it you accept
 [Esri's terms](https://www.esri.com/en-us/legal/requirements/arcgis-location-platform-agreement).
+
+**Would you like one more choice of weather on the map?** Rain from a radar and a forecast need no key. A free key adds
+OpenWeather:
+
+1. Sign up at [openweathermap.org](https://home.openweathermap.org/users/sign_up). The free plan is enough.
+2. Confirm the email that they send you.
+3. Copy the key from [your API keys](https://home.openweathermap.org/api_keys). It needs up to two hours until it works.
 
 ## Step 5: Find your location
 
@@ -180,8 +187,9 @@ One last step: open this link on your phone or computer at home, and enter the c
 1. Type the link into the browser of your phone or computer. It must use the same Wi-Fi or
    network as your Pi.
 2. Enter the code and press Open.
-3. Now you see the settings. What I recommend is on already. If you have keys from step 4, paste
-   them here. Then press **Save and start**.
+3. Now you see the settings in four groups. Types, routes, weather and town names are on already. The history and Trends
+   are off: switch them on under **Flights** if you want past flights, replays, the heatmap or charts.
+4. If you have keys from step 4, paste them under **Map & weather**. Then press **Save and start**.
 
 Until you do this, My Sky shows only the live map. It keeps no history, and it looks up no types,
 routes or town names. If that is all you want, press Cancel.
@@ -200,11 +208,14 @@ Settings page.
 
 ## Changing an answer later
 
-**On the website:** open **Settings** and enter your code. There you can change the name, the
-time zone, the code, the history, Trends, the online lookups and your keys, and hide the station
-on the map.
+**On the website:** open **Settings** and enter your code. The settings are in four groups: Station, Map & weather, Flights and
+System. Nothing changes until you press **Save**. A saved key is never shown again, but you can replace or remove it.
 
-**On the Pi:** a mistake in these could lock you out or stop the aircraft, so each has its own command:
+**In a terminal on the Pi:** `sudo my-sky-setup` shows all settings with a number. Type the number of the one you want to change.
+`sudo my-sky-setup keys` asks only for the keys.
+
+Three things can only be changed on the Pi, because a mistake could lock you out or stop the aircraft. They are in the same
+list, and each has its own command too:
 
 | Command | Changes |
 |---|---|
@@ -213,7 +224,7 @@ on the map.
 | `sudo my-sky-setup receiver` | Where the aircraft data comes from |
 
 Forgotten the code? `sudo my-sky-setup code` shows it again, and `sudo my-sky-setup code new`
-makes a new one. `sudo my-sky-setup` alone asks the three questions again. Your history and settings are kept.
+makes a new one. Your history and settings are kept.
 
 ## If something does not work
 
@@ -228,7 +239,7 @@ makes a new one. `sudo my-sky-setup` alone asks the three questions again. Your 
 | The range button says "Collecting" | Nothing is wrong. The range appears once aircraft were heard in enough directions |
 | No aircraft and no message | Wait a few minutes, then check the antenna and its cable |
 | Phones and computers cannot open the website | Run `sudo my-sky-setup network` and answer `y` |
-| There is no history and no heatmap, and aircraft have no type | They are off until you have saved the settings once. Open **Settings** and enter your code |
+| There is no history and no heatmap, and aircraft have no type | Both are off at first. Open **Settings**, enter your code, and switch them on under **Flights** |
 | The page does not open | Run `sudo journalctl -u my-sky -n 20` to see the reason |
 
 If you are still stuck, please [open an issue](https://github.com/darshan64-bit/my-sky/issues).
