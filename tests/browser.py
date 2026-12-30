@@ -352,9 +352,10 @@ def on_the_map(browser, errors):
         if under_way:
             break
     old, under_way = under_way[0], None
+    before = list(heard)
+    heard.clear()       # first: the page asks anew as soon as it wakes up, and must not get the aircraft then
     page.evaluate("jump(1500000)")
-    old.fulfill(json=heard)
-    heard.clear()
+    old.fulfill(json=before)
     try:
         page.wait_for_selector(".word", timeout=90000)
         page.wait_for_timeout(700)
