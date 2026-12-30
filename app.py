@@ -829,7 +829,9 @@ def aircraft_list():
 
         where_sql = f" WHERE {' AND '.join(where_parts)}"
 
-        total = conn.execute(
+        # The next pages bring the number along: with many flights, counting them again takes longer than reading a hundred.
+        known = request.args.get("total", "")
+        total = int(known) if offset and re.fullmatch("[0-9]{1,9}", known) else conn.execute(
             f"SELECT COUNT(*) FROM flight_sessions{where_sql}",
             where_params
         ).fetchone()[0]

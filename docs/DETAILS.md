@@ -185,7 +185,7 @@ This is what they get:
 | In 3D, only where it is night: roughly the area you are looking at, in pieces of about 100 km and more | NASA (`gibs.earthdata.nasa.gov`), for the lights of the towns, from your browser |
 | In 3D, only near the ground: the area you are looking at, in pieces of about 2 km | OpenFreeMap (`tiles.openfreemap.org`) and Source Cooperative (`data.source.coop`), for the buildings, from your browser |
 | In 3D: the area you are looking at, in squares of 2 degrees (up to about 220 km) | GitHub (`raw.githubusercontent.com`), for the runways, from your browser |
-| In 3D, only with the weather button on: places around the flight and along its path, rounded to about 1 km, and the hours of the flight | Open-Meteo (`api.open-meteo.com`), for clouds, rain and haze, from your browser |
+| In 3D, only with the weather button on: places around the flight and along its path, and the six hours that the flight is in. The places are the corners of a fixed grid, so the next aircraft nearby needs only a few new ones. Your browser keeps the answers, and asks again for hours to come after three hours | Open-Meteo (`api.open-meteo.com`), for clouds, rain and haze, from your browser |
 | Your location, rounded to about 10 km | OpenStreetMap servers (for town names), until one of them answers |
 | That a My Sky is running, at most once a week, only with the update reminder | GitHub, to see if there is a newer version. [Exactly what is sent](#the-look-for-a-new-version) |
 | Your keys for the map and for sharper pictures, if you use them | CARTO and Esri, who gave them to you |

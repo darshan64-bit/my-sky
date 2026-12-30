@@ -12,6 +12,7 @@ import sqlite3
 import sys
 import time
 from datetime import datetime
+from pathlib import Path
 
 import receiver
 import records
@@ -34,6 +35,10 @@ SAME_POSITION_SECONDS = 0.5
 
 # A position that claims to be older than this is saved with the time of now: the clock of the decoder is wrong.
 OLDEST_NEWS = 120
+# A Pi has no clock that runs without power. After a power cut it goes on from an old time until the internet tells it
+# the right one, and then this file is there. Without internet nobody waits longer than this after the start of the Pi.
+CLOCK_SET = Path("/run/systemd/timesync/synchronized")
+CLOCK_PATIENCE = 180
 # An aircraft can send a wrong position for a moment, for example when it loses GPS.
 # A jump that needs more than this speed is held back until the next one confirms it.
 FASTEST_KT = 1000
@@ -144,6 +149,16 @@ def is_doubtful(icao, position, previous, doubtful):
         return False
     doubtful[icao] = position
     return True
+
+
+def wait_for_clock():
+    """After the start of the Pi, wait until its clock is right. Flights would be saved with a wrong time otherwise."""
+    waiting = False
+    while CLOCK_SET.parent.is_dir() and not CLOCK_SET.exists() and time.monotonic() < CLOCK_PATIENCE:
+        if not waiting:
+            print("Waiting until the clock of this computer is set", flush=True)
+        waiting = True
+        time.sleep(1)
 
 
 def create_session_table(conn):
@@ -472,6 +487,7 @@ def main():
     print("ADS-B collector started")
     print(f"Reading: {receiver.location('aircraft.json')}")
     print(f"Database: {DB_FILE}")
+    wait_for_clock()
 
     conn = sqlite3.connect(DB_FILE, timeout=10)
     conn.execute("PRAGMA journal_mode=WAL")

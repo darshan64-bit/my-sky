@@ -217,6 +217,8 @@ with tempfile.TemporaryDirectory() as folder:
     same(found("find=9X12,TST12"), [two, one, one], "two ways to write it")
     same([len(found("find=" + text)) for text in ("QQ77", "%25%25", "a'b", "")], [0, 5, 5, 5], "nothing found, and strange signs are left out")
     same([flight["min_altitude_ft"] for flight in ask("sort=lowest")], [0, 300, 900, 5000, None], "the lowest first, unknown last")
+    same([browser.get("/api/aircraft?limit=2" + more).get_json()["total"] for more in ("&total=99", "&offset=2", "&offset=2&total=99", "&offset=2&total=x", "&offset=2&total=-1")],
+         [5, 5, 99, 5, 5], "the next pages take over how many flights there are")
     def way(lowest, *feet):
         moment = time.time() - 600
         conn.execute("DELETE FROM flight_sessions WHERE icao = 'way'")
@@ -250,6 +252,30 @@ same((0 <= status["cpu"] <= 100, time.monotonic() - began >= .6), (True, True), 
 
 # A position is saved with the time at which the aircraft was there, also for its flight, and never with nonsense
 same([collector.time_to_save(moment, 1000) for moment in (997.5, 1000, None, 1001, 800)], [997.5, 1000, 1000, 1000, 1000], "the time of a position")
+
+# After a power cut the clock of a Pi is wrong for a moment: nothing is saved until it is set, or for three minutes at most.
+with tempfile.TemporaryDirectory() as folder:
+    usual = collector.CLOCK_SET, collector.time.sleep, collector.time.monotonic
+    clock, looks = Path(folder) / "timesync" / "synchronized", [0]
+
+    def tick(_seconds):
+        looks[0] += 1
+        if looks[0] == 4:
+            clock.touch()
+
+    try:
+        collector.CLOCK_SET, collector.time.sleep, collector.time.monotonic = clock, tick, lambda: 20 + looks[0]
+        collector.wait_for_clock()
+        same(looks[0], 0, "a computer that sets its clock in another way")
+        clock.parent.mkdir()
+        collector.wait_for_clock()
+        same(looks[0], 4, "waits until the clock is set")
+        clock.unlink()
+        looks[0] = 10
+        collector.wait_for_clock()
+        same(looks[0], 160, "without internet it goes on after three minutes")
+    finally:
+        collector.CLOCK_SET, collector.time.sleep, collector.time.monotonic = usual
 
 
 class Enough(Exception):

@@ -105,6 +105,7 @@ button, .tabs a { transition: background-color var(--quick), color var(--quick),
 .badge.jet::before { content: ''; width: 22px; height: 22px; background: currentColor; -webkit-mask: var(--jet) center/contain no-repeat; mask: var(--jet) center/contain no-repeat; }
 main { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .view { flex: 1; min-height: 0; }
+.view.page { isolation: isolate; }
 /* The live map fills the screen, and everything else lies on it. All of it is plain and solid:
    blurred glass looks nice, but it made the map stutter. */
 body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behavior: none; }
@@ -299,8 +300,10 @@ body.on-live { height: 100vh; height: 100dvh; overflow: hidden; overscroll-behav
 .leaflet-popup-content { margin: 0; width: 290px !important; }
 .leaflet-container a.leaflet-popup-close-button { width: 32px; height: 32px; font-size: 20px; line-height: 32px; color: var(--ink-2); }
 .card-note { padding: 12px 34px 12px 14px; }
-/* Colours are changed for a whole layer at once, not for every tile: much less work for the graphics chip. */
+/* The colours of the map are changed once for every picture of it (see TintedMap). These filters are for browsers that cannot do that. */
 .leaflet-container:not(.between) .leaflet-tile-pane img.leaflet-tile { mix-blend-mode: normal; }
+.dyed canvas.leaflet-tile { width: 258px !important; height: 258px !important; }      /* see dye */
+.dyed .leaflet-tile-container { will-change: transform; }      /* sharp at every zoom, and half the work when the map moves */
 [data-theme="night"] .night-base-map-layer { filter: brightness(1.5) contrast(1.02); }
 /* OpenStreetMap has no dark map: turn the light one dark, keeping water blue. */
 .osm-day { filter: saturate(.8) contrast(.96); }
@@ -466,6 +469,9 @@ td.empty { padding: 36px 20px; white-space: normal; }
 tbody tr:last-child td { border-bottom: 0; }
 .flight:hover { background: var(--raised); }
 .flight.is-open { background: var(--blue-wash); }
+/* The flights from before, while new ones are on their way */
+#history-body { transition: opacity .15s; }
+#history-body.is-old { opacity: .45; }
 .link { padding: 0; border: 0; background: none; text-align: left; }
 .link:hover b, .link.mono:hover { text-decoration: underline; text-underline-offset: 3px; }
 .link b { font-family: var(--mono); }
@@ -478,6 +484,8 @@ tbody tr:last-child td { border-bottom: 0; }
 .more { display: flex; align-items: center; justify-content: center; gap: 16px; padding: 18px; }
 /* Replay of a flight, below its row */
 .playback > td { padding: 0; white-space: normal; }
+.pb-tail { position: absolute; left: 50%; top: 50%; width: 1px; height: 4px; margin-top: -2px; background: #d1307f; transform: scaleX(0); will-change: transform; }
+.pb-tail.pb-tail { transform-origin: 0 50%; }
 .pb { padding: 16px; background: var(--ground); }
 .pb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
 .pb-map { height: clamp(280px, 52vh, 500px); border-radius: 6px; border: 1px solid var(--line); background: var(--surface); isolation: isolate; }
@@ -605,6 +613,7 @@ tbody tr:last-child td { border-bottom: 0; }
 #airlines-list h3 { padding: 12px 18px 4px; font-size: 12px; font-weight: 400; color: var(--ink-2); }
 #airlines-list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 6px 18px; border: 0; background: none; text-align: left; font-size: 15px; }
 #airlines-list button:hover { background: var(--raised); }
+.can-skip #airlines-list button { content-visibility: auto; contain-intrinsic-size: auto 48px; }
 #airlines-list button[aria-pressed="true"] { background: var(--blue-wash); font-weight: 700; }
 #airlines-list button > em { flex: 1; min-width: 0; font-style: normal; }
 #airlines-list button > i { font-style: normal; font-size: 13px; font-weight: 400; color: var(--ink-2); }
@@ -774,6 +783,7 @@ tbody tr:last-child td { border-bottom: 0; }
     .history-table, .history-table tbody, .playback, .playback > td, .history-table tr.plain, .history-table tr.plain td { display: block; }
     .flight { display: grid; grid-template-columns: 1.55fr 1fr 1fr .85fr; column-gap: 6px; padding: 11px 12px; border-bottom: 1px solid var(--line); }
     .flight td { display: block; min-width: 0; padding: 0; border: 0; text-align: left; font-size: 13px; }
+    .can-skip .flight { content-visibility: auto; contain-intrinsic-size: auto 81px; }       /* what nobody sees costs nothing */
     .flight .c-flight { grid-area: 1 / 1 / 3 / 3; }
     .flight .c-flight .link { width: 100%; }
     .flight .c-seen, .flight .c-icao { padding-right: 48px; text-align: right; font-size: 12px; }
@@ -814,6 +824,17 @@ tbody tr:last-child td { border-bottom: 0; }
     .history-table :is(th, .flight td):nth-child(2) { display: none; }
 }
 
+/* From the second page on: columns that stay as they are, and rows that the browser leaves out while nobody sees them */
+@media (min-width: 761px) {
+    .is-long, .is-long :is(thead, tbody, .playback, .playback > td) { display: block; }
+    .is-long :is(thead tr, .flight) { display: grid; grid-template-columns: var(--columns); align-items: center; border-bottom: 1px solid var(--line); }
+    .can-skip .is-long .flight { content-visibility: auto; contain-intrinsic-size: auto 57px; }
+    .is-long .flight:last-child { border-bottom: 0; }
+    .is-long :is(th, .flight td) { border: 0; }
+    .is-long .flight .c-flight { width: auto; min-width: 0; max-width: none; }
+    .is-long .flight .c-flight .link { max-width: 100%; }
+}
+
 /* One bar at the top with the menu and the numbers, the same on every page: nothing in it moves when you go to another page.
    On the map the list stands below it on the left, and the rest is map. */
 @media (min-width: 900px), (min-width: 640px) and (orientation: landscape) {
@@ -846,8 +867,8 @@ tbody tr:last-child td { border-bottom: 0; }
     /* An opened flight takes the place of the list, so the map keeps its size */
     .has-picked .traffic { visibility: hidden; }
     .sheet-card { left: var(--side); top: var(--under); width: var(--panel); max-height: calc(100dvh - var(--under) - var(--side)); animation: none; }
-    .sheet-card > *, .on-live:not(.has-picked) .traffic > * { animation: push .26s cubic-bezier(.2,.8,.2,1); }
-    .on-live:not(.has-picked) .traffic > * { --from: -24px; }
+    .sheet-card > *, .on-live:not(.has-picked) .traffic > :is(.traffic-head, .cols, #aircraft-list, .legend) { animation: push .26s cubic-bezier(.2,.8,.2,1); }
+    .on-live:not(.has-picked) .traffic > :is(.traffic-head, .cols, #aircraft-list, .legend) { --from: -24px; }
     .back { display: flex; align-items: center; gap: 8px; width: 100%; height: 40px; padding: 0 16px; border: 0; background: var(--surface); font-size: 13px; font-weight: 700; color: var(--accent); }
     .back::before { content: ''; width: 8px; height: 8px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); transition: transform .2s; }
     .back:hover::before { transform: translateX(-3px) rotate(45deg); }
@@ -1157,6 +1178,8 @@ body:not(.on-live) > .catching, body:not(.on-live) > .word { display: none; }
 .few-steps.is-moved .blade { animation-play-state: paused; }
 @keyframes blade { from { rotate: 0deg; } to { rotate: -360deg; } }
 body:has(#three[open]) .blade { animation-play-state: paused; }
+/* 3D covers the whole page. As long as the map counts as visible, the browser copies its large canvas again for every picture. */
+body:has(#three[open]) :is(.map-wrap, .leaflet-container) { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .blade.turns { animation: none; } }
 /* ---------- 3D: what the line means ---------- */
 .three-foot .three-key { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 13px; margin: 5px 0; font-size: 12px; }
@@ -1780,42 +1803,208 @@ function altitudeColor(a) {
     return alt < 10000 ? 'var(--alt-1)' : alt < 25000 ? 'var(--alt-2)' : alt < 35000 ? 'var(--alt-3)' : 'var(--alt-4)';
 }
 
+/* ---------- Small work waits in line ---------- */
+// Map pictures, rows of a table, names: many small jobs that come at once would hold up the page for a moment that everybody sees. Here they wait,
+// and each picture of the page takes as many as fit into it: more while all is well, half as many as soon as a picture came late.
+const chores = { list: [], frame: 0, many: 3, at: 0, until: 0, long: 0, held: 0 };
+function soon(job) { chores.list.push(job); chores.frame ||= requestAnimationFrame(doChores); }
+function doChores(now) {
+    const { list } = chores, gap = chores.at && Math.min(200, now - chores.at);      // how long the last picture took, 0 after a rest
+    if (gap) chores.many = Math.max(1, Math.min(12, gap > 21 ? chores.many / 2 : chores.many + 1));
+    chores.at = now; chores.frame = 0;
+    // While the map zooms, the browser has its hands full. That takes a quarter of a second, and so long all this can wait.
+    if (!map._animatingZoom) chores.held = 0;
+    else if (now - (chores.held ||= now) < 300) { chores.frame = requestAnimationFrame(doChores); return; }
+    // Where every picture takes long anyway, each one takes more of them along. Otherwise the last ones would come seconds later there.
+    const most = Math.max(chores.many, list.length * gap / 300);
+    chores.until = performance.now() + Math.max(5, gap / 5);
+    chores.long = performance.now() + Math.max(12, gap / 2);
+    for (let n = 0; n < most && list.length && (!n || performance.now() < chores.until); n++) try { list.shift()(); } catch (error) { console.debug('Not painted:', error); }
+    if (list.length) chores.frame ||= requestAnimationFrame(doChores);
+    else chores.at = chores.held = 0;
+}
+// A long job in small steps: in between the page goes on. Somebody waits for it, so it gets most of every picture.
+// "now": all of it at once, while the browser shows nothing new anyway.
+// It ends without a result when nobody wants it any more.
+const inSteps = (job, wanted, now) => new Promise((done, failed) => {
+    const on = () => {
+        try {
+            do { const step = wanted() ? job.next() : { done: true, value: null }; if (step.done) return done(step.value); } while (now || performance.now() < chores.long);
+            soon(on);
+        } catch (error) { failed(error); }
+    };
+    if (now) on(); else soon(on);
+});
+
 /* ---------- Maps and theme ---------- */
+/* Some maps are shown in other colours than they come in: the light map of OpenStreetMap turned dark, or any map brighter. As a style over the
+   whole map (a filter) the browser would work that out again for every picture in which anything on the map moves. So every map picture
+   is coloured once, when it arrives, in a thread beside the page. Browsers that cannot do that use the style. */
+const canTint = typeof createImageBitmap === 'function' && 'filter' in CanvasRenderingContext2D.prototype && 'ImageBitmapRenderingContext' in window;
+const TINTS = {       // the contrast that comes after the brightness, and the whole of it
+    'osm-day': [1, light => `saturate(.8) contrast(.96) brightness(${light})`],
+    'osm-night': [.9, light => `invert(1) hue-rotate(180deg) brightness(${.92 * light}) contrast(.9) saturate(.55)`],
+    'night-base-map-layer': [1.02, light => `brightness(${1.5 * light}) contrast(1.02)`]
+};
+let mapLight = 1;       // how bright the map was made, see setLight
+// A map picture, unpacked beside the page. Where a filter in the home does not allow that, it comes the usual way.
+async function mapPicture(address, signal) {
+    if (!(mapPicture.refused > 2)) try {
+        const answer = await fetch(address, { signal });
+        if (!answer.ok) throw new Error('Map picture: ' + answer.status);
+        return await answer.blob();
+    } catch (error) { if (!(error instanceof TypeError)) throw error; }
+    const picture = new Image();
+    picture.src = address;
+    await picture.decode();
+    mapPicture.refused = (mapPicture.refused || 0) + 1;
+    return picture;
+}
+// Every map picture gets two points more on the right and below. They lie under its neighbours, so that no gap can show between them.
+function dye(pen, picture, colours) {
+    const { width, height } = picture;
+    pen.filter = colours;
+    pen.drawImage(picture, 0, 0, 256, 256);
+    pen.drawImage(picture, width - 1, 0, 1, height, 256, 0, 2, 256);
+    pen.drawImage(picture, 0, height - 1, width, 1, 0, 256, 256, 2);
+    pen.drawImage(picture, width - 1, height - 1, 1, 1, 256, 256, 2, 2);
+}
+// The thread beside the page: it unpacks a map picture, colours it and gives it back.
+const DESK = `${dye}
+const sheet = new OffscreenCanvas(258, 258), pen = sheet.getContext('2d', { alpha: false, willReadFrequently: true });
+if (!('filter' in pen)) throw new Error('No filter');
+onmessage = async ({ data: [number, picture, colours] }) => {
+    try {
+        const plain = await createImageBitmap(picture);
+        dye(pen, plain, colours);
+        plain.close();
+        const done = sheet.transferToImageBitmap();
+        postMessage([number, done], [done]);
+    } catch (error) { postMessage([number]); }
+};`;
+const desk = { thread: null, shut: typeof OffscreenCanvas !== 'function', asked: new Map(), count: 0, sheet: null };
+// Where a browser does not allow such a thread, the page does the same itself.
+async function colourHere(picture, colours) {
+    const plain = await createImageBitmap(picture), sheet = desk.sheet ||= Object.assign(document.createElement('canvas'), { width: 258, height: 258 }), pen = sheet.getContext('2d', { alpha: false });
+    dye(pen, plain, colours);
+    plain.close();
+    return createImageBitmap(sheet);
+}
+function openDesk() {
+    if (!desk.thread && !desk.shut) try {
+        desk.thread = new Worker(URL.createObjectURL(new Blob([DESK], { type: 'text/javascript' })));
+        desk.thread.onmessage = ({ data: [number, done] }) => { const one = desk.asked.get(number); desk.asked.delete(number); if (done) one.take(done); else one.here(); };
+        desk.thread.onerror = event => { event.preventDefault(); desk.shut = true; desk.asked.forEach(one => one.here()); desk.asked.clear(); };
+    } catch (_) { desk.shut = true; }
+}
+function coloured(picture, colours) {
+    if (!desk.thread || desk.shut || !(picture instanceof Blob)) return colourHere(picture, colours);
+    return new Promise((take, failed) => {
+        desk.asked.set(++desk.count, { take, here: () => colourHere(picture, colours).then(take, failed) });
+        desk.thread.postMessage([desk.count, picture, colours]);
+    });
+}
+const TintedMap = L.TileLayer.extend({
+    initialize(address, options) {
+        L.TileLayer.prototype.initialize.call(this, address, options);
+        openDesk();       // it is ready when the first pictures arrive
+        this.lit = mapLight;
+        this.on('tileunload tileabort', ({ tile }) => tile.stop.abort());
+    },
+    colours() { return TINTS[this.options.tint][1](this.lit); },
+    createTile(coords, done) {
+        const tile = document.createElement('canvas'), { signal } = tile.stop = new AbortController();
+        tile.width = tile.height = 258;
+        tile.style.zIndex = coords.x + coords.y;       // over the edges of the ones on the left and above
+        const failed = error => { tile.complete = true; if (!signal.aborted) done(error, tile); };
+        const colour = async () => {
+            const colours = this.colours(), picture = await coloured(tile.source, colours);
+            const show = () => {
+                if (signal.aborted) return picture.close();
+                if (colours === this.colours()) this.put(tile, picture, colours);
+                else { picture.close(); if (tile.colours !== this.colours()) return colour().catch(failed); }      // the colours have changed since it was asked for
+                tile.complete = true;
+                done(null, tile);
+            };
+            if (this.hurry) show(); else soon(show);
+        };
+        mapPicture(this.getTileUrl(coords), signal).then(source => { tile.source = source; return colour(); }).catch(failed);
+        return tile;
+    },
+    put(tile, picture, colours) {
+        tile.getContext('bitmaprenderer', { alpha: false }).transferFromImageBitmap(picture);
+        tile.colours = colours;
+    },
+    // Other colours for the pictures that are there, all at the same moment.
+    async recolour(tint = this.options.tint) {
+        const own = this.own = {}, light = mapLight, colours = TINTS[tint][1](light), here = () => Object.values(this._tiles || {}).map(({ el }) => el).filter(tile => tile.source), tiles = here();
+        const pictures = await Promise.all(tiles.map(({ source }) => coloured(source, colours).catch(() => null)));
+        if (this.own !== own) return pictures.forEach(picture => picture?.close());
+        this.options.tint = tint; this.lit = light;
+        tiles.forEach((tile, i) => { if (pictures[i]) this.put(tile, pictures[i], colours); });
+        if (this._container) this._container.style.filter = '';
+        if (light !== mapLight) this.relight();       // somebody still pulls the slider
+        // One that arrived in the meantime still has the old colours.
+        if (here().some(tile => !tiles.includes(tile))) return this.recolour(tint);
+    },
+    // While somebody pulls the slider for the brightness, a style over the whole map shows how it will be.
+    relight() {
+        const more = mapLight / this.lit, contrast = TINTS[this.options.tint][0], then = contrast + (1 - contrast) * more;
+        if (this._container) this._container.style.filter = `brightness(${more / then}) contrast(${then})`;
+        clearTimeout(this.waits);
+        this.waits = setTimeout(() => this.recolour(), 300);
+    }
+});
+const themedLayer = (name, address, options) => canTint && TINTS[name] ? new TintedMap(address, { ...options, tint: name, className: 'dyed' }) : L.tileLayer(address, { ...options, className: name });
 function baseLayer(night) {
     // Without a CARTO key: the standard OpenStreetMap map, made dark at night.
-    if (!CARTO_KEY) return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    if (!CARTO_KEY) return themedLayer(night ? 'osm-night' : 'osm-day', 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-        className: night ? 'osm-night' : 'osm-day'
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     });
-    return L.tileLayer(`https://basemaps.cartocdn.com/rastertiles/${night ? 'dark_all' : 'voyager'}/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_KEY)}`, {
+    return themedLayer(night ? 'night-base-map-layer' : 'day-base-map-layer', `https://basemaps.cartocdn.com/rastertiles/${night ? 'dark_all' : 'voyager'}/{z}/{x}/{y}.png?key=${encodeURIComponent(CARTO_KEY)}`, {
         maxZoom: 18,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attribution">CARTO</a>',
-        className: night ? 'night-base-map-layer' : 'day-base-map-layer'
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attribution">CARTO</a>'
     });
 }
 const themedMaps = new Set();
 // Give a map the base layer of the current theme, and keep it in step.
 function addThemedBase(target) { target.__base = null; themedMaps.add(target); paintBase(target); }
-// Swap a map's base layer when the theme changes.
-function paintBase(target) {
-    const night = window.isNightNow();
-    if (target.__base && target.__night === night) return;
-    const next = baseLayer(night).addTo(target);
-    if (target.__base) target.removeLayer(target.__base);
-    target.__base = next; target.__night = night;
+const atMost = (ms, job) => Promise.race([job, new Promise(done => setTimeout(done, ms))]);
+// Swap a map's base layer when the theme changes. It is shown when all of it is there, but nobody waits longer than a quarter of a second.
+async function paintBase(target) {
+    const night = window.isNightNow(), old = target.__base;
+    if (old && target.__night === night) return;
+    target.__night = night;
+    // OpenStreetMap is the same map by day and by night, in other colours.
+    if (!CARTO_KEY && old?.recolour) return old.recolour(night ? 'osm-night' : 'osm-day');
+    const next = target.__base = baseLayer(night);
+    if (!old) return next.addTo(target);
+    const there = new Promise(done => next.once('load', done));
+    next.hurry = true; target._fadeAnimated = false;
+    next.addTo(target);
+    next.getContainer().style.visibility = 'hidden';
+    await atMost(250, there);
+    next.hurry = false; target._fadeAnimated = target.options.fadeAnimation && L.Browser.any3d;
+    if (next.getContainer()) next.getContainer().style.visibility = '';
+    target.removeLayer(old);
 }
-// Apply day or night to the page and every map.
+// Apply day or night to the page and every map. Asked every minute, because evening comes by itself: then there is mostly nothing to do.
+let themeNow = '';
 function applyTheme() {
-    document.documentElement.dataset.theme = window.isNightNow() ? 'night' : 'day';
-    cssVars.clear();
+    const theme = window.isNightNow() ? 'night' : 'day';
     document.querySelectorAll('#theme button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === window.mapThemeMode)));
-    themedMaps.forEach(paintBase);
+    if (theme === themeNow) return;
+    document.documentElement.dataset.theme = themeNow = theme;
+    cssVars.clear();
     setLight();
+    const maps = [...themedMaps].map(paintBase);
     restyleCoverage();
     if (skies.sheet && skies.night !== window.isNightNow()) paintSkies();
-    if (heat.sheet && heat.night !== window.isNightNow()) { showHeat(); paintHeatKey(); }
+    if ((heat.sheet || heat.job) && heat.night !== window.isNightNow()) { showHeat(false, true); paintHeatKey(); }
     drawTrail();
+    if (crowd.look) paintCrowd(); else drawCrowd();
+    return atMost(250, Promise.all(maps));       // the new colours are shown as soon as the map has them too
 }
 const cssVars = new Map();    // colours of the theme, looked up once
 const cssVar = name => {
@@ -1890,7 +2079,7 @@ function enableTrackpad(target) {
 function scaleWithZoom(target) {
     const apply = zoom => {
         const scale = Math.max(.2, Math.min(1.15, Math.pow(2, (zoom - 9) * .55)));
-        target.getContainer().style.setProperty('--zoom-scale', scale.toFixed(3));
+        target.getPane('markerPane').style.setProperty('--zoom-scale', scale.toFixed(3));
         target.getContainer().classList.toggle('zoomed-out', zoom < 7);
     };
     let at = target.getZoom();
@@ -1934,11 +2123,11 @@ function setLight(percent) {
     else { try { percent = Number(localStorage.getItem(name)); } catch (_) { /* private mode */ } }
     if (!(percent >= 30 && percent <= 170)) percent = 100;
     document.documentElement.toggleAttribute('data-lit', percent !== 100);
-    document.documentElement.style.setProperty('--map-light', percent / 100);
+    document.documentElement.style.setProperty('--map-light', mapLight = percent / 100);
     $('map-light').value = percent;
     $('light-now').textContent = percent + ' %';
 }
-$('map-light').addEventListener('input', event => setLight(Number(event.target.value)));
+$('map-light').addEventListener('input', event => { setLight(Number(event.target.value)); themedMaps.forEach(({ __base: base }) => base?.relight?.()); });
 
 /* ---------- The range: the area covered in the days that are kept ---------- */
 const TEN_MINUTES = 10 * 60 * 1000;
@@ -2051,6 +2240,7 @@ async function askSkies() {
         if (got.length !== places.length) throw new Error('Weather: not complete');
         // Rain is the sum of the hour before the time it is given for.
         [...missing.keys()].forEach((key, k) => { const { cloud_cover: cloud, precipitation: rain } = got[k].hourly; skies.known.set(key, { hour, cloud: cloud.map(v => v ?? 0), rain: rain.map(v => v ?? 0) }); });
+        skies.version = (skies.version || 0) + 1;
         for (const [key, one] of skies.known) if (!skyFits(one)) skies.known.delete(key);
         try { localStorage.setItem('skies', JSON.stringify([...skies.known].slice(-600))); } catch (_) { /* full or private */ }
         skySays('');
@@ -2069,43 +2259,51 @@ async function askSkies() {
 // A smooth line through four values, never beyond the two in the middle.
 const smoothly = (a, b, c, d, t) => between(Math.min(b, c), b + .5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a))), Math.max(b, c));
 function paintSkies() {
-    const { step, left, bottom, top, wide, high } = skyGrid(), part = Date.now() / HOUR % 1, clouds = new Float32Array(wide * high), rains = new Float32Array(wide * high);
+    const { step, left, bottom, top, wide, high } = skyGrid(), night = skies.night = window.isNightNow();
+    // After a small move of the map all of it is still there.
+    const key = [step, left, bottom, wide, high, night, skies.version, Math.floor(Date.now() / TEN_MINUTES)].join();
+    if (skies.sheet && skies.painted === key) return;
+    const part = Date.now() / HOUR % 1, clouds = new Float32Array(wide * high), rains = new Float32Array(wide * high);
     for (let j = 0, k = 0; j < high; j++) for (let i = 0; i < wide; i++, k++) {
         const one = skies.known.get(skyKey(step, left + i, bottom + j));
         if (!skyFits(one)) return;      // still on its way: what is painted stays until then
         const h = between(0, Math.floor(Date.now() / HOUR) - one.hour, one.cloud.length - 2);
         clouds[k] = one.cloud[h] + (one.cloud[h + 1] - one.cloud[h]) * part; rains[k] = Math.sqrt(one.rain[h + 1]);
     }
-    const night = skies.night = window.isNightNow(), size = Math.min(24, Math.floor(360 / Math.max(wide, high))), across = (wide - 1) * size, low = Math.max(-85, bottom * step), up = Math.min(85, top * step);
+    const size = Math.min(24, Math.floor(360 / Math.max(wide, high))), across = (wide - 1) * size, low = Math.max(-85, bottom * step), up = Math.min(85, top * step);
     const south = northOf(low), north = northOf(up), down = Math.max(2, Math.round((north - south) / (step * Math.PI / 180) * size)), picture = new ImageData(across, down), dots = picture.data;
-    const colour = night ? [206, 216, 226] : [92, 108, 124], most = night ? .42 : .36, rows = [new Float32Array(across * high), new Float32Array(across * high)];
+    const [red, green, blue] = night ? [206, 216, 226] : [92, 108, 124], most = night ? .42 : .36;
+    // The colour of rain, by its root from 0 to 4: red, green, blue, and how much of the map it covers. Worked out once.
+    const shades = skies.shades ||= Float32Array.from({ length: 4 * 1025 }, (_, at) => {
+        const rain = ((at >> 2) / 256) ** 2, above = RAIN.findIndex(([much]) => much >= rain), n = above < 0 ? RAIN.length - 1 : Math.max(1, above), from = RAIN[n - 1], to = RAIN[n], k = at % 4 + 1;
+        return from[k] + (to[k] - from[k]) * between(0, (rain - from[0]) / (to[0] - from[0]), 1);
+    });
     // First along every row of the grid, then between the rows.
-    [clouds, rains].forEach((field, n) => { for (let j = 0; j < high; j++) for (let x = 0; x < across; x++) {
-        const u = (x + .5) / size, i = Math.floor(u), at = k => field[j * wide + between(0, k, wide - 1)];
-        rows[n][j * across + x] = smoothly(at(i - 1), at(i), at(i + 1), at(i + 2), u - i);
-    } });
+    const [dry, wet] = [clouds, rains].map(field => {
+        const rows = new Float32Array(across * high);
+        for (let x = 0; x < across; x++) {
+            const u = (x + .5) / size, b = Math.floor(u), t = u - b, a = Math.max(0, b - 1), c = b + 1, d = Math.min(wide - 1, b + 2);
+            for (let j = 0, line = 0; j < high; j++, line += wide) rows[j * across + x] = smoothly(field[line + a], field[line + b], field[line + c], field[line + d], t);
+        }
+        return rows;
+    });
     for (let y = 0, at = 0; y < down; y++) {
-        const lat = Math.atan(Math.sinh(north - (y + .5) / down * (north - south))) * 180 / Math.PI, v = between(0, lat / step - bottom, high - 1.001), j = Math.floor(v), t = v - j, line = k => between(0, j + k, high - 1) * across;
-        const [a, b, c, d] = [line(-1), line(0), line(1), line(2)];
+        const lat = Math.atan(Math.sinh(north - (y + .5) / down * (north - south))) * 180 / Math.PI, v = between(0, lat / step - bottom, high - 1.001), j = Math.floor(v), t = v - j;
+        const a = Math.max(0, j - 1) * across, b = j * across, c = (j + 1) * across, d = Math.min(high - 1, j + 2) * across;
         for (let x = 0; x < across; x++, at += 4) {
-            const [cloud, root] = rows.map(row => smoothly(row[a + x], row[b + x], row[c + x], row[d + x], t)), rain = root * root;
-            const thick = between(0, (cloud - 12) / 88, 1), grey = most * thick * (.55 + .45 * thick);
-            let red = colour[0], green = colour[1], blue = colour[2], solid = grey;
-            if (rain > RAIN[0][0]) {
-                const n = Math.max(1, RAIN.findIndex(([much]) => much >= rain) === -1 ? RAIN.length - 1 : RAIN.findIndex(([much]) => much >= rain)), from = RAIN[n - 1], to = RAIN[n], s = between(0, (rain - from[0]) / (to[0] - from[0]), 1);
-                const [r, g, b_, cover] = [1, 2, 3, 4].map(k => from[k] + (to[k] - from[k]) * s);
-                solid = cover + grey * (1 - cover);
-                [red, green, blue] = [[r, red], [g, green], [b_, blue]].map(([wet, dry]) => (wet * cover + dry * grey * (1 - cover)) / solid);
-            }
-            dots[at] = red; dots[at + 1] = green; dots[at + 2] = blue; dots[at + 3] = solid * 255;
+            const thick = between(0, (smoothly(dry[a + x], dry[b + x], dry[c + x], dry[d + x], t) - 12) / 88, 1), shade = 4 * Math.min(1024, Math.round(256 * smoothly(wet[a + x], wet[b + x], wet[c + x], wet[d + x], t)));
+            const cover = shades[shade + 3], grey = most * thick * (.55 + .45 * thick) * (1 - cover), solid = cover + grey;
+            if (!solid) continue;
+            dots[at] = (shades[shade] * cover + red * grey) / solid; dots[at + 1] = (shades[shade + 1] * cover + green * grey) / solid; dots[at + 2] = (shades[shade + 2] * cover + blue * grey) / solid;
+            dots[at + 3] = solid * 255;
         }
     }
-    const canvas = document.createElement('canvas'), old = skies.sheet;
+    const canvas = skies.canvas ||= document.createElement('canvas'), where = [[low, left * step], [up, (left + wide - 1) * step]];
     canvas.width = across; canvas.height = down; canvas.getContext('2d').putImageData(picture, 0, 0);
-    skies.sheet = L.imageOverlay(canvas.toDataURL(), [[low, left * step], [up, (left + wide - 1) * step]], { pane: 'weatherCloudPane', className: old ? '' : 'weather-layer', interactive: false,
-        attribution: 'Weather: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)' });
-    if (old) skies.sheet.once('load', () => map.removeLayer(old));
-    skies.sheet.addTo(map);
+    if (skies.sheet) skies.sheet.setBounds(where);
+    else skies.sheet = L.svgOverlay(canvas, where, { pane: 'weatherCloudPane', className: 'weather-layer', interactive: false,       // it takes any element, not only an SVG
+        attribution: 'Weather: <a href="https://open-meteo.com/">Open-Meteo.com</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>)' }).addTo(map);
+    skies.painted = key;
 }
 // Also called every ten minutes, for as long as it is switched on.
 function refreshWeather() {
@@ -2149,45 +2347,62 @@ function soften(field, wide, high, reach, rounds) {
     }
     return from;
 }
-function paintHeat() {
-    const { width, height, squares } = heat.data, wide = width + 2 * HEAT_EDGE, high = height + 2 * HEAT_EDGE, size = wide * high, night = heat.night;
-    const flights = bands => {
+// In small steps (see inSteps). What was worked out once is kept with the data: another altitude, or the evening, only puts the colours together again.
+function* paintHeat() {
+    const { width, height, squares } = heat.data, lit = heat.data.lit ||= new Map(), wide = width + 2 * HEAT_EDGE, high = height + 2 * HEAT_EDGE, size = wide * high, { night, mode } = heat;
+    function* flights(bands) {
         const sum = new Float32Array(size);
-        for (const band of bands) for (let row = 0, from = band * width * height; row < height; row++) {
-            for (let i = 0, to = (row + HEAT_EDGE) * wide + HEAT_EDGE; i < width; i++) sum[to++] += HEAT_COUNT[squares[from++]];
+        for (const band of bands) {
+            for (let row = 0, from = band * width * height; row < height; row++) {
+                for (let i = 0, to = (row + HEAT_EDGE) * wide + HEAT_EDGE; i < width; i++) sum[to++] += HEAT_COUNT[squares[from++]];
+            }
+            yield;
         }
         return soften(sum, wide, high, 1, 1);
-    };
-    const all = flights([0, 1, 2, 3]), used = all.filter(v => v > .3).sort();
-    heat.most = Math.max(10, used[Math.floor(used.length * .996)] || 0);
+    }
     // Twice as many flights are always the same step brighter, so a single one can still be seen beside the busiest airway.
     // Around everything lies a soft glow.
-    const scale = 1 / Math.log1p(heat.most), light = field => {
-        const own = field.map(v => Math.min(1, Math.log1p(v) * scale)), glow = soften(own, wide, high, 3, 2);
-        return own.map((v, i) => Math.min(1, v + glow[i] * .5 * (1 - v)));
-    };
+    function* light(name, field) {
+        const scale = 1 / Math.log1p(heat.data.most), own = field.map(v => Math.min(1, Math.log1p(v) * scale));
+        yield;
+        const glow = soften(own, wide, high, 3, 2);
+        yield;
+        lit.set(name, own.map((v, i) => Math.min(1, v + glow[i] * .5 * (1 - v))));
+        yield;
+    }
+    if (!lit.has('all')) {
+        const all = yield* flights([0, 1, 2, 3]);
+        yield;
+        const used = all.filter(v => v > .3).sort();
+        heat.data.most = Math.max(10, used[Math.floor(used.length * .996)] || 0);
+        yield;
+        yield* light('all', all);
+    }
+    heat.most = heat.data.most;
     const picture = new ImageData(wide, high), dots = picture.data;
-    if (heat.mode === 'traffic') {
+    if (mode === 'traffic') {
         const stops = HEAT_COLOURS[night ? 'night' : 'day'], ramp = new Uint8ClampedArray(1024);
         for (let n = 0; n < 256; n++) {
             const at = n / 255 * (stops.length - 1), low = Math.min(stops.length - 2, Math.floor(at));
             stops[low].forEach((v, i) => { ramp[n * 4 + i] = (v + (stops[low + 1][i] - v) * (at - low)) * (i > 2 ? 255 : 1); });
         }
-        light(all).forEach((v, i) => { const n = Math.round(v * 255) * 4; for (let k = 0; k < 4; k++) dots[i * 4 + k] = ramp[n + k]; });
+        lit.get('all').forEach((v, i) => { const n = Math.round(v * 255) * 4; for (let k = 0; k < 4; k++) dots[i * 4 + k] = ramp[n + k]; });
     } else {
         // The colours lie over each other like light on the dark map, and like ink on the light one. The strongest wins.
         const clear = new Float32Array(size).fill(1), whole = new Float32Array(size), bright = new Float32Array(size), sum = new Float32Array(3 * size);
-        HEAT_BANDS.forEach(([name], band) => {
-            if (heat.without.has(band)) return;
+        for (const [band, [name]] of HEAT_BANDS.entries()) {
+            if (heat.without.has(band)) continue;
+            if (!lit.has(band)) yield* light(band, yield* flights([band]));
             const plain = cssVar(name).match(/\w\w/g).map(v => parseInt(v, 16)), grey = (plain[0] + plain[1] + plain[2]) / 3;
             const colour = plain.map(v => grey + (v - grey) * (night ? 1.45 : 1.15));
-            light(flights([band])).forEach((v, i) => {
+            lit.get(band).forEach((v, i) => {
                 if (!v) return;
                 const part = v * v * v;
                 clear[i] *= 1 - .96 * v; whole[i] += part; bright[i] = Math.max(bright[i], v);
                 for (let k = 0; k < 3; k++) sum[i * 3 + k] += colour[k] * part;
             });
-        });
+            yield;
+        }
         for (let i = 0; i < size; i++) {
             if (!whole[i]) continue;
             const deep = (night ? .8 + .25 * bright[i] : 1.1 - .36 * bright[i]) / whole[i], shine = night ? Math.max(0, bright[i] - .72) * 1.5 : 0;
@@ -2195,6 +2410,7 @@ function paintHeat() {
             dots[i * 4 + 3] = 255 * (1 - clear[i]);
         }
     }
+    yield;
     const small = document.createElement('canvas'), canvas = document.createElement('canvas');
     small.width = wide; small.height = high;
     small.getContext('2d').putImageData(picture, 0, 0);
@@ -2215,9 +2431,12 @@ const HeatSheet = L.Layer.extend({
     // From close by a square is as large as a village: there the map comes through again.
     put(at, zoom) { L.DomUtil.setTransform(this.canvas, at, 256 * 2 ** zoom / this.around); this.getPane('heatPane').style.opacity = Math.max(.4, Math.min(1, 1 - (zoom - 9.5) * .2)); }
 });
-function showHeat(unfold) {
+async function showHeat(unfold, now) {
     heat.night = window.isNightNow();
-    const { left, top, around } = heat.data, canvas = paintHeat(), x = left - HEAT_EDGE, y = top - HEAT_EDGE, turn = 2 * Math.PI, old = heat.sheet;
+    const { left, top, around } = heat.data, job = heat.job = paintHeat(), canvas = await inSteps(job, () => heat.job === job, now);
+    if (!canvas) return;        // something newer is on its way
+    heat.job = null;
+    const x = left - HEAT_EDGE, y = top - HEAT_EDGE, turn = 2 * Math.PI, old = heat.sheet;
     canvas.className = 'heat leaflet-zoom-animated';
     if (unfold && !calm.matches) {
         // From the station outwards, or from the middle of the picture
@@ -2233,6 +2452,7 @@ function showHeat(unfold) {
     fillCoverage();
 }
 function dropHeat() {
+    heat.job = null;
     if (heat.sheet) map.removeLayer(heat.sheet);
     heat.sheet = null;
     map.getContainer().classList.remove('has-heat');
@@ -2267,8 +2487,12 @@ async function updateHeat(unfold) {
         catch (error) { console.debug('Heatmap failed:', error); }
         finally { heat.busy = false; }
         if (!heat.mode) return;
-    } else await new Promise(done => setTimeout(done, 20));       // the pressed button first, then the work
-    if (heat.data?.available) { showHeat(unfold); return paintHeatKey(); }
+    } else { await new Promise(done => setTimeout(done, 20)); if (!heat.mode) return; }     // the pressed button first, then the work
+    if (heat.data?.available) {
+        if (heat.mode === 'altitude' || heat.data.most) { heat.most = heat.data.most; paintHeatKey(); }      // what is known can be read at once
+        await showHeat(unfold);
+        return paintHeatKey();
+    }
     const soon = heat.data?.why === 'soon';
     paintHeatKey(soon ? 'The Pi is drawing it. One moment…' : heat.data ? 'No flights yet. Please look again in an hour.' : 'It could not be loaded. Please try again.');
     if (soon) heat.timer = setTimeout(updateHeat, 3000, true);
@@ -2683,7 +2907,7 @@ function slideSheet() {
     panel.style.transform = flat ? '' : picked ? 'translate3d(0, 102%, 0)' : `translate3d(0, ${edge.full - shown}px, 0)`;
     credits.style.transform = !narrow.matches ? '' : `translate3d(0, ${-(picked ? innerHeight - edge.card : alone() ? 0 : Math.min(shown, mid))}px, 0)`;
 }
-const setVar = (name, value) => { const root = document.documentElement.style; if (root.getPropertyValue(name) !== value) root.setProperty(name, value); };
+const setVar = ({ style }, name, value) => { if (style.getPropertyValue(name) !== value) style.setProperty(name, value); };
 function placeFloor() {
     document.body.classList.toggle('thin', Boolean(picked) && narrow.matches && !alone());
     edge.head = bar.getBoundingClientRect().bottom;             // 0 when the map fills the screen
@@ -2693,8 +2917,8 @@ function placeFloor() {
     edge.side = panel.offsetLeft + panel.offsetWidth;
     edge.tools = tools.offsetTop + tools.offsetHeight;
     edge.foot = picked ? edge.card + $('sheet').offsetHeight : panel.offsetTop + panel.offsetHeight;
-    setVar('--head', edge.head + 'px');
-    setVar('--rest', edge.rest + 'px');
+    setVar($('problems'), '--head', edge.head + 'px');
+    setVar(tools, '--rest', edge.rest + 'px');
     // On a very small screen an opened card may need the place of the buttons: then only "Look up" stays.
     document.body.classList.toggle('crowded', narrow.matches && Boolean(picked) && !alone() && edge.rest + 10 + 126 > edge.card - 4);
     slideSheet();
@@ -2704,7 +2928,7 @@ function setStop(name) {
     const at = stops();
     stop = name; shown = at[name]; mid = at.mid; edge.full = at.full;
     document.body.dataset.stop = name;
-    setVar('--full', at.full + 'px');
+    setVar(panel, '--full', at.full + 'px');
     if (name !== 'full') list.scrollTop = 0;
     slideSheet();
 }
@@ -2853,7 +3077,7 @@ function centreStation() {
 // Every aircraft stands at its true compass direction. Its height above the horizon is true as well,
 // but the scale is stretched near the horizon, because most aircraft are far away and low in the sky.
 // The sun, the moon and the bright stars stand where they really are now. Nothing is downloaded for it.
-const skyView = { on: false, yaw: 0, goal: null, spin: 0, frame: 0, hits: [], box: null, last: 0, held: false, bodies: null, drawn: 0, moving: true, mine: false };
+const skyView = { on: false, yaw: 0, goal: null, spin: 0, frame: 0, hits: [], box: null, last: 0, held: false, bodies: null, drawn: 0, wait: 30, spare: 5, moving: true, mine: false };
 const SKY_COLOURS = [   // height of the sun, top of the sky, middle, horizon
     [-18, [4, 8, 20], [9, 17, 36], [22, 34, 60]], [-8, [10, 18, 44], [38, 42, 84], [142, 84, 92]], [-1, [28, 48, 96], [128, 104, 138], [250, 158, 96]],
     [6, [44, 96, 168], [128, 170, 206], [250, 214, 168]], [20, [30, 98, 184], [92, 158, 220], [190, 222, 242]]];
@@ -2917,9 +3141,10 @@ function skySpot(plane) {
     const x = plane.km * Math.sin(toward), y = plane.km * Math.cos(toward), vx = speed ? speed * Math.sin(track) : 0, vy = speed ? speed * Math.cos(track) : 0;
     const high = ground ? 0 : (Number(a.alt_baro) || Number(a.alt_geom) || 0) * .0003048, now = lookAt(x, y, high), trail = [];
     for (let t = 4; t <= 88; t += 4) {
-        const at = lookAt(x - vx * t, y - vy * t, high), turn = turnBy(at.az, now.az);
-        if (trail.length && Math.abs(turn) > 150) break;       // it flew right over the station
-        trail.push([turn, at.el]);
+        const at = lookAt(x - vx * t, y - vy * t, high), turn = turnBy(at.az, now.az), last = trail[trail.length - 1];
+        if (last && Math.abs(turn) > 150) break;       // it flew right over the station
+        // Far away these places are so close together that a few of them are enough.
+        if (!last || t === 88 || Math.hypot(turn - last[0], 3 * (at.el - last[1])) > 1.2) trail.push([turn, at.el]);
     }
     return { at: plane.at, x, y, vx, vy, high, ground, moving, trail };
 }
@@ -2931,11 +3156,11 @@ function skyBox(w, h) {
 }
 function drawSky(now) {
     skyView.frame = 0;
-    if (!skyView.on || document.hidden || !document.body.classList.contains('on-live')) return;
+    if (!skyView.on || document.hidden || covered() || !document.body.classList.contains('on-live')) return;
     skyView.frame = requestAnimationFrame(drawSky);
-    // While nobody turns it, aircraft and stars move by less than a dot between two pictures: 30 a second are enough, and save the battery.
-    if (!skyView.moving && !skyView.held && skyView.goal == null && !sheetHeld && now - skyView.drawn < 30) return;
-    skyView.drawn = now;
+    // While nobody turns it, the next picture is due when something has moved by a quarter of a dot. That saves the battery.
+    if (!skyView.moving && !skyView.held && skyView.goal == null && !sheetHeld && now - skyView.drawn < skyView.wait) return;
+    skyView.drawn = now; skyView.spare = 5;         // milliseconds for new pictures
     const canvas = $('sky-canvas'), w = skyView.w, h = skyView.h, ratio = Math.min(2, devicePixelRatio || 1);
     if (!w || !h) return;
     const want = skyBox(w, h), box = skyView.box = skyView.box || { ...want };
@@ -3003,26 +3228,13 @@ function drawSky(now) {
         pen.beginPath(); pen.arc(0, 0, size, -Math.PI / 2, Math.PI / 2); pen.ellipse(0, 0, Math.abs(bulge), size, 0, Math.PI / 2, -Math.PI / 2, bulge > 0); pen.fill(); pen.restore();
     }
     // Lines of equal height. They carry the real angle, so the stretched scale is no secret.
-    for (const el of [5, 20, 45]) {
-        const y = yOf(el);
-        pen.strokeStyle = 'rgba(255,255,255,.14)'; pen.lineWidth = 1; pen.setLineDash([2, 7]); pen.beginPath(); pen.moveTo(box.left + 28, y); pen.lineTo(w, y); pen.stroke(); pen.setLineDash([]);
-    }
-    // Two rows of hills, only for looks, and the compass on the ground.
-    const land = (height, seed, colour) => {
-        pen.fillStyle = colour; pen.beginPath(); pen.moveTo(0, box.low + 1);
-        for (let x = 0; x <= w + 6; x += 6) {
-            const a = (skyView.yaw + (x - box.x) / perDegree) * Math.PI / 180;
-            pen.lineTo(x, box.low - height * (.5 + .22 * Math.sin(a * 5 + seed) + .16 * Math.sin(a * 11 + seed * 2) + .1 * Math.sin(a * 23 + seed)));
-        }
-        pen.lineTo(w + 6, box.low + 1); pen.fill();
-    };
-    land(17, 2, ground(low, .5)); land(8, 5, ground(low, .2));
-    pen.textAlign = 'center'; pen.textBaseline = 'middle';
-    for (let az = 0; az < 360; az += 15) {
-        const x = xOf(az), name = az % 45 ? '' : COMPASS[az / 45];
-        if (x < -20 || x > w + 20) continue;
-        pen.fillStyle = name ? '#fff' : 'rgba(255,255,255,.5)'; pen.fillRect(x - .5, box.low + 7, 1, name ? 7 : 4);
-        if (name) { pen.font = `700 ${name.length > 1 ? 11 : 14}px "B612", sans-serif`; pen.fillText(name, x, box.low + 24); }
+    const line = picture(`line${w}|${ratio}`, w, 1, ratio, pen => { pen.lineCap = 'round'; pen.strokeStyle = 'rgba(255,255,255,.14)'; pen.setLineDash([2, 7]); pen.beginPath(); pen.moveTo(0, .5); pen.lineTo(w, .5); pen.stroke(); });
+    const from = Math.max(0, box.left + 28), much = w - from;
+    if (much > 0) for (const el of [5, 20, 45]) pen.drawImage(line, 0, 0, much * ratio, line.height, from, yOf(el) - .5, much, 1);
+    // The hills, and the compass on the ground.
+    for (let piece = 0; piece < 8; piece++) {
+        const x = xOf(45 * piece);
+        if (Math.abs(x - w / 2) < w / 2 + 22.5 * perDegree + 2) { const land = landOf(piece, perDegree, low, ratio); place(land, x, box.low - HILLS + land.high / 2); }
     }
 
     // The aircraft: far ones first, so that near ones are on top.
@@ -3035,6 +3247,7 @@ function drawSky(now) {
     }
     all.sort((p, q) => (p.hex === picked) - (q.hex === picked) || q.far - p.far);
     skyView.hits = [];
+    let quickest = 0;
     for (const p of all) {
         // Small corrections of the position are smoothed.
         const seen = p.plane.sky = p.plane.sky && Math.abs(turnBy(p.az, p.plane.sky.az)) < 20 ? p.plane.sky : { az: p.az, el: p.el };
@@ -3042,6 +3255,8 @@ function drawSky(now) {
         const x = p.sx = xOf(seen.az), y = p.sy = yOf(seen.el), own = p.own = p.hex === picked;
         const dim = p.dim = p.faded ? .4 : 1, size = p.size = (p.ground ? 6 : 9 + 26 / (1 + p.far / 22)) * (own ? 1.2 : 1);
         if (x < -80 || x > w + 80) continue;
+        if (seen.was) quickest = Math.max(quickest, Math.hypot(x - seen.was[0], y - seen.was[1]) / step);
+        seen.was = [x, y];
         const dx = -p.trail[0][0] * perDegree, dy = yOf(p.el) - yOf(p.trail[0][1]);
         // High up it leaves a white trail along the way it came.
         if (p.moving && p.high > 7.5) {
@@ -3056,18 +3271,16 @@ function drawSky(now) {
         }
         // Seen from the side it is long, coming towards you it is short.
         const across = p.moving ? Math.abs((p.x * p.vy - p.y * p.vx) / (p.far * Math.hypot(p.vx, p.vy) || 1)) : 1;
-        const tilt = Math.hypot(dx, dy) > .02 ? Math.max(-.5, Math.min(.5, Math.atan2(dy, Math.abs(dx)))) : 0, shape = p.a.category === 'A7' ? ROTOR : SIDE;
-        pen.save(); pen.globalAlpha = dim; pen.translate(x, y); pen.scale(dx < 0 ? -1 : 1, 1); pen.rotate(tilt); pen.scale(size * Math.max(.5, across), size * 1.1);
-        pen.fillStyle = skyColour(p); pen.strokeStyle = 'rgba(6,14,24,.45)'; pen.lineWidth = 1.6 / size;
-        if (shape.far) pen.fill(shape.far);
-        pen.stroke(shape.body); pen.fill(shape.body); pen.stroke(shape.near); pen.fill(shape.near);
-        pen.fillStyle = 'rgba(6,14,24,.22)'; pen.fill(shape.near);
-        if (shape.engine) { pen.fillStyle = 'rgba(6,14,24,.5)'; pen.fill(shape.engine); }
-        if (size > 17 && shape === SIDE) { pen.setLineDash([.035, .05]); pen.lineCap = 'butt'; pen.strokeStyle = 'rgba(6,14,24,.55)'; pen.lineWidth = .045; pen.beginPath(); pen.moveTo(.7, -.03); pen.lineTo(-.6, -.03); pen.stroke(); }
-        pen.restore();
+        const left = dx < 0, tilt = Math.hypot(dx, dy) > .02 ? Math.max(-.5, Math.min(.5, Math.atan2(dy, Math.abs(dx)))) : 0, half = v => Math.round(2 * v) / 2;
+        // Its picture is painted anew when something of it has changed by half a dot.
+        const skin = seen.skin = sideOf(p.a.category === 'A7' ? ROTOR : SIDE, skyColour(p), half(size), half(size * Math.max(.5, across)), half(tilt * size) / half(size), left, ratio) || seen.skin;
+        pen.globalAlpha = dim;
+        if (skin) pen.drawImage(skin, x - skin.wide / 2, y - skin.high / 2, skin.wide, skin.high);
+        pen.globalAlpha = 1;
         if (own) { pen.globalAlpha = 1; pen.strokeStyle = '#e5c084'; pen.lineWidth = 1.6; pen.beginPath(); pen.arc(x, y, size + 8, 0, 7); pen.stroke(); }
         skyView.hits.push({ hex: p.hex, x, y, size });
     }
+    skyView.wait = between(30, 250 / quickest, 100);
     const dial = drawDial(pen, all, box, w, perDegree, place, ratio);          // its lower end
 
     // Names: the opened one and the near ones first, and only where they are free. No name leaves the picture:
@@ -3085,8 +3298,8 @@ function drawSky(now) {
     const write = (p, x, y, count) => {
         const lines = [[p.label, '700 12px "B612 Mono", monospace', p.own ? '#f3d9a8' : '#fff'], [p.more, small, '#e4e9ec']];
         if (count) lines.push([`+${count} more`, small, '#e4e9ec']);
-        const name = sign(lines, ratio);
-        pen.globalAlpha = p.dim; place(name, x, y + name.high / 2 - 8);
+        const seen = p.plane.sky, name = seen.name = sign(lines, ratio, true) || seen.name;
+        pen.globalAlpha = p.dim; if (name) place(name, x, y + name.high / 2 - 8);
         taken.push({ x, y, half: p.half, lines: lines.length });
     };
     // A name glides when it gets another place: from its aircraft to the edge, or when others join it there.
@@ -3169,8 +3382,8 @@ function drawDial(pen, all, box, w, perDegree, place, ratio) {
     ring(size / 2, 'rgba(255,255,255,.14)'); ring(size, 'rgba(255,255,255,.34)');
     for (const p of all) {
         const far = Math.min(1, p.far / reach / UNIT_KM) * (size - 4), px = x + far * Math.cos(way(p.az)), py = y + far * Math.sin(way(p.az)), own = p.hex === picked;
-        pen.globalAlpha = p.faded ? .4 : 1; pen.fillStyle = skyColour(p);
-        pen.beginPath(); pen.arc(px, py, own ? 3 : 1.7, 0, 7); pen.fill();
+        const dot = dotOf(skyColour(p), own ? 3 : 1.7, ratio);
+        pen.globalAlpha = p.faded ? .4 : 1; pen.drawImage(dot, px - dot.wide / 2, py - dot.high / 2, dot.wide, dot.high);
         if (own) { pen.strokeStyle = '#e5c084'; pen.beginPath(); pen.arc(px, py, 5.5, 0, 7); pen.stroke(); }
     }
     pen.globalAlpha = 1; pen.fillStyle = '#f48abd'; pen.strokeStyle = 'rgba(8,16,26,.9)'; pen.lineWidth = 2;
@@ -3182,35 +3395,78 @@ function drawDial(pen, all, box, w, perDegree, place, ratio) {
     skyView.dial = { x, y, size };
     return y + size + 20;
 }
-// Pictures that are painted once and then only placed: the glow of the sun and the moon, and names with their dark edge.
+// Pictures that are painted once and then only placed: the glow of the sun and the moon, the land with the compass, the aircraft, and names
+// with their dark edge. What nobody has seen for two seconds is thrown away.
 const rgb = c => `rgb(${c})`, ground = (c, part) => rgb(c.map((v, i) => Math.round(v * part + [10, 18, 24][i] * (1 - part))));
 const signs = new Map();
 function picture(key, wide, high, ratio, paint) {
-    if (signs.has(key)) return signs.get(key);
-    if (signs.size > 160) signs.clear();
-    const canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
+    const kept = signs.get(key);
+    if (kept) { kept.used = skyView.drawn; return kept; }
+    if (signs.size > 400) for (const [old, { used }] of signs) if (skyView.drawn - used > 2000) signs.delete(old);
+    const began = performance.now(), canvas = document.createElement('canvas'), pen = canvas.getContext('2d');
     canvas.width = Math.ceil(wide * ratio); canvas.height = Math.ceil(high * ratio);
     pen.scale(ratio, ratio);
     paint(pen);
-    canvas.wide = canvas.width / ratio; canvas.high = canvas.height / ratio;
+    canvas.wide = canvas.width / ratio; canvas.high = canvas.height / ratio; canvas.used = skyView.drawn;
     signs.set(key, canvas);
+    skyView.spare -= performance.now() - began;
     return canvas;
 }
+// A new one that can wait comes with the next picture of the sky when this one has already taken long enough.
+const laterSign = key => { if (signs.has(key) || skyView.spare > 0) return false; skyView.moving = true; return true; };
 const glow = (name, size, stops) => picture(name, 2 * size, 2 * size, 1, pen => {
     const paint = pen.createRadialGradient(size, size, 0, size, size, size);
     stops.forEach(([at, colour]) => paint.addColorStop(at, colour));
     pen.fillStyle = paint; pen.fillRect(0, 0, 2 * size, 2 * size);
 });
 const ruler = document.createElement('canvas').getContext('2d');
-function sign(lines, ratio) {
+function sign(lines, ratio, can) {
     const key = lines.map(([text, , colour]) => text + colour).join('|') + ratio;
-    if (signs.has(key)) return signs.get(key);
+    if (can && laterSign(key)) return null;
+    if (signs.has(key)) return picture(key);
     const wide = Math.max(...lines.map(([text, font]) => { ruler.font = font; return ruler.measureText(text).width; })) + 8;
     return picture(key, wide, 13 * lines.length + 4, ratio, pen => {
         pen.textAlign = 'center'; pen.textBaseline = 'middle'; pen.lineJoin = 'round'; pen.lineWidth = 3; pen.strokeStyle = 'rgba(6,16,26,.5)';
         lines.forEach(([text, font, colour], i) => { pen.font = font; pen.fillStyle = colour; pen.strokeText(text, wide / 2, 8 + 13 * i); pen.fillText(text, wide / 2, 8 + 13 * i); });
     });
 }
+// An aircraft from the side, long or short, climbing or not. It is painted with twice as many dots as the screen has, or it would tremble as it moves.
+function sideOf(shape, colour, size, wide, tilt, left, ratio) {
+    const fine = Math.max(2, ratio), lean = Math.sin(Math.abs(tilt)), key = `${shape === SIDE}${colour}|${size}|${wide}|${tilt}|${left}|${fine}`;
+    if (laterSign(key)) return null;
+    return picture(key, 2.3 * wide + size * lean + 4, size + 2.3 * wide * lean + 4, fine, pen => {
+        pen.translate(pen.canvas.width / fine / 2, pen.canvas.height / fine / 2); pen.scale(left ? -1 : 1, 1); pen.rotate(tilt); pen.scale(wide, size * 1.1);
+        pen.lineJoin = pen.lineCap = 'round'; pen.fillStyle = colour; pen.strokeStyle = 'rgba(6,14,24,.45)'; pen.lineWidth = 1.6 / size;
+        if (shape.far) pen.fill(shape.far);
+        pen.stroke(shape.body); pen.fill(shape.body); pen.stroke(shape.near); pen.fill(shape.near);
+        pen.fillStyle = 'rgba(6,14,24,.22)'; pen.fill(shape.near);
+        if (shape.engine) { pen.fillStyle = 'rgba(6,14,24,.5)'; pen.fill(shape.engine); }
+        if (size > 17 && shape === SIDE) { pen.setLineDash([.035, .05]); pen.lineCap = 'butt'; pen.strokeStyle = 'rgba(6,14,24,.55)'; pen.lineWidth = .045; pen.beginPath(); pen.moveTo(.7, -.03); pen.lineTo(-.6, -.03); pen.stroke(); }
+    });
+}
+// One of eight pieces of the land all around: two rows of hills, only for looks, and the compass with a direction in the middle.
+const HILLS = 20;           // from the upper edge down to the horizon
+function landOf(piece, perDegree, low, ratio) {
+    const wide = 45 * perDegree;
+    return picture(`land${piece}|${perDegree}|${low}|${ratio}`, wide + 2, HILLS + 33, ratio, pen => {
+        for (const [height, seed, part] of [[17, 2, .5], [8, 5, .2]]) {
+            pen.fillStyle = ground(low, part); pen.beginPath(); pen.moveTo(0, HILLS + 1);
+            for (let x = 0; ; x = Math.min(wide + 2, x + 6)) {
+                const a = (45 * piece - 22.5 + (x - 1) / perDegree) * Math.PI / 180;
+                pen.lineTo(x, HILLS - height * (.5 + .22 * Math.sin(a * 5 + seed) + .16 * Math.sin(a * 11 + seed * 2) + .1 * Math.sin(a * 23 + seed)));
+                if (x === wide + 2) break;
+            }
+            pen.lineTo(wide + 2, HILLS + 1); pen.fill();
+        }
+        pen.textAlign = 'center'; pen.textBaseline = 'middle';
+        for (const turn of [-15, 0, 15]) {
+            const x = 1 + wide / 2 + turn * perDegree, name = turn ? '' : COMPASS[piece];
+            pen.fillStyle = name ? '#fff' : 'rgba(255,255,255,.5)'; pen.fillRect(x - .5, HILLS + 7, 1, name ? 7 : 4);
+            if (name) { pen.font = `700 ${name.length > 1 ? 11 : 14}px "B612", sans-serif`; pen.fillText(name, x, HILLS + 24); }
+        }
+    });
+}
+const dotOf = (colour, size, ratio) => picture(`dot${colour}${size}|${ratio}`, 2 * size + 2, 2 * size + 2, Math.max(2, ratio), pen => { pen.fillStyle = colour; pen.beginPath(); pen.arc(size + 1, size + 1, size, 0, 7); pen.fill(); });
 // The colours of the dark theme are used on the sky by day too: they stand out better.
 const NIGHT_ALTITUDES = { '--alt-1': '#ff9c57', '--alt-2': '#7ed08c', '--alt-3': '#74b3ff', '--alt-4': '#c79fff' };
 const skyColour = p => planes.get(p.hex)?.alarm ? '#ff3b30' : p.ground || p.faded ? '#aab4ba' : cssNight(altitudeColor(p.a));
@@ -3241,6 +3497,7 @@ function showSky(on) {
     sky.hidden = false;
     body.remove('sky-on');
     body.toggle('sky-up', on);
+    if (!on) drawCrowd();      // the map can be seen again on the way
     if (on) {
         const own = planes.get(picked);
         skyView.yaw = own ? bearing(receiverLat, receiverLon, Number(own.a.lat), Number(own.a.lon)) : firstLook(sky.clientWidth);
@@ -3248,7 +3505,10 @@ function showSky(on) {
         Object.assign(skyView, { goal: null, spin: 0, mine: false, box: null, bodies: null, w: sky.clientWidth, h: sky.clientHeight });
         wakeSky();
     }
-    const done = () => { lifting = null; body.toggle('sky-on', skyView.on); sky.hidden = !skyView.on; };
+    const done = () => {
+        lifting = null; body.toggle('sky-on', skyView.on); sky.hidden = !skyView.on;
+        if (!skyView.on) { signs.clear(); for (const plane of planes.values()) plane.sky = null; }
+    };
     if (calm.matches || document.hidden) return done();
     // You raise your head: the map goes down and the sky comes in from above. Closing it is the same way back.
     if (lifting) { lifting.forEach(part => part.reverse()); return; }
@@ -3803,7 +4063,7 @@ $('sift-note').addEventListener('click', clearSift);
 /* ---------- The aircraft on the map ---------- */
 // They are painted on one canvas: an element for each would be too much work for a phone when there are hundreds.
 // Only the opened one and emergencies are elements, above the canvas.
-const crowd = { sheet: null, shapes: new Map(), names: new Map(), look: '', scale: 1, origin: null, corner: null, zoom: null, at: 0, glide: 1100, over: null, cost: 0, timer: 0, frame: 0, count: 0 };
+const crowd = { sheet: null, shapes: new Map(), names: new Map(), look: '', scale: 1, origin: null, corner: null, zoom: null, at: 0, glide: 1100, over: null, cost: 0, timer: 0, frame: 0, count: 0, turn: 0 };
 map.createPane('crowdPane').style.cssText = 'z-index:590;pointer-events:none';
 crowd.sheet = L.DomUtil.create('canvas', 'leaflet-zoom-animated', map.getPane('crowdPane'));
 const ownElement = plane => Boolean(plane.alarm) || picked === keyOf(plane.a);
@@ -3849,8 +4109,10 @@ function crowdShape(shape, colour, size) {
     return sheet;
 }
 function crowdName(text) {
-    if (crowd.names.has(text)) return crowd.names.get(text);
-    if (crowd.names.size > 500) crowd.names.clear();
+    const kept = crowd.names.get(text);
+    if (kept) { kept.turn = crowd.turn; return kept; }
+    // Names that are not on the map any more make room for new ones.
+    if (crowd.names.size > 500) for (const [old, { turn }] of crowd.names) if (turn < crowd.turn - 1) crowd.names.delete(old);
     const { dots } = crowd, sheet = document.createElement('canvas'), pen = sheet.getContext('2d'), font = `700 11px ${cssVar('--mono')}`;
     pen.font = font;
     const wide = Math.ceil(pen.measureText(text).width) + 8;
@@ -3858,9 +4120,12 @@ function crowdName(text) {
     pen.scale(dots, dots); pen.font = font; pen.textBaseline = 'middle'; pen.lineJoin = 'round';
     pen.strokeStyle = cssVar('--halo'); pen.lineWidth = 3.4; pen.globalAlpha = .85; pen.strokeText(text, 4, 9);
     pen.globalAlpha = 1; pen.fillStyle = cssVar('--ink'); pen.fillText(text, 4, 9);
+    sheet.turn = crowd.turn;
     crowd.names.set(text, sheet);
     return sheet;
 }
+// What was painted before the own font of this page had come has other letters: all of it once more.
+document.fonts?.addEventListener?.('loadingdone', () => { crowd.look &&= 'another font'; tidyMap(); signs.clear(); });
 // The rotors of helicopters turn over this canvas, each on a tiny canvas of its own. It is painted once, and the browser turns it
 // without painting anything again: hundreds of other aircraft make no difference to it, and no program runs for it.
 const rotors = { box: L.DomUtil.create('div', 'leaflet-zoom-animated', map.getPane('crowdPane')), all: new Map(), able: CSS.supports('translate', '1px'), looked: 0, slow: 0 };
@@ -3914,11 +4179,14 @@ function placeRotors(list) {
 // Paint all of them. The canvas is a little larger than the map, so that moving the map only moves the canvas.
 function paintCrowd() {
     crowd.frame = 0;
-    if (document.hidden || map._animatingZoom || covered()) return;      // while the map glides to another zoom, the canvas glides with it
+    if (document.hidden || map._animatingZoom || covered() || document.body.classList.contains('sky-on')) return;      // while the map glides to another zoom, the canvas glides with it
+    if (crowd.untidy) tidyNames();
+    crowd.turn++;
     const now = performance.now(), size = map.getSize(), zoom = map.getZoom(), { sheet } = crowd, look = document.documentElement.dataset.theme + ' ' + (devicePixelRatio || 1) + ' ' + size.x * size.y + ' ' + crowd.most;
     if (!size.x || !size.y) return;
     // Large screens get a narrower margin, and no more points than they can paint in time.
     const large = size.x * size.y > 1.5e6 || onTv, part = large ? 12 : (devicePixelRatio || 1) > 2 ? 8 : 5, dots = Math.min(3, devicePixelRatio || 1, Math.max(large ? .75 : 1, Math.floor(Math.sqrt(crowd.most / (size.x * size.y * (1 + 2 / part) ** 2)) * 20) / 20));
+    const recoloured = crowd.look && crowd.look !== look;
     if (crowd.look !== look) { crowd.look = look; crowd.dots = dots; crowd.shapes.clear(); crowd.names.clear(); crowd.origin = null; }
     const room = size.divideBy(part).ceil(), first = map.containerPointToLayerPoint([0, 0]).subtract(room).round(), wide = size.x + 2 * room.x, high = size.y + 2 * room.y;
     if (sheet.width !== Math.round(wide * dots) || sheet.height !== Math.round(high * dots)) { sheet.width = Math.round(wide * dots); sheet.height = Math.round(high * dots); sheet.style.width = wide + 'px'; sheet.style.height = high + 'px'; }
@@ -3956,13 +4224,22 @@ function paintCrowd() {
             still: calm.matches || plane.seen < 1 || low && !(plane.a.gs > 0) });
     }
     pen.setTransform(dots, 0, 0, dots, 0, 0);
+    // Names that were never shown before are painted beside this, a few at a time, and then shown together. After a change of the theme all at once.
+    const later = [];
     for (const [plane, x, y] of tags) {
-        const tag = crowdName((flightOf(plane.a) || keyOf(plane.a)) + (plane.way ? ' ' + plane.way : '')), half = Math.max(8, plane.size * scale / 2), side = Math.max(0, plane.side);
+        const text = (flightOf(plane.a) || keyOf(plane.a)) + (plane.way ? ' ' + plane.way : '');
+        if (!recoloured && !crowd.names.has(text)) { later.push(text); continue; }
+        const tag = crowdName(text), half = Math.max(8, plane.size * scale / 2), side = Math.max(0, plane.side);
         const [left, top] = [[x - tag.wide / 2, y + half - 1], [x - tag.wide / 2, y - half - 16], [x + half * .92, y - 8.5], [x - half * .92 - tag.wide, y - 8.5]][side];
         pen.globalAlpha = plane.seen;
         pen.drawImage(tag, Math.round(left * dots) / dots, Math.round(top * dots) / dots, tag.wide, 17);
     }
     pen.globalAlpha = 1;
+    if (later.length && !crowd.naming) {
+        crowd.naming = true;
+        for (let i = 0; i < later.length; i += 3) soon(() => later.slice(i, i + 3).forEach(crowdName));
+        soon(() => { crowd.naming = false; drawCrowd(); });
+    }
     if (crowd.owing) busy = true; else crowd.former = null;
     crowd.count = count;
     placeRotors(spin);
@@ -4028,8 +4305,11 @@ addEventListener('pointermove', event => { if (event.pointerType === 'mouse') po
 // right or left of it. Aircraft on the ground are grey, under the flying ones, and get their
 // names when you zoom in. Pointing at a plane always shows its name.
 const TAG_SIDES = ['', 'tag-up', 'tag-right', 'tag-left'];
-function tidyMap() {
-    const size = map.getSize(), scale = parseFloat(map.getContainer().style.getPropertyValue('--zoom-scale')) || 1;
+// Many things move names. The work is done once for all of them, right before the next picture.
+function tidyMap() { crowd.untidy = true; drawCrowd(); }
+function tidyNames() {
+    crowd.untidy = false;
+    const size = map.getSize(), scale = parseFloat(map.getPane('markerPane').style.getPropertyValue('--zoom-scale')) || 1;
     const all = [];
     for (const [hex, plane] of planes) {
         const el = plane.marker.getElement();
@@ -4075,7 +4355,6 @@ function tidyMap() {
         p.el.classList.toggle('no-tag', side < 0);
         TAG_SIDES.forEach((name, k) => { if (name) p.el.classList.toggle(name, k === side); });
     }
-    drawCrowd();
 }
 map.on('zoomend moveend', tidyMap);
 // Without labels the map is calmer. The opened aircraft keeps its own.
@@ -4358,7 +4637,7 @@ function drawFrame() {
         const all = `M-9 -9H${wide + 9}V${high + 9}H-9Z`;
         if (front) {
             const panes = PANES.filter(pane => pane.some(([az]) => Math.abs(az - look.yaw) < 70)).map(paneOf).join('');
-            svg.innerHTML = `<path class="post" fill-rule="evenodd" d="${all}${panes}"/><path class="seal" d="${panes}"/>${SCREENS.filter(([[az]]) => Math.abs(az + 10 - look.yaw) < 60).map(screen => `<path class="screen" d="${paneOf(screen)}"/>`).join('')}<g id="three-glass"><g id="three-level"><path class="glass-back"/><path class="glass"/></g><path class="glass-back" d="M-26 0H-10L0 8L10 0H26"/><path class="glass" d="M-26 0H-10L0 8L10 0H26"/>${[['middle', 0, 0], ['end', -48, 0], ['start', 48, 0], ['start', 48, 20]].map(([side, x, y]) => `<text text-anchor="${side}" x="${x}" y="${y - Math.min(130, high * .15)}"></text>`).join('')}</g>`;
+            svg.innerHTML = `<path class="post" fill-rule="evenodd" d="${all}${panes}"/><path class="seal" d="${panes}"/>${SCREENS.filter(([[az]]) => Math.abs(az + 10 - look.yaw) < 60).map(screen => `<path class="screen" d="${paneOf(screen)}"/>`).join('')}<g id="three-glass"><g id="three-level"><path class="glass-back" d="M-130 0H-52M52 0H130"/><path class="glass" d="M-130 0H-52M52 0H130"/></g><path class="glass-back" d="M-26 0H-10L0 8L10 0H26"/><path class="glass" d="M-26 0H-10L0 8L10 0H26"/>${[['middle', 0, 0], ['end', -48, 0], ['start', 48, 0], ['start', 48, 20]].map(([side, x, y]) => `<text text-anchor="${side}" x="${x}" y="${y - Math.min(130, high * .15)}"></text>`).join('')}</g>`;
         } else {
             // A row of windows. On a phone there is room for one.
             const tall = Math.max(120, high - foot - 24), broad = Math.min(wide - 34, tall * .78), y = 12, step = broad * 1.42, round = broad * .4;
@@ -4366,7 +4645,7 @@ function drawFrame() {
             const holes = [-1, 0, 1].map(k => hole(midX - broad / 2 + k * step)).join('');
             svg.innerHTML = `<path class="wall" fill-rule="evenodd" d="${all}${holes}"/><path class="rim" d="${holes}"/><path class="edge" d="${holes}"/>`;
         }
-        three.glassFor = '';
+        three.glassFor = ''; three.panel = null;
     }
     if (!front) return;
     // The numbers stay where the nose points. The long line is the horizon.
@@ -4375,10 +4654,9 @@ function drawFrame() {
     const heading = String(Math.round(three.turn + 360) % 360).padStart(3, '0') + '°', told = [x, y, ...lies, lean].map(v => v.toFixed(1)).join() + heading + speed + height + climb;
     if (three.glassFor === told) return;
     three.glassFor = told;
-    const glass = $('three-glass'), texts = glass.querySelectorAll('text');
+    const { glass, line, texts } = three.panel ||= { glass: $('three-glass'), line: $('three-level'), texts: $('three-glass').querySelectorAll('text') };
     glass.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-    $('three-level').setAttribute('transform', `translate(${lies[0].toFixed(1)} ${lies[1].toFixed(1)}) rotate(${lean.toFixed(2)})`);
-    $('three-level').querySelectorAll('path').forEach(path => path.getAttribute('d') || path.setAttribute('d', 'M-130 0H-52M52 0H130'));
+    line.setAttribute('transform', `translate(${lies[0].toFixed(1)} ${lies[1].toFixed(1)}) rotate(${lean.toFixed(2)})`);
     [heading, speed, height, climb].forEach((text, i) => { if (texts[i].textContent !== text) texts[i].textContent = text; });
 }
 // The numbers for the glass. Without a signal there are none.
@@ -5008,6 +5286,7 @@ async function loadBitmap(url, signal) {
     return image;
 }
 // Load one tile. After a failure it is asked for again, with longer and longer pauses.
+// About one of two thousand begins and never ends. After a while it is asked for again, each time with twice the patience, for slow lines.
 // A wrong or used up key: the free pictures take over. The choice stays, so the next visit tries again.
 function noSharp() {
     if (three.year !== 'esri' || navigator.onLine === false || (three.refused = (three.refused || 0) + 1) < 8) return;
@@ -5019,27 +5298,29 @@ function noSharp() {
 }
 async function loadTile(tile, kind, url, done) {
     const own = land, stop = tile.stop = new AbortController();
+    let late = false;
+    const patience = setTimeout(() => { late = true; stop.abort(); }, 12000 * 2 ** Math.min(4, tile.tries || 0));
     own[kind]++;
     try {
         const bitmap = await loadBitmap(url, stop.signal);
         if (land === own) done(bitmap); else bitmap.close?.();
         tile.tries = 0;
     } catch (error) {
-        if (!stop.signal.aborted) {
+        if (late || !stop.signal.aborted) {
             tile.tries = (tile.tries || 0) + 1;
             // Esri has no sharper picture of this place: the one above it stays.
-            const none = kind === 'pictures' && error.status === 404 && three.year === 'esri', wait = none ? 1e9 : Math.min(60000, 500 * 3 ** tile.tries);
-            if (none) tile.none = true; else if (kind === 'pictures' && land === own) noSharp();
+            const none = kind === 'pictures' && error.status === 404 && three.year === 'esri', wait = none ? 1e9 : late ? 0 : Math.min(60000, 500 * 3 ** tile.tries);
+            if (none) tile.none = true; else if (kind === 'pictures' && land === own && !late) noSharp();
             tile.again = performance.now() + wait;
             if (!none) setTimeout(redrawThree, wait + 20);
             console.debug('Ground:', url.split('?')[0], error);
         }
     } finally {
-        tile.stop = null; own[kind]--;
+        clearTimeout(patience); tile.stop = null; own[kind]--;
         redrawThree();
     }
 }
-const mayAsk = tile => !tile.stop && !(tile.again > performance.now());
+const mayAsk = tile => !tile.stop && !tile.coming && !(tile.again > performance.now());
 // Start the most useful of the wanted pictures, and forget those that nobody wants any more.
 function askForTiles() {
     const { wanted, tiles, round } = land, now = performance.now();
@@ -5089,10 +5370,13 @@ function makeGrain() {
     const layer = octaves => {
         const sum = new Float32Array(size * size);
         for (const [cells, share] of octaves) {
-            const grid = Float32Array.from({ length: cells * cells }, chance), step = cells / size;
-            for (let y = 0, k = 0; y < size; y++) for (let x = 0; x < size; x++, k++) {
-                const u = x * step, v = y * step, i = u | 0, j = v | 0, a = ease(u - i), b = ease(v - j), next = (i + 1) % cells, under = (j + 1) % cells * cells, row = j * cells;
-                sum[k] += share * ((grid[row + i] * (1 - a) + grid[row + next] * a) * (1 - b) + (grid[under + i] * (1 - a) + grid[under + next] * a) * b);
+            const grid = Float32Array.from({ length: cells * cells }, chance), step = cells / size, parts = Float64Array.from({ length: size }, (_, x) => ease(x * step % 1));
+            for (let y = 0, k = 0; y < size; y++) {
+                const j = y * step | 0, b = parts[y], under = (j + 1) % cells * cells, row = j * cells;
+                for (let x = 0; x < size; x++, k++) {
+                    const i = x * step | 0, a = parts[x], next = (i + 1) % cells;
+                    sum[k] += share * ((grid[row + i] * (1 - a) + grid[row + next] * a) * (1 - b) + (grid[under + i] * (1 - a) + grid[under + next] * a) * b);
+                }
             }
         }
         const mean = sum.reduce((all, v) => all + v, 0) / sum.length, wide = Math.sqrt(sum.reduce((all, v) => all + (v - mean) ** 2, 0) / sum.length);
@@ -5149,12 +5433,16 @@ function heightsOf(coded) {
     }
     return { rise, high };
 }
+// The picture is read at once: when that waited as well, the engine of Safari on Linux mixed up this small canvas with the one of 3D, and the
+// ground was black. The calculating can wait until there is time for it.
 function readHeights(hill, bitmap) {
-    const { pen } = land;
+    const own = land, { pen } = own;
     pen.drawImage(bitmap, 0, 0);
     bitmap.close?.();
-    Object.assign(hill, heightsOf(pen.getImageData(0, 0, 256, 256).data));
-    land.hillRound++;
+    const { data } = pen.getImageData(0, 0, 256, 256), use = () => { Object.assign(hill, heightsOf(data)); own.hillRound++; };
+    if (three.opening) return use();
+    hill.coming = true;
+    soon(() => { hill.coming = false; if (land === own) { use(); redrawThree(); } });
 }
 // The finest heights there are for a tile. Better ones are asked for, rough ones first.
 function hillFor(z, x, y, finest) {
@@ -5197,13 +5485,25 @@ function groundAt(x, y) {
     return riseIn(hill, (east * n - hill.x) * 256 - .5, (south * n - hill.y) * 256 - .5);
 }
 // The grid of one tile laid over the hills: height and slope at every point, and the skirt below its edge.
+// Every point reads five places of the height tile. Where they lie is the same for a whole row or column, so it is worked out once for each.
 function gridOf(hill, left, top, share, cell, drop) {
-    const { rim, points } = land, row = PATCH + 1, values = new Float32Array(points * 3);
-    for (let j = 0, k = 0; j < row; j++) for (let i = 0; i < row; i++, k += 3) {
-        const u = left + i / PATCH * share, v = top + j / PATCH * share;
-        values[k] = riseIn(hill, u, v);
-        values[k + 1] = (riseIn(hill, u + 1, v) - riseIn(hill, u - 1, v)) / (2 * cell);
-        values[k + 2] = (riseIn(hill, u, v + 1) - riseIn(hill, u, v - 1)) / (2 * cell);
+    const { rim, points } = land, { rise } = hill, row = PATCH + 1, values = new Float32Array(points * 3);
+    // For each point the one before, itself and the one after: its number in the height tile, and how far it is on the way to the next.
+    const places = (first, wide) => {
+        const at = new Int32Array(3 * row), part = new Float64Array(3 * row);
+        for (let i = 0, n = 0; i < row; i++) for (let by = -1; by < 2; by++, n++) { const v = between(0, first + i / PATCH * share + by, 254.999), whole = Math.floor(v); at[n] = whole * wide; part[n] = v - whole; }
+        return [at, part];
+    };
+    const [across, right] = places(left, 1), [along, down] = places(top, 256);
+    // The same as riseIn.
+    const read = (x, y) => {
+        const k = along[y] + across[x], a = right[x], b = down[y];
+        return ((rise[k] * (1 - a) + rise[k + 1] * a) * (1 - b) + (rise[k + 256] * (1 - a) + rise[k + 257] * a) * b) / 6;
+    };
+    for (let y = 1, k = 0; y < 3 * row; y += 3) for (let x = 1; x < 3 * row; x += 3, k += 3) {
+        values[k] = read(x, y);
+        values[k + 1] = (read(x + 1, y) - read(x - 1, y)) / (2 * cell);
+        values[k + 2] = (read(x, y + 1) - read(x, y - 1)) / (2 * cell);
     }
     rim.forEach((from, i) => {
         const k = (row * row + i) * 3;
@@ -5211,18 +5511,28 @@ function gridOf(hill, left, top, share, cell, drop) {
     });
     return values;
 }
-// How far the ground would be off, in metres, and how much its light would change, with every 2nd, 4th or 8th point only.
+// With every 2nd, 4th or 8th point only, the ground consists of larger cells. For each size: where the points in between lie in the grid, and how much
+// each of the four corners of the cell counts there. A point on an edge belongs to one cell only, and at the corners themselves nothing is off.
+const CELLS = [2, 4, 8].map(step => [step, [[0, 0], [1, 0], [0, 1], [1, 1]].map(([last, lowest]) => {       // the last cell of a row and of a column has its outer edge as well
+    const at = [], parts = [];
+    for (let j = 0; j < step + lowest; j++) for (let i = 0; i < step + last; i++) {
+        const u = i / step, v = j / step;
+        if (i % step || j % step) { at.push((j * (PATCH + 1) + i) * 3); parts.push((1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v); }
+    }
+    return [Int32Array.from(at), Float64Array.from(parts)];
+})]);
+// How far the ground would be off then, in metres, and how much its light would change.
 function roughness(grid) {
     const row = PATCH + 1, off = {};
-    for (const step of [2, 4, 8]) {
+    for (const [step, kinds] of CELLS) {
         const right = step * 3, down = step * row * 3;
         let high = 0, light = 0;
         for (let y = 0; y < PATCH; y += step) for (let x = 0; x < PATCH; x += step) {
-            const k = (y * row + x) * 3, a = grid[k], b = grid[k + right], c = grid[k + down], d = grid[k + down + right];
+            const k = (y * row + x) * 3, a = grid[k], b = grid[k + right], c = grid[k + down], d = grid[k + down + right], [at, parts] = kinds[(x + step === PATCH ? 1 : 0) + (y + step === PATCH ? 2 : 0)];
             const a1 = grid[k + 1], b1 = grid[k + right + 1], c1 = grid[k + down + 1], d1 = grid[k + down + right + 1], a2 = grid[k + 2], b2 = grid[k + right + 2], c2 = grid[k + down + 2], d2 = grid[k + down + right + 2];
-            for (let j = 0; j <= step; j++) for (let i = 0; i <= step; i++) {
-                const u = i / step, v = j / step, p = (1 - u) * (1 - v), q = u * (1 - v), r = (1 - u) * v, s = u * v, at = k + (j * row + i) * 3;
-                const up = Math.abs(grid[at] - a * p - b * q - c * r - d * s), one = Math.abs(grid[at + 1] - a1 * p - b1 * q - c1 * r - d1 * s), two = Math.abs(grid[at + 2] - a2 * p - b2 * q - c2 * r - d2 * s);
+            for (let n = 0, m = 0; n < at.length; n++, m += 4) {
+                const g = k + at[n], p = parts[m], q = parts[m + 1], r = parts[m + 2], s = parts[m + 3];
+                const up = Math.abs(grid[g] - a * p - b * q - c * r - d * s), one = Math.abs(grid[g + 1] - a1 * p - b1 * q - c1 * r - d1 * s), two = Math.abs(grid[g + 2] - a2 * p - b2 * q - c2 * r - d2 * s);
                 if (up > high) high = up;
                 if (one > light) light = one;
                 if (two > light) light = two;
@@ -5998,52 +6308,91 @@ const AIR = { grid: 5, sizes: [460000, 225000, 120000], steps: [38, 26, 18], eve
 AIR.values.push(...AIR.levels.map(([p]) => `cloud_cover_${p}hPa`));
 three.airOn = WEATHER && localStorage.getItem('weather3d') === 'on'; $('three-weather').hidden = !WEATHER; three.thin = onTv ? 2 : 1;
 const airTime = () => three.pb ? three.pb.three.points[three.pb.index][0] * 1000 : Date.now();
-// A shower is often only a few kilometres wide and would fall between the places of the wide grid. So the rain is asked for along
-// the path itself, and in the air a bit ahead: about every 8 km, at most 40 places.
+// Open-Meteo counts every place, and gives 10,000 a day for free to all devices of a home together. So all places are corners of one grid
+// over the whole earth, and every answer is for a quarter of a day and is kept: the next aircraft nearby, and this one on its way on, need only a few new ones.
+const airs = { known: null }, WETS = ['precipitation', 'snowfall'], QUARTER = 6, FINEST = 14;
+// What is kept: the hour it was asked in, the height of the ground, and seven hours of every value. What is over does not change any more.
+const airFits = (key, one) => one && (one[0] >= (parseInt(key.slice(1)) + 1) * QUARTER || Date.now() / HOUR - one[0] < 3);
+function airCorner(z, i, j) {
+    const { base } = three, n = 2 ** z, x = roundWorld(z, i), y = between(0, j, n);
+    return { name: `/${x * 2 ** (FINEST - z)}/${y * 2 ** (FINEST - z)}`, at: [(i / n - base.x) * base.size, (y / n - base.y) * base.size], place: [Math.atan(Math.sinh(Math.PI * (1 - 2 * y / n))) / RAD, x / n * 360 - 180] };
+}
+// 5 x 5 corners around the path, 60 to 120 km from one to the next, or twice or four times as far for a long flight.
+function airGrid() {
+    const { base, spots, tip } = three, n = AIR.grid - 1;
+    const ends = [0, 1].map(k => { const list = [...spots.map(p => p[k]), tip[k]]; return [Math.min(...list) - 40000, Math.max(...list) + 40000].map(v => v / base.size + [base.x, base.y][k]); });
+    for (let z = Math.floor(Math.log2(base.size / 60000)); ; z--) {
+        const many = 2 ** z, from = ends.map(([low, high]) => between(Math.ceil(high * many) - n, Math.round((low + high) / 2 * many) - n / 2, Math.floor(low * many)));
+        if (z < 3 || ends.every(([low, high], k) => from[k] <= low * many && from[k] + n >= high * many)) return [z, ...from];
+    }
+}
+// A shower is often only a few kilometres wide and would fall between the places of the wide grid. So the rain is asked for close
+// to the way itself, about every 8 km: along the whole path of a replay, at most 40 places, and for a live one from the aircraft on.
 function wetPlaces() {
-    const path = three.spots.map(p => [p[0], p[1]]);
-    if (!three.pb || !path.length) path.push([three.tip[0], three.tip[1]]);
-    const end = path[path.length - 1], before = path.findLast(p => Math.hypot(p[0] - end[0], p[1] - end[1]) > 1000);
-    if (!three.pb && before) { const far = Math.hypot(end[0] - before[0], end[1] - before[1]); for (let k = 1; k <= 8; k++) path.push([0, 1].map(i => end[i] + (end[i] - before[i]) / far * 8000 * k)); }
+    const { spots, tip, base } = three, path = three.pb ? spots.map(p => [p[0], p[1]]) : [[tip[0], tip[1]]], end = path[path.length - 1];
+    if (!end) return [];
+    const before = three.pb ? null : spots.findLast(p => Math.hypot(p[0] - end[0], p[1] - end[1]) > 1000);
+    if (before) { const far = Math.hypot(end[0] - before[0], end[1] - before[1]); for (let k = 1; k <= 8; k++) path.push([0, 1].map(i => end[i] + (end[i] - before[i]) / far * 8000 * k)); }
     let long_ = 0, gone = Infinity;
     for (let k = 1; k < path.length; k++) long_ += Math.hypot(path[k][0] - path[k - 1][0], path[k][1] - path[k - 1][1]);
     const step = Math.max(8000, long_ / 38), some = [];
     path.forEach((p, k) => { if (k) gone += Math.hypot(p[0] - path[k - 1][0], p[1] - path[k - 1][1]); if (gone >= step) { some.push(p); gone = 0; } });
     // The end as well: that is where it lands.
     if (gone > 1500) some.push(path[path.length - 1]);
-    return some.slice(-40);
+    const z = Math.round(Math.log2(base.size / 8500)), corners = some.slice(-40).map(p => airCorner(z, Math.round((p[0] / base.size + base.x) * 2 ** z), Math.round((p[1] / base.size + base.y) * 2 ** z)));
+    return [...new Map(corners.map(one => [one.name, one])).values()];
 }
-async function askAir(when) {
-    const hour = 3600000, xs = three.spots.map(p => p[0]), ys = three.spots.map(p => p[1]), n = AIR.grid, times = three.pb ? three.points.map(p => p[0] * 1000) : [when, when + hour];
-    // At least 240 km wide, so that a flight that goes on stays inside for a while.
-    const span = list => { const low = Math.min(...list), high = Math.max(...list), half = Math.max(120000, (high - low) / 2 + 60000); return [(low + high) / 2 - half, half * 2]; };
-    const [west, wide] = span([...xs, three.tip[0]]), [north, high] = span([...ys, three.tip[1]]), places = [];
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) places.push(latLonOf(west + wide * i / (n - 1), north + high * j / (n - 1)));
-    const from = Math.floor(Math.min(...times) / hour), to = Math.floor(Math.max(...times) / hour) + 1, text = h => new Date(h * hour).toISOString().slice(0, 16);
-    const air = three.air = { base: three.base, west, north, wide, high, from, to, asked: Date.now(), rows: null, born: 0 };
-    land.airing = true;
+// With "former" the clouds that are there stay until the new ones have come.
+async function askAir(when, former) {
+    const { base, tip } = three, n = AIR.grid, times = three.pb ? three.points.map(p => p[0] * 1000) : [when, when + HOUR], [z, i, j] = airGrid();
+    const [first, last] = [Math.min(...times), Math.max(...times)].map(time => Math.floor(time / HOUR / QUARTER)), quarters = Array.from({ length: last - first + 1 }, (_, k) => first + k);
+    const sky = Array.from({ length: n * n }, (_, k) => airCorner(z, i + k % n, j + Math.floor(k / n))), [west, north] = sky[0].at, [east, south] = sky[n * n - 1].at;
+    const air = { base, west, north, wide: east - west, high: south - north, from: first * QUARTER, to: (last + 1) * QUARTER, asked: Date.now(), whence: [tip[0], tip[1]], rows: null, born: 0 }, names = AIR.levels.map(([p]) => `geopotential_height_${p}hPa`);
+    if (!former) three.air = air;
+    land.airing = air;
     try {
-        const ask = async (some, what) => {
-            const answer = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${some.map(p => p[0].toFixed(2))}&longitude=${some.map(p => (((p[1] + 540) % 360) - 180).toFixed(2))}&hourly=${what}&start_hour=${text(from)}&end_hour=${text(to)}&timezone=GMT`, { signal: AbortSignal.timeout(15000) });
-            if (!answer.ok) throw Object.assign(new Error('Weather ' + answer.status), { full: answer.status === 429 && /daily/i.test(await answer.text()) });
-            return answer.json();
+        if (!airs.known) try { airs.known = new Map(JSON.parse(localStorage.getItem('airs') || '[]')); } catch (_) { airs.known = new Map(); }
+        const text = h => new Date(h * HOUR).toISOString().slice(0, 16);
+        const need = async (kind, places, values) => {
+            const have = new Map(), missing = places.filter(({ name }) => quarters.filter(quarter => { const key = kind + quarter + name, one = airs.known.get(key); if (airFits(key, one)) have.set(key, one); return !have.has(key); }).length);
+            if (missing.length) {
+                const answer = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${missing.map(({ place }) => place[0].toFixed(3))}&longitude=${missing.map(({ place }) => place[1].toFixed(3))}&hourly=${values}&start_hour=${text(air.from)}&end_hour=${text(air.to)}&timezone=GMT`, { signal: AbortSignal.timeout(15000) });
+                if (!answer.ok) throw Object.assign(new Error('Weather ' + answer.status), { full: answer.status === 429 && /daily/i.test(await answer.text()) });
+                const got = [await answer.json()].flat();
+                if (got.length !== missing.length || !got[0].hourly) throw new Error('Weather: not complete');
+                got.forEach(({ hourly, elevation }, k) => quarters.forEach((quarter, q) => {
+                    const key = kind + quarter + missing[k].name, one = [Math.floor(Date.now() / HOUR), Math.round(elevation) || 0, ...values.map(value => Array.from({ length: QUARTER + 1 }, (_, h) => hourly[value]?.[q * QUARTER + h] ?? null))];
+                    have.set(key, one); airs.known.delete(key); airs.known.set(key, one);
+                }));
+            }
+            return places.map(({ name, at }) => { const parts = quarters.map(quarter => have.get(kind + quarter + name)); return { at, floor: parts[0][1], ...Object.fromEntries(values.map((value, v) => [value, parts.flatMap((part, q) => part[v + 2].slice(q ? 1 : 0))])) }; });
         };
         // The heights of the pressures change little from place to place: one place is enough. Without them the usual ones do.
-        const wet = wetPlaces(), rain = ['precipitation', 'snowfall'];
-        const [got, drops, high_] = await Promise.all([ask(places, AIR.values), ask(wet.map(p => latLonOf(...p)), rain).catch(() => null), ask([latLonOf(west + wide / 2, north + high / 2)], AIR.levels.map(([p]) => `geopotential_height_${p}hPa`)).catch(() => null)]);
-        air.wet = drops ? [drops].flat().map(({ hourly }, k) => ({ at: wet[k], ...Object.fromEntries(rain.map(name => [name, hourly[name].map(v => v ?? 0)])) })) : [];
-        air.ups = AIR.levels.map(([p, usual]) => (high_?.hourly?.[`geopotential_height_${p}hPa`] || []).map(v => v ?? usual)); air.known = got.some(({ hourly }) => AIR.levels.some(([p]) => hourly[`cloud_cover_${p}hPa`]?.some(v => v !== null)));
-        air.rows = got.map(({ hourly, elevation }) => ({ floor: Number(elevation) || 0, ...Object.fromEntries(AIR.values.map(name => [name, (hourly[name] || hourly.precipitation.map(() => null)).map(v => v ?? (name === 'visibility' ? 24000 : name === 'boundary_layer_height' ? 1000 : 0))])) }));
-        if (air.rows.length !== n * n || !air.rows[0].cloud_cover_low.length) throw new Error('Weather: not complete');
+        const [rows, drops, ups] = await Promise.all([need('s', sky, AIR.values), need('r', wetPlaces(), WETS).catch(() => []), need('u', [sky[(n * n - 1) / 2]], names).catch(() => null)]);
+        const filled = (row, values) => ({ ...row, ...Object.fromEntries(values.map(name => [name, row[name].map(v => v ?? (name === 'visibility' ? 24000 : name === 'boundary_layer_height' ? 1000 : 0))])) });
+        air.known = rows.some(row => AIR.levels.some(([p]) => row[`cloud_cover_${p}hPa`].some(v => v !== null)));
+        air.ups = AIR.levels.map(([, usual], k) => (ups?.[0][names[k]] || []).map(v => v ?? usual));
+        air.wet = drops.map(row => filled(row, WETS)); air.rows = rows.map(row => filled(row, AIR.values));
+        for (const [key, one] of airs.known) if (!airFits(key, one) || airs.known.size > 900) airs.known.delete(key);
+        try { localStorage.setItem('airs', JSON.stringify([...airs.known])); } catch (_) { /* full or private */ }
     } catch (error) { air.rows = null; air.failed = true; air.full = error.full; console.info(String(error)); }
-    if (land) land.airing = false;
+    if (land?.airing !== air) return;       // closed, or another aircraft since then: what has come is kept all the same
+    land.airing = null;
+    if (former) {
+        if (three.air !== former) return;
+        if (air.failed) { former.asked = Date.now() + (air.full ? 1800000 : 40000); return; }
+        ['born', 'foot', 'head', 'sheet', 'top'].forEach(name => { air[name] = former[name]; });
+        three.air = air;
+    }
     if (three.air === air) { showAir(); redrawThree(); }
 }
 // The weather at one time: a small picture of the cover for the shader, and the numbers at the aircraft.
 function airNow() {
-    const when = airTime(), { air, tip } = three, hour = when / 3600000;
+    const when = airTime(), { air, tip } = three, hour = when / HOUR, old = Date.now() - (air?.asked || 0);
     const good = air && air.base === three.base && hour >= air.from && hour <= air.to && [[0, air.west, air.wide], [1, air.north, air.high]].every(([k, low, size]) => tip[k] > low && tip[k] < low + size);
-    if (!good || air.failed && Date.now() - air.asked > 60000) { if (!land.airing) askAir(when); if (!good) return null; }
+    // On its way the aircraft comes to places that are not known yet.
+    const ahead = good && air.rows && !three.pb && old > 20000 && (Math.hypot(tip[0] - air.whence[0], tip[1] - air.whence[1]) > 40000 || air.dry > 12000 || hour > air.to - .1);
+    if (!good || ahead || air.failed && old > (air.full ? 1800000 : 60000)) { if (land.airing?.base !== three.base) askAir(when, ahead ? air : null); if (!good) return null; }
     if (!air.rows) return null;
     const { gl } = land, n = AIR.grid, count = air.rows[0].cloud_cover_low.length, at = between(0, hour - air.from, count - 1), i = Math.min(count - 1, Math.floor(at)), j = Math.min(count - 1, i + 1), part = at - i;
     // Rain and snow are the sum of the hour before the time they are given for, all the rest is for that moment.
@@ -6053,7 +6402,8 @@ function airNow() {
         const mix = pick => [[0, 0], [1, 0], [0, 1], [1, 1]].reduce((sum, [p, q]) => sum + pick(air.rows[(y + q) * n + x + p]) * (p ? u - x : 1 - u + x) * (q ? v - y : 1 - v + y), 0), here = {};
         AIR.values.forEach(name => { here[name] = mix(row => value(row, name)); });
         const wet = air.wet.map(row => [Math.hypot(row.at[0] - tip[0], row.at[1] - tip[1]), row]).sort((a, b) => a[0] - b[0]).slice(0, 2);
-        if (wet.length && wet[0][0] < 15000) for (const name of ['precipitation', 'snowfall']) {
+        air.dry = wet.length ? wet[0][0] : 0;       // how far away the nearest place is where the rain is known
+        if (wet.length && wet[0][0] < 15000) for (const name of WETS) {
             const sure = wet.map(([far]) => 1 / (far + 500) ** 2);
             here[name] = wet.reduce((sum, [, row], k) => sum + value(row, name) * sure[k], 0) / sure.reduce((a, b) => a + b);
         }
@@ -6164,6 +6514,14 @@ function airLight(light) {
     return { ...light, haze: grey(light.haze), ground: light.ground.map(v => v * (1 - .38 * cover)), sunny: [...light.sunny.slice(0, 3), light.sunny[3] * (1 - .75 * cover)] };
 }
 const airGrown = now => three.air?.born ? ease(between(0, (now - three.air.born) / 1200, 1)) : 0;
+// Does the view travel fast for how close the clouds and the ground are? A picture of the clouds that was made a moment ago would stand in the wrong
+// place then, and clouds, haze and shadows would tremble. So it is made anew for every picture, with fewer points: that is as much work.
+function airHurry(air) {
+    const { layers } = air.here, up = cam.z / cam.tall, chip = land.air;
+    if (three.posing || !three.speed || !(riding() || three.mode === 'free' && three.held?.rides)) return chip.hurry = false;
+    const far = Math.min(up - groundAt(cam.x, cam.y), layers.low ? Math.max(air.foot - up, up - air.head) : Infinity, layers.middle ? Math.abs(up - air.sheet) : Infinity, layers.ice ? Math.abs(up - air.top) : Infinity);
+    return chip.hurry = three.speed * cam.lens / Math.max(300, far) > (chip.hurry ? 35 : 70);
+}
 // The clouds are painted beside the view and before it. In the middle of it the chip would have to put half a view aside and
 // take it up again, and the chips of phones and TVs are very slow at that.
 function paintAir(now) {
@@ -6171,14 +6529,14 @@ function paintAir(now) {
     if (!three.airOn || three.thin > 2) return false;
     // Its programs are prepared beside everything else, already while the view opens.
     if (!land.air) try { startAir(); } catch (error) { console.warn(error); three.thin = 3; showAir(); return false; }
-    if (three.opening) return false;
+    if (three.opening) { if (three.tip && three.spots?.length) airNow(); return false; }       // asked for now, shown when the view is open
     const air = airNow();
     if (!air) return false;
     // A device that cannot draw the weather still shows everything else.
     try { if (!['far', 'sky', 'lay', 'drop', 'line', 'plane'].map(name => readyProgram(land.gl, land.air[name])).every(Boolean)) return true; } catch (error) { console.warn(error); three.thin = 3; showAir(); return false; }
     air.born ||= now;
     const { gl } = land, chip = land.air, { here } = air, light = three.light, { haze, ground: bright } = airLight(light), canvas = $('three-canvas'), grow = airGrown(now);
-    const level = three.posing ? 0 : three.thin, full = cam.wide * three.dots, tall = cam.high * three.dots, size = Math.min(.6, Math.sqrt(AIR.sizes[level] / (full * tall))), wide = Math.max(2, Math.round(full * size)), high = Math.max(2, Math.round(tall * size));      // not from the canvas: that one changes with every start and stop
+    const level = three.posing ? 0 : three.thin, full = cam.wide * three.dots, tall = cam.high * three.dots, hurry = airHurry(air), size = Math.min(.6, Math.sqrt(AIR.sizes[level] / (full * tall))) / (hurry ? Math.sqrt(AIR.every[level]) : 1), wide = Math.max(2, Math.round(full * size)), high = Math.max(2, Math.round(tall * size));      // not from the canvas: that one changes with every start and stop
     if (chip.wide !== wide || chip.high !== high) {
         [chip.ground, chip.picture, chip.nextGround, chip.next].forEach(picture => picture && gl.deleteTexture(picture));
         gl.activeTexture(gl.TEXTURE0);
@@ -6190,7 +6548,7 @@ function paintAir(now) {
     const { right, down, ahead, lens, midX, midY } = cam, mix = (x, y) => ahead.map((v, i) => v + right[i] * x + down[i] * y);
     // Clouds change slowly. Their picture is made in stripes, one for every picture of the view: all pictures then take equally long.
     // It is a little larger than the view, so that nothing is missing at the edge when the view turns on. At rest it is not made again.
-    const stripes = three.posing || !chip.seen ? 1 : AIR.every[level] + (three.usual < 12 ? 1 : 0), more = 1.08;
+    const stripes = three.posing || !chip.seen || hurry ? 1 : AIR.every[level] + (three.usual < 12 ? 1 : 0), more = 1.08;
     const like = [...cam.look, cam.x, cam.y, cam.z, cam.tall, air.at, air.foot, air.head, air.sheet, air.top, grow, land.hillRound, land.list.length].map(v => Number(v).toPrecision(7)).join() + [light.low, light.night, ...light.ground, ...light.sun].map(v => v.toFixed(2)).join();
     if (three.posing) chip.making = null;
     const fresh = !chip.making && (chip.like !== like || !!three.posing);
@@ -7075,28 +7433,33 @@ function paintOf(callsign) {
 }
 // Triangles of the aircraft in its colours: place, direction and colour of every corner.
 function buildBody() {
-    const { gl } = land, plane = LINERS.get(three.model), faces = MODELS[three.model] ||= plane ? SHAPES.liner(plane) : (SHAPES[three.model] || SHAPES.jet)(), values = [];
+    const { gl } = land, plane = LINERS.get(three.model), faces = MODELS[three.model] ||= plane ? SHAPES.liner(plane) : (SHAPES[three.model] || SHAPES.jet)();
     // One part of the drawing: where its corners start in the list, and how many there are.
+    const every = [faces, ...faces.spins.flatMap(spin => [spin.blades, spin.veil])].flat(), values = new Float32Array(11 * every.reduce((n, { corners }) => n + (corners.length > 3 ? 6 : 3), 0)), order = [0, 1, 2, 0, 2, 3];
+    let at = 0;
     const put = some => {
-        const from = values.length / 11;
+        const from = at / 11;
         for (const { part, band, corners, normals, uv } of some) {
-            const colour = part === 'fin' ? three.paint.fin(band) : three.paint[part];
-            for (const k of corners.length > 3 ? [0, 1, 2, 0, 2, 3] : [0, 1, 2]) values.push(...corners[k], ...normals[k], ...colour, ...(uv ? uv[k] : [-1, -1]));
+            const colour = part === 'fin' ? three.paint.fin(band) : three.paint[part], many = corners.length > 3 ? 6 : 3;
+            for (let n = 0; n < many; n++, at += 11) {
+                const k = order[n], spot = corners[k], normal = normals[k];
+                for (let i = 0; i < 3; i++) { values[at + i] = spot[i]; values[at + 3 + i] = normal[i]; values[at + 6 + i] = colour[i]; }
+                values[at + 9] = uv ? uv[k][0] : -1; values[at + 10] = uv ? uv[k][1] : -1;
+            }
         }
-        return [from, values.length / 11 - from];
+        return [from, at / 11 - from];
     };
     const body = three.body ||= { buffer: gl.createBuffer() };
     Object.assign(body, { model: three.model, paint: three.paint, all: put(faces), spins: faces.spins.map(spin => ({ ...spin, blades: put(spin.blades), veil: put(spin.veil) })) });
     // Where its lamps are: the tips of the wings, the tail, the top and the belly.
-    const spots = [], [, count] = body.all;
-    for (let i = 0; i < count; i++) spots.push(values.slice(i * 11, i * 11 + 3));
+    const spots = faces.flatMap(({ corners }) => corners.length > 3 ? order.map(k => corners[k]) : corners.slice(0, 3));
     const most = (score, some = spots) => some.reduce((a, b) => score(b) > score(a) ? b : a), middle = spots.filter(([f, side]) => Math.abs(side) < .05 && Math.abs(f - .05) < .2), trunk = middle.length ? middle : spots;
     body.lamps = { right: most(p => p[1]), left: most(p => -p[1]), tail: most(p => -p[0] - 2 * Math.abs(p[1])), top: most(p => p[2], trunk), belly: most(p => -p[2], trunk), nose: most(p => p[0]) };
     // Where one sits: in the nose, and at a window some rows behind the wing. Under a high wing it can be closer.
     const { top, belly, nose } = body.lamps, round = (top[2] - belly[2]) / 2, eye = belly[2] + round * 1.2, wing = spots.filter(([f, side]) => side > round * 1.3 && side < round * 3.5 && Math.abs(f) < .3), above = wing.length && wing.reduce((sum, p) => sum + p[2], 0) / wing.length > eye;
     body.seat = { front: [nose[0] - .05, 0, eye], window: plane && wing.length ? [Math.min(...wing.map(([f]) => f)) - (above ? .03 : .1), round * 1.08, eye] : null };
     gl.bindBuffer(gl.ARRAY_BUFFER, body.buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(values), gl.STATIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, values, gl.STATIC_DRAW);
     if (!plane) return;
     // Unit 2 belongs to the paint alone.
     gl.activeTexture(gl.TEXTURE2);
@@ -7210,7 +7573,7 @@ function placeNames(moving) {
     if (button.disabled !== none) button.disabled = none;
     if (three.mode === 'inside') {
         const walls = !three.body?.seat.window;
-        document.querySelectorAll('[data-seat]').forEach(seat => { if (seat.dataset.seat !== 'cockpit' && seat.disabled !== walls) seat.disabled = walls; });
+        if (three.walls !== walls) { three.walls = walls; document.querySelectorAll('[data-seat]').forEach(seat => { if (seat.dataset.seat !== 'cockpit') seat.disabled = walls; }); }
         $('three-needle').style.transform = `rotate(${(cam.yaw % 360).toFixed(1)}deg)`;
         return;
     }
@@ -7804,7 +8167,7 @@ function showNote(lost = three.lostNote) {
 function replayNow(pb) {
     for (let k = 0; k < 8 && pb.timer && pb.step && frameNow() >= pb.stepAt + pb.stepFor; k++) pb.step();
     const { points, headings } = pb.three, i = pb.index, next = Math.min(i + 1, points.length - 1);
-    const part = pb.timer ? between(0, (frameNow() - pb.stepAt) / pb.stepFor, 1) : 0;
+    const part = pb.timer ? between(0, (frameNow() - pb.stepAt) / pb.stepFor, 1) : pb.part;
     const now = points[i].map((v, k) => v + (points[next][k] - v) * part);
     // The last point of the drawn path that the aircraft has passed.
     let at = Math.min(pb.three.at ?? 0, three.points.length - 1);
@@ -8111,8 +8474,8 @@ $('three').addEventListener('close', () => {
     Object.assign(three, { hex: null, pb: null, points: [], spots: [], base: null, tip: null, motion: null, mode: 'all', seat: null, moving: false, soon: false, again: false, back: 0, opening: null, ready: null, peeks: false });
     waitThree(); pb?.paint?.(); playOn(pb); uncover();
     fingers.clear(); grip = null;
-    dropLand();
-    $('three-canvas').width = $('three-canvas').height = 1; three.sized = false;
+    dropLand(); three.sized = false;
+    soon(() => { if (!$('three').open) $('three-canvas').width = $('three-canvas').height = 1; });
 });
 
 /* ---------- Hands ---------- */
@@ -8495,7 +8858,7 @@ function paintList(now = false) {
 // Put the aircraft on the map and in the list.
 // What 3D covers is not painted. When it closes, everything is brought up to date at once.
 const covered = () => $('three').open;
-function uncover() { shownAt = 0; paintList(); if (picked) paintCard(false); tidyMap(); }
+function uncover() { shownAt = 0; paintList(); if (picked) paintCard(false); tidyMap(); wakeSky(); }
 function showAircraft(heard) {
     const visible = heard.filter(a =>
         a.hex && a.lat != null && a.lon != null && Number.isFinite(Number(a.lat)) && Number.isFinite(Number(a.lon)));
@@ -8503,7 +8866,7 @@ function showAircraft(heard) {
     const seen = new Set(), settled = planes.size > 0 && Date.now() - shownAt < 15000, fresh = [];
     // Glide only over a normal step. After a break they are simply put in place.
     const glide = !calm.matches && Date.now() - shownAt < 7000 && !zooming;
-    map.getContainer().style.setProperty('--glide', (livePace() + 100) / 1000 + 's');
+    setVar(map.getPane('markerPane'), '--glide', (livePace() + 100) / 1000 + 's');
     map.getContainer().classList.toggle('gliding', glide);
     map.getContainer().classList.toggle('many', visible.length > 40);
     shownAt = Date.now();
@@ -8676,7 +9039,7 @@ async function updateStats() {
 const PAGE_SIZE = 100;
 const PLAY_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg>';
 const PAUSE_ICON = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1h3v10H2zM7 1h3v10H7z"/></svg>';
-const history_ = { offset: 0, request: 0 };
+const history_ = { offset: 0, request: 0, waiting: [] };
 const historyBody = $('history-body');
 let airlinesAt = 0, airlinesDay = '', airlineFlights = {};   // airline code -> flights on the chosen day, or in the whole history
 const airlineLabel = code => FLIGHT_SEARCH.test(code) ? code.slice(7).split(',')[0] : AIRLINES[code]?.[0] || code;
@@ -8693,6 +9056,7 @@ function flightTyped(text) {
 const plainText = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 // Draw the airline list: matches of the search, the busiest first.
 function paintAirlines() {
+    if (!$('airlines').open) return;
     const chosen = $('history-airline').value, words = plainText($('airlines-find').value).split(/\s+/).filter(Boolean);
     const known = new Set([...Object.keys(airlineFlights), ...(chosen && !FLIGHT_SEARCH.test(chosen) ? [chosen] : [])]);
     const codes = [...known].filter(code => {
@@ -8722,8 +9086,8 @@ function pickAirline(code) {
 }
 $('history-airline').addEventListener('click', () => {
     $('airlines-find').value = '';
-    paintAirlines();
     $('airlines').showModal();
+    paintAirlines();
     $('airlines-list').scrollTop = 0;
     if (canHover) $('airlines-find').focus();      // on a phone the keyboard would hide half the list
     loadAirlines();
@@ -8781,12 +9145,12 @@ const plainRow = text => `<tr class="plain"><td colspan="8" class="empty">${text
 const heights = (low, high, down) => low == null || low === high ? low === 0 ? 'Ground' : feet(high)
     : !down ? `${low === 0 ? 'Ground' : num(low === 1 ? 0 : low * FOOT)}–\u200b${feet(high)}`
     : low === 0 ? `${feet(high)}–\u200bGround` : `${num(high * FOOT)}–\u200b${feet(low)}`;
+const rowTime = new Intl.DateTimeFormat(LOCALE, { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
 // One row of the History table.
 function flightRow(f) {
     const id = Number(f.session_id), icao = esc(f.icao || ''), flight = esc(f.callsign || '');
     const airline = airlineOf(f.callsign);
-    const seen = f.last_seen ? new Date(f.last_seen * 1000).toLocaleString(LOCALE, {
-        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '–';
+    const seen = f.last_seen ? rowTime.format(f.last_seen * 1000) : '–';
     const data = `data-id="${id}" data-icao="${icao}" data-callsign="${flight}"`;
     return `<tr class="flight" id="flight-${id}">
         <td class="c-flight"><button type="button" class="link" ${data}><span class="who">${logoHtml(airline)}<span><b translate="no">${flight || icao || '–'}</b><span class="sub">${esc(airline.name)}</span></span></span></button></td>
@@ -8799,6 +9163,40 @@ function flightRow(f) {
         <td class="c-play"><button type="button" class="play" data-play="${id}" data-icao="${icao}" aria-label="Replay ${flight || icao}">${PLAY_ICON}Play</button></td>
     </tr>`;
 }
+// The rows come into the table a few at a time, at first as many as can be seen: a hundred in one go would hold up the page.
+const rowsInSight = () => Math.ceil(innerHeight / (innerWidth <= 760 ? 80 : 44));
+function putRows(rows, anew) {
+    const { waiting } = history_;
+    if (anew || history_.offset === PAGE_SIZE) setColumns(!anew);
+    if (anew) historyBody.innerHTML = rows.splice(0, rowsInSight()).join('');
+    waiting.push(...rows);
+    soon(nextRows);
+}
+function nextRows() {
+    const { waiting } = history_;
+    if ($('view-history').hidden) restRows();
+    if (!waiting.length) return;
+    historyBody.insertAdjacentHTML('beforeend', waiting.splice(0, 20).join(''));
+    soon(nextRows);
+}
+// From the second page on every column keeps the width that the table has given it. Then nothing shifts, and rows that nobody sees cost nothing.
+const flightTable = historyBody.parentElement;
+// Not in Safari: this is new there, and it was never measured on a real one.
+const canSkip = Boolean(window.CSS?.supports?.('content-visibility', 'auto')) && !/^Apple/.test(navigator.vendor);
+document.documentElement.classList.toggle('can-skip', canSkip);
+function setColumns(on) {
+    flightTable.classList.remove('is-long');
+    if (!on || !canSkip || innerWidth <= 760 || !flightTable.offsetWidth) return;
+    flightTable.style.setProperty('--columns', [...flightTable.tHead.rows[0].cells].map(cell => cell.getBoundingClientRect().width).filter(Boolean).map(wide => `minmax(0, ${wide}fr)`).join(' '));
+    flightTable.classList.add('is-long');
+}
+addEventListener('resize', () => { clearTimeout(setColumns.later); setColumns.later = setTimeout(() => { if (flightTable.classList.contains('is-long')) setColumns(true); }, 200); });
+// While another page is open only the first rows stay. So the table is there at once when somebody comes back.
+function restRows() {
+    history_.waiting.length = 0;
+    setColumns(false);
+    for (const row of [...historyBody.children].slice(rowsInSight())) row.remove();
+}
 // Load History from the start, or the next page.
 async function loadHistory(reset) {
     const request = ++history_.request;                 // a newer filter choice wins over a slow older one
@@ -8806,18 +9204,19 @@ async function loadHistory(reset) {
     const airline = $('history-airline').value, date = $('history-date').value, order = $('history-sort').value;
     if (reset) {
         closePlayback(); closePlacard();
-        history_.offset = 0;
-        historyBody.innerHTML = plainRow('Loading flights…');
-        setText('history-count', 'Loading flights…');
-        $('history-more').hidden = true;
+        history_.offset = history_.waiting.length = 0; history_.old = true;
+        // What was there stays until the new flights come, and only gets paler if that takes long. So nothing flashes and nothing jumps.
+        if (!historyBody.querySelector('.flight')) historyBody.innerHTML = plainRow('Loading flights…');
         $('history-clear').hidden = !(airline || date || order);
         $('history-airline').firstElementChild.textContent = airline ? airlineLabel(airline) : 'All airlines';
         loadAirlines();
     }
     const button = $('history-load');
     button.disabled = true; button.textContent = 'Loading…';
+    const slow = setTimeout(() => { if (reset && request === history_.request) { setText('history-count', 'Loading flights…'); historyBody.classList.add('is-old'); } }, 400);
     try {
         const query = new URLSearchParams({ limit: PAGE_SIZE, offset: history_.offset });
+        if (history_.offset) query.set('total', history_.total);        // counted once is enough
         if (date) {
             for (const [name, value] of Object.entries(dayRange(date))) query.set(name, value);
         }
@@ -8828,9 +9227,10 @@ async function loadHistory(reset) {
         const result = await getJson('/api/aircraft?' + query);
         if (request !== history_.request) return;
         const items = result.items || [];
-        const rows = items.map(flightRow).join('');
-        if (history_.offset) historyBody.insertAdjacentHTML('beforeend', rows);
-        else historyBody.innerHTML = rows || plainRow(airline || date ? 'No flights match these filters.' : 'No flights recorded yet.');
+        const rows = items.map(flightRow);
+        history_.total = Number(result.total) || 0;
+        if (history_.offset || rows.length) putRows(rows, !history_.offset);
+        else historyBody.innerHTML = plainRow(airline || date ? 'No flights match these filters.' : 'No flights recorded yet.');
         history_.offset += items.length;
         const shown = history_.offset.toLocaleString(LOCALE), total = Number(result.total || 0).toLocaleString(LOCALE);
         setText('history-count', `Showing ${shown} of ${total} flights` + (date ? ` on ${new Date(date + 'T00:00:00').toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}` : `, last ${DAYS_TEXT}`));
@@ -8839,10 +9239,11 @@ async function loadHistory(reset) {
     } catch (error) {
         console.error('Unable to load history:', error);
         if (request !== history_.request) return;
-        if (!history_.offset) setText('history-count', 'Not loaded'), historyBody.innerHTML = plainRow('Could not load flight history. Change a filter or reopen this page to try again.');
+        if (!history_.offset) setText('history-count', 'Not loaded'), $('history-more').hidden = true, historyBody.innerHTML = plainRow('Could not load flight history. Change a filter or reopen this page to try again.');
         else setText('history-shown', 'Could not load more. Try again.');
     } finally {
-        if (request === history_.request) { button.disabled = false; button.textContent = 'Load more'; }
+        clearTimeout(slow);
+        if (request === history_.request) { button.disabled = false; button.textContent = 'Load more'; history_.old = false; historyBody.classList.remove('is-old'); }
     }
 }
 ['history-date', 'history-sort'].forEach(id => $(id).addEventListener('change', () => loadHistory(true)));
@@ -8894,6 +9295,7 @@ async function openPlacard(trigger, pin) {
     catch (error) { console.debug('Flight details failed:', error); paint({}, false); }
 }
 historyBody.addEventListener('click', event => {
+    if (history_.old) return;       // these flights are about to be replaced
     const play = event.target.closest('[data-play]'), link = event.target.closest('.link');
     if (play) playHistory(play.dataset.play, play.dataset.icao);
     else if (link) { if (placardFor === link && placardPinned) closePlacard(); else openPlacard(link, true); }
@@ -8939,6 +9341,7 @@ function filmPlays(on) {
     $('film-toggle').innerHTML = on ? PAUSE_ICON : PLAY_ICON;
     $('film-toggle').setAttribute('aria-label', on ? 'Pause' : 'Play');
     cancelAnimationFrame(film.frame);
+    if (!on && film.lines && film.pens) filmLay();
     if (on) { film.last = performance.now(); film.frame = requestAnimationFrame(filmStep); }
 }
 // Where a place lies in the film: kilometres east and north of the middle, and how far away.
@@ -9013,15 +9416,17 @@ function filmMap() {
     const [left, right] = [receiverLon - side, receiverLon + side].map(lon => Math.floor((lon + 180) / 360 * all));
     for (let row = Math.max(0, Math.floor(rowOf(top))); row <= Math.min(all - 1, Math.floor(rowOf(low))); row++) for (let column = left; column <= Math.min(right, left + all - 1); column++) {
         const picture = new Image();
-        picture.onload = () => {
+        picture.onload = () => soon(() => {
             if (film.mapped !== call) return;
             const part = CUT / SIDE, from = CARTO_KEY ? picture : filmNight(picture);
-            for (let y = 0; y < SIDE; y += CUT) for (let x = 0; x < SIDE; x += CUT) {
-                const px = column + x / SIDE, py = row + y / SIDE, [ax, ay] = at(px, py), [bx, by] = at(px + part, py), [cx, cy] = at(px, py + part);
-                pen.setTransform((bx - ax) / CUT, (by - ay) / CUT, (cx - ax) / CUT, (cy - ay) / CUT, ax, ay);
-                pen.drawImage(from, x, y, CUT, CUT, 0, 0, CUT + .7, CUT + .7);        // a little over the edge, or thin gaps show
-            }
-        };
+            for (let y = 0; y < SIDE; y += CUT) soon(() => {
+                if (film.mapped === call) for (let x = 0; x < SIDE; x += CUT) {
+                    const px = column + x / SIDE, py = row + y / SIDE, [ax, ay] = at(px, py), [bx, by] = at(px + part, py), [cx, cy] = at(px, py + part);
+                    pen.setTransform((bx - ax) / CUT, (by - ay) / CUT, (cx - ax) / CUT, (cy - ay) / CUT, ax, ay);
+                    pen.drawImage(from, x, y, CUT, CUT, 0, 0, CUT + .7, CUT + .7);        // a little over the edge, or thin gaps show
+                }
+            });
+        });
         picture.src = FILM_TILES.replace('{z}', zoom).replace('{x}', (column % all + all) % all).replace('{y}', row);
     }
 }
@@ -9037,35 +9442,40 @@ function filmTo(at) {
         }
     }
     Object.assign(ground, { globalCompositeOperation: 'lighter', globalAlpha: .16, lineWidth: 1.1 });
-    film.lines.forEach(line => { line.at = 0; });
+    film.lines.forEach(line => { line.at = line.drawn = 0; });
     Object.assign(film, { at, far: 0, begun: 0 });
     filmForward(true);
     filmDraw();
 }
-// Every flight moves on to the time of the film, and its faint line grows.
+// Every flight moves on to the time of the film.
 function filmForward(quiet) {
     const { begins, step } = film.about;
     while (film.begun < begins.length && begins[film.begun] * step <= film.at) film.begun++;
+    for (const line of film.lines) for (const { t, x, y } = line; line.at < t.length && t[line.at] <= film.at; line.at++) {
+        const km = Math.hypot(x[line.at], y[line.at]);
+        if (km <= film.far) continue;
+        if (!quiet && SHOW_STATION && km > film.reach * .75 && Math.floor(km / 10) > Math.floor(film.far / 10)) filmSays(`Farthest so far: ${line.name || 'an unknown aircraft'}, ${away(km)}`, 2.2);
+        film.far = km;
+    }
+    // The faint lines grow twelve times a second. More cannot be seen, and each time the browser takes over the whole canvas.
+    if (quiet || performance.now() - film.laid > 80) filmLay();
+}
+// The faint lines on the lower canvas, up to where the aircraft are.
+function filmLay() {
     const [ground] = film.pens, { midX, midY, scale } = film;
+    film.laid = performance.now();
     for (const line of film.lines) {
-        const { t, x, y, c } = line;
-        if (line.at >= t.length || t[line.at] > film.at) continue;
+        const { x, y, c } = line;
         let colour = -1;        // one stroke for as long as the colour stays the same
-        for (; line.at < t.length && t[line.at] <= film.at; line.at++) {
-            const i = line.at;
-            if (i) {
-                if (c[i] !== colour) {
-                    if (colour >= 0) ground.stroke();
-                    colour = c[i];
-                    ground.strokeStyle = FILM_COLOURS[colour]; ground.beginPath(); ground.moveTo(midX + x[i - 1] * scale, midY - y[i - 1] * scale);
-                }
-                ground.lineTo(midX + x[i] * scale, midY - y[i] * scale);
+        for (let i = Math.max(1, line.drawn); i < line.at; i++) {
+            if (c[i] !== colour) {
+                if (colour >= 0) ground.stroke();
+                colour = c[i];
+                ground.strokeStyle = FILM_COLOURS[colour]; ground.beginPath(); ground.moveTo(midX + x[i - 1] * scale, midY - y[i - 1] * scale);
             }
-            const km = Math.hypot(x[i], y[i]);
-            if (km <= film.far) continue;
-            if (!quiet && SHOW_STATION && km > film.reach * .75 && Math.floor(km / 10) > Math.floor(film.far / 10)) filmSays(`Farthest so far: ${line.name || 'an unknown aircraft'}, ${away(km)}`, 2.2);
-            film.far = km;
+            ground.lineTo(midX + x[i] * scale, midY - y[i] * scale);
         }
+        line.drawn = line.at;
         if (colour >= 0) ground.stroke();
     }
 }
@@ -9248,7 +9658,7 @@ async function playHistory(id, icao) {
         </div></div></td>`;
     flight.after(row);
     const find = selector => row.querySelector(selector);
-    const pb = playback = { id, row, timer: null, index: 0, speed: 5, map: null };
+    const pb = playback = { id, row, timer: null, index: 0, part: 0, speed: 5, map: null };
     find('[data-close]').onclick = closePlayback;
     // Looked up while the positions load, so the replay can start with the right shape.
     const shapeJob = pastFlight(id).then(data => silhouette(typeOf(data)))
@@ -9286,7 +9696,7 @@ async function playHistory(id, icao) {
     };
     const marker = L.marker(path[0], { interactive: false, icon: planeIcon(shape || silhouette('')) }).addTo(pb.map);
     // Only when the lookup was slow: change the plain shape once it arrives.
-    if (!shape) shapeJob.then(late => { if (playback === pb && late[2]) marker.setIcon(planeIcon(late)); });
+    if (!shape) shapeJob.then(late => { if (playback === pb && late[2]) { marker.setIcon(planeIcon(late)); pb.glide?.(); } });
 
     // Some messages carry no height: keep the last known one. On the ground counts as 0.
     let height = points.find(p => p.altitude_ft != null)?.altitude_ft;
@@ -9314,12 +9724,43 @@ async function playHistory(id, icao) {
     });
     find('[data-three]').onclick = () => openReplay3d(pb);
 
+    // Between two positions the aircraft flies on, it does not jump. The line ends at the last position: a short piece of it follows the aircraft.
+    const tail = document.createElement('i'), spotOf = at => pb.map.project(at).subtract(pb.map.getPixelOrigin());
+    let heading = Number(points.find(p => p.heading_deg != null)?.heading_deg) || 0, flying = [], behind = [0, 0];
+    tail.className = 'pb-tail leaflet-zoom-animated';
+    // How much of the way to the next position is flown. After a pause it goes on from there.
+    const partNow = () => pb.timer ? Math.min(1, (performance.now() - pb.stepAt) / pb.stepFor) : pb.part;
+    const stretch = grow => { tail.style.transform = `rotate(${behind[0]}rad) scaleX(${behind[1] * grow})`; };
+    const place = part => {
+        if (pb.map._animatingZoom) return;
+        const from = path[pb.index], to = path[Math.min(last, pb.index + 1)], at = L.latLng(from[0] + (to[0] - from[0]) * part, from[1] + (to[1] - from[1]) * part), spot = spotOf(at), back = spotOf(from).subtract(spot);
+        marker.setLatLng(at);
+        const el = marker.getElement();
+        L.DomUtil.setPosition(el, spot);        // Leaflet itself puts it on whole points, which looks like trembling
+        if (tail.parentNode !== el) el.prepend(tail);
+        behind = [Math.atan2(back.y, back.x), Math.hypot(back.x, back.y)]; stretch(1);
+    };
+    const hold = () => { flying.forEach(one => one.cancel()); flying = []; if (marker.getElement()) place(partNow()); };
+    // The browser moves both by itself until the next position. The page has nothing to do meanwhile, and nothing it does can make them stutter.
+    const glide = pb.glide = () => {
+        hold();
+        if (playback !== pb || !pb.timer || calm.matches || pb.map._animatingZoom || three.pb === pb && $('three').open) return;
+        const [from, to] = [0, 1].map(k => spotOf(path[pb.index + k])), turned = `rotate(${Math.atan2(from.y - to.y, from.x - to.x)}rad)`;
+        flying = [[marker.getElement(), `translate3d(${from.x}px, ${from.y}px, 0)`, `translate3d(${to.x}px, ${to.y}px, 0)`], [tail, `${turned} scaleX(0)`, `${turned} scaleX(${from.distanceTo(to)})`]].map(([el, a, b]) => {
+            const one = el.animate([{ transform: a }, { transform: b }], { duration: pb.stepFor, fill: 'both' });
+            one.startTime = pb.stepAt;      // so it is where the time says, also when this comes a little late
+            return one;
+        });
+    };
+    pb.map.on('zoomstart', hold).on('zoom', () => place(partNow())).on('zoomend viewreset', glide);
+    pb.map.on('zoomanim', ({ zoom }) => stretch(pb.map.getZoomScale(zoom)));
     const paint = () => {
         const p = points[pb.index];
         if (three.pb === pb && $('three').open) { updateReplay3d(pb); return; }      // the map behind it cannot be seen
-        marker.setLatLng(path[pb.index]);
+        if (!pb.timer) glide();
         flown.setLatLngs(path.slice(0, pb.index + 1));
-        if (p.heading_deg != null) marker.getElement().querySelector('.turn').style.transform = `rotate(${Number(p.heading_deg)}deg)`;
+        // Counted on past 360°, so that it does not spin all the way round when it crosses north.
+        if (p.heading_deg != null) marker.getElement().querySelector('.turn').style.transform = `rotate(${heading += turnBy(Number(p.heading_deg), heading)}deg)`;
         slider.value = pb.index;
         cursor.setAttribute('x1', x(pb.index)); cursor.setAttribute('x2', x(pb.index));
         fill(info, [
@@ -9330,30 +9771,33 @@ async function playHistory(id, icao) {
         ].map(([label, value]) => `<div><dt>${label}</dt><dd>${value}</dd></div>`).join(''));
         updateReplay3d(pb);
     };
-    pb.paint = paint;
+    pb.paint = () => { if (marker.getElement()) { paint(); glide(); } };     // not when it was closed in the same moment
     const paintControls = () => {
         toggle.innerHTML = pb.timer ? PAUSE_ICON + 'Pause' : PLAY_ICON + 'Play';
         marker.getElement()?.classList.toggle('is-still', !pb.timer);
         row.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.speed) === pb.speed)));
         updateReplay3d(pb);
     };
-    const pause = () => { clearTimeout(pb.timer); pb.timer = null; paintControls(); };
+    const pause = () => { pb.part = pb.index < last ? partNow() : 0; clearTimeout(pb.timer); pb.timer = null; glide(); paintControls(); };
     const schedule = on => {
         if (pb.index >= last) { pause(); return; }
         const gap = Math.max(.2, points[pb.index + 1].timestamp - points[pb.index].timestamp);
         // A step begins where the last one ended, so that small delays do not add up to a stutter.
         const now = performance.now(), due = pb.stepAt + pb.stepFor;
-        pb.stepAt = on === true && now - due < 100 ? due : now;
         // On the map a long wait is cut short. In 3D that would look like a sudden rush, so only times without signal are.
         pb.stepFor = Math.max(40, Math.min(three.pb === pb && gap <= 90 ? Infinity : 2000, gap * 1000 / pb.speed));
+        pb.stepAt = on === true && now - due < 100 ? due : now - pb.part * pb.stepFor;
+        pb.part = 0;
         pb.step = () => { clearTimeout(pb.timer); pb.index++; paint(); schedule(true); };
         pb.timer = setTimeout(pb.step, pb.stepFor - (now - pb.stepAt));
+        glide();
     };
-    const start = () => { if (pb.index >= last) { pb.index = 0; paint(); } schedule(); paintControls(); };
+    const start = () => { if (pb.index >= last) { pb.index = pb.part = 0; paint(); } schedule(); paintControls(); };
     pb.toggle = () => pb.timer ? pause() : start();
-    pb.seek = index => { pb.index = index; paint(); if (pb.timer) { clearTimeout(pb.timer); schedule(); } };
+    pb.seek = index => { pb.index = index; pb.part = 0; paint(); if (pb.timer) { clearTimeout(pb.timer); schedule(); } };
     pb.setSpeed = speed => {
         if (three.pb === pb && three.mode === 'chase') three.depthGoal = between(closest(), three.depthGoal * speed / pb.speed, farthest());
+        pb.part = partNow();
         pb.speed = speed;
         if (pb.timer) { clearTimeout(pb.timer); schedule(); }
         paintControls();
@@ -9613,13 +10057,15 @@ document.querySelector('[data-view="history"]').hidden = !HISTORY;
 function route() {
     const [name, hex] = location.hash.slice(1).toLowerCase().split('/'), view = VIEWS.includes(name) ? name : 'live';
     setKiosk(name === 'kiosk');
-    VIEWS.forEach(name => { $('view-' + name).hidden = name !== view; });
-    document.body.classList.toggle('on-live', view === 'live');
+    // What has to measure something comes first, then what changes the page. The other way round the browser would lay it out twice.
     document.querySelectorAll('.tabs a').forEach(a => a.dataset.view === view ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
     moveTabMarker();
     closePlacard();
     $('trends').close();
     scrollTo(0, 0);
+    if (view !== 'history') restRows();
+    VIEWS.forEach(name => { $('view-' + name).hidden = name !== view; });
+    document.body.classList.toggle('on-live', view === 'live');
     if (view === 'live') { map.invalidateSize(); setStop(stop); centreStation(); wakeSky(); }
     if (view === 'live' && /^~?[0-9a-f]{6}$/.test(hex) && hex !== picked) { wanted = { hex, at: Date.now() }; if (planes.has(hex)) openWanted(); }
     if (view !== 'live') { wanted = null; unpick(); if (document.body.classList.contains('map-full')) $('full-toggle').click(); }
@@ -9857,8 +10303,8 @@ document.querySelectorAll('#theme button').forEach(b => b.addEventListener('clic
     openFrom($('theme'), applyTheme);
 }));
 
-addThemedBase(map);
 applyTheme();
+addThemedBase(map);
 scaleWithZoom(map);
 enableTrackpad(map);
 route();
@@ -9866,6 +10312,8 @@ new ResizeObserver(() => map.invalidateSize()).observe($('map-wrap'));
 recallSky(); updateAircraft(); paintFeed(); updateStats(); refreshCoverage();
 setTimeout(checkUpdate, 3000);          // after the map, so it never slows the start
 setTimeout(updateHeat, 600, true);
+// The first flights of History come quietly, so that they are there when somebody opens it.
+setTimeout(() => { if (HISTORY && !history_.request && !document.hidden) loadHistory(true); }, 5000);
 setInterval(() => {
     if (document.hidden) return;
     // A laptop that slept with the page in front says nothing about it: only its clock has jumped.

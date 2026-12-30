@@ -4,6 +4,19 @@ The newest version is at the top. To update, run `sudo my-sky-update` on the Pi.
 You can skip versions: an update always brings every change since your version, and
 your settings and history stay.
 
+## 0.9.36 (30 December 2026)
+
+- Everything runs more smoothly: moving and zooming the map, the list and the card, the filter, the heatmap, History with many flights,
+  replays, the film of a day, Look up and 3D.
+- "Load more" in History adds the next flights without a hitch, and the flights from before stay until the new ones are there.
+- In a replay on the map the aircraft flies from one position to the next instead of jumping.
+- Weather in 3D uses much less of the free daily amount: about 70 places for the first aircraft, and fewer than 10 for the next one nearby.
+  Before, every aircraft needed about 100.
+- After a power cut, flights are saved only when the clock of the Pi is right again. Before, the first ones could get a wrong time.
+- Fixed: thin lines between the pictures of the map on some screens, and names on the map in the wrong letters right after opening the page.
+- Fixed: with weather in 3D, clouds, haze and shadows flickered while the aircraft flew close to the clouds, most of all in a replay.
+- Fixed: now and then a picture of the ground in 3D never finished loading, and that place stayed blurred. It is now asked for again.
+
 ## 0.9.35 (30 December 2026)
 
 - 3D: the button with the cloud shows clouds, rain, snow, haze and fog at their height above the sea. In a replay it is the
