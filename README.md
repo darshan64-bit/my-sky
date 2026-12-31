@@ -1,6 +1,6 @@
 <h1 align="center">My Sky</h1>
 
-<p align="center">A live map of the planes your own antenna receives, with a 3D view.<br>One small, lightweight program written in Rust, for a Raspberry Pi or a Linux PC.</p>
+<p align="center">See the planes around you live on a map, and fly along with them in 3D.<br>Your own ADS-B antenna picks them up. My Sky is light, written in Rust, and runs on a Raspberry Pi or a Linux PC.</p>
 
 <p align="center"><b><a href="#install">Install</a></b> &nbsp;·&nbsp; <a href="#what-you-need">What you need</a> &nbsp;·&nbsp; <a href="docs/INSTALL.md">Step by step guide</a> &nbsp;·&nbsp; <a href="#docker">Docker</a></p>
 
@@ -52,7 +52,7 @@ records and the health of your receiver.
 
 ## Small and private
 
-My Sky is written in Rust and very light. I use it on a Raspberry Pi 3A+ with 512 MB of memory, and it needs only 5 to 7 MB of that. There is no account
+I use it on a Raspberry Pi 3A+ with 512 MB of memory, and it needs only 5 to 7 MB of that. There is no account
 and no tracking, and your history stays on your own computer. See [what others get to see](docs/DETAILS.md#privacy) and
 [everything My Sky saves](docs/DETAILS.md#what-it-saves).
 
